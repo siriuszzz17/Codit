@@ -1182,7 +1182,7 @@ export async function sendImageConversationMessage(
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  const storagePath = `${validConversationId}/${randomId}.${validation.extension}`;
+  const storagePath = `${validConversationId}/${validUserId}/${randomId}.${validation.extension}`;
 
   const { error: uploadError } = await client.storage
     .from("chat-attachments")
