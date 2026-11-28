@@ -43,6 +43,11 @@ Thumbs.db
 src-tauri/target/
 src-tauri/gen/schemas/
 src-tauri/WixTools/
+installer/node_modules/
+installer/dist/
+installer/src-tauri/target/
+installer/src-tauri/gen/schemas/
+release-v*/
 *.sig
 *.key
 

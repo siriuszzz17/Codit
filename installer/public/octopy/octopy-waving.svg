@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <!-- Octopy waving (no headphones) -->
+  <path fill="#0B0816" d="M8 3h8v1h2v1h1v2h1v6h1v-2h1v-1h1v4h-1v1h-2v2h-1v2h-2v-2h-1v2h-2v-2h-1v2H9v-2H8v2H6v-2H4v-2h1v-1h1V7h1V5h1V4h1V3Z" />
+  <path fill="#8A38F6" d="M8 4h8v1h2v2h1v7H6V7h1V5h1V4Z" />
+  <path fill="#CD97F9" d="M9 5h3v2H9V5ZM8 6h1v1H8V6Z" />
+  <path fill="#6824C9" d="M6 13h13v2h-1v2h-1v-2h-2v2h-1v-2h-2v2h-1v-2H9v2H8v-2H6v2H5v-2h1v-2Z" />
+  <!-- Raised waving right tentacle -->
+  <path fill="#8A38F6" d="M19 11h2v2h-2v-2Zm1-1h2v1h-2v-1Z" />
+  <!-- Eyes -->
+  <path fill="#FFFFFF" d="M8 8h3v3H8V8Zm5 0h3v3h-3V8Z" />
+  <path fill="#0B0816" d="M9 9h2v2H9V9Zm5 0h2v2h-2V9Z" />
+  <rect x="9" y="9" width="1" height="1" fill="#FFFFFF" />
+  <rect x="14" y="9" width="1" height="1" fill="#FFFFFF" />
+  <!-- Cheeks & smile -->
+  <path fill="#F472B6" d="M7 11h2v1H7v-1Zm8 0h2v1h-2v-1Z" />
+  <path fill="#0B0816" d="M11 11h2v1h-2v-1Z" />
+</svg>
