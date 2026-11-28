@@ -37,7 +37,7 @@
 
 ## 3. Variáveis de Ambiente, Portas & URLs Críticas
 
-- **Bundle Público (`NEXT_PUBLIC_*`):** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_AUTH_REDIRECT_URL`, `NEXT_PUBLIC_SUPABASE_NATIVE_REDIRECT_URL`, `NEXT_PUBLIC_WEBRTC_ICE_SERVERS_JSON`, `NEXT_PUBLIC_APP_VERSION` (`0.1.24`).
+- **Bundle Público (`NEXT_PUBLIC_*`):** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_AUTH_REDIRECT_URL`, `NEXT_PUBLIC_SUPABASE_NATIVE_REDIRECT_URL`, `NEXT_PUBLIC_WEBRTC_ICE_SERVERS_JSON`, `NEXT_PUBLIC_APP_VERSION` (`0.1.25`).
 - **Supabase Edge Secrets (`send-push` & `lesson-ai-tutor`):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_TOKEN_URI`, `PUSH_WEBHOOK_SECRET`, `AI_PROVIDER`, `AI_PROVIDER_API_KEY`, `AI_MODEL` (e opcionais `AI_FALLBACK_*`).
 - **Portas & Endpoints:** Next/Tauri dev `http://localhost:3000`; OAuth Tauri loopback `http://127.0.0.1:43823/auth/callback`; Ponte OAuth Android `https://codit-omega.vercel.app/auth/native-callback` → `com.codit.app://auth/callback`; OTA `https://github.com/siriuszzz17/Codit/releases/latest/download/latest.json`; Pyodide CDN `https://cdn.jsdelivr.net/pyodide/v0.27.4/full/`.
 
