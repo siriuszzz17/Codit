@@ -5,10 +5,11 @@ import {
 
 interface TitlebarProps {
   version: string;
+  isUpdate: boolean;
   disableClose: boolean;
 }
 
-export function Titlebar({ version, disableClose }: TitlebarProps) {
+export function Titlebar({ version, isUpdate, disableClose }: TitlebarProps) {
   return (
     <header
       data-tauri-drag-region
@@ -24,7 +25,7 @@ export function Titlebar({ version, disableClose }: TitlebarProps) {
           className="pixelated h-7 w-7 rounded-md"
         />
         <span className="font-pixel-mono text-base font-bold tracking-[0.12em] text-[#F4F3FA]">
-          CODIT SETUP
+          {isUpdate ? "CODIT UPDATE" : "CODIT SETUP"}
         </span>
         <span className="font-pixel-mono text-xs text-[#B5ABD6]">
           v{version}

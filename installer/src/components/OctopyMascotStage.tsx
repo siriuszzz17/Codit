@@ -2,6 +2,7 @@ export type WizardStep = 1 | 2 | 3 | 4;
 
 interface OctopyMascotStageProps {
   step: WizardStep;
+  isUpdate?: boolean;
 }
 
 const STAGE_CONTENT: Record<
@@ -34,14 +35,23 @@ const STAGE_CONTENT: Record<
   },
 };
 
-export function OctopyMascotStage({ step }: OctopyMascotStageProps) {
+export function OctopyMascotStage({
+  step,
+  isUpdate = false,
+}: OctopyMascotStageProps) {
   const current = STAGE_CONTENT[step];
+  const speech =
+    isUpdate && step === 3
+      ? "Nova versão do Codit encontrada! Estou atualizando seu aplicativo agora, acompanhe ao lado!"
+      : isUpdate && step === 4
+        ? "Codit atualizado com sucesso! Clique em Concluir para abrir a nova versão!"
+        : current.speech;
 
   return (
     <aside className="flex flex-col items-center justify-between py-2">
       <div className="speech-bubble w-full rounded-[2px] px-3.5 py-3">
         <p className="font-pixel-mono text-[12px] leading-[1.45] text-[#F1EEFB]">
-          {current.speech}
+          {speech}
         </p>
       </div>
 

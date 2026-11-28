@@ -139,7 +139,7 @@ pub fn extract_codit_binary(target_dir: &Path) -> Result<PathBuf, String> {
     }
 
     let mut last_err = None;
-    for _ in 0..15 {
+    for _ in 0..25 {
         if final_path.exists() {
             let _ = std::fs::remove_file(&final_path);
         }

@@ -74,6 +74,12 @@ pub struct FinishInstallationRequest {
     pub launch_codit: bool,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct InstallerLaunchContext {
+    pub is_update: bool,
+    pub target_dir: String,
+}
+
 #[derive(Default)]
 pub struct InstallerRuntimeState {
     pub is_installing: AtomicBool,

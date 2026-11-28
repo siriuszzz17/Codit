@@ -1,8 +1,8 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
 ## 1. Status de Build, CI & Versão
-- **Versão atual:** `0.1.20` (`package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `installer/src-tauri/tauri.conf.json`, `src/app/api/v1/health/route.ts`, `src/lib/app-updater.ts`, `android/app/build.gradle` `versionName "0.1.20"` / `versionCode 21`).
-- **Artefatos de release:** `Codit_0.1.20_x64-setup.exe` + `.sig` (instalador único portátil Octopy com `Codit.exe` embutido em gzip, Menu Iniciar, registro Uninstall, modo silencioso `/P` para auto-updater e assinatura Minisign), `Codit-mobile.apk` e `latest.json` publicados no GitHub Releases (`siriuszzz17/Codit`).
+- **Versão atual:** `0.1.21` (`package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `installer/src-tauri/tauri.conf.json`, `src/app/api/v1/health/route.ts`, `src/lib/app-updater.ts`, `android/app/build.gradle` `versionName "0.1.21"` / `versionCode 22`).
+- **Artefatos de release:** `Codit_0.1.21_x64-setup.exe` + `.sig` (instalador único portátil Octopy com `Codit.exe` patchado com `nsis` embutido em gzip, modo visual `CODIT UPDATE` no auto-updater, Menu Iniciar, registro Uninstall e assinatura Minisign), `Codit-mobile.apk` e `latest.json` publicados no GitHub Releases (`siriuszzz17/Codit`).
 - **Qualidade & CI (`.github/workflows/ci.yml`):** `npm run typecheck`, `npm run lint`, `npm run test` (`33` arquivos / `169` testes unitários passando), `installer/` (`cargo test` 5/5 + Vitest 2/2), `npm run build` (`out/`) e job `rls-integration` (`supabase start` + `npm run test:rls`).
 
 ---

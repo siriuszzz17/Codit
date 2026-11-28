@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   OctopyMascotStage,
   type WizardStep,
@@ -8,6 +8,7 @@ import {
   checkDependencies,
   finishInstallation,
   getDefaultInstallDir,
+  getLaunchContext,
   onInstallLog,
   onInstallProgress,
   runInstallation,
@@ -27,10 +28,11 @@ import type {
   InstallEventPayload,
 } from "./types/installer";
 
-const INSTALLER_VERSION = "0.1.20";
+const INSTALLER_VERSION = "0.1.21";
 
 export function App() {
   const [step, setStep] = useState<WizardStep>(1);
+  const [isUpdateMode, setIsUpdateMode] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
 
   const [dependencies, setDependencies] = useState<DependencyStatus[]>([]);
@@ -52,21 +54,72 @@ export function App() {
   const [createShortcut, setCreateShortcut] = useState(true);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  const autoUpdateTriggeredRef = useRef(false);
+
+  const executeInstall = useCallback(
+    async (targetDir: string, selectedDeps: DependencyId[], updating: boolean) => {
+      setStep(3);
+      setIsInstalling(true);
+      setInstallError(null);
+      setPercent(2);
+      setCurrentStepLabel("Codit");
+      setLogs([
+        {
+          step: "Codit",
+          percent: 2,
+          level: "INFO",
+          message: updating
+            ? `Iniciando atualização do Codit para v${INSTALLER_VERSION}...`
+            : "Iniciando processo de instalação silenciosa...",
+        },
+      ]);
+
+      try {
+        await runInstallation({
+          install_dir: targetDir,
+          selected_dependencies: selectedDeps,
+        });
+        setPercent(100);
+        setIsInstalling(false);
+        setStep(4);
+      } catch (error) {
+        setIsInstalling(false);
+        setInstallError(
+          typeof error === "string"
+            ? error
+            : error instanceof Error
+              ? error.message
+              : "Erro inesperado durante a instalação.",
+        );
+      }
+    },
+    [],
+  );
 
   const loadEnvironment = useCallback(async () => {
     setLoadingDeps(true);
     try {
-      const [deps, defaultDir] = await Promise.all([
+      const [launchCtx, deps, defaultDir] = await Promise.all([
+        getLaunchContext(),
         checkDependencies(),
         getDefaultInstallDir(),
       ]);
+      const resolvedDir = launchCtx.target_dir.trim() || defaultDir;
       setDependencies(deps);
       setSelection(buildInitialSelection(deps));
-      setInstallDir((prev) => (prev.trim().length > 0 ? prev : defaultDir));
+      setInstallDir((prev) => (prev.trim().length > 0 ? prev : resolvedDir));
+
+      if (launchCtx.is_update && !autoUpdateTriggeredRef.current) {
+        autoUpdateTriggeredRef.current = true;
+        setIsUpdateMode(true);
+        setTermsAccepted(true);
+        setCreateShortcut(false);
+        void executeInstall(resolvedDir, [], true);
+      }
     } finally {
       setLoadingDeps(false);
     }
-  }, []);
+  }, [executeInstall]);
 
   useEffect(() => {
     void loadEnvironment();
@@ -104,38 +157,11 @@ export function App() {
   };
 
   const startInstallation = async () => {
-    setStep(3);
-    setIsInstalling(true);
-    setInstallError(null);
-    setPercent(2);
-    setCurrentStepLabel("Codit");
-    setLogs([
-      {
-        step: "Codit",
-        percent: 2,
-        level: "INFO",
-        message: "Iniciando processo de instalação silenciosa...",
-      },
-    ]);
-
-    try {
-      await runInstallation({
-        install_dir: installDir,
-        selected_dependencies: getSelectedDependencyIds(selection),
-      });
-      setPercent(100);
-      setIsInstalling(false);
-      setStep(4);
-    } catch (error) {
-      setIsInstalling(false);
-      setInstallError(
-        typeof error === "string"
-          ? error
-          : error instanceof Error
-            ? error.message
-            : "Erro inesperado durante a instalação.",
-      );
-    }
+    await executeInstall(
+      installDir,
+      isUpdateMode ? [] : getSelectedDependencyIds(selection),
+      isUpdateMode,
+    );
   };
 
   const handleFinish = async () => {
@@ -161,13 +187,21 @@ export function App() {
 
   return (
     <div className="flex h-screen w-screen flex-col bg-[#14121D] text-[#F4F3FA]">
-      <Titlebar version={INSTALLER_VERSION} disableClose={isInstalling} />
+      <Titlebar
+        version={INSTALLER_VERSION}
+        isUpdate={isUpdateMode}
+        disableClose={isInstalling}
+      />
 
       <main className="flex flex-1 p-4">
         <div className="flex flex-1 flex-col rounded-xl border border-[#342D52] bg-[#181426] p-4 shadow-[0_14px_40px_rgba(0,0,0,0.45)]">
           <div className="mb-2 flex items-center justify-between">
             <span className="font-pixel-mono text-[11px] tracking-[0.08em] text-[#8E84B2]">
-              ETAPA {step} DE 4
+              {isUpdateMode
+                ? step === 4
+                  ? "ATUALIZAÇÃO CONCLUÍDA"
+                  : "ATUALIZANDO CODIT"
+                : `ETAPA ${step} DE 4`}
             </span>
             <div className="flex items-center gap-1.5" aria-hidden="true">
               {([1, 2, 3, 4] as const).map((idx) => (
@@ -186,7 +220,7 @@ export function App() {
           </div>
 
           <div className="grid flex-1 grid-cols-[225px_1fr] gap-5">
-            <OctopyMascotStage step={step} />
+            <OctopyMascotStage step={step} isUpdate={isUpdateMode} />
 
             <div className="min-w-0">
               {step === 1 ? (

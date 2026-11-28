@@ -5,6 +5,7 @@ import type {
   DependencyStatus,
   FinishInstallationRequest,
   InstallEventPayload,
+  InstallerLaunchContext,
   RunInstallationRequest,
 } from "../types/installer";
 
@@ -13,6 +14,16 @@ function isTauriRuntime(): boolean {
     typeof window !== "undefined" &&
     "__TAURI_INTERNALS__" in window
   );
+}
+
+export async function getLaunchContext(): Promise<InstallerLaunchContext> {
+  if (!isTauriRuntime()) {
+    return {
+      is_update: false,
+      target_dir: "C:\\Users\\dev\\AppData\\Local\\Programs\\Codit",
+    };
+  }
+  return invoke<InstallerLaunchContext>("get_launch_context");
 }
 
 export async function checkDependencies(): Promise<DependencyStatus[]> {

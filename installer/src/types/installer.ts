@@ -22,6 +22,11 @@ export interface RunInstallationRequest {
   selected_dependencies: DependencyId[];
 }
 
+export interface InstallerLaunchContext {
+  is_update: boolean;
+  target_dir: string;
+}
+
 export interface FinishInstallationRequest {
   install_dir: string;
   create_desktop_shortcut: boolean;
