@@ -2,12 +2,18 @@ use crate::detector::CREATE_NO_WINDOW;
 use crate::models::{
     DependencyId, InstallEventPayload, InstallerRuntimeState, LogLevel, RunInstallationRequest,
 };
+use crate::shortcut;
+use flate2::read::GzDecoder;
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::Ordering;
-use tauri::{AppHandle, Emitter, Manager, State};
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, State};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::process::Command;
+
+const EMBEDDED_CODIT_GZ: &[u8] = include_bytes!("../payload/codit.exe.gz");
 
 const WINGET_UPDATE_NOT_APPLICABLE: i32 = -1_978_335_189; // 0x8A15002B
 const WINGET_ALREADY_INSTALLED: i32 = -1_978_335_135; // 0x8A150061
@@ -52,10 +58,15 @@ pub async fn run_installation(
         format!("Preparando diretório de destino: {}", target_dir.display()),
     );
 
-    std::fs::create_dir_all(&target_dir)
-        .map_err(|err| format!("Não foi possível criar o diretório de instalação: {err}"))?;
+    emit_event(
+        &app,
+        "Codit",
+        6,
+        LogLevel::Processo,
+        format!("Extraindo aplicativo Codit.exe em {}...", target_dir.display()),
+    );
 
-    deploy_bundled_codit_if_present(&app, &target_dir)?;
+    let extracted_exe = extract_codit_binary(&target_dir)?;
 
     let after_core_percent = step_percent(1, total_steps);
     emit_event(
@@ -63,7 +74,10 @@ pub async fn run_installation(
         "Codit",
         after_core_percent,
         LogLevel::Ok,
-        "Diretório base do Codit pronto.",
+        format!(
+            "Codit instalado em {} e registrado no Menu Iniciar.",
+            extracted_exe.display()
+        ),
     );
 
     if !request.selected_dependencies.is_empty() {
@@ -109,24 +123,49 @@ pub async fn run_installation(
     Ok(())
 }
 
-fn deploy_bundled_codit_if_present(app: &AppHandle, target_dir: &Path) -> Result<(), String> {
-    let Ok(resource_dir) = app.path().resource_dir() else {
-        return Ok(());
-    };
-    let bundled_exe = resource_dir.join("payload").join("Codit.exe");
-    if bundled_exe.exists() {
-        let destination = target_dir.join("Codit.exe");
-        std::fs::copy(&bundled_exe, &destination)
-            .map_err(|err| format!("Falha ao copiar Codit.exe: {err}"))?;
-        emit_event(
-            app,
-            "Codit",
-            10,
-            LogLevel::Processo,
-            format!("Codit.exe copiado para {}", destination.display()),
-        );
+pub fn extract_codit_binary(target_dir: &Path) -> Result<PathBuf, String> {
+    std::fs::create_dir_all(target_dir)
+        .map_err(|err| format!("Não foi possível criar o diretório de instalação: {err}"))?;
+
+    let tmp_path = target_dir.join("Codit.exe.tmp");
+    let final_path = target_dir.join("Codit.exe");
+
+    {
+        let mut decoder = GzDecoder::new(Cursor::new(EMBEDDED_CODIT_GZ));
+        let mut out_file = std::fs::File::create(&tmp_path)
+            .map_err(|err| format!("Falha ao preparar arquivo temporário Codit.exe: {err}"))?;
+        std::io::copy(&mut decoder, &mut out_file)
+            .map_err(|err| format!("Falha ao descompactar Codit.exe: {err}"))?;
     }
-    Ok(())
+
+    let mut last_err = None;
+    for _ in 0..15 {
+        if final_path.exists() {
+            let _ = std::fs::remove_file(&final_path);
+        }
+        match std::fs::rename(&tmp_path, &final_path) {
+            Ok(()) => {
+                last_err = None;
+                break;
+            }
+            Err(err) => {
+                last_err = Some(err);
+                std::thread::sleep(Duration::from_millis(200));
+            }
+        }
+    }
+
+    if let Some(err) = last_err {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(format!(
+            "Não foi possível gravar Codit.exe (feche instâncias abertas do Codit): {err}"
+        ));
+    }
+
+    let _ = shortcut::create_start_menu_shortcut(&final_path, target_dir);
+    let _ = shortcut::register_uninstall_entry(target_dir, &final_path);
+
+    Ok(final_path)
 }
 
 async fn run_winget_package(

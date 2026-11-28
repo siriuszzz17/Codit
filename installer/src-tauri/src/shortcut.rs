@@ -17,11 +17,18 @@ pub async fn finish_installation(
     let install_dir = PathBuf::from(request.install_dir.trim());
     let target_exe = install_dir.join("Codit.exe");
 
+    if !target_exe.exists() {
+        return Err(format!(
+            "Codit.exe não encontrado em {}. Tente reinstalar.",
+            target_exe.display()
+        ));
+    }
+
     if request.create_desktop_shortcut {
         create_desktop_shortcut(&target_exe, &install_dir)?;
     }
 
-    if request.launch_codit && target_exe.exists() {
+    if request.launch_codit {
         spawn_detached(&target_exe, &install_dir)?;
     }
 
@@ -34,7 +41,7 @@ pub async fn finish_installation(
     Ok(())
 }
 
-fn spawn_detached(executable: &Path, working_dir: &Path) -> Result<(), String> {
+pub fn spawn_detached(executable: &Path, working_dir: &Path) -> Result<(), String> {
     let mut cmd = Command::new(executable);
     cmd.current_dir(working_dir)
         .stdin(Stdio::null())
@@ -53,7 +60,46 @@ fn spawn_detached(executable: &Path, working_dir: &Path) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-fn create_desktop_shortcut(target_exe: &Path, working_dir: &Path) -> Result<(), String> {
+pub fn create_desktop_shortcut(target_exe: &Path, working_dir: &Path) -> Result<(), String> {
+    use windows::Win32::UI::Shell::FOLDERID_Desktop;
+    create_shortcut_in_known_folder(&FOLDERID_Desktop, target_exe, working_dir, "Codit.lnk")
+}
+
+#[cfg(windows)]
+pub fn create_start_menu_shortcut(target_exe: &Path, working_dir: &Path) -> Result<(), String> {
+    use windows::Win32::UI::Shell::FOLDERID_Programs;
+    create_shortcut_in_known_folder(&FOLDERID_Programs, target_exe, working_dir, "Codit.lnk")
+}
+
+#[cfg(windows)]
+pub fn register_uninstall_entry(install_dir: &Path, target_exe: &Path) -> Result<(), String> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    use winreg::RegKey;
+
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    let path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Codit";
+    let (key, _) = hkcu
+        .create_subkey(path)
+        .map_err(|err| format!("Falha ao registrar Codit no Windows: {err}"))?;
+
+    let exe_str = target_exe.to_string_lossy().into_owned();
+    let dir_str = install_dir.to_string_lossy().into_owned();
+
+    let _ = key.set_value("DisplayName", &"Codit");
+    let _ = key.set_value("DisplayVersion", &env!("CARGO_PKG_VERSION"));
+    let _ = key.set_value("Publisher", &"Codit");
+    let _ = key.set_value("InstallLocation", &dir_str);
+    let _ = key.set_value("DisplayIcon", &exe_str);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn create_shortcut_in_known_folder(
+    folder_id: &windows::core::GUID,
+    target_exe: &Path,
+    working_dir: &Path,
+    filename: &str,
+) -> Result<(), String> {
     use windows::core::{Interface, HSTRING};
     use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
     use windows::Win32::System::Com::{
@@ -61,7 +107,7 @@ fn create_desktop_shortcut(target_exe: &Path, working_dir: &Path) -> Result<(), 
         CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED,
     };
     use windows::Win32::UI::Shell::{
-        FOLDERID_Desktop, IShellLinkW, SHGetKnownFolderPath, ShellLink, KF_FLAG_DEFAULT,
+        IShellLinkW, SHGetKnownFolderPath, ShellLink, KF_FLAG_DEFAULT,
     };
 
     unsafe {
@@ -72,15 +118,14 @@ fn create_desktop_shortcut(target_exe: &Path, working_dir: &Path) -> Result<(), 
         }
 
         let result = (|| -> Result<(), String> {
-            let desktop_pwstr =
-                SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DEFAULT, None)
-                    .map_err(|err| format!("Não foi possível localizar a Área de Trabalho: {err}"))?;
-            let desktop_dir = desktop_pwstr
+            let folder_pwstr = SHGetKnownFolderPath(folder_id, KF_FLAG_DEFAULT, None)
+                .map_err(|err| format!("Não foi possível localizar pasta do sistema: {err}"))?;
+            let folder_dir = folder_pwstr
                 .to_string()
-                .map_err(|err| format!("Caminho da Área de Trabalho inválido: {err}"))?;
-            CoTaskMemFree(Some(desktop_pwstr.0 as *const _));
+                .map_err(|err| format!("Caminho de pasta do sistema inválido: {err}"))?;
+            CoTaskMemFree(Some(folder_pwstr.0 as *const _));
 
-            let shortcut_path = Path::new(&desktop_dir).join("Codit.lnk");
+            let shortcut_path = Path::new(&folder_dir).join(filename);
             let shell_link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)
                 .map_err(|err| format!("Falha ao criar IShellLinkW: {err}"))?;
 
@@ -107,7 +152,7 @@ fn create_desktop_shortcut(target_exe: &Path, working_dir: &Path) -> Result<(), 
                 .map_err(|err| format!("Falha ao obter IPersistFile: {err}"))?;
             persist_file
                 .Save(&lnk_h, true)
-                .map_err(|err| format!("Falha ao salvar Codit.lnk: {err}"))?;
+                .map_err(|err| format!("Falha ao salvar {filename}: {err}"))?;
 
             Ok(())
         })();
@@ -121,6 +166,16 @@ fn create_desktop_shortcut(target_exe: &Path, working_dir: &Path) -> Result<(), 
 }
 
 #[cfg(not(windows))]
-fn create_desktop_shortcut(_target_exe: &Path, _working_dir: &Path) -> Result<(), String> {
+pub fn create_desktop_shortcut(_target_exe: &Path, _working_dir: &Path) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn create_start_menu_shortcut(_target_exe: &Path, _working_dir: &Path) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn register_uninstall_entry(_install_dir: &Path, _target_exe: &Path) -> Result<(), String> {
     Ok(())
 }
