@@ -114,7 +114,7 @@ public final class CoditNotificationHelper {
         highChannel.setVibrationPattern(new long[] { 0L, 220L, 120L, 220L });
         highChannel.enableLights(true);
         highChannel.setLightColor(Color.parseColor("#8B6BFF"));
-        highChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        highChannel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -267,6 +267,7 @@ public final class CoditNotificationHelper {
         Intent openIntent = new Intent(context, MainActivity.class);
         openIntent.setAction(MainActivity.ACTION_OPEN_FROM_NOTIFICATION);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        MainActivity.signInternalIntent(openIntent);
         openIntent.putExtra(EXTRA_LINK_HREF, effectiveHref);
         openIntent.putExtra(EXTRA_CONVERSATION_ID, spec.conversationId);
         openIntent.putExtra(EXTRA_CATEGORY, spec.category);
@@ -287,6 +288,16 @@ public final class CoditNotificationHelper {
             ? spec.body
             : "Toque para visualizar no Codit.";
 
+        Notification publicVersion = new NotificationCompat.Builder(
+            context,
+            HIGH_PRIORITY_CHANNEL_ID
+        )
+            .setSmallIcon(R.drawable.ic_stat_codit)
+            .setColor(ContextCompat.getColor(context, R.color.codit_notification_accent))
+            .setContentTitle("Codit")
+            .setContentText("Você tem uma nova notificação.")
+            .build();
+
         NotificationCompat.Builder builder = new NotificationCompat.Builder(
             context,
             HIGH_PRIORITY_CHANNEL_ID
@@ -299,7 +310,8 @@ public final class CoditNotificationHelper {
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setContentIntent(contentPendingIntent);
 
         boolean isMessageWithConversation =
@@ -398,6 +410,7 @@ public final class CoditNotificationHelper {
         Intent openIntent = new Intent(context, MainActivity.class);
         openIntent.setAction(MainActivity.ACTION_OPEN_FROM_NOTIFICATION);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        MainActivity.signInternalIntent(openIntent);
         openIntent.putExtra(EXTRA_LINK_HREF, "/mensagens?c=" + conversationId);
         openIntent.putExtra(EXTRA_CONVERSATION_ID, conversationId);
         openIntent.putExtra(EXTRA_CATEGORY, "message");

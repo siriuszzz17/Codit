@@ -14,7 +14,7 @@
 
 - **Permissões:** `INTERNET`, `ACCESS_WIFI_STATE`, `POST_NOTIFICATIONS`, `VIBRATE`, `WAKE_LOCK`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `CAMERA`, `FOREGROUND_SERVICE` + `_MEDIA_PROJECTION`, `_MICROPHONE`, `_MEDIA_PLAYBACK`, `_CAMERA`.
 - **Serviços & Receivers:** `CoditFirebaseMessagingService` (substitui o serviço padrão do Capacitor), `ScreenCaptureService`, `CallForegroundService` (`NOTIFICATION_ID = 4101`), `NotificationActionReceiver` (`ACTION_DIRECT_REPLY`, `ACTION_CALL_TOGGLE_MUTE`, `ACTION_CALL_HANGUP`).
-- **Hardening:** `allowBackup="false"`, `usesCleartextTraffic="false"`, `network_security_config.xml`, Deep Link `com.codit.app://auth/callback`.
+- **Hardening:** `allowBackup="false"`, `usesCleartextTraffic="false"`, `network_security_config.xml`, header CSP injetado no `BridgeWebViewClient`, tokens cifrados via `AndroidKeyStore` AES-GCM (`NativeSessionStore`), `Intent`s internos assinados em `MainActivity`, `VISIBILITY_PRIVATE` em notificações, allowlist de hosts em `NotificationAvatarLoader`, Deep Link `com.codit.app://auth/callback` e App Links `https://codit-omega.vercel.app/auth/native-callback` (`autoVerify="true"`).
 
 ---
 

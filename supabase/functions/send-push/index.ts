@@ -35,12 +35,41 @@ declare const EdgeRuntime:
   | { waitUntil?: (promise: Promise<unknown>) => void }
   | undefined;
 
-const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-codit-webhook-secret",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const ALLOWED_CORS_ORIGINS = new Set<string>([
+  "https://codit-omega.vercel.app",
+  "https://localhost",
+  "http://localhost",
+  "capacitor://localhost",
+  "tauri://localhost",
+  "http://tauri.localhost",
+  "https://tauri.localhost",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+]);
+
+function resolveCorsOrigin(req?: Request): string {
+  const extra = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const origin = req?.headers.get("origin")?.trim() ?? "";
+  if (origin && (ALLOWED_CORS_ORIGINS.has(origin) || extra.includes(origin))) {
+    return origin;
+  }
+  return "https://codit-omega.vercel.app";
+}
+
+function buildCorsHeaders(req?: Request): Record<string, string> {
+  return {
+    "Access-Control-Allow-Origin": resolveCorsOrigin(req),
+    Vary: "Origin",
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-codit-webhook-secret",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+}
+
+let activeRequestForCors: Request | undefined;
 
 type NotificationCategory = Exclude<PushNotificationCategory, "voice_call_cancel">;
 
@@ -68,10 +97,41 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...CORS_HEADERS,
+      ...buildCorsHeaders(activeRequestForCors),
       "Content-Type": "application/json; charset=utf-8",
     },
   });
+}
+
+async function filterUnblockedRecipients(
+  supabaseUrl: string,
+  serviceKey: string,
+  actorId: string,
+  recipientIds: string[],
+): Promise<string[]> {
+  if (recipientIds.length === 0) {
+    return [];
+  }
+  try {
+    const blocks = await fetchSupabaseRest<
+      Array<{ blocker_id: string; blocked_id: string }>
+    >(
+      supabaseUrl,
+      serviceKey,
+      `user_blocks?or=(blocker_id.eq.${encodeURIComponent(actorId)},blocked_id.eq.${encodeURIComponent(actorId)})&select=blocker_id,blocked_id`,
+    );
+    if (blocks.length === 0) {
+      return recipientIds;
+    }
+    const blockedSet = new Set<string>();
+    for (const row of blocks) {
+      if (row.blocker_id === actorId) blockedSet.add(row.blocked_id);
+      if (row.blocked_id === actorId) blockedSet.add(row.blocker_id);
+    }
+    return recipientIds.filter((id) => !blockedSet.has(id));
+  } catch {
+    return recipientIds;
+  }
 }
 
 function getRequiredEnv(name: string): string {
@@ -725,7 +785,13 @@ async function handleChatMessageWebhook(
     return jsonResponse({ skipped: "no_recipients" });
   }
 
-  const recipientIds = members.map((m) => m.user_id).filter((id) => UUID_REGEX.test(id));
+  const rawRecipientIds = members.map((m) => m.user_id).filter((id) => UUID_REGEX.test(id));
+  const recipientIds = await filterUnblockedRecipients(
+    supabaseUrl,
+    serviceKey,
+    senderId,
+    rawRecipientIds,
+  );
   if (recipientIds.length === 0) {
     return jsonResponse({ skipped: "no_valid_recipients" });
   }
@@ -871,9 +937,15 @@ async function handleVoiceCallPush(
     return jsonResponse({ error: "Você não participa desta conversa." }, 403);
   }
 
-  const recipientIds = activeMembers
+  const rawRecipientIds = activeMembers
     .map((m) => m.user_id)
     .filter((id) => id !== callerId && UUID_REGEX.test(id));
+  const recipientIds = await filterUnblockedRecipients(
+    supabaseUrl,
+    serviceKey,
+    callerId,
+    rawRecipientIds,
+  );
 
   if (recipientIds.length === 0) {
     return jsonResponse({ skipped: "no_recipients", callId });
@@ -1252,8 +1324,9 @@ async function handleQuickReply(
 
   if (!insertRes.ok) {
     const detail = await insertRes.text().catch(() => "");
+    console.error(`[send-push] quick reply insert failed (${insertRes.status}): ${detail.slice(0, 160)}`);
     return jsonResponse(
-      { error: `Não foi possível enviar a resposta (${insertRes.status}): ${detail.slice(0, 160)}` },
+      { error: "Não foi possível enviar a resposta agora." },
       500,
     );
   }
@@ -1275,8 +1348,9 @@ async function handleQuickReply(
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
+  activeRequestForCors = req;
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: CORS_HEADERS });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(req) });
   }
 
   if (req.method !== "POST") {
@@ -1364,7 +1438,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     return jsonResponse({ error: "Requisição não autorizada." }, 401);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Erro interno no send-push.";
-    return jsonResponse({ error: message }, 500);
+    console.error("[send-push] unhandled error:", error instanceof Error ? error.message : String(error));
+    return jsonResponse({ error: "Erro interno ao processar notificação." }, 500);
   }
 });

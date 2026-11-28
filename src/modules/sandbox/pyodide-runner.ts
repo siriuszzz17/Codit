@@ -94,7 +94,141 @@ export function truncateOutputToByteLimit(
 
 let sharedWorker: PyodideWorkerLike | null = null;
 
+function createSandboxedIframePyodideWorker(): PyodideWorkerLike {
+  const listeners: Record<"message" | "error", Set<(event: MessageEvent | ErrorEvent) => void>> = {
+    message: new Set(),
+    error: new Set(),
+  };
+  const pendingMessages: unknown[] = [];
+  let ready = false;
+  let terminated = false;
+
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("sandbox", "allow-scripts");
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.display = "none";
+
+  const bridgeCsp =
+    "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.4/full/; worker-src blob:; connect-src https://cdn.jsdelivr.net/pyodide/v0.27.4/full/;";
+
+  iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="${bridgeCsp}" /></head><body><script>
+(function(){
+  var worker = null;
+  var queue = [];
+  window.addEventListener("message", function(ev) {
+    var d = ev && ev.data;
+    if (!d || typeof d !== "object") return;
+    if (d.__coditBridge === "init" && typeof d.workerSource === "string") {
+      try {
+        var blob = new Blob([d.workerSource], { type: "application/javascript" });
+        var url = URL.createObjectURL(blob);
+        worker = new Worker(url);
+        worker.onmessage = function(e) {
+          window.parent.postMessage({ __coditBridge: "msg", payload: e.data }, "*");
+        };
+        worker.onerror = function(e) {
+          window.parent.postMessage({ __coditBridge: "err", message: (e && e.message) || "Erro no Web Worker do Pyodide." }, "*");
+        };
+        while (queue.length > 0) {
+          worker.postMessage(queue.shift());
+        }
+      } catch (err) {
+        window.parent.postMessage({ __coditBridge: "err", message: err && err.message ? String(err.message) : "Falha ao iniciar Worker isolado." }, "*");
+      }
+      return;
+    }
+    if (d.__coditBridge === "post") {
+      if (worker) worker.postMessage(d.payload);
+      else queue.push(d.payload);
+    }
+  });
+  window.parent.postMessage({ __coditBridge: "ready" }, "*");
+})();
+</script></body></html>`;
+
+  const onWindowMessage = (event: MessageEvent) => {
+    if (terminated || !iframe.contentWindow || event.source !== iframe.contentWindow) {
+      return;
+    }
+    const data = event.data as { __coditBridge?: string; payload?: unknown; message?: string } | null;
+    if (!data || typeof data !== "object" || !data.__coditBridge) {
+      return;
+    }
+    if (data.__coditBridge === "ready") {
+      void fetch(PYODIDE_WORKER_URL)
+        .then((res) => {
+          if (!res.ok) throw new Error("Falha ao carregar worker Pyodide.");
+          return res.text();
+        })
+        .then((workerSource) => {
+          if (terminated || !iframe.contentWindow) return;
+          iframe.contentWindow.postMessage({ __coditBridge: "init", workerSource }, "*");
+          ready = true;
+          while (pendingMessages.length > 0) {
+            iframe.contentWindow.postMessage({ __coditBridge: "post", payload: pendingMessages.shift() }, "*");
+          }
+        })
+        .catch((err) => {
+          const msg = err instanceof Error ? err.message : "Falha ao inicializar Pyodide isolado.";
+          for (const cb of listeners.error) {
+            cb({ message: msg } as ErrorEvent);
+          }
+        });
+      return;
+    }
+    if (data.__coditBridge === "msg") {
+      for (const cb of listeners.message) {
+        cb({ data: data.payload } as MessageEvent);
+      }
+      return;
+    }
+    if (data.__coditBridge === "err") {
+      for (const cb of listeners.error) {
+        cb({ message: data.message ?? "Erro no Web Worker do Pyodide." } as ErrorEvent);
+      }
+    }
+  };
+
+  window.addEventListener("message", onWindowMessage);
+  document.body.appendChild(iframe);
+
+  return {
+    postMessage(message: unknown) {
+      if (terminated) return;
+      if (ready && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ __coditBridge: "post", payload: message }, "*");
+      } else {
+        pendingMessages.push(message);
+      }
+    },
+    terminate() {
+      if (terminated) return;
+      terminated = true;
+      window.removeEventListener("message", onWindowMessage);
+      listeners.message.clear();
+      listeners.error.clear();
+      iframe.remove();
+    },
+    addEventListener(type, listener) {
+      listeners[type].add(listener);
+    },
+    removeEventListener(type, listener) {
+      listeners[type].delete(listener);
+    },
+  };
+}
+
 function defaultWorkerFactory(): PyodideWorkerLike {
+  if (
+    typeof window !== "undefined" &&
+    typeof document !== "undefined" &&
+    document.body &&
+    typeof fetch === "function" &&
+    window.location?.origin &&
+    window.location.origin !== "null"
+  ) {
+    return createSandboxedIframePyodideWorker();
+  }
   return new Worker(PYODIDE_WORKER_URL) as unknown as PyodideWorkerLike;
 }
 

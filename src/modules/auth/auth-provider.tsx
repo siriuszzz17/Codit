@@ -17,11 +17,14 @@ import {
   syncNativeAuthSession,
 } from "@/lib/codit-native-bridge";
 import {
+  clearNativeOAuthFlow,
   closeCapacitorOAuthBrowser,
   completeOAuthCallbackUrl,
+  hasActiveNativeOAuthFlow,
   isCapacitorNative,
   isNativeHandoffPath,
   isSupportedNativeCallbackUrl,
+  parseOAuthCallbackUrl,
   subscribeCapacitorOAuthCallback,
   subscribeDesktopOAuthCallback,
 } from "@/lib/native-oauth";
@@ -119,6 +122,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      const parsed = parseOAuthCallbackUrl(rawUrl);
+      if (parsed.kind === "code" && !hasActiveNativeOAuthFlow()) {
+        return;
+      }
+
       if (isCapacitorNative()) {
         await closeCapacitorOAuthBrowser();
       }
@@ -128,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       try {
         const result = await completeOAuthCallbackUrl(rawUrl, client);
+        clearNativeOAuthFlow();
         if (cancelled) {
           return;
         }

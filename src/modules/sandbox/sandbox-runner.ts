@@ -128,15 +128,10 @@ const SANDBOX_CSP_META =
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: https: blob:; font-src data: https:;" />';
 
 function injectHeadPayload(html: string, headPayload: string): string {
-  if (/<head[^>]*>/i.test(html)) {
-    return html.replace(/<head[^>]*>/i, (match) => `${match}\n${headPayload}`);
-  }
+  const withoutDoctype = html.trimStart().replace(/^<!doctype[^>]*>\s*/i, "");
 
-  if (/<html[^>]*>/i.test(html)) {
-    return html.replace(
-      /<html[^>]*>/i,
-      (match) => `${match}\n<head>\n${headPayload}\n</head>`,
-    );
+  if (/<(?:html|head|body)\b/i.test(withoutDoctype)) {
+    return `<!doctype html>\n${headPayload}\n${withoutDoctype}`;
   }
 
   return `<!doctype html>

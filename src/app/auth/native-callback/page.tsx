@@ -127,12 +127,14 @@ export default function NativeAuthCallbackPage() {
               >
                 Abrir no aplicativo Codit
               </a>
-              <a
-                href={handoff.customSchemeUrl}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border bg-surface-muted px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-accent"
-              >
-                Abrir via link direto
-              </a>
+              {!isAndroid ? (
+                <a
+                  href={handoff.customSchemeUrl}
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border bg-surface-muted px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-accent"
+                >
+                  Abrir via link direto
+                </a>
+              ) : null}
             </div>
           </div>
         ) : (

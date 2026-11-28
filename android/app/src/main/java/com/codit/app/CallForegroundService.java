@@ -244,6 +244,7 @@ public class CallForegroundService extends Service {
         Intent returnIntent = new Intent(this, MainActivity.class);
         returnIntent.setAction(MainActivity.ACTION_CALL_RETURN);
         returnIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        MainActivity.signInternalIntent(returnIntent);
         returnIntent.putExtra(CoditNotificationHelper.EXTRA_LINK_HREF, linkHref);
         returnIntent.putExtra(CoditNotificationHelper.EXTRA_CONVERSATION_ID, currentConversationId);
         returnIntent.putExtra(CoditNotificationHelper.EXTRA_CALL_ACTION, "return");

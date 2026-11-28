@@ -3,10 +3,10 @@
 ## 1. Autenticação, Sessão & OAuth Multiplataforma
 
 - **Sessão PKCE (`src/lib/supabase/client.ts`):** `flowType: "pkce"`, `persistSession: true`, `autoRefreshToken: true`, `storageKey: "codit-supabase-auth"`.
-- **Sessão Nativa Background (`NativeSessionStore.java`):** `SharedPreferences` (`codit_native_auth`, `MODE_PRIVATE`) sincronizada por `AuthProvider`, com refresh automático em `/auth/v1/token?grant_type=refresh_token` para `RemoteInput` Android.
+- **Sessão Nativa Background (`NativeSessionStore.java`):** `SharedPreferences` (`codit_native_auth`, `MODE_PRIVATE`) cifrada com AES-GCM no `AndroidKeyStore`, sincronizada por `AuthProvider` apenas para `*.supabase.co`, com refresh automático em `/auth/v1/token?grant_type=refresh_token` para `RemoteInput` Android.
 - **Fluxos de Entrada:**
   - E-mail/senha (`signUpSchema` exige aceite explícito dos termos LGPD → grava `terms_accepted_at` + `privacy_version`), confirmação `token_hash` (`verifyOtp`) e reenvio com cooldown `60s` (`3` tentativas / `15min`).
-  - Google OAuth PKCE: Web (`/auth/callback`), Tauri loopback (`127.0.0.1:43823` → `codit://oauth-callback`) e Android (`/auth/native-callback` → `intent://` / `com.codit.app://auth/callback`).
+  - Google OAuth PKCE: Web (`/auth/callback`), Tauri loopback (`127.0.0.1:43823` → `codit://oauth-callback`) e Android (`/auth/native-callback` → `intent://` com `package=com.codit.app` + App Links `autoVerify`), com bloqueio de fragmentos implícitos `#access_token` e exigência de fluxo OAuth iniciado localmente.
 
 ---
 

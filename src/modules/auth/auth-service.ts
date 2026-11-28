@@ -2,6 +2,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import {
   cancelDesktopOAuth,
   getAuthPlatform,
+  markNativeOAuthFlowStarted,
   openCapacitorOAuthBrowser,
   openDesktopOAuthUrl,
   prepareDesktopOAuth,
@@ -379,6 +380,7 @@ export async function signInWithGoogle(
         );
       }
 
+      markNativeOAuthFlowStarted();
       await openDesktopOAuthUrl(data.url);
       return { mode: "external_desktop", url: data.url };
     } catch (error) {
@@ -421,6 +423,7 @@ export async function signInWithGoogle(
     }
 
     try {
+      markNativeOAuthFlowStarted();
       await openCapacitorOAuthBrowser(data.url);
     } catch {
       throw new AuthServiceError(

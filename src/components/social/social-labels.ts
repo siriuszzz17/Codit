@@ -70,16 +70,10 @@ const PREVIEW_CSP_META =
 
 export function buildSafeHtmlPreviewDoc(sourceCode: string): string {
   const trimmed = sourceCode.trim();
+  const withoutDoctype = trimmed.replace(/^<!doctype[^>]*>\s*/i, "");
 
-  if (/<head\b[^>]*>/i.test(trimmed)) {
-    return trimmed.replace(/<head\b[^>]*>/i, (match) => `${match}\n${PREVIEW_CSP_META}`);
-  }
-
-  if (/<html\b[^>]*>/i.test(trimmed)) {
-    return trimmed.replace(
-      /<html\b[^>]*>/i,
-      (match) => `${match}\n<head>${PREVIEW_CSP_META}</head>`,
-    );
+  if (/<(?:html|head|body)\b/i.test(withoutDoctype)) {
+    return `<!DOCTYPE html>\n${PREVIEW_CSP_META}\n${withoutDoctype}`;
   }
 
   return [

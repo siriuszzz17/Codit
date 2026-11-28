@@ -39,6 +39,11 @@ function emptyStringToNull(value: unknown): unknown {
   return value;
 }
 
+const TRUSTED_AVATAR_HOSTS = new Set([
+  "lh3.googleusercontent.com",
+  "avatars.githubusercontent.com",
+]);
+
 function isSafeHttpUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
@@ -48,8 +53,24 @@ function isSafeHttpUrl(rawUrl: string): boolean {
   }
 }
 
+function isTrustedAvatarHttpsUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    return (
+      TRUSTED_AVATAR_HOSTS.has(host) ||
+      (host.endsWith(".supabase.co") && host.length > ".supabase.co".length)
+    );
+  } catch {
+    return false;
+  }
+}
+
 function isAllowedAvatarValue(rawUrl: string): boolean {
-  return isSafeHttpUrl(rawUrl) || isAllowedAvatarPath(rawUrl);
+  return isTrustedAvatarHttpsUrl(rawUrl) || isAllowedAvatarPath(rawUrl);
 }
 
 function normalizeSkillsList(rawSkills: readonly string[]): string[] {

@@ -33,12 +33,38 @@ import {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const ALLOWED_CORS_ORIGINS = new Set<string>([
+  "https://codit-omega.vercel.app",
+  "https://localhost",
+  "http://localhost",
+  "capacitor://localhost",
+  "tauri://localhost",
+  "http://tauri.localhost",
+  "https://tauri.localhost",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+]);
+
+function buildCorsHeaders(req?: Request): Record<string, string> {
+  const extra = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const origin = req?.headers.get("origin")?.trim() ?? "";
+  const allowedOrigin =
+    origin && (ALLOWED_CORS_ORIGINS.has(origin) || extra.includes(origin))
+      ? origin
+      : "https://codit-omega.vercel.app";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    Vary: "Origin",
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+}
+
+let activeRequestForCors: Request | undefined;
 
 class TutorUpstreamError extends Error {
   readonly code: "timeout" | "rate_limited" | "auth_error" | "upstream_error" | "invalid_response";
@@ -69,11 +95,48 @@ function jsonResponse(
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...CORS_HEADERS,
+      ...buildCorsHeaders(activeRequestForCors),
       "Content-Type": "application/json; charset=utf-8",
       ...extraHeaders,
     },
   });
+}
+
+async function checkPersistentRateLimit(
+  supabaseUrl: string,
+  serviceKey: string,
+  userId: string,
+): Promise<{ allowed: boolean; retryAfterSeconds: number } | null> {
+  try {
+    const res = await fetch(
+      `${supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/consume_ai_tutor_rate_limit`,
+      {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ p_user_id: userId }),
+      },
+    );
+    if (!res.ok) {
+      return null;
+    }
+    const payload = (await res.json()) as {
+      allowed?: boolean;
+      retry_after_seconds?: number;
+    };
+    if (typeof payload.allowed !== "boolean") {
+      return null;
+    }
+    return {
+      allowed: payload.allowed,
+      retryAfterSeconds: Math.max(0, Number(payload.retry_after_seconds ?? 0)),
+    };
+  } catch {
+    return null;
+  }
 }
 
 async function authenticateBearerUser(
@@ -206,8 +269,9 @@ async function callProvider(
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
+  activeRequestForCors = req;
   if (req.method === "OPTIONS") {
-    return new Response("ok", { status: 200, headers: CORS_HEADERS });
+    return new Response("ok", { status: 200, headers: buildCorsHeaders(req) });
   }
 
   if (req.method !== "POST") {
@@ -228,7 +292,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return authResult.error;
   }
 
-  const limit = rateLimiter.check(authResult.userId);
+  const limit =
+    (await checkPersistentRateLimit(supabaseUrl, serviceKey, authResult.userId)) ??
+    rateLimiter.check(authResult.userId);
   if (!limit.allowed) {
     return jsonResponse(
       {

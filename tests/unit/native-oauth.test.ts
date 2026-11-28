@@ -28,7 +28,7 @@ describe("native-oauth helpers", () => {
     expect(isSupportedNativeCallbackUrl("javascript:alert(1)")).toBe(false);
   });
 
-  it("parses PKCE codes, implicit hash tokens, and OAuth provider errors", () => {
+  it("parses PKCE codes, rejects implicit hash tokens, and maps OAuth provider errors", () => {
     expect(
       parseOAuthCallbackUrl("com.codit.app://auth/callback?code=pkce-123"),
     ).toEqual({ kind: "code", code: "pkce-123" });
@@ -37,7 +37,7 @@ describe("native-oauth helpers", () => {
       parseOAuthCallbackUrl(
         "http://127.0.0.1:43823/auth/callback#access_token=atk&refresh_token=rtk",
       ),
-    ).toEqual({ kind: "tokens", accessToken: "atk", refreshToken: "rtk" });
+    ).toEqual({ kind: "empty" });
 
     const errorParsed = parseOAuthCallbackUrl(
       "com.codit.app://auth/callback?error=access_denied&error_description=invalid+flow+state",
@@ -156,18 +156,15 @@ describe("native-oauth helpers", () => {
     expect(second.user?.id).toBe("user-1");
   });
 
-  it("supports implicit hash token completion via setSession", async () => {
-    const fakeSession = {
-      access_token: "atk",
-      user: { id: "user-2", email: "mobile@codit.dev" },
-    };
-    const setSession = vi.fn().mockResolvedValue({
-      data: { session: fakeSession, user: fakeSession.user },
+  it("ignores implicit hash tokens and never calls setSession (anti Login CSRF)", async () => {
+    const setSession = vi.fn();
+    const getSession = vi.fn().mockResolvedValue({
+      data: { session: null },
       error: null,
     });
 
     const mockClient = {
-      auth: { setSession },
+      auth: { setSession, getSession },
     } as unknown as CoditSupabaseClient;
 
     const result = await completeOAuthCallbackUrl(
@@ -175,11 +172,9 @@ describe("native-oauth helpers", () => {
       mockClient,
     );
 
-    expect(setSession).toHaveBeenCalledWith({
-      access_token: "atk",
-      refresh_token: "rtk",
-    });
-    expect(result.user?.id).toBe("user-2");
+    expect(setSession).not.toHaveBeenCalled();
+    expect(result.session).toBeNull();
+    expect(result.user).toBeNull();
   });
 
   it("resolves email confirmation redirects per platform without leaking native localhost origins", () => {
@@ -254,10 +249,8 @@ describe("native-oauth helpers", () => {
     const hashHandoff = buildNativeAppCallbackUrls(
       "https://codit-omega.vercel.app/auth/native-callback#access_token=atk&refresh_token=rtk",
     );
-    expect(hashHandoff.hasAuthPayload).toBe(true);
-    expect(hashHandoff.customSchemeUrl).toBe(
-      "com.codit.app://auth/callback#access_token=atk&refresh_token=rtk",
-    );
-    expect(hashHandoff.androidIntentUrl).toBe(hashHandoff.customSchemeUrl);
+    expect(hashHandoff.hasAuthPayload).toBe(false);
+    expect(hashHandoff.customSchemeUrl).toBe("com.codit.app://auth/callback");
+    expect(hashHandoff.androidIntentUrl).toContain("package=com.codit.app");
   });
 });

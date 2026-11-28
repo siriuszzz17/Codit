@@ -3,6 +3,10 @@ package com.codit.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import java.io.ByteArrayOutputStream;
@@ -11,8 +15,13 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -36,7 +45,99 @@ public final class NativeSessionStore {
         "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
     );
 
+    private static final String KEYSTORE_PROVIDER = "AndroidKeyStore";
+    private static final String KEY_ALIAS = "codit_native_auth_aes_v1";
+    private static final String ENC_PREFIX = "v1:";
+    private static final int GCM_IV_LEN = 12;
+    private static final int GCM_TAG_BITS = 128;
+
     private static final Object LOCK = new Object();
+
+    @Nullable
+    private static SecretKey getOrCreateSecretKey() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return null;
+        }
+        try {
+            KeyStore ks = KeyStore.getInstance(KEYSTORE_PROVIDER);
+            ks.load(null);
+            if (ks.containsAlias(KEY_ALIAS)) {
+                KeyStore.Entry entry = ks.getEntry(KEY_ALIAS, null);
+                if (entry instanceof KeyStore.SecretKeyEntry) {
+                    return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+                }
+            }
+            KeyGenerator keyGenerator = KeyGenerator.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES,
+                KEYSTORE_PROVIDER
+            );
+            KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build();
+            keyGenerator.init(spec);
+            return keyGenerator.generateKey();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    @NonNull
+    private static String encryptSecret(@NonNull String plain) {
+        if (plain.isEmpty()) {
+            return "";
+        }
+        SecretKey key = getOrCreateSecretKey();
+        if (key == null) {
+            return "";
+        }
+        try {
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, key);
+            byte[] iv = cipher.getIV();
+            byte[] ciphertext = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
+            byte[] combined = new byte[iv.length + ciphertext.length];
+            System.arraycopy(iv, 0, combined, 0, iv.length);
+            System.arraycopy(ciphertext, 0, combined, iv.length, ciphertext.length);
+            return ENC_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP);
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    @NonNull
+    private static String decryptSecret(@Nullable String stored) {
+        if (stored == null || stored.isEmpty()) {
+            return "";
+        }
+        if (!stored.startsWith(ENC_PREFIX)) {
+            return "";
+        }
+        SecretKey key = getOrCreateSecretKey();
+        if (key == null) {
+            return "";
+        }
+        try {
+            byte[] combined = Base64.decode(stored.substring(ENC_PREFIX.length()), Base64.NO_WRAP);
+            if (combined.length <= GCM_IV_LEN) {
+                return "";
+            }
+            byte[] iv = new byte[GCM_IV_LEN];
+            byte[] ciphertext = new byte[combined.length - GCM_IV_LEN];
+            System.arraycopy(combined, 0, iv, 0, GCM_IV_LEN);
+            System.arraycopy(combined, GCM_IV_LEN, ciphertext, 0, ciphertext.length);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(GCM_TAG_BITS, iv));
+            byte[] plain = cipher.doFinal(ciphertext);
+            return new String(plain, StandardCharsets.UTF_8);
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
 
     public static final class SessionSnapshot {
         public final String supabaseUrl;
@@ -81,7 +182,8 @@ public final class NativeSessionStore {
                 return false;
             }
             if ("https".equalsIgnoreCase(scheme)) {
-                return true;
+                String lowerHost = host.toLowerCase(Locale.US);
+                return lowerHost.endsWith(".supabase.co") && lowerHost.length() > ".supabase.co".length();
             }
             return (
                 "http".equalsIgnoreCase(scheme) &&
@@ -114,6 +216,12 @@ public final class NativeSessionStore {
                 return;
             }
 
+            String encAccess = encryptSecret(accessToken);
+            String encRefresh = encryptSecret(refreshToken);
+            if (encAccess.isEmpty()) {
+                return;
+            }
+
             synchronized (LOCK) {
                 SharedPreferences prefs =
                     context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -122,8 +230,8 @@ public final class NativeSessionStore {
                     .putString(KEY_SUPABASE_URL, supabaseUrl)
                     .putString(KEY_ANON_KEY, anonKey)
                     .putString(KEY_USER_ID, userId)
-                    .putString(KEY_ACCESS_TOKEN, accessToken)
-                    .putString(KEY_REFRESH_TOKEN, refreshToken)
+                    .putString(KEY_ACCESS_TOKEN, encAccess)
+                    .putString(KEY_REFRESH_TOKEN, encRefresh)
                     .putLong(KEY_EXPIRES_AT_SEC, expiresAtSec)
                     .apply();
             }
@@ -146,8 +254,8 @@ public final class NativeSessionStore {
             String supabaseUrl = prefs.getString(KEY_SUPABASE_URL, "");
             String anonKey = prefs.getString(KEY_ANON_KEY, "");
             String userId = prefs.getString(KEY_USER_ID, "");
-            String accessToken = prefs.getString(KEY_ACCESS_TOKEN, "");
-            String refreshToken = prefs.getString(KEY_REFRESH_TOKEN, "");
+            String accessToken = decryptSecret(prefs.getString(KEY_ACCESS_TOKEN, ""));
+            String refreshToken = decryptSecret(prefs.getString(KEY_REFRESH_TOKEN, ""));
             long expiresAtSec = prefs.getLong(KEY_EXPIRES_AT_SEC, 0L);
 
             if (
@@ -226,15 +334,19 @@ public final class NativeSessionStore {
                 nextExpiresAt
             );
 
-            synchronized (LOCK) {
-                SharedPreferences prefs =
-                    context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                prefs
-                    .edit()
-                    .putString(KEY_ACCESS_TOKEN, updated.accessToken)
-                    .putString(KEY_REFRESH_TOKEN, updated.refreshToken)
-                    .putLong(KEY_EXPIRES_AT_SEC, updated.expiresAtSec)
-                    .apply();
+            String encAccess = encryptSecret(updated.accessToken);
+            String encRefresh = encryptSecret(updated.refreshToken);
+            if (!encAccess.isEmpty()) {
+                synchronized (LOCK) {
+                    SharedPreferences prefs =
+                        context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                    prefs
+                        .edit()
+                        .putString(KEY_ACCESS_TOKEN, encAccess)
+                        .putString(KEY_REFRESH_TOKEN, encRefresh)
+                        .putLong(KEY_EXPIRES_AT_SEC, updated.expiresAtSec)
+                        .apply();
+                }
             }
             return updated;
         } catch (Throwable ignored) {

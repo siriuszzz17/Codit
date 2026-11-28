@@ -117,10 +117,7 @@ export default function AuthCallbackPage() {
         return;
       }
 
-      if (
-        parsedCallback.kind === "code" ||
-        parsedCallback.kind === "tokens"
-      ) {
+      if (parsedCallback.kind === "code") {
         try {
           const completed = await completeOAuthCallbackUrl(currentHref, client);
           if (cancelled) {

@@ -479,6 +479,7 @@ function runWithSandboxedIframe(
 
     const handleMessage = (event: MessageEvent) => {
       if (settled) return;
+      if (!iframe.contentWindow || event.source !== iframe.contentWindow) return;
       const normalized = normalizeRunnerPayload(event.data, runId, testCases);
       if (!normalized) return;
       settled = true;

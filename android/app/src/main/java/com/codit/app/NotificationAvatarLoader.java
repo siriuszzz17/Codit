@@ -224,6 +224,13 @@ public final class NotificationAvatarLoader {
                 return false;
             }
             String lower = host.toLowerCase(Locale.US);
+            boolean trustedHost =
+                "lh3.googleusercontent.com".equals(lower) ||
+                "avatars.githubusercontent.com".equals(lower) ||
+                (lower.endsWith(".supabase.co") && lower.length() > ".supabase.co".length());
+            if (!trustedHost) {
+                return false;
+            }
             if (
                 "localhost".equals(lower) ||
                 lower.endsWith(".local") ||

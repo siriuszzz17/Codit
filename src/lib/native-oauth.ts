@@ -37,18 +37,56 @@ const ALLOWED_HANDOFF_QUERY_KEYS = [
 ] as const;
 
 const ALLOWED_HANDOFF_HASH_KEYS = [
-  "access_token",
-  "refresh_token",
   "error",
   "error_code",
   "error_description",
 ] as const;
 
+const NATIVE_OAUTH_PENDING_KEY = "codit:native-oauth-pending-ts";
+const NATIVE_OAUTH_PENDING_TTL_MS = 10 * 60 * 1000;
+
+export function markNativeOAuthFlowStarted(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.sessionStorage?.setItem(NATIVE_OAUTH_PENDING_KEY, String(Date.now()));
+  } catch {
+    // noop
+  }
+}
+
+export function clearNativeOAuthFlow(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.sessionStorage?.removeItem(NATIVE_OAUTH_PENDING_KEY);
+  } catch {
+    // noop
+  }
+}
+
+export function hasActiveNativeOAuthFlow(nowMs: number = Date.now()): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  try {
+    const raw = window.sessionStorage?.getItem(NATIVE_OAUTH_PENDING_KEY);
+    if (!raw) {
+      return false;
+    }
+    const startedAt = Number(raw);
+    return Number.isFinite(startedAt) && nowMs - startedAt >= 0 && nowMs - startedAt <= NATIVE_OAUTH_PENDING_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
 export type ParsedOAuthCallback =
   | { kind: "error"; code?: string | undefined; message: string }
   | { kind: "code"; code: string }
   | { kind: "token_hash"; tokenHash: string; type: EmailOtpType }
-  | { kind: "tokens"; accessToken: string; refreshToken: string }
   | { kind: "empty" };
 
 interface CapacitorWindow extends Window {
@@ -131,8 +169,6 @@ export function buildNativeAppCallbackUrls(rawUrl: string): NativeAppHandoffUrls
 
     const customSchemeUrl = `${NATIVE_MOBILE_AUTH_CALLBACK_URL}${queryString ? `?${queryString}` : ""}${hashString ? `#${hashString}` : ""}`;
 
-    const hasHashTokens =
-      filteredHash.has("access_token") && filteredHash.has("refresh_token");
     const hasCode = filteredQuery.has("code");
     const hasTokenHash = filteredQuery.has("token_hash");
     const errorCode =
@@ -154,16 +190,13 @@ export function buildNativeAppCallbackUrls(rawUrl: string): NativeAppHandoffUrls
           )
         : null;
 
-    const androidIntentUrl =
-      hasHashTokens && !hasCode && !hasTokenHash
-        ? customSchemeUrl
-        : `intent://auth/callback${queryString ? `?${queryString}` : ""}#Intent;scheme=com.codit.app;package=${ANDROID_APP_PACKAGE};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
+    const androidIntentUrl = `intent://auth/callback${queryString ? `?${queryString}` : ""}#Intent;scheme=com.codit.app;package=${ANDROID_APP_PACKAGE};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
 
     return {
       customSchemeUrl,
       androidIntentUrl,
       hasAuthPayload:
-        hasCode || hasTokenHash || hasHashTokens || errorMessage !== null,
+        hasCode || hasTokenHash || errorMessage !== null,
       errorMessage,
     };
   } catch {
@@ -270,12 +303,6 @@ export function parseOAuthCallbackUrl(rawUrl: string): ParsedOAuthCallback {
       };
     }
 
-    const accessToken = hashParams.get("access_token")?.trim();
-    const refreshToken = hashParams.get("refresh_token")?.trim();
-    if (accessToken && refreshToken) {
-      return { kind: "tokens", accessToken, refreshToken };
-    }
-
     return { kind: "empty" };
   } catch {
     return { kind: "empty" };
@@ -343,21 +370,6 @@ export async function completeOAuthCallbackUrl(
       ) as Error & { code?: string };
       mapped.code = error.code;
       throw mapped;
-    }
-
-    return {
-      session: data.session,
-      user: data.user ?? data.session?.user ?? null,
-    };
-  }
-
-  if (parsed.kind === "tokens") {
-    const { data, error } = await client.auth.setSession({
-      access_token: parsed.accessToken,
-      refresh_token: parsed.refreshToken,
-    });
-    if (error) {
-      throw new Error(mapSupabaseAuthError(error, { operation: "setSession" }));
     }
 
     return {

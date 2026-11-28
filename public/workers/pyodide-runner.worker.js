@@ -9,6 +9,19 @@ var MAX_OUTPUT_BYTES = 16 * 1024;
 var LESSON_RUNNER_SOURCE = "codit-lesson-runner";
 var SANDBOX_RUNNER_SOURCE = "codit-pyodide-sandbox";
 
+// Bloqueia acesso a CacheStorage e IndexedDB da origem antes de executar código Python.
+["caches", "indexedDB"].forEach(function (apiName) {
+  try {
+    Object.defineProperty(self, apiName, {
+      value: undefined,
+      writable: false,
+      configurable: false,
+    });
+  } catch {
+    // noop
+  }
+});
+
 var pyodideInstance = null;
 
 function postProgress(runId, stage, percent, label) {
@@ -41,11 +54,11 @@ function truncateUtf8(text, maxBytes) {
   return { text: value.slice(0, maxBytes), truncated: true };
 }
 
-async function ensurePyodide(runId, cdnBase) {
+async function ensurePyodide(runId) {
   if (pyodideInstance) {
     return pyodideInstance;
   }
-  var base = typeof cdnBase === "string" && cdnBase ? cdnBase : PYODIDE_CDN_BASE;
+  var base = PYODIDE_CDN_BASE;
   postProgress(runId, "downloading", 25, "Baixando runtime Python (Pyodide)...");
   importScripts(base + "pyodide.js");
   postProgress(runId, "initializing", 65, "Inicializando interpretador Python (WASM)...");

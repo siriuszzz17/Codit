@@ -6,6 +6,7 @@ import type { SandboxLanguage } from "@/lib/supabase/database.types";
 import { getLanguageMeta } from "@/modules/sandbox/language-catalog";
 import {
   PYODIDE_EXECUTION_TIMEOUT_MS,
+  resetPyodideWorker,
   runPythonCode,
   type PyodideExecResult,
   type PyodideLoadProgress,
@@ -91,6 +92,12 @@ export function SandboxPreview({
   const [pythonResult, setPythonResult] = useState<PyodideExecResult | null>(
     null,
   );
+
+  useEffect(() => {
+    return () => {
+      resetPyodideWorker();
+    };
+  }, [projectTitle, language]);
 
   async function handleRunPython() {
     if (pythonRunning) return;
@@ -188,7 +195,7 @@ export function SandboxPreview({
 
     function handleMessage(event: MessageEvent) {
       const iframeWindow = iframeRef.current?.contentWindow;
-      if (iframeWindow && event.source !== iframeWindow) {
+      if (!iframeWindow || event.source !== iframeWindow) {
         return;
       }
 

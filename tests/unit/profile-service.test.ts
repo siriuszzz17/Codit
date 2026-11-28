@@ -67,7 +67,7 @@ describe("profile-service", () => {
   it("creates profile with role='student' and safe metadata fallback when absent", async () => {
     const created = createProfileRow({
       full_name: "Octopy Dev",
-      avatar_url: "https://example.com/avatar.png",
+      avatar_url: "https://lh3.googleusercontent.com/a/avatar.png",
     });
 
     const maybeSingle = vi
@@ -92,7 +92,7 @@ describe("profile-service", () => {
         email: "ALUNO@CODIT.DEV",
         user_metadata: {
           full_name: "Octopy Dev",
-          avatar_url: "https://example.com/avatar.png",
+          avatar_url: "https://lh3.googleusercontent.com/a/avatar.png",
         },
       },
       mockClient,
@@ -103,7 +103,7 @@ describe("profile-service", () => {
         id: "user-123",
         email: "aluno@codit.dev",
         full_name: "Octopy Dev",
-        avatar_url: "https://example.com/avatar.png",
+        avatar_url: "https://lh3.googleusercontent.com/a/avatar.png",
         role: "student",
       },
       { onConflict: "id" },

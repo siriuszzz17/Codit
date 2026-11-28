@@ -64,10 +64,19 @@ export class LearningServiceError extends Error {
   }
 }
 
-export function normalizeLessonRow(row: LessonRow): NormalizedLesson {
+const PUBLIC_LESSON_COLUMNS =
+  "id, track_id, slug, title, summary, content_md, starter_code, language, order_index, xp_reward, test_cases, is_published, created_at, updated_at";
+
+export function normalizeLessonRow(
+  row: Omit<LessonRow, "solution_code" | "hints"> & {
+    solution_code?: string;
+    hints?: unknown;
+  },
+): NormalizedLesson {
   return {
     ...row,
-    hints: normalizeLessonHints(row.hints),
+    solution_code: "",
+    hints: normalizeLessonHints(row.hints ?? []),
     test_cases: normalizeLessonTestCases(row.test_cases),
   };
 }
@@ -129,7 +138,7 @@ export async function listPublishedTracksWithProgress(
 
   const { data: lessonsData, error: lessonsError } = await supabase
     .from("lessons")
-    .select("*")
+    .select(PUBLIC_LESSON_COLUMNS)
     .in("track_id", trackIds)
     .eq("is_published", true)
     .order("order_index", { ascending: true });
@@ -208,7 +217,7 @@ export async function getLessonBySlug(
 
   const { data: lessonData, error: lessonError } = await supabase
     .from("lessons")
-    .select("*")
+    .select(PUBLIC_LESSON_COLUMNS)
     .eq("slug", parsedSlug.data)
     .eq("is_published", true)
     .maybeSingle();
@@ -241,7 +250,7 @@ export async function getLessonBySlug(
         .maybeSingle(),
       supabase
         .from("lessons")
-        .select("*")
+        .select(PUBLIC_LESSON_COLUMNS)
         .eq("track_id", lesson.track_id)
         .eq("is_published", true)
         .order("order_index", { ascending: true }),

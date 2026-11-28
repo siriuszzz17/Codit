@@ -14,6 +14,8 @@ import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.WindowMetrics;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResult;
@@ -26,9 +28,12 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 import java.lang.ref.WeakReference;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import org.json.JSONObject;
 
 /**
@@ -47,6 +52,23 @@ public class MainActivity extends BridgeActivity {
         "com.codit.app.action.OPEN_FROM_NOTIFICATION";
     public static final String ACTION_CALL_RETURN =
         "com.codit.app.action.CALL_RETURN";
+    public static final String EXTRA_INTERNAL_INTENT_TOKEN =
+        "codit_internal_intent_token";
+    private static final String INTERNAL_INTENT_SECRET = UUID.randomUUID().toString();
+    private static final String ANDROID_WEBVIEW_CSP =
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.4/full/; " +
+        "worker-src 'self' blob:; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://avatars.githubusercontent.com; " +
+        "font-src 'self' data:; " +
+        "media-src 'self' blob:; " +
+        "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net/pyodide/v0.27.4/full/ https://api.github.com https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com; " +
+        "object-src 'none'; base-uri 'self'; form-action 'self'";
+
+    public static void signInternalIntent(@NonNull Intent intent) {
+        intent.putExtra(EXTRA_INTERNAL_INTENT_TOKEN, INTERNAL_INTENT_SECRET);
+    }
 
     // Mesmos valores de --background em src/app/globals.css (claro / escuro).
     private static final int LIGHT_BACKGROUND = Color.parseColor("#F8F7FC");
@@ -220,6 +242,10 @@ public class MainActivity extends BridgeActivity {
         if (intent == null) {
             return;
         }
+        String intentToken = intent.getStringExtra(EXTRA_INTERNAL_INTENT_TOKEN);
+        if (!INTERNAL_INTENT_SECRET.equals(intentToken)) {
+            return;
+        }
         String rawHref = intent.getStringExtra(CoditNotificationHelper.EXTRA_LINK_HREF);
         if (rawHref == null || rawHref.trim().isEmpty()) {
             Bundle extras = intent.getExtras();
@@ -271,6 +297,31 @@ public class MainActivity extends BridgeActivity {
         }
 
         final WebView webView = getBridge().getWebView();
+        webView.setWebViewClient(
+            new BridgeWebViewClient(getBridge()) {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(
+                    WebView view,
+                    WebResourceRequest request
+                ) {
+                    WebResourceResponse response = super.shouldInterceptRequest(view, request);
+                    if (
+                        response != null &&
+                        response.getMimeType() != null &&
+                        response.getMimeType().toLowerCase(Locale.US).contains("text/html")
+                    ) {
+                        Map<String, String> headers = new HashMap<>();
+                        if (response.getResponseHeaders() != null) {
+                            headers.putAll(response.getResponseHeaders());
+                        }
+                        headers.put("Content-Security-Policy", ANDROID_WEBVIEW_CSP);
+                        headers.put("X-Content-Type-Options", "nosniff");
+                        response.setResponseHeaders(headers);
+                    }
+                    return response;
+                }
+            }
+        );
         webView.setWebChromeClient(
             new CoditWebChromeClient(
                 this,

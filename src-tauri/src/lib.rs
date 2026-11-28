@@ -8,9 +8,29 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_notification::init())
-        .on_permission_request(|_webview, kind| match kind {
-            PermissionKind::Microphone | PermissionKind::Camera => PermissionResponse::Allow,
-            _ => PermissionResponse::Default,
+        .on_permission_request(|webview, kind| {
+            let is_trusted_origin = webview
+                .url()
+                .ok()
+                .and_then(|url| {
+                    let scheme = url.scheme();
+                    let host = url.host_str()?;
+                    let trusted = (scheme == "tauri" && host == "localhost")
+                        || ((scheme == "http" || scheme == "https") && host == "tauri.localhost")
+                        || (cfg!(debug_assertions)
+                            && scheme == "http"
+                            && (host == "localhost" || host == "127.0.0.1"));
+                    Some(trusted)
+                })
+                .unwrap_or(false);
+
+            match kind {
+                PermissionKind::Microphone | PermissionKind::Camera if is_trusted_origin => {
+                    PermissionResponse::Allow
+                }
+                PermissionKind::Microphone | PermissionKind::Camera => PermissionResponse::Deny,
+                _ => PermissionResponse::Default,
+            }
         });
 
     #[cfg(desktop)]
