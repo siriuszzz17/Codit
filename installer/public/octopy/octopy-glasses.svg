@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 24" shape-rendering="crispEdges">
+  <!-- Octopy with headphones + square pixel glasses + waving tentacle (matching reference) -->
+  <!-- Headphone band -->
+  <path fill="#0B0816" d="M7 1h10v1h2v1h1v2h1v4h1v4h-2v1h-1v2h2v-2h1v-1h2v3h-1v2h-2v1h-2v2h-2v-2h-1v2h-2v-2h-2v2H9v-2H7v2H5v-2H4v-2h2v-3H4v-4h1V5h1V3h1V2h1V1Z" />
+  <path fill="#7B709E" d="M8 2h8v1H8V2ZM6 3h2v1H6V3Zm10 0h2v1h-2V3ZM5 4h1v2H5V4Zm13 0h1v2h-1V4Z" />
+  <!-- Ear cups -->
+  <path fill="#A69CC9" d="M4 9h2v3H4V9Zm14 0h2v3h-2V9Z" />
+  <path fill="#6A5F8F" d="M5 11h1v2H5v-2Zm14 0h1v2h-1v-2Z" />
+  <!-- Main purple body -->
+  <path fill="#8A38F6" d="M8 4h8v1h2v2h1v8H6V7h1V5h1V4Z" />
+  <path fill="#C996FF" d="M9 5h3v2H9V5Z" />
+  <path fill="#6824C9" d="M6 14h13v2h-1v2h-1v-2h-2v2h-1v-2h-2v2h-1v-2H9v2H8v-2H6v2H5v-2h1v-2Z" />
+  <!-- Waving tentacle right -->
+  <path fill="#8A38F6" d="M19 14h2v2h-2v-2Zm2-2h2v3h-2v-3Z" />
+  <path fill="#6824C9" d="M20 15h2v1h-2v-1Z" />
+  <!-- Square glasses frame -->
+  <path fill="#1B162B" d="M7 8h5v4H7V8Zm6 0h5v4h-5V8Z" />
+  <rect x="12" y="9" width="1" height="1" fill="#1B162B" />
+  <!-- Glasses lenses (white + dark pupils) -->
+  <path fill="#FFFFFF" d="M8 9h3v2H8V9Zm6 0h3v2h-3V9Z" />
+  <path fill="#0B0816" d="M9 9h2v2H9V9Zm6 0h2v2h-2V9Z" />
+  <rect x="9" y="9" width="1" height="1" fill="#FFFFFF" />
+  <rect x="15" y="9" width="1" height="1" fill="#FFFFFF" />
+  <!-- Cheeks & open happy mouth -->
+  <path fill="#F472B6" d="M7 13h2v1H7v-1Zm9 0h2v1h-2v-1Z" />
+  <path fill="#0B0816" d="M11 13h2v2h-2v-2Z" />
+  <rect x="11" y="14" width="2" height="1" fill="#F472B6" />
+</svg>

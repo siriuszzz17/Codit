@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #14121d;
+  --bg-titlebar: #1e1a2e;
+  --bg-frame: #181426;
+  --bg-card: #13101d;
+  --bg-terminal: #0b0912;
+  --border-subtle: #38305a;
+  --border-bright: #524680;
+  --accent-cyan: #4deeea;
+  --accent-purple: #8a38f6;
+  --accent-purple-hover: #9b52ff;
+  --badge-ok-bg: #4ade80;
+  --badge-ok-fg: #0b2415;
+  --text-primary: #f4f3fa;
+  --text-lavender: #c9bcee;
+  --text-muted: #9e98b8;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.font-pixel-mono {
+  font-family: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.speech-bubble {
+  position: relative;
+  background: #201b32;
+  border: 2px solid #cfc7eb;
+  box-shadow: 0 4px 0 rgba(7, 5, 14, 0.55);
+}
+
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  right: 26px;
+  width: 14px;
+  height: 10px;
+  background: #201b32;
+  border-right: 2px solid #cfc7eb;
+  border-bottom: 2px solid #cfc7eb;
+  transform: skewX(-28deg);
+}
+
+.codit-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.codit-scroll::-webkit-scrollbar-track {
+  background: #120f1c;
+}
+
+.codit-scroll::-webkit-scrollbar-thumb {
+  background: #3d3460;
+  border-radius: 4px;
+}
+
+.codit-scroll::-webkit-scrollbar-thumb:hover {
+  background: #554984;
+}
+
+@keyframes progress-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.progress-bar-fill {
+  background: linear-gradient(90deg, #8a38f6 0%, #6366f1 45%, #4deeea 100%);
+  background-size: 200% 100%;
+  animation: progress-shimmer 2.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar-fill {
+    animation: none;
+  }
+}

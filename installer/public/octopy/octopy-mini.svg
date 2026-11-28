@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <rect width="24" height="24" rx="6" fill="#141124" />
+  <!-- Pixel outline -->
+  <path
+    fill="#090614"
+    d="M9 4h6v1h2v1h1v1h1v7h1v2h-1v1h-2v-1h-1v1h-2v-1h-1v1h-2v-1H9v1H7v-1H5v1H4v-2h1V7h1V6h1V5h2V4Z"
+  />
+  <!-- Main purple body -->
+  <path
+    fill="#8A38F6"
+    d="M9 5h6v1h2v1h1v6H6V7h1V6h2V5Z"
+  />
+  <!-- Glossy top-left highlight -->
+  <path
+    fill="#CD97F9"
+    d="M8 6h2v1H8V6Zm-1 1h1v1H7V7Z"
+  />
+  <!-- Lower shading and tentacles -->
+  <path
+    fill="#6824C9"
+    d="M6 12h12v2h-2v2h-2v-2h-1v1h-2v-1h-1v2H8v-2H6v2H5v-2h1v-2Z"
+  />
+  <!-- Eyes sclera -->
+  <path
+    fill="#FFFFFF"
+    d="M8 9h3v3H8V9Zm5 0h3v3h-3V9Z"
+  />
+  <!-- Eyes pupils -->
+  <path
+    fill="#090614"
+    d="M9 10h2v2H9v-2Zm5 0h2v2h-2v-2Z"
+  />
+  <!-- Rosy cheeks and pixel smile -->
+  <path
+    fill="#F472B6"
+    d="M7 12h2v1H7v-1Zm8 0h2v1h-2v-1Z"
+  />
+  <rect x="11" y="12" width="2" height="1" fill="#090614" />
+</svg>

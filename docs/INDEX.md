@@ -65,7 +65,8 @@ TCC-Codit/
 │   ├── migrations/        # 19 arquivos SQL (20261122000001 .. 20261127000003)
 │   └── functions/         # send-push/{index,helpers}.ts · lesson-ai-tutor/{index,helpers}.ts
 ├── android/app/src/main/  # AndroidManifest.xml + java/com/codit/app/* (9 classes Java)
-├── src-tauri/             # tauri.conf.json, Cargo.toml, src/{main,lib,oauth}.rs
+├── src-tauri/             # App Desktop Codit (com.codit.app): tauri.conf.json, Cargo.toml, src/{main,lib,oauth}.rs
+├── installer/             # Instalador Desktop Windows (com.codit.installer): wizard 4 etapas Octopy + winget/COM Rust
 ├── public/                # sw.js, manifest.webmanifest, icons/, workers/pyodide-runner.worker.js
 └── tests/                 # unit/ (33 suítes) + rls/rls-policies.integration.test.ts + mocks/
 ```
