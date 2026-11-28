@@ -31,10 +31,7 @@ import type {
 } from "@/lib/supabase/database.types";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
-import {
-  findLanguageForSkill,
-  getAccentThemeMeta,
-} from "@/modules/profiles/profile-themes";
+import { findLanguageForSkill } from "@/modules/profiles/profile-themes";
 import { getLanguageMeta } from "@/modules/sandbox/language-catalog";
 import { formatHandle, uuidSchema } from "@/modules/social/social-schemas";
 import {
@@ -451,46 +448,52 @@ export function CommunityHub() {
   const incomingCount = friendshipsBundle.incomingRequests.length;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      {/* Cabeçalho aberto e social */}
-      <header className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      {/* Cabeçalho aberto e direto */}
+      <header className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
             Comunidade
           </h1>
-          <p className="max-w-[60ch] text-sm text-muted">
+          <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)]">
             Explore projetos da turma, curta, comente, clone para estudar e
-            encontre colegas pelo <code className="font-mono text-foreground">@usuário</code>.
+            encontre colegas pelo{" "}
+            <code className="font-mono text-xs text-[var(--text-primary)]">
+              @usuário
+            </code>
+            .
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           {userId && profile?.username ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface px-3 py-2">
-              <UserAvatar
-                name={profile.full_name}
-                username={profile.username}
-                avatarUrl={profile.avatar_url}
-                size="sm"
-              />
-              <div className="min-w-0 pr-1 text-xs">
-                <p className="truncate font-mono font-semibold text-accent-strong">
+            <div className="flex min-w-0 items-center gap-2 text-xs">
+              <Link
+                href={`/comunidade/perfil?u=${encodeURIComponent(profile.username)}`}
+                className="inline-flex min-w-0 items-center gap-2 text-[var(--text-primary)] transition-colors hover:text-[var(--accent-primary)]"
+              >
+                <UserAvatar
+                  name={profile.full_name}
+                  username={profile.username}
+                  avatarUrl={profile.avatar_url}
+                  size="sm"
+                />
+                <span className="truncate font-mono text-xs font-medium text-[var(--text-secondary)]">
                   {ownHandle}
-                </p>
-              </div>
+                </span>
+              </Link>
               <button
                 type="button"
                 onClick={() => void handleCopyOwnHandle()}
-                className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-foreground hover:border-accent"
+                className="font-mono text-xs text-[var(--text-muted)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
               >
                 {copiedOwnHandle ? "Copiado" : "Copiar @"}
               </button>
-              <Link
-                href={`/comunidade/perfil?u=${encodeURIComponent(profile.username)}`}
-                className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-foreground hover:border-accent"
-              >
-                Meu perfil
-              </Link>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {userId && profile?.username ? (
               <button
                 type="button"
                 onClick={() =>
@@ -498,41 +501,41 @@ export function CommunityHub() {
                     incomingCount > 0 ? "requests" : "friends",
                   )
                 }
-                className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-strong hover:opacity-90"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
               >
                 <span>Amigos ({friendshipsBundle.friends.length})</span>
                 {incomingCount > 0 ? (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
                     +{incomingCount}
                   </span>
                 ) : null}
               </button>
-            </div>
-          ) : null}
+            ) : null}
 
-          <Link
-            href="/projetos"
-            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90"
-          >
-            Publicar projeto
-          </Link>
+            <Link
+              href="/projetos"
+              className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+            >
+              Publicar projeto
+            </Link>
+          </div>
         </div>
       </header>
 
-      {/* Barra unificada de busca + alternância Feed / Pessoas */}
-      <section aria-label="Descoberta e filtros" className="space-y-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      {/* Barra unificada de navegação Feed / Pessoas + busca por @ */}
+      <section aria-label="Descoberta e filtros" className="space-y-4">
+        <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 lg:flex-row lg:items-center lg:justify-between">
           <nav
             aria-label="Seções da comunidade"
-            className="grid w-full grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-1 sm:max-w-sm"
+            className="inline-flex w-full items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 sm:w-auto"
           >
             <button
               type="button"
               onClick={() => setActiveTab("feed")}
-              className={`min-h-9 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`min-h-8 flex-1 rounded-md px-3 py-1 font-mono text-xs font-medium transition-colors sm:flex-initial ${
                 activeTab === "feed"
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted hover:text-foreground"
+                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               Projetos ({feedProjects.length})
@@ -540,10 +543,10 @@ export function CommunityHub() {
             <button
               type="button"
               onClick={() => setActiveTab("people")}
-              className={`min-h-9 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`min-h-8 flex-1 rounded-md px-3 py-1 font-mono text-xs font-medium transition-colors sm:flex-initial ${
                 activeTab === "people"
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted hover:text-foreground"
+                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               Pessoas ({peopleResults.length})
@@ -552,7 +555,7 @@ export function CommunityHub() {
 
           <form
             onSubmit={handleSearchSubmit}
-            className="flex flex-1 gap-2 lg:max-w-md"
+            className="flex flex-1 flex-wrap items-center gap-2 lg:max-w-md"
           >
             <label htmlFor="codit-community-search" className="sr-only">
               Pesquisar pessoas por @usuário ou nome
@@ -563,12 +566,12 @@ export function CommunityHub() {
               value={searchInput}
               onChange={(event) => handleSearchChange(event.target.value)}
               placeholder="Buscar colega por @usuário ou nome..."
-              className="min-h-10 flex-1 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+              className="min-h-9 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
             />
             <button
               type="submit"
               disabled={!isConfigured || !isOnline}
-              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Buscar @
             </button>
@@ -579,7 +582,7 @@ export function CommunityHub() {
                   setSearchInput("");
                   void runPeopleSearch("");
                 }}
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-muted hover:text-foreground"
+                className="inline-flex min-h-9 items-center justify-center rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
                 Limpar
               </button>
@@ -590,20 +593,23 @@ export function CommunityHub() {
         {!isConfigured ? (
           <div
             role="status"
-            className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-foreground"
+            className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-sm text-[var(--text-primary)]"
           >
             <p className="font-semibold">Configuração do Supabase pendente</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
+            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
               Configure{" "}
-              <code className="font-mono text-foreground">
+              <code className="font-mono text-xs text-[var(--text-primary)]">
                 NEXT_PUBLIC_SUPABASE_URL
               </code>{" "}
               e{" "}
-              <code className="font-mono text-foreground">
+              <code className="font-mono text-xs text-[var(--text-primary)]">
                 NEXT_PUBLIC_SUPABASE_ANON_KEY
               </code>{" "}
-              em <code className="font-mono">.env.local</code> para carregar
-              perfis e projetos da Comunidade.
+              em{" "}
+              <code className="font-mono text-xs text-[var(--text-primary)]">
+                .env.local
+              </code>{" "}
+              para carregar perfis e projetos da Comunidade.
             </p>
           </div>
         ) : null}
@@ -611,14 +617,14 @@ export function CommunityHub() {
         {permissionGrantMissing ? (
           <div
             role="alert"
-            className="space-y-2 rounded-2xl border border-amber-500/45 bg-amber-500/10 p-4 text-xs leading-relaxed text-foreground sm:text-sm"
+            className="space-y-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
           >
-            <p className="font-bold">
+            <p className="font-semibold">
               Permissão de acesso às tabelas pendente no Supabase (código 42501)
             </p>
-            <p className="text-muted">
+            <p className="text-[var(--text-secondary)]">
               Execute o arquivo{" "}
-              <code className="font-mono text-foreground">
+              <code className="font-mono text-xs text-[var(--text-primary)]">
                 supabase/migrations/20261123000003_fix_grants_rls_and_username_cooldown.sql
               </code>{" "}
               no <strong>SQL Editor</strong> do painel Supabase e recarregue.
@@ -630,7 +636,7 @@ export function CommunityHub() {
                 void runPeopleSearch(searchInput);
               }}
               disabled={!isConfigured || !isOnline}
-              className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-60"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
             >
               Tentar novamente
             </button>
@@ -640,14 +646,14 @@ export function CommunityHub() {
         {migrationMissing ? (
           <div
             role="alert"
-            className="space-y-1.5 rounded-2xl border border-amber-500/45 bg-amber-500/10 p-4 text-xs leading-relaxed text-foreground sm:text-sm"
+            className="space-y-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
           >
-            <p className="font-bold">
+            <p className="font-semibold">
               Migração da rede social pendente no Supabase
             </p>
-            <p className="text-muted">
+            <p className="text-[var(--text-secondary)]">
               Execute{" "}
-              <code className="font-mono text-foreground">
+              <code className="font-mono text-xs text-[var(--text-primary)]">
                 supabase/migrations/20261123000002_add_social_network.sql
               </code>{" "}
               no <strong>SQL Editor</strong> do painel Supabase.
@@ -658,7 +664,7 @@ export function CommunityHub() {
         {socialError && !migrationMissing && !permissionGrantMissing ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-medium text-foreground sm:text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-3 text-xs font-medium text-[var(--text-primary)] sm:text-sm"
           >
             <p className="min-w-0 flex-1">{socialError}</p>
             <button
@@ -668,7 +674,7 @@ export function CommunityHub() {
                 void runPeopleSearch(searchInput);
               }}
               disabled={!isConfigured || !isOnline}
-              className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-60"
+              className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
             >
               Tentar novamente
             </button>
@@ -682,16 +688,16 @@ export function CommunityHub() {
           label="Carregando perfis e projetos da Comunidade..."
         />
       ) : activeTab === "feed" ? (
-        <section aria-label="Feed de mini-projetos" className="space-y-4">
+        <section aria-label="Feed de mini-projetos" className="space-y-3">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => handleFeedScopeChange("all")}
-                className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-8 rounded-md border px-3 py-1 font-mono text-xs font-medium transition-colors ${
                   feedScope === "all"
-                    ? "bg-accent-soft text-accent-strong"
-                    : "border border-border bg-surface text-muted hover:text-foreground"
+                    ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 Todos
@@ -700,10 +706,10 @@ export function CommunityHub() {
                 type="button"
                 onClick={() => handleFeedScopeChange("friends")}
                 disabled={!userId}
-                className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`min-h-8 rounded-md border px-3 py-1 font-mono text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   feedScope === "friends"
-                    ? "bg-accent-soft text-accent-strong"
-                    : "border border-border bg-surface text-muted hover:text-foreground"
+                    ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 Somente amigos
@@ -722,7 +728,7 @@ export function CommunityHub() {
                     event.target.value as SandboxLanguage | "all",
                   )
                 }
-                className="min-h-9 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground focus:border-accent focus:outline-none"
+                className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               >
                 <option value="all">Todas as linguagens</option>
                 {Object.entries(SANDBOX_LANGUAGE_LABELS).map(
@@ -743,14 +749,14 @@ export function CommunityHub() {
                 value={feedTextFilter}
                 onChange={(event) => setFeedTextFilter(event.target.value)}
                 placeholder="Filtrar feed..."
-                className="min-h-9 w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none sm:w-48"
+                className="min-h-8 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none sm:w-44"
               />
 
               <button
                 type="button"
                 onClick={() => void reloadFeed(feedScope, feedLanguage)}
                 disabled={feedLoading || !isConfigured || !isOnline}
-                className="min-h-9 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-60"
+                className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
               >
                 {feedLoading ? "Atualizando..." : "Atualizar"}
               </button>
@@ -772,7 +778,7 @@ export function CommunityHub() {
               action={{ label: "Abrir meus projetos", href: "/projetos" }}
             />
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="border-t border-[var(--border-subtle)]">
               {filteredFeedProjects.map((item) => {
                 const meta = getLanguageMeta(item.project.primary_language);
                 const authorHref = item.author?.username
@@ -782,83 +788,109 @@ export function CommunityHub() {
                 return (
                   <article
                     key={item.project.id}
-                    className="codit-panel-interactive flex flex-col justify-between p-5"
+                    className="space-y-3 border-b border-[var(--border-subtle)] px-2 py-5 transition-colors hover:bg-[var(--bg-elevated)]/40 sm:px-3"
                   >
-                    <div className="space-y-3.5">
-                      {/* Pessoa primeiro */}
-                      <div className="flex items-start justify-between gap-2">
-                        <Link
-                          href={authorHref}
-                          className="flex min-w-0 items-center gap-2.5 text-xs hover:underline"
-                        >
-                          <UserAvatar
-                            name={item.author?.full_name ?? "Estudante Codit"}
-                            username={item.author?.username}
-                            avatarUrl={item.author?.avatar_url}
-                            size="sm"
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-foreground">
-                              {item.author?.full_name ?? "Estudante Codit"}
-                            </p>
-                            <p className="truncate font-mono text-[11px] text-muted">
-                              {item.author?.username
-                                ? `@${item.author.username}`
-                                : formatDatePtBr(item.project.updated_at)}
-                            </p>
-                          </div>
-                        </Link>
-
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <LanguageBadge
-                            language={item.project.primary_language}
-                            size="xs"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <h2 className="text-base font-bold text-foreground">
-                          {item.project.title}
-                        </h2>
-                        {item.project.description ? (
-                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
-                            {item.project.description}
-                          </p>
-                        ) : null}
-                      </div>
-
-                      <div className="codit-code-window">
-                        <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[10px] text-slate-400">
-                          <span className="font-mono text-slate-200">
-                            {meta.fileName}
+                    {/* Autor e metadados */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link
+                        href={authorHref}
+                        className="flex min-w-0 items-center gap-2.5 text-sm hover:underline"
+                      >
+                        <UserAvatar
+                          name={item.author?.full_name ?? "Estudante Codit"}
+                          username={item.author?.username}
+                          avatarUrl={item.author?.avatar_url}
+                          size="sm"
+                        />
+                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <span className="truncate font-medium text-[var(--text-primary)]">
+                            {item.author?.full_name ?? "Estudante Codit"}
                           </span>
-                          <span>
-                            {SANDBOX_VISIBILITY_LABELS[item.project.visibility]}
+                          {item.author?.username ? (
+                            <span className="truncate font-mono text-xs text-[var(--text-muted)]">
+                              @{item.author.username}
+                            </span>
+                          ) : null}
+                          <span className="font-mono text-xs text-[var(--text-muted)]">
+                            · {formatDatePtBr(item.project.updated_at)}
                           </span>
                         </div>
-                        <pre className="max-h-24 overflow-hidden px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-200">
-                          <code>
-                            {item.project.source_code || "// Projeto sem código"}
-                          </code>
-                        </pre>
+                      </Link>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <LanguageBadge
+                          language={item.project.primary_language}
+                          size="xs"
+                        />
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
-                      <div className="flex items-center gap-3 text-xs text-muted">
-                        <span>
-                          {item.likedByViewer ? "♥" : "♡"} {item.likesCount}
+                    {/* Título e descrição */}
+                    <div className="space-y-1">
+                      <h2 className="font-display text-base font-medium tracking-[-0.015em] text-[var(--text-primary)]">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProject(item)}
+                          className="text-left transition-colors hover:text-[var(--accent-primary)]"
+                        >
+                          {item.project.title}
+                        </button>
+                      </h2>
+                      {item.project.description ? (
+                        <p className="line-clamp-2 max-w-[72ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+                          {item.project.description}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {/* Único destaque visual: bloco de preview/código clonável */}
+                    <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)]">
+                      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)]">
+                        <span className="truncate text-[var(--text-primary)]">
+                          {meta.fileName}
                         </span>
-                        <span>{item.commentsCount} comentários</span>
+                        <span className="shrink-0">
+                          {SANDBOX_VISIBILITY_LABELS[item.project.visibility]}
+                        </span>
                       </div>
+                      <pre className="max-h-28 overflow-x-auto px-3 py-2.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+                        <code>
+                          {item.project.source_code || "// Projeto sem código"}
+                        </code>
+                      </pre>
+                    </div>
+
+                    {/* Ações alinhadas à esquerda em font-mono text-xs, sem botões coloridos */}
+                    <div className="flex flex-wrap items-center gap-4 pt-0.5 font-mono text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProject(item)}
+                        className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] ${
+                          item.likedByViewer
+                            ? "text-[var(--accent-primary)]"
+                            : "text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        <span aria-hidden="true">
+                          {item.likedByViewer ? "♥" : "♡"}
+                        </span>
+                        <span>Curtir ({item.likesCount})</span>
+                      </button>
 
                       <button
                         type="button"
                         onClick={() => setSelectedProject(item)}
-                        className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                       >
-                        Ver projeto
+                        <span>Comentar ({item.commentsCount})</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProject(item)}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                      >
+                        <span>Clonar</span>
                       </button>
                     </div>
                   </article>
@@ -868,9 +900,9 @@ export function CommunityHub() {
           )}
         </section>
       ) : (
-        <section aria-label="Pessoas e busca por @" className="space-y-4">
+        <section aria-label="Pessoas e busca por @" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted sm:text-sm">
+            <p className="font-mono text-xs text-[var(--text-secondary)]">
               {searchInput.trim()
                 ? `Resultados para "${searchInput.trim()}"`
                 : "Membros recentes da Comunidade Codit"}
@@ -879,24 +911,27 @@ export function CommunityHub() {
               type="button"
               onClick={() => void runPeopleSearch(searchInput)}
               disabled={peopleLoading || !isConfigured || !isOnline}
-              className="min-h-9 rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-60"
+              className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
             >
               {peopleLoading ? "Buscando..." : "Atualizar lista"}
             </button>
           </div>
 
           {peopleResults.length === 0 ? (
-            <div className="codit-panel border-dashed p-8 text-center">
-              <p className="text-sm font-semibold text-foreground">
+            <div className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
                 Nenhuma pessoa encontrada.
               </p>
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Tente buscar por outro{" "}
-                <code className="font-mono">@usuário</code> ou nome completo.
+                <code className="font-mono text-xs text-[var(--text-primary)]">
+                  @usuário
+                </code>{" "}
+                ou nome completo.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="border-t border-[var(--border-subtle)]">
               {peopleResults.map((person) => {
                 const relation = resolveRelationStatus(
                   userId,
@@ -904,14 +939,13 @@ export function CommunityHub() {
                   friendshipsBundle.raw,
                 );
                 const profileHref = `/comunidade/perfil?u=${encodeURIComponent(person.username)}`;
-                const accentTheme = getAccentThemeMeta(person.accent_theme);
 
                 return (
                   <article
                     key={person.id}
-                    className="codit-panel-interactive flex flex-col justify-between p-5"
+                    className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-2 py-5 transition-colors hover:bg-[var(--bg-elevated)]/40 sm:flex-row sm:items-start sm:justify-between sm:px-3"
                   >
-                    <div className="space-y-3">
+                    <div className="min-w-0 flex-1 space-y-2.5">
                       <div className="flex items-start gap-3">
                         <UserAvatar
                           name={person.full_name}
@@ -920,22 +954,24 @@ export function CommunityHub() {
                           size="md"
                         />
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <Link
-                            href={profileHref}
-                            className="block truncate text-sm font-bold text-foreground hover:underline sm:text-base"
-                          >
-                            {person.full_name}
-                          </Link>
-                          <p className="truncate font-mono text-xs font-semibold text-accent-strong">
-                            @{person.username}
-                          </p>
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <Link
+                              href={profileHref}
+                              className="truncate text-sm font-semibold text-[var(--text-primary)] hover:underline"
+                            >
+                              {person.full_name}
+                            </Link>
+                            <span className="truncate font-mono text-xs text-[var(--text-muted)]">
+                              @{person.username}
+                            </span>
+                          </div>
                           {person.headline ? (
-                            <p className="truncate text-xs font-medium text-foreground/85">
+                            <p className="truncate text-xs text-[var(--text-secondary)]">
                               {person.headline}
                             </p>
                           ) : null}
                           {person.bio ? (
-                            <p className="line-clamp-2 pt-0.5 text-xs leading-relaxed text-muted">
+                            <p className="line-clamp-2 max-w-[64ch] pt-0.5 text-sm leading-relaxed text-[var(--text-secondary)]">
                               {person.bio}
                             </p>
                           ) : null}
@@ -943,13 +979,13 @@ export function CommunityHub() {
                       </div>
 
                       {person.skills.length > 0 ? (
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5 pl-12">
                           {person.skills.slice(0, 4).map((skill) => {
                             const matchedLang = findLanguageForSkill(skill);
                             return (
                               <span
                                 key={skill}
-                                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-medium text-foreground ${accentTheme.borderClass} ${accentTheme.softBgClass}`}
+                                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
                               >
                                 {matchedLang ? (
                                   <LanguageIcon
@@ -962,7 +998,7 @@ export function CommunityHub() {
                             );
                           })}
                           {person.skills.length > 4 ? (
-                            <span className="text-[11px] font-medium text-muted">
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
                               +{person.skills.length - 4}
                             </span>
                           ) : null}
@@ -970,10 +1006,10 @@ export function CommunityHub() {
                       ) : null}
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 pl-12 sm:pl-0">
                       <Link
                         href={profileHref}
-                        className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface-muted px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+                        className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
                       >
                         Ver perfil
                       </Link>

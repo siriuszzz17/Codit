@@ -26,8 +26,8 @@ function ActionControl({
 }) {
   const classes =
     variant === "primary"
-      ? "inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-      : "inline-flex items-center justify-center rounded-xl border border-border bg-surface-elevated px-4 py-2 text-xs font-semibold text-foreground transition hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
+      ? "inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
+      : "inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]";
 
   if (action.href) {
     return (
@@ -55,20 +55,20 @@ export function EmptyStateCard({
 }: EmptyStateCardProps) {
   return (
     <div
-      className={`rounded-2xl border border-dashed border-border bg-surface/85 text-center ${
+      className={`rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center ${
         compact ? "px-4 py-6" : "px-6 py-10"
       } ${className}`.trim()}
     >
       {icon ? (
         <div
           aria-hidden="true"
-          className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-border bg-surface-muted text-muted"
+          className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)]"
         >
           {icon}
         </div>
       ) : null}
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted">
+      <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
+      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
         {description}
       </p>
       {action || secondaryAction ? (

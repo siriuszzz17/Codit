@@ -425,12 +425,12 @@ export function LanguageBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded-lg border font-semibold ${meta.badgeBgClass} ${meta.badgeTextClass} ${meta.badgeBorderClass} ${paddingClass} ${className}`.trim()}
+      className={`inline-flex items-center rounded-md border font-mono font-medium tracking-tight ${meta.badgeBgClass} ${meta.badgeTextClass} ${meta.badgeBorderClass} ${paddingClass} ${className}`.trim()}
     >
       <LanguageIcon language={meta.id} size={iconSize} />
       <span>{meta.label}</span>
       {showFileName ? (
-        <span className="font-mono text-[11px] opacity-75">
+        <span className="font-mono text-[11px] opacity-80">
           ({meta.fileName})
         </span>
       ) : null}

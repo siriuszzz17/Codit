@@ -287,63 +287,78 @@ export function PublicProfileView() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
         <Link
           href="/comunidade"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
         >
           Voltar para comunidade
         </Link>
-        <span className="text-xs text-muted">Perfil público</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+          Perfil público
+        </span>
       </div>
 
       {!isConfigured ? (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm text-foreground">
+        <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-sm text-[var(--text-primary)]">
           <p className="font-semibold">Supabase não configurado</p>
-          <p className="mt-1 text-xs text-muted">
-            Configure <code className="font-mono">.env.local</code> para
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Configure <code className="font-mono text-xs">.env.local</code> para
             visualizar perfis públicos.
           </p>
         </div>
       ) : missingParams ? (
-        <div className="rounded-3xl border border-border bg-surface p-8 text-center">
-          <h1 className="text-lg font-bold text-foreground">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
+          <h1 className="font-display text-lg font-semibold text-[var(--text-primary)]">
             Nenhum perfil especificado
           </h1>
-          <p className="mt-1 text-xs text-muted sm:text-sm">
-            Pesquise alguém pelo <code className="font-mono">@usuário</code>{" "}
+          <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">
+            Pesquise alguém pelo{" "}
+            <code className="font-mono text-xs text-[var(--text-primary)]">
+              @usuário
+            </code>{" "}
             na Comunidade Codit para visualizar o portfólio.
           </p>
           <Link
             href="/comunidade"
-            className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90"
+            className="mt-4 inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
           >
             Ir para a Comunidade
           </Link>
         </div>
       ) : isAuthLoading || isFetchingTarget ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-border bg-surface py-12 text-center">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-border border-t-accent" />
-          <p className="text-sm text-muted">Carregando perfil...</p>
+        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-12 text-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
+          <p className="font-mono text-xs text-[var(--text-secondary)]">
+            Carregando perfil...
+          </p>
         </div>
       ) : permissionGrantMissing ? (
         <div
           role="alert"
-          className="space-y-3 rounded-2xl border border-amber-500/45 bg-amber-500/10 p-5 text-xs leading-relaxed text-foreground sm:text-sm"
+          className="space-y-3 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
         >
-          <p className="font-bold">
+          <p className="font-semibold">
             Permissão de acesso às tabelas pendente no Supabase (código 42501)
           </p>
-          <p className="text-muted">
+          <p className="text-[var(--text-secondary)]">
             As políticas RLS estão habilitadas, mas faltam os privilégios SQL (
-            <code className="font-mono text-foreground">GRANT</code>) nas
-            tabelas públicas para os papéis{" "}
-            <code className="font-mono text-foreground">anon</code> e{" "}
-            <code className="font-mono text-foreground">authenticated</code>.
+            <code className="font-mono text-xs text-[var(--text-primary)]">
+              GRANT
+            </code>
+            ) nas tabelas públicas para os papéis{" "}
+            <code className="font-mono text-xs text-[var(--text-primary)]">
+              anon
+            </code>{" "}
+            e{" "}
+            <code className="font-mono text-xs text-[var(--text-primary)]">
+              authenticated
+            </code>
+            .
           </p>
-          <p className="text-muted">
+          <p className="text-[var(--text-secondary)]">
             Execute o arquivo{" "}
-            <code className="font-mono text-foreground">
+            <code className="font-mono text-xs text-[var(--text-primary)]">
               supabase/migrations/20261123000003_fix_grants_rls_and_username_cooldown.sql
             </code>{" "}
             no <strong>SQL Editor</strong> do Supabase e tente novamente.
@@ -352,7 +367,7 @@ export function PublicProfileView() {
             type="button"
             onClick={() => void reloadBundle()}
             disabled={!isOnline}
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-60"
+            className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
           >
             Tentar novamente
           </button>
@@ -360,14 +375,14 @@ export function PublicProfileView() {
       ) : migrationMissing ? (
         <div
           role="alert"
-          className="space-y-2 rounded-2xl border border-amber-500/45 bg-amber-500/10 p-5 text-xs leading-relaxed text-foreground sm:text-sm"
+          className="space-y-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
         >
-          <p className="font-bold">
+          <p className="font-semibold">
             Migração da rede social pendente no Supabase
           </p>
-          <p className="text-muted">
+          <p className="text-[var(--text-secondary)]">
             Execute{" "}
-            <code className="font-mono text-foreground">
+            <code className="font-mono text-xs text-[var(--text-primary)]">
               supabase/migrations/20261123000002_add_social_network.sql
             </code>{" "}
             no SQL Editor do Supabase para habilitar os perfis públicos e
@@ -375,8 +390,8 @@ export function PublicProfileView() {
           </p>
         </div>
       ) : profileError ? (
-        <div className="space-y-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-6 text-center">
-          <p className="text-sm font-semibold text-foreground">
+        <div className="space-y-4 rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 p-6 text-center">
+          <p className="text-sm font-semibold text-[var(--text-primary)]">
             {profileError}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -384,13 +399,13 @@ export function PublicProfileView() {
               type="button"
               onClick={() => void reloadBundle()}
               disabled={!isOnline}
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-60"
+              className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
             >
               Tentar novamente
             </button>
             <Link
               href="/comunidade"
-              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:border-accent"
+              className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
               Voltar para a busca
             </Link>
@@ -402,16 +417,16 @@ export function PublicProfileView() {
         !accentTheme ||
         !avatarFrame ||
         !companion ? (
-        <div className="space-y-3 rounded-3xl border border-border bg-surface p-8 text-center">
-          <h1 className="text-lg font-bold text-foreground">
+        <div className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
+          <h1 className="font-display text-lg font-semibold text-[var(--text-primary)]">
             Perfil não encontrado
           </h1>
-          <p className="text-xs text-muted sm:text-sm">
+          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
             Não encontramos nenhum usuário com esse identificador no Codit.
           </p>
           <Link
             href="/comunidade"
-            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90"
+            className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
           >
             Buscar outro @usuário
           </Link>
@@ -422,24 +437,24 @@ export function PublicProfileView() {
           !bundle.hasPublicCustomizationColumns ? (
             <div
               role="status"
-              className="space-y-1.5 rounded-2xl border border-amber-500/45 bg-amber-500/10 p-4 text-xs leading-relaxed text-foreground sm:text-sm"
+              className="space-y-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
             >
-              <p className="font-bold">
+              <p className="font-semibold">
                 Sincronização de personalizações no perfil público pendente
               </p>
-              <p className="text-muted">
+              <p className="text-[var(--text-secondary)]">
                 Você está vendo suas personalizações locais aqui porque é o dono
                 do perfil. Para que <strong>outros usuários</strong> também
                 vejam seu banner, cor, moldura, habilidades e links, execute o
                 arquivo{" "}
-                <code className="font-mono text-foreground">
+                <code className="font-mono text-xs text-[var(--text-primary)]">
                   supabase/migrations/20261124000001_sync_public_profile_customization.sql
                 </code>{" "}
                 no <strong>SQL Editor</strong> do Supabase e clique em{" "}
                 <strong>Salvar personalizações</strong> na aba{" "}
                 <Link
                   href="/conta"
-                  className="font-semibold text-accent-strong underline"
+                  className="font-semibold text-[var(--accent-primary)] underline"
                 >
                   Perfil
                 </Link>
@@ -448,51 +463,35 @@ export function PublicProfileView() {
             </div>
           ) : null}
 
-          {/* Cartão do perfil público com personalização completa */}
+          {/* Perfil público */}
           <section
             aria-labelledby="public-profile-title"
             style={accentTheme.cssVars as CSSProperties}
-            className="overflow-hidden rounded-3xl border border-border bg-surface shadow-xs"
+            className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
           >
-            {/* Banner personalizável */}
-            <div
-              className={`relative h-32 w-full overflow-hidden sm:h-40 ${banner.gradientClass}`}
-            >
+            {/* Faixa superior sólida sem gradientes */}
+            <div className="relative h-24 w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] sm:h-28">
               <div
                 aria-hidden="true"
-                className={`absolute inset-0 opacity-80 ${banner.patternClass}`}
+                className={`absolute inset-0 opacity-60 ${banner.patternClass}`}
               />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent"
-              />
-
-              <div className="relative flex h-full flex-col justify-between p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
-                    <span>Perfil Público</span>
-                    <span aria-hidden="true" className="opacity-50">
-                      ·
-                    </span>
-                    <span className="text-white/90">{banner.label}</span>
-                  </div>
+              <div className="relative flex h-full items-start justify-between gap-2 p-4">
+                <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)]">
+                  <span>{banner.label}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{accentTheme.label}</span>
                 </div>
 
-                <div className="hidden items-center justify-end sm:flex">
-                  <div className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/40 px-2.5 py-1.5 text-white backdrop-blur-xs">
-                    <OctopyBadge
-                      size={26}
-                      variant={displayProfile.octopy_companion}
-                      className="rounded-lg"
-                    />
-                    <div className="text-left leading-tight">
-                      <p className="text-[11px] font-semibold">
-                        Octopy · {companion.label}
-                      </p>
-                      <p className="text-[10px] text-white/75">
-                        {companion.tagline}
-                      </p>
-                    </div>
+                <div className="hidden items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 sm:inline-flex">
+                  <OctopyBadge
+                    size={22}
+                    variant={displayProfile.octopy_companion}
+                    className="rounded-md"
+                  />
+                  <div className="text-left leading-tight">
+                    <p className="font-mono text-[11px] font-medium text-[var(--octopy-accent)]">
+                      Octopy · {companion.label}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -500,24 +499,24 @@ export function PublicProfileView() {
 
             {/* Corpo principal */}
             <div className="px-4 pb-5 sm:px-6 sm:pb-6">
-              <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 sm:-mt-12">
+              <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-wrap items-end gap-4">
                   <div
-                    className={`relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-surface-muted sm:h-24 sm:w-24 ${avatarFrame.wrapperClass}`}
+                    className={`relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] ${avatarFrame.wrapperClass}`}
                   >
                     {showAvatarImage && displayProfile.avatar_url ? (
                       <Image
                         src={displayProfile.avatar_url}
                         alt={`Avatar de ${displayProfile.full_name || "Estudante Codit"}`}
-                        width={96}
-                        height={96}
+                        width={80}
+                        height={80}
                         unoptimized
                         onError={() =>
                           setFailedAvatarUrl(displayProfile.avatar_url)
                         }
-                        className={`h-full w-full rounded-[20px] ${
+                        className={`h-full w-full rounded-full ${
                           isPixelAvatar
-                            ? "bg-[#141124] object-contain p-1.5"
+                            ? "bg-[var(--bg-code)] object-contain p-1.5"
                             : "object-cover"
                         }`}
                         style={
@@ -527,9 +526,7 @@ export function PublicProfileView() {
                         }
                       />
                     ) : (
-                      <span
-                        className={`flex h-full w-full items-center justify-center rounded-[20px] text-xl font-bold sm:text-2xl ${accentTheme.softBgClass} ${accentTheme.textClass}`}
-                      >
+                      <span className="flex h-full w-full items-center justify-center rounded-full bg-[var(--bg-elevated)] font-mono text-lg font-semibold text-[var(--text-primary)]">
                         {getInitials(
                           displayProfile.full_name,
                           displayProfile.username,
@@ -539,19 +536,14 @@ export function PublicProfileView() {
                   </div>
 
                   <div className="pb-1 pt-2 sm:pt-12">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-baseline gap-2">
                       <h1
                         id="public-profile-title"
-                        className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                        className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-2xl"
                       >
                         {displayProfile.full_name || "Estudante Codit"}
                       </h1>
-                      <span
-                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${accentTheme.badgeClass}`}
-                      >
-                        {accentTheme.label}
-                      </span>
-                      <span className="inline-flex items-center rounded-full border border-border bg-surface-muted px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent-strong">
+                      <span className="font-mono text-xs text-[var(--text-muted)]">
                         @{displayProfile.username}
                       </span>
                       <button
@@ -559,14 +551,14 @@ export function PublicProfileView() {
                         onClick={() =>
                           void handleCopyHandle(displayProfile.username)
                         }
-                        className="rounded-lg border border-border bg-surface-muted px-2.5 py-0.5 text-[11px] font-semibold text-foreground hover:border-accent"
+                        className="font-mono text-xs text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
                       >
-                        {copiedHandle ? "Copiado!" : "Copiar @"}
+                        {copiedHandle ? "Copiado" : "Copiar @"}
                       </button>
                     </div>
 
                     {displayProfile.headline ? (
-                      <p className="mt-0.5 text-sm font-medium text-muted">
+                      <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
                         {displayProfile.headline}
                       </p>
                     ) : null}
@@ -577,7 +569,7 @@ export function PublicProfileView() {
                   {bundle.relation.status === "self" ? (
                     <Link
                       href="/conta"
-                      className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent sm:text-sm"
+                      className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                     >
                       Personalizar meu perfil
                     </Link>
@@ -586,7 +578,7 @@ export function PublicProfileView() {
                       {bundle.relation.status === "friends" ? (
                         <Link
                           href={`/mensagens?dm=${encodeURIComponent(displayProfile.id)}`}
-                          className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90"
+                          className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                         >
                           Enviar mensagem
                         </Link>
@@ -607,9 +599,9 @@ export function PublicProfileView() {
                           type="button"
                           onClick={() => setReportModalOpen(true)}
                           disabled={!isOnline}
-                          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-500 transition-colors hover:bg-red-500/20 disabled:opacity-60"
+                          className="inline-flex min-h-9 items-center justify-center rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/10 disabled:opacity-60"
                         >
-                          Denunciar / Bloquear
+                          Denunciar
                         </button>
                       ) : null}
                     </>
@@ -619,16 +611,16 @@ export function PublicProfileView() {
 
               {/* Metadados + Bio + Links + Habilidades */}
               <div className="mt-4 space-y-3">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-[var(--text-secondary)]">
                   {displayProfile.location ? (
-                    <span className="inline-flex items-center gap-1.5 text-foreground">
+                    <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
                       <svg
                         width="14"
                         height="14"
                         viewBox="0 0 24 24"
                         fill="none"
                         aria-hidden="true"
-                        className="text-muted"
+                        className="text-[var(--text-muted)]"
                       >
                         <path
                           d="M12 21s-6-5.35-6-10.5a6 6 0 1 1 12 0C18 15.65 12 21 12 21Z"
@@ -656,19 +648,19 @@ export function PublicProfileView() {
                 </div>
 
                 {displayProfile.bio ? (
-                  <p className="max-w-3xl text-sm leading-relaxed text-foreground/90">
+                  <p className="max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
                     {displayProfile.bio}
                   </p>
                 ) : null}
 
                 {githubUrl || linkedinUrl || websiteUrl ? (
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5 font-mono text-xs">
                     {githubUrl ? (
                       <a
                         href={githubUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                       >
                         <span>GitHub: @{displayProfile.github_username}</span>
                       </a>
@@ -678,7 +670,7 @@ export function PublicProfileView() {
                         href={linkedinUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                       >
                         <span>LinkedIn</span>
                       </a>
@@ -688,7 +680,7 @@ export function PublicProfileView() {
                         href={websiteUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                       >
                         <span>Site / Portfólio</span>
                       </a>
@@ -703,10 +695,10 @@ export function PublicProfileView() {
                       return (
                         <span
                           key={skill}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium ${accentTheme.borderClass} ${accentTheme.softBgClass} text-foreground`}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
                         >
                           {matchedLang ? (
-                            <LanguageIcon language={matchedLang} size={14} />
+                            <LanguageIcon language={matchedLang} size={13} />
                           ) : null}
                           <span>{skill}</span>
                         </span>
@@ -716,40 +708,46 @@ export function PublicProfileView() {
                 ) : null}
               </div>
 
-              {/* Métricas públicas integradas em faixa única */}
-              <div className="mt-5 grid grid-cols-2 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface-muted/35 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
-                <div className="px-4 py-3">
-                  <p className="text-[11px] font-medium text-muted">XP total</p>
-                  <p className="mt-0.5 font-mono text-lg font-bold text-foreground">
+              {/* Métricas públicas integradas */}
+              <div className="mt-5 grid grid-cols-2 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+                <div className="px-3 py-3">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    XP total
+                  </p>
+                  <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                     {displayProfile.xp_total ?? 0}
                   </p>
                 </div>
-                <div className="px-4 py-3">
-                  <p className="text-[11px] font-medium text-muted">Sequência</p>
-                  <p className="mt-0.5 font-mono text-lg font-bold text-foreground">
+                <div className="px-3 py-3">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    Sequência
+                  </p>
+                  <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                     {displayProfile.current_streak ?? 0}d
                   </p>
                 </div>
-                <div className="px-4 py-3">
-                  <p className="text-[11px] font-medium text-muted">Amigos</p>
-                  <p className="mt-0.5 text-lg font-bold text-foreground">
+                <div className="px-3 py-3">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    Amigos
+                  </p>
+                  <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                     {bundle.friendCount ?? 0}
                   </p>
                 </div>
-                <div className="px-4 py-3">
-                  <p className="text-[11px] font-medium text-muted">
-                    Projetos visíveis
+                <div className="px-3 py-3">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    Projetos
                   </p>
-                  <p className="mt-0.5 text-lg font-bold text-foreground">
+                  <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                     {bundle.projects.length}
                   </p>
                 </div>
-                <div className="col-span-2 px-4 py-3 sm:col-span-1">
-                  <p className="text-[11px] font-medium text-muted">
-                    Linguagens nos projetos
+                <div className="col-span-2 px-3 py-3 sm:col-span-1">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    Linguagens
                   </p>
-                  <div className="mt-0.5 flex items-center gap-2">
-                    <p className="text-lg font-bold text-foreground">
+                  <div className="mt-1 flex items-center gap-2">
+                    <p className="font-mono text-lg font-semibold text-[var(--text-primary)]">
                       {breakdown.length}
                     </p>
                     {breakdown.length > 0 ? (
@@ -758,8 +756,8 @@ export function PublicProfileView() {
                           <LanguageIcon
                             key={item.language}
                             language={item.language}
-                            size={16}
-                            className="rounded-sm ring-1 ring-surface"
+                            size={15}
+                            className="rounded-sm"
                           />
                         ))}
                       </div>
@@ -776,7 +774,7 @@ export function PublicProfileView() {
                       <span
                         key={badgeId}
                         title={meta.description}
-                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.toneClass}`}
+                        className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
                       >
                         {meta.label}
                       </span>
@@ -787,16 +785,16 @@ export function PublicProfileView() {
 
               {breakdown.length > 0 ? (
                 <div className="mt-4 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-foreground">
+                  <div className="flex items-center justify-between font-mono text-xs">
+                    <span className="text-[var(--text-secondary)]">
                       Linguagens compartilhadas
                     </span>
-                    <span className="text-muted">
+                    <span className="text-[var(--text-muted)]">
                       {bundle.projects.length}{" "}
                       {bundle.projects.length === 1 ? "projeto" : "projetos"}
                     </span>
                   </div>
-                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+                  <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                     {breakdown.map((item) => (
                       <div
                         key={item.language}
@@ -811,7 +809,7 @@ export function PublicProfileView() {
                 </div>
               ) : null}
 
-              <p className="mt-4 border-t border-border pt-3 text-xs text-muted">
+              <p className="mt-4 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)]">
                 {bundle.relation.status === "self"
                   ? "Este é o seu perfil público. Visitantes veem projetos em Portfólio público; amigos aceitos também veem projetos marcados como Somente amigos."
                   : bundle.relation.status === "friends"
@@ -821,109 +819,122 @@ export function PublicProfileView() {
             </div>
           </section>
 
-          {/* Projetos visíveis do usuário */}
+          {/* Projetos visíveis do usuário em lista contínua */}
           <section
             aria-labelledby="public-profile-projects-title"
-            className="space-y-4"
+            className="space-y-3"
           >
             <h2
               id="public-profile-projects-title"
-              className="text-lg font-bold text-foreground"
+              className="font-display text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]"
             >
-              Mini-Projetos ({bundle.projects.length})
+              Mini-Projetos{" "}
+              <span className="font-mono text-xs font-normal text-[var(--text-muted)]">
+                ({bundle.projects.length})
+              </span>
             </h2>
 
             {bundle.projects.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-border bg-surface p-8 text-center">
-                <p className="text-sm font-semibold text-foreground">
+              <div className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
                   Nenhum projeto visível para você ainda.
                 </p>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
                   Projetos marcados como privados não aparecem aqui por
-                  segurança (<code className="font-mono">RN-204</code>).
+                  segurança (<code className="font-mono text-xs">RN-204</code>).
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="border-t border-[var(--border-subtle)]">
                 {bundle.projects.map((item) => {
                   const meta = getLanguageMeta(item.project.primary_language);
                   return (
                     <article
                       key={item.project.id}
-                      className="flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition-colors hover:border-accent/60"
+                      className="space-y-3 border-b border-[var(--border-subtle)] px-2 py-5 transition-colors hover:bg-[var(--bg-elevated)]/40 sm:px-3"
                     >
-                      <div>
-                        <div
-                          aria-hidden="true"
-                          className="h-1.5 w-full"
-                          style={{ backgroundColor: meta.accentHex }}
-                        />
-
-                        <div className="space-y-3 p-5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <LanguageBadge
-                              language={item.project.primary_language}
-                              size="xs"
-                            />
-                            <span className="rounded-lg border border-border bg-surface-muted px-2 py-0.5 text-[11px] text-muted">
-                              {
-                                SANDBOX_VISIBILITY_LABELS[
-                                  item.project.visibility
-                                ]
-                              }
-                            </span>
-                          </div>
-
-                          <div>
-                            <h3 className="text-base font-bold text-foreground">
-                              {item.project.title}
-                            </h3>
-                            {item.project.description ? (
-                              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
-                                {item.project.description}
-                              </p>
-                            ) : null}
-                          </div>
-
-                          <div className="codit-code-window">
-                            <div className="flex items-center justify-between border-b border-white/10 px-3 py-1 text-[10px] text-slate-400">
-                              <span className="font-mono text-slate-200">{meta.fileName}</span>
-                              <span>
-                                {item.project.source_code.length.toLocaleString(
-                                  "pt-BR",
-                                )}{" "}
-                                chars
-                              </span>
-                            </div>
-                            <pre className="max-h-24 overflow-hidden px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-200">
-                              <code>
-                                {item.project.source_code ||
-                                  "// Projeto sem código"}
-                              </code>
-                            </pre>
-                          </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <LanguageBadge
+                            language={item.project.primary_language}
+                            size="xs"
+                          />
+                          <span className="font-mono text-xs text-[var(--text-muted)]">
+                            {SANDBOX_VISIBILITY_LABELS[item.project.visibility]}
+                          </span>
                         </div>
+                        <span className="font-mono text-xs text-[var(--text-muted)]">
+                          Atualizado em {formatDatePtBr(item.project.updated_at)}
+                        </span>
                       </div>
 
-                      <div className="space-y-3 border-t border-border bg-surface-muted/25 px-5 py-4">
-                        <div className="flex items-center justify-between text-xs text-muted">
-                          <span>
-                            Atualizado em {formatDatePtBr(item.project.updated_at)}
+                      <div className="space-y-1">
+                        <h3 className="font-display text-base font-medium tracking-[-0.015em] text-[var(--text-primary)]">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedProject(item)}
+                            className="text-left transition-colors hover:text-[var(--accent-primary)]"
+                          >
+                            {item.project.title}
+                          </button>
+                        </h3>
+                        {item.project.description ? (
+                          <p className="line-clamp-2 max-w-[72ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+                            {item.project.description}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)]">
+                        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)]">
+                          <span className="truncate text-[var(--text-primary)]">
+                            {meta.fileName}
                           </span>
-                          <span className="flex items-center gap-3">
-                            <span>
-                              {item.likedByViewer ? "♥" : "♡"} {item.likesCount}
-                            </span>
-                            <span>💬 {item.commentsCount}</span>
+                          <span className="shrink-0">
+                            {item.project.source_code.length.toLocaleString(
+                              "pt-BR",
+                            )}{" "}
+                            chars
                           </span>
                         </div>
+                        <pre className="max-h-28 overflow-x-auto px-3 py-2.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+                          <code>
+                            {item.project.source_code ||
+                              "// Projeto sem código"}
+                          </code>
+                        </pre>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-4 pt-0.5 font-mono text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProject(item)}
+                          className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] ${
+                            item.likedByViewer
+                              ? "text-[var(--accent-primary)]"
+                              : "text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          <span aria-hidden="true">
+                            {item.likedByViewer ? "♥" : "♡"}
+                          </span>
+                          <span>Curtir ({item.likesCount})</span>
+                        </button>
 
                         <button
                           type="button"
                           onClick={() => setSelectedProject(item)}
-                          className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+                          className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                         >
-                          Visualizar código e interagir
+                          <span>Comentar ({item.commentsCount})</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProject(item)}
+                          className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                        >
+                          <span>Clonar</span>
                         </button>
                       </div>
                     </article>

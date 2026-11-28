@@ -24,7 +24,7 @@ export function OctopyBadge({
 }: OctopyBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center justify-center overflow-hidden rounded-xl bg-[#141124] p-1 ${className}`.trim()}
+      className={`inline-flex items-center justify-center overflow-hidden rounded-md bg-[var(--bg-code)] p-1 ${className}`.trim()}
       style={{ width: size, height: size }}
     >
       <Image

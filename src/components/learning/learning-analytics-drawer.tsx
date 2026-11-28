@@ -130,21 +130,21 @@ export function LearningAnalyticsDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby="learning-analytics-title"
-      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60"
     >
       <div
         ref={drawerRef}
-        className="flex h-dvh w-full max-w-2xl flex-col border-l border-border bg-surface-elevated shadow-2xl"
+        className="flex h-dvh w-full max-w-2xl flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-border bg-surface-muted/60 px-5 py-4">
+        <header className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div className="min-w-0">
             <h2
               id="learning-analytics-title"
-              className="truncate text-base font-bold text-foreground sm:text-lg"
+              className="truncate font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)] sm:text-lg"
             >
               Métricas de aprendizado
             </h2>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[var(--text-secondary)]">
               Funil de retenção por lição, dicas do Octopy e gargalos de validação.
             </p>
           </div>
@@ -153,14 +153,14 @@ export function LearningAnalyticsDrawer({
               type="button"
               onClick={() => void loadAnalytics()}
               disabled={loading}
-              className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-60"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-60"
             >
               {loading ? "Atualizando..." : "Atualizar"}
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
               Fechar
             </button>
@@ -171,7 +171,7 @@ export function LearningAnalyticsDrawer({
           {error ? (
             <div
               role="alert"
-              className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-foreground"
+              className="rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-3 text-xs text-[var(--text-primary)]"
             >
               {error}
             </div>
@@ -189,37 +189,37 @@ export function LearningAnalyticsDrawer({
               {summary ? (
                 <section
                   aria-label="Resumo geral de aprendizado"
-                  className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+                  className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
                 >
-                  <div className="rounded-xl border border-border bg-surface p-3">
-                    <p className="text-[11px] font-medium text-muted">
+                  <div className="p-3">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
                       Conclusão média
                     </p>
-                    <p className="mt-1 text-xl font-bold text-foreground">
+                    <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       {summary.avgCompletionRate}%
                     </p>
                   </div>
-                  <div className="rounded-xl border border-border bg-surface p-3">
-                    <p className="text-[11px] font-medium text-muted">
+                  <div className="p-3">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
                       Tentativas médias
                     </p>
-                    <p className="mt-1 text-xl font-bold text-foreground">
+                    <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       {summary.avgAttemptsToPass}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-border bg-surface p-3">
-                    <p className="text-[11px] font-medium text-muted">
+                  <div className="p-3">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
                       Tempo médio
                     </p>
-                    <p className="mt-1 text-xl font-bold text-foreground">
+                    <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       {formatDurationSeconds(summary.avgDurationSeconds)}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-border bg-surface p-3">
-                    <p className="text-[11px] font-medium text-muted">
+                  <div className="p-3">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
                       Nível médio Octopy
                     </p>
-                    <p className="mt-1 text-xl font-bold text-foreground">
+                    <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       N{summary.avgHintLevel}
                     </p>
                   </div>
@@ -227,11 +227,11 @@ export function LearningAnalyticsDrawer({
               ) : null}
 
               {summary?.topBottleneck ? (
-                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs">
-                  <p className="font-semibold text-foreground">
+                <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3.5 text-xs">
+                  <p className="font-semibold text-[var(--text-primary)]">
                     Principal gargalo detectado: {summary.topBottleneck.lessonTitle}
                   </p>
-                  <p className="mt-1 text-muted">
+                  <p className="mt-1 font-mono text-xs text-[var(--text-secondary)]">
                     Critério que mais reprova: &ldquo;{summary.topBottleneck.assertionLabel}&rdquo; (
                     {summary.topBottleneck.failCount}{" "}
                     {summary.topBottleneck.failCount === 1 ? "falha" : "falhas"}).
@@ -246,61 +246,63 @@ export function LearningAnalyticsDrawer({
                 />
               ) : (
                 <section aria-label="Funil por lição" className="space-y-3">
-                  <h3 className="text-sm font-semibold text-foreground">
+                  <h3 className="font-mono text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
                     Funil por lição ({rows.length})
                   </h3>
 
-                  <ul className="space-y-2.5">
+                  <ul className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
                     {rows.map((row) => (
                       <li
                         key={row.lesson_id}
-                        className="rounded-2xl border border-border bg-surface p-4"
+                        className="py-4 transition-colors hover:bg-[var(--bg-elevated)]/30"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-semibold text-foreground">
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-[var(--text-primary)]">
                               {row.lesson_title}
                             </p>
-                            <p className="text-xs text-muted">{row.track_title}</p>
+                            <p className="text-xs text-[var(--text-secondary)]">
+                              {row.track_title}
+                            </p>
                           </div>
-                          <span className="rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                          <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--text-primary)]">
                             {row.completion_rate}% concluído
                           </span>
                         </div>
 
-                        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                           <div
-                            className="h-full rounded-full bg-accent transition-all"
+                            className="h-full rounded-full bg-[var(--accent-primary)] transition-all"
                             style={{
                               width: `${Math.min(100, Math.max(0, row.completion_rate))}%`,
                             }}
                           />
                         </div>
 
-                        <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                        <div className="mt-3 grid grid-cols-1 gap-2 font-mono text-xs sm:grid-cols-3">
                           <div>
-                            <span className="text-muted">Tentativas:</span>{" "}
-                            <strong className="text-foreground">
+                            <span className="text-[var(--text-muted)]">Tentativas:</span>{" "}
+                            <strong className="font-medium text-[var(--text-primary)]">
                               {row.total_attempts} (média {row.avg_attempts_to_pass})
                             </strong>
                           </div>
                           <div>
-                            <span className="text-muted">Tempo médio:</span>{" "}
-                            <strong className="text-foreground">
+                            <span className="text-[var(--text-muted)]">Tempo médio:</span>{" "}
+                            <strong className="font-medium text-[var(--text-primary)]">
                               {formatDurationSeconds(row.avg_duration_seconds)}
                             </strong>
                           </div>
                           <div>
-                            <span className="text-muted">Dica Octopy:</span>{" "}
-                            <strong className="text-foreground">
+                            <span className="text-[var(--text-muted)]">Dica Octopy:</span>{" "}
+                            <strong className="font-medium text-[var(--text-primary)]">
                               N{row.avg_hint_level} (máx N{row.max_hint_level_used})
                             </strong>
                           </div>
                         </div>
 
                         {row.top_failed_assertion_label ? (
-                          <p className="mt-2.5 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1.5 text-xs text-foreground">
-                            <span className="font-semibold">
+                          <p className="mt-2.5 rounded-md border border-[var(--status-error)]/30 bg-[var(--status-error)]/10 px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]">
+                            <span className="font-semibold text-[var(--status-error)]">
                               Assert que mais reprova:
                             </span>{" "}
                             {row.top_failed_assertion_label} (

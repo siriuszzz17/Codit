@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
-import { TopNavbar } from "@/components/layout/top-navbar";
+import { Geist, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { AppShell } from "@/components/layout/top-navbar";
 import { GlobalCallOverlay } from "@/components/messaging/global-call-overlay";
 import { AppUpdateModal } from "@/components/native/app-update-modal";
 import { NativeInsetsSync } from "@/components/native/native-insets-sync";
@@ -17,8 +17,15 @@ import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-plus-jakarta",
+  display: "swap",
+});
+
+const geist = Geist({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-geist",
   display: "swap",
 });
 
@@ -60,8 +67,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#6338f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0e17" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F8F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0D0E11" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -77,9 +84,9 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${plusJakarta.variable} ${geist.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="codit-app-shell bg-background text-foreground antialiased">
+      <body className="codit-app-shell bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
         <AuthProvider>
           <AppearanceProvider>
             <NotificationsProvider>
@@ -89,14 +96,11 @@ export default function RootLayout({
                   <ObservabilityErrorObserver />
                   <NativeInsetsSync />
                   <ServiceWorkerRegister />
-                  <TopNavbar />
                   <OfflineBanner />
                   <AppUpdateModal />
                   <NotificationToastViewport />
                   <GlobalCallOverlay />
-                  <div className="codit-safe-x codit-mobile-nav-clearance flex-1">
-                    {children}
-                  </div>
+                  <AppShell>{children}</AppShell>
                 </div>
               </VoiceCallProvider>
             </NotificationsProvider>

@@ -32,7 +32,7 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
         <div
           role="radiogroup"
           aria-label="Modo de iluminação"
-          className="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-surface-muted/70 p-1"
+          className="grid grid-cols-3 gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
         >
           {APP_COLOR_MODES.map((item) => {
             const active = prefs.colorMode === item.id;
@@ -43,10 +43,10 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
                 role="radio"
                 aria-checked={active}
                 onClick={() => updateAppearance({ colorMode: item.id })}
-                className={`min-h-9 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-9 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-surface text-foreground shadow-xs"
-                    : "text-muted hover:text-foreground"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {item.label}
@@ -132,28 +132,34 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
                 type="button"
                 onClick={() => updateAppearance({ wallpaperPreset: preset.id })}
                 aria-pressed={active}
-                className={`group overflow-hidden rounded-xl border text-left transition-colors ${
+                className={`group overflow-hidden rounded-lg border text-left transition-colors ${
                   active
-                    ? "border-accent ring-2 ring-accent/30"
-                    : "border-border hover:border-accent/60"
+                    ? "border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40"
+                    : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
                 }`}
               >
                 <div
                   aria-hidden="true"
-                  className={`relative h-12 w-full border-b border-border/70 bg-background ${preset.previewClass}`}
+                  className={`relative h-12 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] ${preset.previewClass}`}
                 >
+                  {preset.id !== "minimal_paper" ? (
+                    <span
+                      className="pointer-events-none absolute inset-0"
+                      style={{ backgroundColor: "var(--wp-canvas-overlay)" }}
+                    />
+                  ) : null}
                   {active ? (
-                    <span className="absolute right-1.5 top-1.5 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-foreground">
+                    <span className="relative z-10 float-right mr-1.5 mt-1.5 rounded-md bg-[var(--accent-primary)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
                       Ativo
                     </span>
                   ) : null}
                 </div>
-                <div className="bg-surface px-2.5 py-2">
-                  <p className="truncate text-xs font-semibold text-foreground">
+                <div className="bg-[var(--bg-surface)] px-2.5 py-2">
+                  <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
                     {preset.label}
                   </p>
                   {!compact ? (
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-muted">
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--text-secondary)]">
                       {preset.description}
                     </p>
                   ) : null}
@@ -216,7 +222,11 @@ export function AppearanceInlinePanel() {
   return <AppearanceControlsBody compact={false} />;
 }
 
-export function AppearanceNavbarControl() {
+export function AppearanceNavbarControl({
+  variant = "icon",
+}: {
+  variant?: "sidebar" | "icon";
+}) {
   const { prefs } = useAppearance();
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -229,8 +239,21 @@ export function AppearanceNavbarControl() {
     onClose: () => setOpen(false),
   });
 
+  const buttonClassName =
+    variant === "sidebar"
+      ? `flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-[13px] font-medium transition-colors ${
+          open
+            ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+            : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+        }`
+      : `relative inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+          open
+            ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+            : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+        }`;
+
   return (
-    <div className="relative">
+    <div className={variant === "sidebar" ? "w-full" : "relative"}>
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -238,32 +261,34 @@ export function AppearanceNavbarControl() {
         aria-haspopup="dialog"
         aria-label="Personalizar tema e papel de parede"
         title="Tema e papel de parede"
-        className={`relative inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
-          open
-            ? "border-accent bg-accent-soft text-accent-strong"
-            : "border-border bg-surface-muted/70 text-foreground hover:border-accent"
-        }`}
+        className={buttonClassName}
       >
-        <svg
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 2L2 7l10 5 10-5-10-5Z" />
-          <path d="M2 17l10 5 10-5" />
-          <path d="M2 12l10 5 10-5" />
-        </svg>
-        <span className="hidden lg:inline">Aparência</span>
+        <span className="inline-flex items-center gap-2">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 2L2 7l10 5 10-5-10-5Z" />
+            <path d="M2 17l10 5 10-5" />
+            <path d="M2 12l10 5 10-5" />
+          </svg>
+          {variant === "sidebar" ? <span>Aparência</span> : null}
+        </span>
         {hasCustomLook ? (
           <span
             aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-full bg-accent"
+            className={
+              variant === "sidebar"
+                ? "h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]"
+                : "absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]"
+            }
           />
         ) : null}
       </button>
@@ -273,7 +298,7 @@ export function AppearanceNavbarControl() {
           role="dialog"
           aria-modal="true"
           aria-label="Aparência e papéis de parede"
-          className="codit-safe-modal fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs md:items-start md:justify-end md:bg-transparent md:backdrop-blur-none"
+          className="codit-safe-modal fixed inset-0 z-50 flex items-end justify-center bg-black/50 lg:items-end lg:justify-start lg:bg-transparent"
         >
           <div
             aria-hidden="true"
@@ -283,21 +308,21 @@ export function AppearanceNavbarControl() {
 
           <div
             ref={dialogRef}
-            className="relative z-10 max-h-[calc(100dvh-var(--codit-safe-top)-var(--codit-safe-bottom)-1.5rem)] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface-elevated p-5 pb-[calc(1.25rem+var(--codit-safe-bottom))] shadow-2xl md:mt-16 md:mr-6 md:max-h-[calc(100dvh-5.5rem)] md:w-[390px] md:rounded-2xl md:pb-5"
+            className="relative z-10 max-h-[calc(100dvh-var(--codit-safe-top)-var(--codit-safe-bottom)-1.5rem)] w-full overflow-y-auto rounded-t-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 pb-[calc(1.25rem+var(--codit-safe-bottom))] shadow-sm lg:mb-3 lg:ml-[228px] lg:max-h-[calc(100dvh-2rem)] lg:w-[390px] lg:rounded-lg lg:pb-5"
           >
-            <div className="mb-4 flex items-center justify-between gap-2 border-b border-border pb-3">
+            <div className="mb-4 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div>
-                <h2 className="text-sm font-bold text-foreground">
+                <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                   Aparência do aplicativo
                 </h2>
-                <p className="text-xs text-muted">
-                  Escolha um tema e papel de parede sem pesar o app.
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Wallpaper aplicado apenas no fundo; painéis permanecem sólidos.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-semibold text-foreground hover:border-accent"
+                className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
               >
                 Fechar
               </button>

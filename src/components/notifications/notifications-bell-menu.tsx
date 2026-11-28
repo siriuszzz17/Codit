@@ -228,16 +228,16 @@ export function NotificationsNavbarControl() {
               : "Notificações"
         }
         title={prefs.muteAll ? "Notificações silenciadas" : "Notificações"}
-        className={`relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
+        className={`relative inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
           open
-            ? "border-accent bg-accent-soft text-accent-strong"
-            : "border-border bg-surface-muted/70 text-foreground hover:border-accent hover:text-accent-strong"
+            ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+            : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
         }`}
       >
         {prefs.muteAll ? (
           <svg
-            width="17"
-            height="17"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -245,7 +245,7 @@ export function NotificationsNavbarControl() {
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
-            className="text-muted"
+            className="text-[var(--text-muted)]"
           >
             <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
             <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
@@ -254,8 +254,8 @@ export function NotificationsNavbarControl() {
           </svg>
         ) : (
           <svg
-            width="17"
-            height="17"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -270,7 +270,7 @@ export function NotificationsNavbarControl() {
         )}
 
         {!prefs.muteAll && unreadBadgeCount > 0 ? (
-          <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">
+          <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
             {unreadBadgeCount > 9 ? "9+" : unreadBadgeCount}
           </span>
         ) : null}
@@ -281,7 +281,7 @@ export function NotificationsNavbarControl() {
           role="dialog"
           aria-modal="true"
           aria-label="Central de notificações"
-          className="codit-safe-modal fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs md:items-start md:justify-end md:bg-transparent md:backdrop-blur-none"
+          className="codit-safe-modal fixed inset-0 z-50 flex items-end justify-center bg-black/50 lg:items-start lg:justify-start lg:bg-transparent"
         >
           <div
             aria-hidden="true"
@@ -291,7 +291,7 @@ export function NotificationsNavbarControl() {
 
           <div
             ref={dialogRef}
-            className="relative z-10 flex max-h-[calc(100dvh-var(--codit-safe-top)-var(--codit-safe-bottom)-1.5rem)] w-full flex-col overflow-hidden rounded-t-3xl border border-border bg-surface-elevated shadow-2xl md:mt-16 md:mr-6 md:max-h-[calc(100dvh-5.5rem)] md:w-[420px] md:rounded-2xl"
+            className="relative z-10 flex max-h-[calc(100dvh-var(--codit-safe-top)-var(--codit-safe-bottom)-1.5rem)] w-full flex-col overflow-hidden rounded-t-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm lg:ml-[228px] lg:mt-3 lg:max-h-[calc(100dvh-2rem)] lg:w-[420px] lg:rounded-lg"
           >
             <div className="flex items-center justify-between gap-2 border-b border-border px-4 pb-3 pt-4">
               <div>
@@ -379,7 +379,7 @@ export function NotificationsNavbarControl() {
                   {migrationMissing ? (
                     <div
                       role="status"
-                      className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-foreground"
+                      className="rounded-xl border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3 text-xs leading-relaxed text-foreground"
                     >
                       <p className="font-semibold">
                         Histórico de notificações no banco ainda pendente
@@ -449,7 +449,7 @@ export function NotificationsNavbarControl() {
                       Carregando notificações...
                     </div>
                   ) : filteredItems.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-border bg-surface-muted/35 p-6 text-center">
+                    <div className="rounded-lg border border-dashed border-border bg-surface-muted/35 p-6 text-center">
                       <p className="text-sm font-semibold text-foreground">
                         {prefs.muteAll
                           ? "Notificações silenciadas"
@@ -479,7 +479,7 @@ export function NotificationsNavbarControl() {
                         return (
                           <li
                             key={item.id}
-                            className={`rounded-2xl border p-3 transition-colors ${
+                            className={`rounded-lg border p-3 transition-colors ${
                               item.isUnread
                                 ? "border-accent/45 bg-accent-soft/35"
                                 : "border-border bg-surface/80"

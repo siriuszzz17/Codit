@@ -92,74 +92,79 @@ export function FirstStepsCard({
   return (
     <section
       aria-labelledby="onboarding-steps-title"
-      className="rounded-2xl border border-border bg-surface p-5"
+      className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2
-            id="onboarding-steps-title"
-            className="text-base font-bold tracking-tight text-foreground"
+      <div className="space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2
+              id="onboarding-steps-title"
+              className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
+            >
+              Primeiros passos no Codit
+            </h2>
+            <p className="font-mono text-xs text-[var(--text-secondary)]">
+              {doneCount}/{steps.length} etapas concluídas ({percent}%)
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleCompleteOnboarding()}
+            disabled={saving}
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
           >
-            Primeiros passos no Codit
-          </h2>
-          <p className="mt-0.5 text-xs text-muted">
-            {doneCount} de {steps.length} etapas concluídas ({percent}%)
-          </p>
+            {doneCount === steps.length ? "Concluir guia" : "Ocultar guia"}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleCompleteOnboarding()}
-          disabled={saving}
-          className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface-muted px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent hover:text-foreground disabled:opacity-60"
-        >
-          {doneCount === steps.length ? "Concluir guia" : "Ocultar guia"}
-        </button>
-      </div>
-
-      <div
-        role="progressbar"
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label="Progresso dos primeiros passos"
-        className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-muted"
-      >
         <div
-          className="h-full rounded-full bg-accent transition-all duration-200"
-          style={{ width: `${percent}%` }}
-        />
+          role="progressbar"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Progresso dos primeiros passos"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
+        >
+          <div
+            className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-200"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
       </div>
 
-      <ol className="mt-4 grid grid-cols-1 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface-muted/30 md:grid-cols-3 md:divide-x md:divide-y-0">
+      <ol className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] md:grid-cols-3 md:divide-x md:divide-y-0">
         {steps.map((step) => (
-          <li key={step.id} className="flex flex-col justify-between gap-3 p-4">
+          <li
+            key={step.id}
+            className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-[var(--bg-elevated)]/30"
+          >
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-accent-strong">
+              <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                <span className="font-medium text-[var(--accent-primary)]">
                   Etapa {step.number}
                 </span>
                 {step.done ? (
-                  <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  <span className="rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2 py-0.5 text-[11px] font-medium text-[var(--status-success)]">
                     Feito
                   </span>
                 ) : (
-                  <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
+                  <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
                     Pendente
                   </span>
                 )}
               </div>
-              <p className="text-sm font-semibold text-foreground">
+              <p className="text-sm font-medium text-[var(--text-primary)]">
                 {step.title}
               </p>
-              <p className="text-xs leading-relaxed text-muted">
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                 {step.description}
               </p>
             </div>
 
             <Link
               href={step.href}
-              className="inline-flex min-h-9 w-fit items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:text-accent-strong"
+              className="inline-flex min-h-8 w-fit items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
             >
               {step.cta}
             </Link>

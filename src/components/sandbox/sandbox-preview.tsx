@@ -28,6 +28,7 @@ interface SandboxPreviewProps {
   projectTitle?: string;
   runTrigger?: number;
   isVisible?: boolean;
+  embedded?: boolean;
 }
 
 function getRuntimeLabel(language: SandboxLanguage): string {
@@ -62,6 +63,7 @@ export function SandboxPreview({
   projectTitle = "",
   runTrigger = 0,
   isVisible = true,
+  embedded = false,
 }: SandboxPreviewProps) {
   const meta = getLanguageMeta(language);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -280,37 +282,34 @@ export function SandboxPreview({
     }
   }
 
+  const containerClass = embedded
+    ? "flex h-full min-w-0 flex-col overflow-hidden"
+    : "flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-[var(--border-subtle)]";
+
   if (!meta.supportsLivePreview && isPythonPyodide) {
     return (
-      <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-[#0f0d1d] text-slate-100">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/5 px-3.5 py-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className={`${containerClass} bg-[var(--bg-code)] text-[var(--text-primary)]`}>
+        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <LanguageBadge language={language} size="xs" showFileName />
-            <span className="rounded-full border border-sky-400/35 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-medium text-sky-200">
+            <span className="hidden truncate font-mono text-[11px] text-[var(--text-secondary)] sm:inline">
               {getRuntimeLabel(language)}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => void handleCopyCode()}
-              className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-100 transition-colors hover:bg-white/15"
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              {copied ? "Copiado!" : "Copiar"}
-            </button>
-            <button
-              type="button"
-              onClick={() => downloadSourceFile(meta.fileName, sourceCode)}
-              className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-100 transition-colors hover:bg-white/15"
-            >
-              Baixar
+              {copied ? "Copiado" : "Copiar"}
             </button>
             <button
               type="button"
               onClick={() => void handleRunPython()}
               disabled={pythonRunning}
-              className="rounded-lg bg-accent px-3 py-1 text-[11px] font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
             >
               {pythonRunning ? "Executando..." : "Executar Python"}
             </button>
@@ -320,17 +319,17 @@ export function SandboxPreview({
         {pythonProgress && pythonProgress.stage !== "ready" ? (
           <div
             role="status"
-            className="space-y-1.5 border-b border-white/10 bg-white/5 px-3.5 py-2.5 text-xs"
+            className="space-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
           >
-            <div className="flex items-center justify-between gap-2 text-slate-200">
+            <div className="flex items-center justify-between gap-2 text-[var(--text-primary)]">
               <span>{pythonProgress.label}</span>
-              <span className="font-mono text-[11px] text-sky-300">
+              <span className="font-mono text-[11px] text-[var(--accent-primary)]">
                 {pythonProgress.percent}%
               </span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
               <div
-                className="h-full rounded-full bg-sky-400 transition-all duration-300"
+                className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300"
                 style={{ width: `${pythonProgress.percent}%` }}
               />
             </div>
@@ -339,11 +338,11 @@ export function SandboxPreview({
 
         <div className="flex-1 overflow-auto p-3.5 font-mono text-xs leading-relaxed">
           {!pythonResult ? (
-            <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 text-center text-slate-400">
-              <p className="text-xs font-semibold text-slate-200">
+            <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 text-center text-[var(--text-secondary)]">
+              <p className="font-mono text-xs font-medium text-[var(--text-primary)]">
                 Python isolado sob demanda (Web Worker + Pyodide WASM)
               </p>
-              <p className="max-w-sm text-[11px] leading-relaxed">
+              <p className="max-w-sm font-sans text-xs leading-relaxed text-[var(--text-secondary)]">
                 Clique em &ldquo;Executar Python&rdquo; para carregar o runtime
                 no Worker dedicado e capturar stdout/stderr (máx. 16 KB, timeout
                 5s).
@@ -352,12 +351,12 @@ export function SandboxPreview({
           ) : pythonResult.timedOut ? (
             <div
               role="alert"
-              className="space-y-2 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-amber-200"
+              className="space-y-1.5 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3 text-[var(--text-primary)]"
             >
-              <p className="font-semibold">
+              <p className="font-semibold text-[var(--accent-primary)]">
                 Execução encerrada pelo watchdog de segurança (5s · RN-202)
               </p>
-              <p className="text-[11px] text-amber-100/90">
+              <p className="text-[11px] text-[var(--text-secondary)]">
                 {pythonResult.runtimeError}
               </p>
             </div>
@@ -365,10 +364,10 @@ export function SandboxPreview({
             <div className="space-y-3">
               {pythonResult.stdout ? (
                 <div>
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
                     stdout
                   </p>
-                  <pre className="whitespace-pre-wrap break-words rounded-xl bg-black/35 p-3 text-emerald-200">
+                  <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
                     {pythonResult.stdout}
                   </pre>
                 </div>
@@ -376,25 +375,25 @@ export function SandboxPreview({
 
               {pythonResult.stderr ? (
                 <div>
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-red-300">
+                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-error)]">
                     stderr
                   </p>
-                  <pre className="whitespace-pre-wrap break-words rounded-xl bg-red-950/40 p-3 text-red-200">
+                  <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[#FCA5A5]">
                     {pythonResult.stderr}
                   </pre>
                 </div>
               ) : null}
 
               {!pythonResult.stdout && !pythonResult.stderr ? (
-                <p className="text-slate-400">
+                <p className="text-[var(--text-secondary)]">
                   Execução concluída sem saída no console. Use{" "}
-                  <code className="text-slate-200">print(...)</code> para
-                  imprimir valores.
+                  <code className="font-mono text-[var(--text-primary)]">print(...)</code>{" "}
+                  para imprimir valores.
                 </p>
               ) : null}
 
               {pythonResult.truncated ? (
-                <p className="text-[11px] text-amber-300">
+                <p className="text-[11px] text-[var(--accent-primary)]">
                   Saída truncada no limite de 16 KB.
                 </p>
               ) : null}
@@ -402,15 +401,19 @@ export function SandboxPreview({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-white/5 px-3.5 py-2 text-[11px] text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
           <span>
             {pythonResult
               ? `Última execução: ${pythonResult.executionMs}ms`
-              : "Runtime sob demanda (0 KB até executar)"}
+              : "Runtime sob demanda · Watchdog 5s"}
           </span>
-          <span className="text-slate-400">
-            Isolado em Web Worker · Watchdog 5s
-          </span>
+          <button
+            type="button"
+            onClick={() => downloadSourceFile(meta.fileName, sourceCode)}
+            className="font-mono text-[11px] text-[var(--text-secondary)] underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
+          >
+            Baixar {meta.fileName}
+          </button>
         </div>
       </div>
     );
@@ -421,27 +424,27 @@ export function SandboxPreview({
     const lines = sourceCode.split(/\r?\n/);
 
     return (
-      <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-[#0f0d1d] text-slate-100">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/5 px-3.5 py-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className={`${containerClass} bg-[var(--bg-code)] text-[var(--text-primary)]`}>
+        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <LanguageBadge language={language} size="xs" showFileName />
-            <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+            <span className="hidden truncate font-mono text-[11px] text-[var(--text-secondary)] sm:inline">
               {getRuntimeLabel(language)}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => void handleCopyCode()}
-              className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-100 transition-colors hover:bg-white/15"
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              {copied ? "Copiado!" : "Copiar"}
+              {copied ? "Copiado" : "Copiar"}
             </button>
             <button
               type="button"
               onClick={() => downloadSourceFile(meta.fileName, sourceCode)}
-              className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-100 transition-colors hover:bg-white/15"
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
               Baixar
             </button>
@@ -453,29 +456,29 @@ export function SandboxPreview({
             <div className="space-y-0.5">
               {lines.map((line, index) => (
                 <div key={`${index}-${line.length}`} className="flex gap-3">
-                  <span className="w-7 shrink-0 select-none text-right text-slate-500">
+                  <span className="w-7 shrink-0 select-none text-right text-[var(--text-muted)]">
                     {index + 1}
                   </span>
-                  <span className="whitespace-pre-wrap break-all text-slate-200">
+                  <span className="whitespace-pre-wrap break-all text-[var(--text-primary)]">
                     {line || " "}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="py-10 text-center text-slate-400">
+            <p className="py-10 text-center font-sans text-xs text-[var(--text-secondary)]">
               Escreva seu código em {meta.label} no editor ao lado.
             </p>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-white/5 px-3.5 py-2 text-[11px] text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
           <span>
             {lineCount} {lineCount === 1 ? "linha" : "linhas"} ·{" "}
-            {sourceCode.length.toLocaleString("pt-BR")} caracteres
+            {sourceCode.length.toLocaleString("pt-BR")} chars
           </span>
-          <span className="text-slate-400">
-            Código salvo com segurança na sua conta para estudo e portfólio.
+          <span className="truncate text-[var(--text-muted)]">
+            Salvo com segurança na sua conta
           </span>
         </div>
       </div>
@@ -483,60 +486,60 @@ export function SandboxPreview({
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-muted/70 px-3.5 py-2">
-        <div className="flex items-center gap-2">
+    <div className={`${containerClass} bg-[var(--bg-surface)]`}>
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
+        <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
-            className={`h-2 w-2 rounded-full ${
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
               isTimedOut
-                ? "bg-red-500"
+                ? "bg-[var(--status-error)]"
                 : isReady
-                  ? "bg-emerald-500"
-                  : "animate-pulse bg-amber-500"
+                  ? "bg-[var(--status-success)]"
+                  : "animate-pulse bg-[var(--accent-primary)]"
             }`}
           />
-          <span className="text-xs font-semibold text-foreground">
+          <span className="truncate font-mono text-xs tracking-tight text-[var(--text-primary)]">
             {isTimedOut
-              ? "Execução interrompida (tempo limite)"
+              ? "watchdog 4s (tempo limite)"
               : isReady
-                ? "Sandbox isolado pronto"
-                : "Executando..."}
+                ? "preview isolado"
+                : "executando..."}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => void handleCopyCode()}
-            className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-accent"
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
           >
-            {copied ? "Copiado!" : "Copiar"}
+            {copied ? "Copiado" : "Copiar"}
           </button>
           <button
             type="button"
             onClick={handleRerun}
-            className="rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+            className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
           >
-            Executar novamente
+            Executar
           </button>
         </div>
       </div>
 
       <div className="relative min-h-[220px] flex-1 bg-white">
         {isTimedOut ? (
-          <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-3 bg-[#141228] p-5 text-center text-white">
-            <p className="text-sm font-semibold text-amber-300">
+          <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-3 bg-[var(--bg-code)] p-5 text-center text-[var(--text-primary)]">
+            <p className="font-mono text-xs font-semibold text-[var(--accent-primary)]">
               Execução encerrada pelo watchdog de segurança (4s)
             </p>
-            <p className="max-w-sm text-xs leading-relaxed text-slate-300">
+            <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
               Verifique se há algum loop infinito no seu código e clique em
-              &ldquo;Executar novamente&rdquo; para reiniciar o sandbox isolado.
+              &ldquo;Reiniciar sandbox&rdquo;.
             </p>
             <button
               type="button"
               onClick={handleRerun}
-              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground"
+              className="rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
             >
               Reiniciar sandbox
             </button>
@@ -554,16 +557,16 @@ export function SandboxPreview({
         )}
       </div>
 
-      <div className="border-t border-border bg-[#0e0c1a] text-slate-200">
-        <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[11px]">
-          <span className="font-mono font-semibold text-slate-300">
-            Console ({logs.length})
+      <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-code)] text-[var(--text-primary)]">
+        <div className="flex h-8 items-center justify-between border-b border-[var(--border-subtle)] px-3 font-mono text-[11px]">
+          <span className="uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+            console ({logs.length})
           </span>
           {logs.length > 0 ? (
             <button
               type="button"
               onClick={() => setLogs([])}
-              className="text-slate-400 hover:text-white"
+              className="font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
             >
               Limpar
             </button>
@@ -571,8 +574,8 @@ export function SandboxPreview({
         </div>
         <div className="max-h-28 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed">
           {logs.length === 0 ? (
-            <p className="text-slate-500">
-              Nenhuma saída registrada. Use console.log(...) para depurar.
+            <p className="text-[var(--text-muted)]">
+              Nenhuma saída. Use console.log(...) para inspecionar valores.
             </p>
           ) : (
             <ul className="space-y-1">
@@ -581,15 +584,13 @@ export function SandboxPreview({
                   key={entry.id}
                   className={
                     entry.level === "error"
-                      ? "text-red-400"
+                      ? "text-[var(--status-error)]"
                       : entry.level === "warn"
-                        ? "text-amber-300"
-                        : "text-emerald-300"
+                        ? "text-[var(--accent-primary)]"
+                        : "text-[var(--status-success)]"
                   }
                 >
-                  <span className="mr-1.5 opacity-60">
-                    [{entry.level}]
-                  </span>
+                  <span className="mr-1.5 opacity-65">[{entry.level}]</span>
                   <span className="break-all">{entry.text}</span>
                 </li>
               ))}

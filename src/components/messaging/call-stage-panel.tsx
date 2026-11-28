@@ -94,9 +94,9 @@ function PrimaryVideoCard({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border bg-black shadow-inner transition-colors ${
+      className={`relative overflow-hidden rounded-lg border bg-black  transition-colors ${
         speaking
-          ? "border-emerald-400/80 ring-2 ring-emerald-400/30"
+          ? "border-[var(--status-success)]/80 ring-2 ring-[var(--status-success)]/30"
           : "border-white/15"
       }`}
     >
@@ -117,11 +117,11 @@ function PrimaryVideoCard({
         />
 
         {/* Barra superior translúcida */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 via-black/35 to-transparent px-3 py-2 text-[11px] text-white">
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-[var(--bg-surface)]/90 px-3 py-2 text-[11px] text-white">
           <span className="flex min-w-0 items-center gap-1.5 font-semibold">
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${
-                feed.kind === "screen" ? "bg-rose-500" : "bg-emerald-400"
+                feed.kind === "screen" ? "bg-[var(--status-error)]" : "bg-[var(--status-success)]"
               }`}
             />
             <span className="truncate">{feed.label}</span>
@@ -343,7 +343,7 @@ export function CallStagePanel({
   return (
     <section
       aria-label="Painel de chamada de voz, vídeo e tela"
-      className="mx-3 mt-2.5 space-y-3 rounded-2xl border border-white/10 bg-[#121024] p-3 text-white shadow-lg sm:mx-4 sm:p-3.5"
+      className="mx-3 mt-2 space-y-3 border-y border-[var(--status-voice)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)] sm:mx-4"
     >
       {/* Topo da chamada */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -351,13 +351,13 @@ export function CallStagePanel({
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
               isWaitingForPeers
-                ? "bg-amber-400/15 text-amber-200"
-                : "bg-emerald-400/15 text-emerald-300"
+                ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                : "bg-[var(--status-success)]/15 text-[var(--status-success)]"
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full motion-safe:animate-pulse ${
-                isWaitingForPeers ? "bg-amber-400" : "bg-emerald-400"
+                isWaitingForPeers ? "bg-[var(--accent-primary)]" : "bg-[var(--status-success)]"
               }`}
             />
             {activeCall.status !== "connected"
@@ -374,7 +374,7 @@ export function CallStagePanel({
           </span>
 
           {isWaitingForPeers && isOutgoingRinging && ringingDeadlineMs ? (
-            <span className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-amber-200">
+            <span className="rounded-lg border border-[var(--accent-primary)]/25 bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--accent-primary)]">
               Limite {formatRemainingSeconds(ringingDeadlineMs, nowMs)}
             </span>
           ) : null}
@@ -399,7 +399,7 @@ export function CallStagePanel({
 
       {/* Estado visual de chamada efetuada aguardando atendimento */}
       {isWaitingForPeers && isOutgoingRinging ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="relative shrink-0">
               <span
@@ -435,7 +435,7 @@ export function CallStagePanel({
           <button
             type="button"
             onClick={() => void onLeaveCall()}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-rose-400/40 bg-rose-500/20 px-3.5 py-1.5 text-xs font-semibold text-rose-100 transition-colors hover:bg-rose-500/35"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-rose-400/40 bg-[var(--status-error)]/20 px-3.5 py-1.5 text-xs font-semibold text-rose-100 transition-colors hover:bg-[var(--status-error)]/35"
           >
             Cancelar chamada
           </button>
@@ -446,7 +446,7 @@ export function CallStagePanel({
       {!activeCall.hasMicrophone && activeCall.micWarning ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs text-amber-100"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent-primary)]/35 bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--accent-primary)]"
         >
           <span className="min-w-0 flex-1">
             <strong>Modo escuta:</strong> {activeCall.micWarning}
@@ -455,7 +455,7 @@ export function CallStagePanel({
             type="button"
             disabled={retryingMic}
             onClick={() => void handleRetryMicClick()}
-            className="shrink-0 rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-60"
+            className="shrink-0 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-60"
           >
             {retryingMic ? "Verificando..." : "Ativar microfone"}
           </button>
@@ -466,7 +466,7 @@ export function CallStagePanel({
       {callError ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-2 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-100"
+          className="flex items-center justify-between gap-2 rounded-xl border border-rose-400/40 bg-[var(--status-error)]/15 px-3 py-2 text-xs text-rose-100"
         >
           <span>{callError}</span>
           <button
@@ -542,7 +542,7 @@ export function CallStagePanel({
             {/* PiP local flutuante e ajustável */}
             {showLocalAsPip && localCameraFeed ? (
               <div
-                className={`absolute z-10 overflow-hidden rounded-xl border border-white/25 bg-black shadow-2xl transition-all ${pipPositionClass} ${
+                className={`absolute z-10 overflow-hidden rounded-xl border border-white/25 bg-black  transition-all ${pipPositionClass} ${
                   pipExpanded
                     ? "w-40 sm:w-52"
                     : "w-28 sm:w-36"
@@ -555,7 +555,7 @@ export function CallStagePanel({
                     objectFit="cover"
                   />
 
-                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-1.5 py-1">
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-[var(--bg-canvas)]/80 px-1.5 py-1">
                     <span className="truncate text-[10px] font-semibold text-white">
                       Você
                     </span>
@@ -625,12 +625,12 @@ export function CallStagePanel({
                     @{participant.username}
                   </span>
                   {participant.muted ? (
-                    <span className="rounded bg-white/10 px-1 text-[9px] font-semibold text-amber-200">
+                    <span className="rounded bg-white/10 px-1 text-[9px] font-semibold text-[var(--accent-primary)]">
                       Mudo
                     </span>
                   ) : null}
                   {participant.cameraEnabled ? (
-                    <span className="rounded bg-emerald-500/30 px-1 text-[9px] font-semibold text-emerald-200">
+                    <span className="rounded bg-[var(--status-success)]/30 px-1 text-[9px] font-semibold text-[var(--status-success)]">
                       Vídeo
                     </span>
                   ) : null}
@@ -653,7 +653,7 @@ export function CallStagePanel({
           onClick={onToggleMute}
           className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
             !activeCall.hasMicrophone || activeCall.isMuted
-              ? "border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30"
+              ? "border-amber-400/40 bg-amber-500/20 text-[var(--accent-primary)] hover:bg-amber-500/30"
               : "border-white/15 bg-white/10 text-white hover:bg-white/20"
           }`}
         >
@@ -686,7 +686,7 @@ export function CallStagePanel({
           onClick={onToggleDeafen}
           className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
             activeCall.isDeafened
-              ? "border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30"
+              ? "border-amber-400/40 bg-amber-500/20 text-[var(--accent-primary)] hover:bg-amber-500/30"
               : "border-white/15 bg-white/10 text-white hover:bg-white/20"
           }`}
         >
@@ -713,7 +713,7 @@ export function CallStagePanel({
           onClick={() => void handleCameraClick()}
           className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
             activeCall.isCameraEnabled
-              ? "border-emerald-400/60 bg-emerald-600 text-white hover:bg-emerald-500"
+              ? "border-emerald-400/60 bg-[var(--status-success)] text-white hover:bg-[var(--status-success)]"
               : "border-white/15 bg-white/10 text-white hover:bg-white/20"
           }`}
         >
@@ -796,7 +796,7 @@ export function CallStagePanel({
         <button
           type="button"
           onClick={() => void onLeaveCall()}
-          className="ml-auto inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-rose-600 px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-rose-500"
+          className="ml-auto inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-rose-600 px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[var(--status-error)]"
         >
           <svg
             width="14"

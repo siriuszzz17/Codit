@@ -42,8 +42,8 @@ export function mapSandboxLanguageToEditor(
 
 const coditEditorTheme = EditorView.theme({
   "&": {
-    backgroundColor: "var(--surface-solid)",
-    color: "var(--foreground)",
+    backgroundColor: "var(--bg-code)",
+    color: "#ECEEF2",
     fontFamily: "var(--font-mono)",
     fontSize: "12.5px",
     lineHeight: "1.6",
@@ -54,73 +54,73 @@ const coditEditorTheme = EditorView.theme({
     fontFamily: "var(--font-mono)",
   },
   ".cm-content": {
-    caretColor: "var(--accent)",
+    caretColor: "var(--accent-primary)",
     padding: "10px 0",
   },
   ".cm-line": {
     padding: "0 12px",
   },
   ".cm-gutters": {
-    backgroundColor: "var(--surface-muted)",
-    color: "var(--muted)",
-    borderRight: "1px solid var(--border)",
+    backgroundColor: "var(--bg-code)",
+    color: "#666C7A",
+    borderRight: "1px solid #23262F",
     userSelect: "none",
   },
   ".cm-activeLineGutter": {
-    backgroundColor: "color-mix(in srgb, var(--accent) 14%, transparent)",
-    color: "var(--foreground)",
+    backgroundColor: "rgba(245, 158, 11, 0.12)",
+    color: "#ECEEF2",
     fontWeight: "600",
   },
   ".cm-activeLine": {
-    backgroundColor: "color-mix(in srgb, var(--accent) 7%, transparent)",
+    backgroundColor: "rgba(245, 158, 11, 0.06)",
   },
   ".cm-selectionBackground, ::selection": {
-    backgroundColor: "color-mix(in srgb, var(--accent) 24%, transparent)",
+    backgroundColor: "rgba(245, 158, 11, 0.22)",
   },
   "&.cm-focused": {
     outline: "none",
   },
   "&.cm-focused .cm-cursor": {
-    borderLeftColor: "var(--accent)",
+    borderLeftColor: "var(--accent-primary)",
     borderLeftWidth: "2px",
   },
   "&.cm-focused .cm-selectionBackground": {
-    backgroundColor: "color-mix(in srgb, var(--accent) 28%, transparent)",
+    backgroundColor: "rgba(245, 158, 11, 0.26)",
   },
   ".cm-tooltip": {
-    backgroundColor: "var(--surface-elevated-solid)",
-    border: "1px solid var(--border)",
-    borderRadius: "10px",
-    color: "var(--foreground)",
-    boxShadow: "0 10px 28px rgba(0, 0, 0, 0.24)",
+    backgroundColor: "var(--bg-elevated)",
+    border: "1px solid var(--border-subtle)",
+    borderRadius: "6px",
+    color: "var(--text-primary)",
+    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.25)",
   },
   ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
-    backgroundColor: "var(--accent)",
-    color: "var(--accent-foreground)",
+    backgroundColor: "var(--accent-primary)",
+    color: "var(--accent-primary-fg)",
   },
   ".cm-matchingBracket": {
-    backgroundColor: "color-mix(in srgb, var(--signal) 22%, transparent)",
-    outline: "1px solid color-mix(in srgb, var(--signal) 55%, transparent)",
+    backgroundColor: "rgba(16, 185, 129, 0.20)",
+    outline: "1px solid rgba(16, 185, 129, 0.50)",
   },
 });
 
 const coditHighlightStyle = HighlightStyle.define([
-  { tag: tags.keyword, color: "var(--accent)", fontWeight: "600" },
-  { tag: [tags.name, tags.deleted, tags.character, tags.macroName], color: "var(--foreground)" },
-  { tag: [tags.propertyName, tags.attributeName], color: "var(--signal)" },
-  { tag: [tags.function(tags.variableName), tags.labelName], color: "var(--accent-strong)" },
-  { tag: [tags.color, tags.constant(tags.name), tags.standard(tags.name)], color: "#d97706" },
-  { tag: [tags.definition(tags.name), tags.separator], color: "var(--foreground)" },
-  { tag: [tags.typeName, tags.className, tags.number, tags.changed, tags.annotation, tags.modifier, tags.self, tags.namespace], color: "#0ea5e9" },
-  { tag: [tags.operator, tags.operatorKeyword, tags.url, tags.escape, tags.regexp, tags.link], color: "var(--signal)" },
-  { tag: [tags.meta, tags.comment], color: "var(--muted)", fontStyle: "italic" },
+  { tag: tags.keyword, color: "var(--accent-primary)", fontWeight: "600" },
+  { tag: [tags.name, tags.deleted, tags.character, tags.macroName], color: "#ECEEF2" },
+  { tag: [tags.propertyName, tags.attributeName], color: "var(--octopy-accent)" },
+  { tag: [tags.function(tags.variableName), tags.labelName], color: "#FBBF24" },
+  { tag: [tags.color, tags.constant(tags.name), tags.standard(tags.name)], color: "#F59E0B" },
+  { tag: [tags.definition(tags.name), tags.separator], color: "#ECEEF2" },
+  { tag: [tags.typeName, tags.className, tags.number, tags.changed, tags.annotation, tags.modifier, tags.self, tags.namespace], color: "#38BDF8" },
+  { tag: [tags.operator, tags.operatorKeyword, tags.url, tags.escape, tags.regexp, tags.link], color: "var(--octopy-accent)" },
+  { tag: [tags.meta, tags.comment], color: "#8E95A5", fontStyle: "italic" },
   { tag: tags.strong, fontWeight: "700" },
   { tag: tags.emphasis, fontStyle: "italic" },
-  { tag: tags.tagName, color: "#e11d48" },
-  { tag: [tags.string, tags.special(tags.string)], color: "#059669" },
-  { tag: tags.atom, color: "#d97706" },
-  { tag: tags.bool, color: "#d97706", fontWeight: "600" },
-  { tag: tags.invalid, color: "#ef4444", textDecoration: "underline wavy" },
+  { tag: tags.tagName, color: "#F87171" },
+  { tag: [tags.string, tags.special(tags.string)], color: "#34D399" },
+  { tag: tags.atom, color: "#F59E0B" },
+  { tag: tags.bool, color: "#F59E0B", fontWeight: "600" },
+  { tag: tags.invalid, color: "#EF4444", textDecoration: "underline wavy" },
 ]);
 
 interface SandboxCodeEditorProps {
@@ -190,7 +190,7 @@ export function SandboxCodeEditor({
   }, [ariaLabel, language, onFormatShortcut, onRunShortcut]);
 
   return (
-    <div className="codit-cm-wrapper flex-1 overflow-hidden bg-surface-solid">
+    <div className="codit-cm-wrapper flex-1 overflow-hidden bg-[var(--bg-code)] font-mono">
       <CodeMirror
         value={value}
         height="100%"

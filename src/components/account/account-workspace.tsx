@@ -244,7 +244,7 @@ export function AccountWorkspace() {
   if (!user || !previewProfile) {
     return (
       <main className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-lg flex-col items-center justify-center px-4 py-10 text-center">
-        <div className="w-full space-y-5 rounded-3xl border border-border bg-surface p-6 shadow-xs sm:p-8">
+        <div className="w-full space-y-5 rounded-lg border border-border bg-surface p-6 sm:p-8">
           <div className="flex justify-center">
             <OctopyBadge size={64} decorative={false} />
           </div>
@@ -278,11 +278,11 @@ export function AccountWorkspace() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-col divide-y divide-[var(--border-subtle)] px-4 py-6 sm:px-6 sm:py-8">
       {authError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-foreground sm:text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-4 py-3 text-xs leading-relaxed text-foreground sm:text-sm"
         >
           <p className="min-w-0 flex-1">{authError}</p>
           <button
@@ -303,7 +303,7 @@ export function AccountWorkspace() {
         isEditingPreview={profileDraftOverride !== null}
       />
 
-      <div className="codit-panel flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 shadow-xs sm:px-5">
+      <div className="codit-panel flex flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-5">
         <div className="space-y-0.5">
           <p className="text-xs font-semibold text-foreground sm:text-sm">
             Estúdio de código em espaço dedicado

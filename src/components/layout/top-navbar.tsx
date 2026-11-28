@@ -10,7 +10,8 @@ import { NotificationsNavbarControl } from "@/components/notifications/notificat
 import { FriendshipsDrawer } from "@/components/social/friendships-drawer";
 import {
   isNavItemActive,
-  PRIMARY_NAV_ITEMS,
+  resolveRouteTitle,
+  SHELL_NAV_ITEMS,
   shouldShowTopNavbar,
   type NavIconKey,
 } from "@/lib/navigation";
@@ -153,7 +154,7 @@ function NavItemIcon({
   }
 }
 
-export function TopNavbar() {
+export function AppShell({ children }: { children?: React.ReactNode }) {
   const pathname = usePathname();
   const isOnline = useIsOnline();
   const { user, isLoading: isAuthLoading, isConfigured } = useAuth();
@@ -354,9 +355,12 @@ export function TopNavbar() {
   }
 
   if (!shouldShowTopNavbar(pathname)) {
-    return null;
+    return children ? (
+      <div className="codit-safe-x flex-1">{children}</div>
+    ) : null;
   }
 
+  const routeTitle = resolveRouteTitle(pathname);
   const showFriendRequestsBadge = notifications
     ? shouldDeliverNotification(notifications.prefs, "friend_request").allowBadge
     : true;
@@ -376,75 +380,83 @@ export function TopNavbar() {
 
   return (
     <>
-      <header className="codit-safe-top codit-safe-x sticky top-0 z-40 border-b border-border/80 bg-surface/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 md:h-[60px]">
+      {/* Desktop (lg+): Sidebar fixa à esquerda w-[220px] */}
+      <aside
+        aria-label="Barra lateral de navegação"
+        className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-[220px] lg:flex-col lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-surface)]"
+      >
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2.5 rounded-xl focus:outline-none"
+            className="flex min-w-0 items-center gap-2 rounded-md focus:outline-none"
           >
-            <OctopyBadge size={34} className="shrink-0 rounded-xl" />
-            <span className="text-base font-bold tracking-tight text-foreground">
+            <OctopyBadge size={24} className="shrink-0 rounded-md" />
+            <span className="truncate font-display text-sm font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
               Codit
             </span>
           </Link>
+          <NotificationsNavbarControl />
+        </div>
 
-          <nav
-            aria-label="Navegação principal"
-            className="hidden items-center gap-1 md:flex"
+        <nav
+          aria-label="Navegação principal"
+          className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3"
+        >
+          {SHELL_NAV_ITEMS.map((item) => {
+            const active = isNavItemActive(pathname, item.href);
+            const isMessages = item.icon === "messages";
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                title={item.description}
+                className={`flex h-9 items-center justify-between gap-2 rounded-md px-2.5 text-[13px] transition-colors ${
+                  active
+                    ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <NavItemIcon icon={item.icon} size={16} />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {isMessages && activeCall ? (
+                  <span
+                    aria-label="Chamada de voz ativa"
+                    className="h-2 w-2 shrink-0 rounded-full bg-[var(--status-voice)]"
+                  />
+                ) : isMessages && userId && effectiveUnreadMessagesCount > 0 ? (
+                  <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
+                    {effectiveUnreadMessagesCount > 9
+                      ? "9+"
+                      : effectiveUnreadMessagesCount}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="shrink-0 space-y-0.5 border-t border-[var(--border-subtle)] px-2 py-2.5">
+          <AppearanceNavbarControl variant="sidebar" />
+
+          <button
+            type="button"
+            onClick={handleOpenDrawer}
+            aria-expanded={drawerOpen}
+            aria-label={
+              incomingCount > 0
+                ? `Amizades (${incomingCount} solicitações pendentes)`
+                : "Gerenciar amizades"
+            }
+            title="Amigos"
+            className="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
-            {PRIMARY_NAV_ITEMS.map((item) => {
-              const active = isNavItemActive(pathname, item.href);
-              const isMessages = item.icon === "messages";
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  title={item.description}
-                  className={`relative inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    active
-                      ? "bg-accent-soft/80 text-accent-strong"
-                      : "text-muted hover:bg-surface-muted/70 hover:text-foreground"
-                  }`}
-                >
-                  <NavItemIcon icon={item.icon} />
-                  <span>{item.label}</span>
-                  {isMessages && activeCall ? (
-                    <span
-                      aria-label="Chamada de voz ativa"
-                      className="h-2 w-2 rounded-full bg-emerald-500"
-                    />
-                  ) : isMessages && userId && effectiveUnreadMessagesCount > 0 ? (
-                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">
-                      {effectiveUnreadMessagesCount > 9
-                        ? "9+"
-                        : effectiveUnreadMessagesCount}
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <NotificationsNavbarControl />
-            <AppearanceNavbarControl />
-
-            <button
-              type="button"
-              onClick={handleOpenDrawer}
-              aria-expanded={drawerOpen}
-              aria-label={
-                incomingCount > 0
-                  ? `Amizades (${incomingCount} solicitações pendentes)`
-                  : "Gerenciar amizades"
-              }
-              title="Amigos"
-              className="relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border bg-surface-muted/70 px-2.5 text-foreground transition-colors hover:border-accent hover:text-accent-strong"
-            >
+            <span className="flex items-center gap-2.5">
               <svg
-                width="17"
-                height="17"
+                width="16"
+                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -458,27 +470,65 @@ export function TopNavbar() {
                 <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
-              <span className="ml-1.5 hidden text-xs font-semibold lg:inline">
-                Amigos
+              <span>Amigos</span>
+            </span>
+            {userId && incomingCount > 0 ? (
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
+                {incomingCount > 9 ? "9+" : incomingCount}
               </span>
-              {userId && incomingCount > 0 ? (
-                <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">
-                  {incomingCount > 9 ? "9+" : incomingCount}
-                </span>
-              ) : null}
-            </button>
+            ) : null}
+          </button>
 
-            <AuthHeaderControls />
+          <div className="pt-1">
+            <AuthHeaderControls variant="sidebar" />
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile / Android Capacitor (< lg): Top Bar minimalista h-12 */}
+      <header className="codit-safe-top codit-safe-x sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:hidden">
+        <div className="flex h-12 w-full items-center justify-between gap-2 px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            {routeTitle === "Codit" ? (
+              <Link
+                href="/"
+                className="flex items-center gap-2 rounded-md focus:outline-none"
+              >
+                <OctopyBadge size={22} className="shrink-0 rounded-md" />
+                <span className="truncate font-display text-sm font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
+                  Codit
+                </span>
+              </Link>
+            ) : (
+              <span className="truncate font-display text-sm font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
+                {routeTitle}
+              </span>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <NotificationsNavbarControl />
+            <AppearanceNavbarControl variant="icon" />
+            <AuthHeaderControls variant="mobile-icon" />
           </div>
         </div>
       </header>
 
+      {/* Área principal fluida */}
+      {children ? (
+        <div className="codit-safe-x codit-mobile-nav-clearance min-w-0 flex-1 lg:pl-[220px]">
+          {children}
+        </div>
+      ) : null}
+
+      {/* Mobile / Android Capacitor (< lg): Bottom Tab Bar fixa h-14 */}
       <nav
         aria-label="Navegação móvel"
-        className="codit-safe-bottom codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-surface-elevated/95 backdrop-blur-md md:hidden"
+        className="codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        style={{ paddingBottom: "var(--codit-safe-bottom)" }}
       >
-        <div className="grid grid-cols-6 gap-1 px-2 py-1.5">
-          {PRIMARY_NAV_ITEMS.map((item) => {
+        <div className="grid h-14 grid-cols-5 items-stretch px-1">
+          {SHELL_NAV_ITEMS.map((item) => {
             const active = isNavItemActive(pathname, item.href);
             const isMessages = item.icon === "messages";
             return (
@@ -486,16 +536,16 @@ export function TopNavbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-semibold transition-colors ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[11px] font-medium transition-colors ${
                   active
-                    ? "bg-accent-soft/80 text-accent-strong"
-                    : "text-muted hover:text-foreground"
+                    ? "text-[var(--accent-primary)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="absolute top-1 h-0.5 w-5 rounded-full bg-accent"
+                    className="absolute top-0 h-0.5 w-6 bg-[var(--accent-primary)]"
                   />
                 ) : null}
                 <NavItemIcon icon={item.icon} size={18} />
@@ -503,10 +553,10 @@ export function TopNavbar() {
                 {isMessages && activeCall ? (
                   <span
                     aria-label="Chamada de voz ativa"
-                    className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-emerald-500"
+                    className="absolute right-3 top-2 h-2 w-2 rounded-full bg-[var(--status-voice)]"
                   />
                 ) : isMessages && userId && effectiveUnreadMessagesCount > 0 ? (
-                  <span className="absolute right-1.5 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-accent-foreground">
+                  <span className="absolute right-2 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[9px] font-semibold text-[var(--accent-primary-fg)]">
                     {effectiveUnreadMessagesCount > 9
                       ? "9+"
                       : effectiveUnreadMessagesCount}
@@ -533,3 +583,5 @@ export function TopNavbar() {
     </>
   );
 }
+
+export const TopNavbar = AppShell;

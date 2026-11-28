@@ -521,21 +521,21 @@ export function ProjectsWorkspace() {
   if (!userId) {
     return (
       <main className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-2xl flex-col items-center justify-center px-4 py-10 text-center">
-        <div className="w-full space-y-6 rounded-3xl border border-border bg-surface p-6 shadow-xs sm:p-8">
+        <div className="w-full space-y-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <div className="flex justify-center">
             <OctopyBadge
-              size={68}
+              size={56}
               variant="coding"
               decorative={false}
-              className="rounded-2xl shadow-sm"
+              className="rounded-md"
             />
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
               Seu estúdio de projetos no Codit
             </h1>
-            <p className="mx-auto max-w-lg text-sm leading-relaxed text-muted">
+            <p className="mx-auto max-w-lg text-sm leading-relaxed text-[var(--text-secondary)]">
               {isConfigured
                 ? "Entre ou crie sua conta gratuita para desenvolver mini-projetos em 15 linguagens, executar previews isolados no Sandbox e salvar tudo na nuvem."
                 : "Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no .env.local e faça login para acessar seu estúdio."}
@@ -548,9 +548,9 @@ export function ProjectsWorkspace() {
               return (
                 <span
                   key={lang}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-muted/60 px-3 py-1.5 text-xs font-medium text-foreground"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)]"
                 >
-                  <LanguageIcon language={lang} size={15} />
+                  <LanguageIcon language={lang} size={14} />
                   <span>{meta.shortLabel}</span>
                 </span>
               );
@@ -560,13 +560,13 @@ export function ProjectsWorkspace() {
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
             <Link
               href="/auth?mode=signup"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
             >
               Criar conta gratuita
             </Link>
             <Link
               href="/auth"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent"
+              className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
             >
               Entrar
             </Link>
@@ -586,55 +586,54 @@ export function ProjectsWorkspace() {
   const pinnedCount = projects.filter((item) => item.is_pinned).length;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6">
       {authError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-foreground sm:text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
         >
           <p className="min-w-0 flex-1">{authError}</p>
           <button
             type="button"
             onClick={() => void refreshProfile()}
             disabled={!isOnline}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-60"
+            className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
           >
             Tentar novamente
           </button>
         </div>
       ) : null}
 
-      {/* Cabeçalho aberto do estúdio de projetos */}
-      <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
+      {/* Cabeçalho aberto estilo IDE */}
+      <header className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1">
           <h1
             id="studio-page-title"
-            className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl"
           >
             Projetos
           </h1>
-          <p className="max-w-2xl text-sm text-muted">
-            Desenvolva no Sandbox isolado (Web e Python via Pyodide Worker),
-            defina quem pode ver (privado, amigos ou público) e organize seu
-            portfólio.
+          <p className="max-w-2xl text-sm text-[var(--text-secondary)]">
+            Estúdio multi-arquivo com Sandbox isolado (Web e Python via Pyodide
+            Worker) e versionamento por projeto.
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
           <button
             type="button"
             onClick={() => void loadProjects(userId)}
             disabled={loadingProjects || !isOnline}
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-60 sm:text-sm"
+            className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-60 sm:text-sm"
           >
             {loadingProjects ? "Atualizando..." : "Atualizar"}
           </button>
           <button
             type="button"
             onClick={() => openNewProjectStudio()}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 sm:text-sm"
+            className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:text-sm"
           >
-            <span>Novo projeto</span>
+            Novo projeto
           </button>
         </div>
       </header>
@@ -642,22 +641,24 @@ export function ProjectsWorkspace() {
       {/* Faixa compacta de métricas + atalhos de linguagem */}
       <section
         aria-labelledby="studio-page-title"
-        className="codit-panel space-y-4 p-4 shadow-xs sm:p-5"
+        className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
       >
-        <div className="grid grid-cols-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface-muted/35 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">
-              Total de projetos
+            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Projetos
             </p>
-            <p className="mt-0.5 text-lg font-bold text-foreground">
+            <p className="mt-0.5 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {projects.length}
             </p>
           </div>
 
           <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">Linguagens</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Linguagens
+            </p>
             <div className="mt-0.5 flex items-center gap-2">
-              <p className="text-lg font-bold text-foreground">
+              <p className="font-mono text-lg font-semibold text-[var(--text-primary)]">
                 {breakdown.length}
               </p>
               {breakdown.length > 0 ? (
@@ -666,8 +667,8 @@ export function ProjectsWorkspace() {
                     <LanguageIcon
                       key={item.language}
                       language={item.language}
-                      size={15}
-                      className="rounded-sm ring-1 ring-surface"
+                      size={14}
+                      className="rounded-sm ring-1 ring-[var(--bg-surface)]"
                     />
                   ))}
                 </div>
@@ -676,30 +677,33 @@ export function ProjectsWorkspace() {
           </div>
 
           <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">
-              Na Comunidade
+            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Comunidade
             </p>
-            <p className="mt-0.5 text-lg font-bold text-foreground">
+            <p className="mt-0.5 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {publicCount + friendsCount}
             </p>
-            <p className="text-[10px] text-muted">
+            <p className="font-mono text-[11px] text-[var(--text-secondary)]">
               {publicCount} públicos · {friendsCount} amigos
             </p>
           </div>
 
           <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">Fixados</p>
-            <p className="mt-0.5 text-lg font-bold text-foreground">
+            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Fixados
+            </p>
+            <p className="mt-0.5 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {pinnedCount}
             </p>
           </div>
         </div>
 
-        <div className="space-y-2">
-          <p className="text-xs font-semibold text-foreground">
-            Criar rapidamente em:
-          </p>
-          <div className="codit-no-scrollbar flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+        {/* Barra de início rápido estilo h-9 */}
+        <div className="flex min-h-9 flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5">
+          <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            Novo em
+          </span>
+          <div className="codit-no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
             {FEATURED_STUDIO_LANGUAGES.map((lang) => {
               const meta = getLanguageMeta(lang);
               return (
@@ -707,10 +711,10 @@ export function ProjectsWorkspace() {
                   key={lang}
                   type="button"
                   onClick={() => openNewProjectStudio(lang)}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-surface-muted/50 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent-soft/40"
+                  className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]"
                 >
-                  <LanguageIcon language={lang} size={15} />
-                  <span>{meta.label}</span>
+                  <LanguageIcon language={lang} size={13} />
+                  <span>{meta.fileName}</span>
                 </button>
               );
             })}
@@ -718,28 +722,17 @@ export function ProjectsWorkspace() {
         </div>
 
         {breakdown.length > 0 ? (
-          <div className="space-y-1.5 border-t border-border pt-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-foreground">
-                Distribuição das linguagens
-              </span>
-              <span className="text-muted">
-                {projects.length}{" "}
-                {projects.length === 1 ? "projeto" : "projetos"}
-              </span>
-            </div>
-            <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-              {breakdown.map((item) => (
-                <div
-                  key={item.language}
-                  title={`${item.meta.label}: ${item.percent}%`}
-                  style={{
-                    width: `${item.percent}%`,
-                    backgroundColor: item.meta.accentHex,
-                  }}
-                />
-              ))}
-            </div>
+          <div className="flex h-1 w-full overflow-hidden bg-[var(--bg-elevated)]">
+            {breakdown.map((item) => (
+              <div
+                key={item.language}
+                title={`${item.meta.label}: ${item.percent}%`}
+                style={{
+                  width: `${item.percent}%`,
+                  backgroundColor: item.meta.accentHex,
+                }}
+              />
+            ))}
           </div>
         ) : null}
       </section>

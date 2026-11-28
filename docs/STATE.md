@@ -1,13 +1,15 @@
-# Codit — Estado Real do Projeto (`STATE`)
+﻿# Codit — Estado Real do Projeto (`STATE`)
 
 ## 1. Status de Build, CI & Versão
-- **Versão atual:** `0.1.23` (`package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `installer/src-tauri/tauri.conf.json`, `src/app/api/v1/health/route.ts`, `src/lib/app-updater.ts`, `android/app/build.gradle` `versionName "0.1.23"` / `versionCode 24`).
-- **Artefatos de release:** `Codit_0.1.23_x64-setup.exe` + `.sig` (instalador único portátil Octopy com `Codit.exe` patchado `nsis` e `.env.local` de produção embutido, modo `CODIT UPDATE`, Menu Iniciar, registro Uninstall e assinatura Minisign), `Codit-mobile.apk` (com `google-services.json` FCM) e `latest.json` publicados no GitHub Releases (`siriuszzz17/Codit`).
+- **Versão atual:** `0.1.24` (web, Tauri, instalador e Android; `versionCode 25`).
+- **Artefatos publicados:** `Codit_0.1.24_x64-setup.exe` + `.sig`, `Codit-mobile.apk` (`versionCode 25`) e `latest.json` no GitHub Releases (`siriuszzz17/Codit`).
 - **Qualidade & CI (`.github/workflows/ci.yml`):** `npm run typecheck`, `npm run lint`, `npm run test` (`33` arquivos / `169` testes unitários passando), `installer/` (`cargo test` 5/5 + Vitest 2/2), `npm run build` (`out/`) e job `rls-integration` (`supabase start` + `npm run test:rls`).
 
 ---
 
-## 2. Funcionalidades Implementadas e Integradas na `master` (`v0.1.23`)
+## 2. Funcionalidades Implementadas e Integradas na `master` (`v0.1.24`)
+
+- **Redesign responsivo (`v0.1.24`):** shell com navegação adaptada a desktop e mobile, tokens visuais documentados em [[DESIGN]] e atualização das telas inicial, projetos, comunidade, trilhas, mensagens, conta e componentes compartilhados.
 
 - **Instalador & Atualizador Desktop Octopy (`installer/`, `v0.1.19`..`v0.1.23`):**
   - Wizard desktop Tauri customizado em 4 etapas (Termos, Componentes/Winget, Progresso e Conclusão) em executável único portátil com `Codit.exe` compactado embutido (`payload/codit.exe.gz`), registro no Menu Iniciar e Painel de Controle (Uninstall) e modo `CODIT UPDATE` no auto-updater assinado.
@@ -44,3 +46,7 @@
 
 1. **[P1 — Limpeza de Worktrees]** Remover ou arquivar worktrees secundários já integrados na `master` (`Ultra`, `erros-trillhas`, `SetupTauri`).
 2. **[P2 — Sandbox Remoto Compilado]** Integrar `CodeExecutionProvider` (Judge0 CE / Piston) para as 10 linguagens compiladas/backend restantes do catálogo de 15 linguagens.
+
+
+## 4. Redesign do Front-end
+- Redesign completo documentado em [[DESIGN]]: cores via `var(--...)`, shell único responsivo (Sidebar desktop e Bottom Tab Bar mobile/Capacitor) e refatoração de `/`, `/projetos`, `/comunidade`, `/trilhas`, `/mensagens` e `/conta`.

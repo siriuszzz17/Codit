@@ -184,7 +184,7 @@ export function ProfileCustomizerPanel({
   return (
     <form
       onSubmit={(event) => void onSave(event)}
-      className="codit-panel space-y-6 p-5 shadow-xs sm:p-6"
+      className="codit-panel space-y-6 p-5  sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>
@@ -198,7 +198,7 @@ export function ProfileCustomizerPanel({
         </div>
 
         {hasUnsavedChanges ? (
-          <span className="inline-flex items-center rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-600 dark:text-amber-300">
+          <span className="inline-flex items-center rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary)]">
             Alterações não salvas
           </span>
         ) : null}
@@ -208,7 +208,7 @@ export function ProfileCustomizerPanel({
       <div
         role="tablist"
         aria-label="Seções de personalização"
-        className="codit-no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl border border-border bg-surface-muted/60 p-1"
+        className="codit-no-scrollbar flex gap-1.5 overflow-x-auto rounded-lg border border-border bg-surface-muted/60 p-1"
       >
         {CUSTOMIZER_TABS.map((tab) => {
           const active = activeTab === tab.id;
@@ -221,7 +221,7 @@ export function ProfileCustomizerPanel({
               onClick={() => setActiveTab(tab.id)}
               className={`min-h-10 shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:flex-1 ${
                 active
-                  ? "bg-surface text-foreground shadow-xs"
+                  ? "bg-surface text-foreground "
                   : "text-muted hover:text-foreground"
               }`}
             >
@@ -297,7 +297,7 @@ export function ProfileCustomizerPanel({
             {isUsernameLocked &&
             usernameEligibility.nextAllowedAt &&
             usernameEligibility.lastChangedAt ? (
-              <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-foreground">
+              <p className="rounded-xl border border-[var(--accent-primary)]/35 bg-[var(--accent-soft)] px-3 py-2 text-[11px] leading-relaxed text-foreground">
                 Última alteração em{" "}
                 <strong>
                   {formatDateTimePtBr(usernameEligibility.lastChangedAt)}
@@ -504,7 +504,7 @@ export function ProfileCustomizerPanel({
                         bannerPreset: bannerId,
                       }))
                     }
-                    className={`group overflow-hidden rounded-2xl border text-left transition-all ${
+                    className={`group overflow-hidden rounded-lg border text-left transition-all ${
                       selected
                         ? "border-accent ring-2 ring-accent/35"
                         : "border-border hover:border-accent/60"
@@ -564,7 +564,7 @@ export function ProfileCustomizerPanel({
                     >
                       <span
                         aria-hidden="true"
-                        className="h-4 w-4 shrink-0 rounded-full border border-white/30 shadow-xs"
+                        className="h-4 w-4 shrink-0 rounded-full border border-white/30 "
                         style={{ backgroundColor: theme.swatchHex }}
                       />
                       <span className="truncate">{theme.label}</span>
@@ -624,7 +624,7 @@ export function ProfileCustomizerPanel({
                         octopyCompanion: moodId,
                       }))
                     }
-                    className={`flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all ${
+                    className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-all ${
                       selected
                         ? "border-accent bg-accent-soft/45 ring-2 ring-accent/30"
                         : "border-border bg-surface-muted/40 hover:border-accent/60"
@@ -720,7 +720,7 @@ export function ProfileCustomizerPanel({
                         avatarUrl: preset.src,
                       }))
                     }
-                    className={`flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all ${
+                    className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-all ${
                       selected
                         ? "border-accent bg-accent-soft/45 ring-2 ring-accent/30"
                         : "border-border bg-surface-muted/40 hover:border-accent/60"
@@ -854,7 +854,7 @@ export function ProfileCustomizerPanel({
       {error ? (
         <p
           role="alert"
-          className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+          className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
         >
           {error}
         </p>
@@ -863,7 +863,7 @@ export function ProfileCustomizerPanel({
       {message ? (
         <p
           role="status"
-          className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+          className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
         >
           {message}
         </p>

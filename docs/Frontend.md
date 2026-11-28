@@ -1,4 +1,4 @@
-# Frontend — Codit (`TCC-Codit`)
+﻿# Frontend — Codit (`TCC-Codit`)
 
 ## 1. Mapa Completo das 14 Rotas (`src/app/`)
 
@@ -38,3 +38,9 @@
 
 ## 4. Navegação
 [[INDEX]] · [[Backend]] · [[Auth-Seguranca]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[design-system]] · [[STATE]]
+
+
+## 5. Redesign Completo
+- Referência visual: [[DESIGN]]. Aplicar cores por tokens semânticos `var(--...)`, sem cores hardcoded nos componentes.
+- Shell responsivo único: Sidebar fixa no desktop; Top Bar minimalista e Bottom Tab Bar com safe area no mobile/Capacitor.
+- Refatorar `/`, `/projetos`, `/comunidade`, `/trilhas`, `/mensagens` e `/conta` conforme as diretrizes de cada módulo em `DESIGN.md`.

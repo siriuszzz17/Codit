@@ -97,7 +97,7 @@ export function ProfileHeroCard({
     <section
       aria-labelledby="profile-section-title"
       style={accentTheme.cssVars as CSSProperties}
-      className="overflow-hidden rounded-3xl border border-border bg-surface shadow-xs"
+      className="overflow-hidden rounded-lg border border-border bg-surface"
     >
       {/* Banner personalizável */}
       <div
@@ -109,7 +109,7 @@ export function ProfileHeroCard({
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent"
+          className="absolute inset-0 bg-[var(--bg-canvas)]/35"
         />
 
         <div className="relative flex h-full flex-col justify-between p-4 sm:p-5">
@@ -123,10 +123,10 @@ export function ProfileHeroCard({
             </div>
 
             {isEditingPreview ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/25 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-success)]/50 bg-[var(--status-success)]/25 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
                 <span
                   aria-hidden="true"
-                  className="h-2 w-2 animate-pulse rounded-full bg-emerald-300"
+                  className="h-2 w-2 animate-pulse rounded-full bg-[var(--status-success)]"
                 />
                 Pré-visualização ao vivo
               </span>
@@ -138,7 +138,7 @@ export function ProfileHeroCard({
           </div>
 
           <div className="flex items-center justify-end">
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/40 px-2.5 py-1 text-white backdrop-blur-xs sm:py-1.5">
+            <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2.5 py-1 text-white backdrop-blur-xs sm:py-1.5">
               <OctopyBadge
                 size={24}
                 variant={profile.octopy_companion}
@@ -162,7 +162,7 @@ export function ProfileHeroCard({
         <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 sm:-mt-12">
           <div className="flex flex-wrap items-end gap-4">
             <div
-              className={`relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-surface-muted sm:h-24 sm:w-24 ${avatarFrame.wrapperClass}`}
+              className={`relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted sm:h-24 sm:w-24 ${avatarFrame.wrapperClass}`}
             >
               {showAvatarImage && profile.avatar_url ? (
                 <Image
@@ -174,7 +174,7 @@ export function ProfileHeroCard({
                   onError={() => setFailedAvatarUrl(profile.avatar_url)}
                   className={`h-full w-full rounded-[20px] ${
                     isPixelAvatar
-                      ? "bg-[#141124] object-contain p-1.5"
+                      ? "bg-[var(--bg-code)] object-contain p-1.5"
                       : "object-cover"
                   }`}
                   style={
@@ -246,7 +246,7 @@ export function ProfileHeroCard({
         </div>
 
         {/* Metadados + Bio + Links */}
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 space-y-3 border-t border-[var(--border-subtle)] pt-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
             {profile.location ? (
               <span className="inline-flex items-center gap-1.5 text-foreground">
@@ -324,7 +324,7 @@ export function ProfileHeroCard({
                 return (
                   <span
                     key={skill}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium ${accentTheme.borderClass} ${accentTheme.softBgClass} text-foreground`}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs ${accentTheme.borderClass} ${accentTheme.softBgClass} text-foreground`}
                   >
                     {matchedLang ? (
                       <LanguageIcon language={matchedLang} size={14} />
@@ -338,7 +338,7 @@ export function ProfileHeroCard({
         </div>
 
         {/* Métricas integradas e Gamificação */}
-        <div className="mt-5 grid grid-cols-2 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface-muted/35 sm:grid-cols-6 sm:divide-x sm:divide-y-0">
+        <div className="mt-5 grid grid-cols-2 divide-y divide-border sm:grid-cols-6 sm:divide-x sm:divide-y-0">
           <div className="px-3.5 py-2.5">
             <p className="text-[11px] font-medium text-muted">XP total</p>
             <p className="mt-0.5 font-mono text-lg font-bold text-foreground">

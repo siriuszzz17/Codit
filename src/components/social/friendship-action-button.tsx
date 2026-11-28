@@ -139,7 +139,7 @@ export function FriendshipActionButton({
         type="button"
         onClick={() => void handleSendRequest()}
         disabled={busyAction !== null || !isOnline}
-        className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busyAction === "add" ? "Enviando..." : "Adicionar amigo"}
       </button>
@@ -149,14 +149,14 @@ export function FriendshipActionButton({
   if (relation.status === "outgoing_pending") {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex min-h-10 items-center rounded-xl border border-border bg-surface-muted px-3 py-1.5 text-xs font-medium text-muted">
+        <span className="inline-flex min-h-9 items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs text-[var(--text-secondary)]">
           Pedido enviado
         </span>
         <button
           type="button"
           onClick={() => void handleRemoveFriendship()}
           disabled={busyAction !== null || !isOnline}
-          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-60"
+          className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-60"
         >
           {busyAction === "remove" ? "Cancelando..." : "Cancelar"}
         </button>
@@ -171,7 +171,7 @@ export function FriendshipActionButton({
           type="button"
           onClick={() => void handleAcceptRequest()}
           disabled={busyAction !== null || !isOnline}
-          className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
         >
           {busyAction === "accept" ? "Aceitando..." : "Aceitar pedido"}
         </button>
@@ -179,7 +179,7 @@ export function FriendshipActionButton({
           type="button"
           onClick={() => void handleRemoveFriendship()}
           disabled={busyAction !== null || !isOnline}
-          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-3 py-2 text-xs font-semibold text-muted transition-colors hover:border-accent hover:text-foreground disabled:opacity-60"
+          className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
         >
           Recusar
         </button>
@@ -195,7 +195,7 @@ export function FriendshipActionButton({
           type="button"
           onClick={() => void handleRemoveFriendship()}
           disabled={busyAction !== null || !isOnline}
-          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-500 transition-opacity hover:opacity-85 disabled:opacity-60"
+          className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-2.5 py-1 font-mono text-xs font-medium text-[var(--status-error)] transition-opacity hover:opacity-85 disabled:opacity-60"
         >
           {busyAction === "remove" ? "Removendo..." : "Confirmar remoção"}
         </button>
@@ -203,7 +203,7 @@ export function FriendshipActionButton({
           type="button"
           onClick={() => setConfirmingRemove(false)}
           disabled={busyAction !== null}
-          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:border-accent"
+          className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)]"
         >
           Manter
         </button>
@@ -213,14 +213,14 @@ export function FriendshipActionButton({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="inline-flex min-h-10 items-center rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+      <span className="inline-flex min-h-9 items-center rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2.5 py-1 font-mono text-xs font-medium text-[var(--status-success)]">
         Amigos
       </span>
       <button
         type="button"
         onClick={() => setConfirmingRemove(true)}
         disabled={!isOnline}
-        className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-red-500/40 hover:text-red-500 disabled:opacity-60"
+        className="inline-flex min-h-9 items-center justify-center rounded-md px-2 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--status-error)] disabled:opacity-60"
       >
         Desfazer
       </button>

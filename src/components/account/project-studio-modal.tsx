@@ -9,7 +9,8 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { LanguageBadge, LanguageIcon } from "@/components/sandbox/language-icon";
+import { OctopyBadge } from "@/components/brand/octopy-badge";
+import { LanguageIcon } from "@/components/sandbox/language-icon";
 import {
   mapSandboxLanguageToEditor,
   SandboxCodeEditor,
@@ -177,6 +178,7 @@ export function ProjectStudioModal({
         editingProject?.live_url,
     ),
   );
+  const [octopyDockOpen, setOctopyDockOpen] = useState(false);
   const [runTrigger, setRunTrigger] = useState(0);
   const [isFormatting, setIsFormatting] = useState(false);
 
@@ -627,64 +629,68 @@ export function ProjectStudioModal({
   const lineCount = activeCodeForStats
     ? activeCodeForStats.split(/\r?\n/).length
     : 0;
+  const octopyStudioTip = meta.supportsLivePreview
+    ? "Antes de salvar, teste casos de borda no console.log(...) e valide o layout em largura mobile."
+    : meta.defaultRuntimeTarget === "client_pyodide"
+      ? "Use print(...) para inspecionar entradas vazias e tipos antes de rodar no Pyodide Worker (watchdog 5s)."
+      : `Organize funções pequenas em ${meta.fileName} e valide os nomes de variáveis antes de versionar.`;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="studio-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-0 backdrop-blur-xs sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-0 sm:p-4"
     >
       <div
         ref={dialogRef}
-        className="relative flex h-dvh w-full max-w-6xl flex-col overflow-hidden rounded-none border-0 bg-surface-elevated shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl sm:border sm:border-border"
+        className="relative flex h-dvh w-full max-w-6xl flex-col overflow-hidden rounded-none border-0 bg-[var(--bg-surface)] shadow-sm sm:h-[92dvh] sm:rounded-lg sm:border sm:border-[var(--border-subtle)]"
       >
-        {/* Cabeçalho do Estúdio */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-muted/60 pb-3 pt-[calc(0.75rem+var(--codit-safe-top))] pl-[calc(1rem+var(--codit-safe-left))] pr-[calc(1rem+var(--codit-safe-right))] sm:pt-3 sm:pl-[calc(1.5rem+var(--codit-safe-left))] sm:pr-[calc(1.5rem+var(--codit-safe-right))]">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <LanguageIcon language={language} size={28} />
+        {/* Barra superior do IDE */}
+        <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2 pt-[calc(0.5rem+var(--codit-safe-top))] pl-[calc(0.75rem+var(--codit-safe-left))] pr-[calc(0.75rem+var(--codit-safe-right))] sm:px-4 sm:py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <LanguageIcon language={language} size={20} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2
                   id="studio-modal-title"
-                  className="truncate text-base font-bold text-foreground sm:text-lg"
+                  className="font-display truncate text-sm font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-base"
                 >
                   {editingProject
-                    ? `Estúdio: ${editingProject.title}`
-                    : "Novo Mini-Projeto Codit"}
+                    ? editingProject.title
+                    : "Novo mini-projeto"}
                 </h2>
                 {editingProject ? (
                   <span
                     role="status"
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] leading-none ${
                       autoSaveStatus === "conflict"
-                        ? "border-red-500/50 bg-red-500/15 text-red-600 dark:text-red-300"
+                        ? "border-[var(--status-error)]/50 bg-[var(--status-error)]/10 text-[var(--status-error)]"
                         : autoSaveStatus === "saving"
-                          ? "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                          ? "border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]"
                           : autoSaveStatus === "error"
-                            ? "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-300"
+                            ? "border-[var(--status-error)]/40 bg-[var(--status-error)]/10 text-[var(--status-error)]"
                             : autoSaveStatus === "dirty"
-                              ? "border-border bg-surface text-muted"
-                              : "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              ? "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                              : "border-[var(--status-success)]/40 bg-[var(--status-success)]/10 text-[var(--status-success)]"
                     }`}
                   >
                     {autoSaveStatus === "saving"
-                      ? "Salvando..."
+                      ? "salvando..."
                       : autoSaveStatus === "conflict"
-                        ? "Conflito"
+                        ? "conflito"
                         : autoSaveStatus === "error"
-                          ? "Erro ao salvar"
+                          ? "erro ao salvar"
                           : autoSaveStatus === "dirty"
-                            ? "Alterações pendentes"
-                            : "Salvo"}
+                            ? `v${editingProject.version} · pendente`
+                            : `v${editingProject.version} · salvo`}
                   </span>
-                ) : null}
+                ) : (
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    {meta.fileName}
+                  </span>
+                )}
               </div>
-              <p className="truncate text-xs text-muted">
-                {editingProject
-                  ? `Editando versão v${editingProject.version} · Ctrl+Enter executa · Shift+Alt+F formata`
-                  : "Escolha uma linguagem, escreva seu código e teste no Sandbox (Ctrl+Enter)"}
-              </p>
             </div>
           </div>
 
@@ -693,21 +699,19 @@ export function ProjectStudioModal({
               <button
                 type="button"
                 onClick={() => void handleResolveConflictReload()}
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-red-500/50 bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-500/25 dark:text-red-300"
+                className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--status-error)]/50 bg-[var(--status-error)]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/20"
               >
                 Recarregar v+
               </button>
-            ) : null}
-
-            {editingProject && userId ? (
+            ) : editingProject && userId ? (
               <button
                 type="button"
                 onClick={handleToggleHistory}
                 aria-expanded={historyOpen}
-                className={`inline-flex min-h-10 items-center justify-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-8 items-center justify-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
                   historyOpen
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border bg-surface text-foreground hover:border-accent"
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
                 }`}
               >
                 Histórico
@@ -717,7 +721,7 @@ export function ProjectStudioModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+              className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
               Fechar
             </button>
@@ -728,14 +732,14 @@ export function ProjectStudioModal({
         {historyOpen && editingProject ? (
           <aside
             aria-label="Histórico de versões do projeto"
-            className="border-b border-border bg-surface-muted/75 px-4 py-3 sm:px-6"
+            className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-xs font-bold text-foreground">
-                  Histórico de versões (snapshots recentes)
+                <h3 className="font-mono text-xs font-medium text-[var(--text-primary)]">
+                  Histórico de versões
                 </h3>
-                <p className="text-[11px] text-muted">
+                <p className="text-[11px] text-[var(--text-secondary)]">
                   Restaure uma versão anterior sem perder o histórico atual.
                 </p>
               </div>
@@ -744,32 +748,32 @@ export function ProjectStudioModal({
                   type="button"
                   onClick={() => void loadVersionHistory()}
                   disabled={loadingVersions}
-                  className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-foreground hover:border-accent disabled:opacity-60"
+                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
                 >
                   {loadingVersions ? "Atualizando..." : "Atualizar"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setHistoryOpen(false)}
-                  className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted hover:text-foreground"
+                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   Ocultar
                 </button>
               </div>
             </div>
 
-            <div className="mt-2.5 max-h-44 overflow-y-auto">
+            <div className="mt-2.5 max-h-40 overflow-y-auto">
               {loadingVersions ? (
-                <p className="py-3 text-xs text-muted">
+                <p className="py-2 text-xs text-[var(--text-secondary)]">
                   Carregando snapshots salvos...
                 </p>
               ) : versions.length === 0 ? (
-                <p className="py-3 text-xs text-muted">
+                <p className="py-2 text-xs text-[var(--text-secondary)]">
                   Nenhum snapshot anterior registrado ainda. Cada salvamento ou
                   auto-save grava uma versão aqui.
                 </p>
               ) : (
-                <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+                <ul className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                   {versions.map((snapshot) => {
                     const isCurrent = snapshot.version === editingProject.version;
                     return (
@@ -779,22 +783,24 @@ export function ProjectStudioModal({
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-foreground">
+                            <span className="font-mono font-semibold text-[var(--text-primary)]">
                               v{snapshot.version}
                             </span>
                             {isCurrent ? (
-                              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
-                                Atual
+                              <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent-primary)]">
+                                atual
                               </span>
                             ) : null}
-                            <span className="text-[11px] text-muted">
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
                               {formatVersionTimestamp(snapshot.created_at)}
                             </span>
                           </div>
-                          <p className="truncate text-[11px] text-muted">
+                          <p className="truncate text-[11px] text-[var(--text-secondary)]">
                             {snapshot.summary || snapshot.title} ·{" "}
-                            {snapshot.source_code.length.toLocaleString("pt-BR")}{" "}
-                            caracteres
+                            <span className="font-mono">
+                              {snapshot.source_code.length.toLocaleString("pt-BR")}{" "}
+                              chars
+                            </span>
                           </p>
                         </div>
                         <button
@@ -805,7 +811,7 @@ export function ProjectStudioModal({
                             isSaving
                           }
                           onClick={() => void handleRestoreVersion(snapshot)}
-                          className="rounded-lg border border-border bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+                          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {restoringVersionId === snapshot.id
                             ? "Restaurando..."
@@ -824,483 +830,495 @@ export function ProjectStudioModal({
           onSubmit={(event) => void handleFormSubmit(event)}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-            <div className="space-y-5">
-              {/* Seletor visual de linguagens com ícones */}
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-xs font-bold text-foreground">
-                    Linguagem / Stack do projeto
-                  </label>
-                  <LanguageBadge language={language} size="xs" showFileName />
-                </div>
+          {/* Faixa compacta de configuração do projeto */}
+          <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 sm:px-4">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_170px_160px_auto] sm:items-center">
+              <input
+                id="codit-studio-title"
+                aria-label="Título do projeto"
+                type="text"
+                required
+                maxLength={120}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Título do projeto (ex.: Calculadora de IMC)"
+                className="min-h-9 w-full min-w-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+              />
 
-                <div className="codit-no-scrollbar flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible lg:grid-cols-8">
-                  {ORDERED_SANDBOX_LANGUAGES.map((langId) => {
-                    const item = LANGUAGE_CATALOG[langId];
-                    const selected = language === langId;
-                    return (
-                      <button
-                        key={langId}
-                        type="button"
-                        onClick={() => handleSelectLanguage(langId)}
-                        className={`flex shrink-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all ${
-                          selected
-                            ? "border-accent bg-accent-soft/50 text-foreground ring-2 ring-accent/30"
-                            : "border-border bg-surface-muted/40 text-muted hover:border-accent/60 hover:text-foreground"
-                        }`}
-                      >
-                        <LanguageIcon language={langId} size={18} />
-                        <span className="truncate text-[11px] font-semibold">
-                          {item.shortLabel}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <select
+                id="codit-studio-language"
+                aria-label="Linguagem do projeto"
+                value={language}
+                onChange={(event) =>
+                  handleSelectLanguage(event.target.value as SandboxLanguage)
+                }
+                className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+              >
+                {ORDERED_SANDBOX_LANGUAGES.map((langId) => {
+                  const item = LANGUAGE_CATALOG[langId];
+                  return (
+                    <option key={langId} value={langId}>
+                      {item.label} ({item.fileName})
+                    </option>
+                  );
+                })}
+              </select>
 
-              {/* Metadados essenciais + Visibilidade */}
-              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="codit-studio-title"
-                    className="block text-xs font-semibold text-foreground"
-                  >
-                    Título do projeto
-                  </label>
-                  <input
-                    id="codit-studio-title"
-                    type="text"
-                    required
-                    maxLength={120}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    placeholder="Ex.: Calculadora de IMC ou API REST em Python"
-                    className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus:border-accent focus:outline-none sm:text-sm"
-                  />
-                </div>
+              <select
+                id="codit-studio-visibility"
+                aria-label="Visibilidade do projeto"
+                value={visibility}
+                onChange={(event) =>
+                  setVisibility(event.target.value as SandboxVisibility)
+                }
+                className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+              >
+                {VISIBILITY_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
 
-                <div className="space-y-1.5">
-                  <span className="block text-xs font-semibold text-foreground">
-                    Visibilidade e destaque
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {VISIBILITY_OPTIONS.map((option) => {
-                      const selected = visibility === option.id;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          title={option.hint}
-                          onClick={() => setVisibility(option.id)}
-                          className={`min-h-9 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                            selected
-                              ? "border-accent bg-accent text-accent-foreground"
-                              : "border-border bg-surface-muted/50 text-foreground hover:border-accent/60"
-                          }`}
-                        >
-                          {option.label}
-                        </button>
-                      );
-                    })}
+              <button
+                type="button"
+                onClick={() => setShowOptionalDetails((current) => !current)}
+                aria-expanded={showOptionalDetails}
+                className={`inline-flex min-h-9 items-center justify-center rounded-md border px-3 py-1.5 font-mono text-xs transition-colors ${
+                  showOptionalDetails
+                    ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {showOptionalDetails ? "Ocultar detalhes" : "Detalhes"}
+              </button>
+            </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setIsPinned((current) => !current)}
-                      aria-pressed={isPinned}
-                      className={`min-h-9 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        isPinned
-                          ? "border-amber-500/60 bg-amber-500/15 text-amber-600 dark:text-amber-300"
-                          : "border-border bg-surface-muted/50 text-muted hover:border-accent/60 hover:text-foreground"
-                      }`}
+            {showOptionalDetails ? (
+              <div className="mt-2.5 space-y-3 border-t border-[var(--border-subtle)] pt-2.5">
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="codit-studio-description"
+                      className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
                     >
-                      {isPinned ? "★ Fixado" : "☆ Fixar"}
-                    </button>
+                      Descrição curta
+                    </label>
+                    <input
+                      id="codit-studio-description"
+                      type="text"
+                      maxLength={500}
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
+                      placeholder="O que este projeto faz e o que você praticou?"
+                      className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="codit-studio-tag-input"
+                      className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                    >
+                      Tags ({tags.length}/6)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="codit-studio-tag-input"
+                        type="text"
+                        maxLength={24}
+                        value={tagInput}
+                        onChange={(event) => setTagInput(event.target.value)}
+                        onKeyDown={handleTagKeyDown}
+                        placeholder="ex.: frontend, algoritmo"
+                        className="min-h-9 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={!tagInput.trim() || tags.length >= 6}
+                        onClick={() => addTag(tagInput)}
+                        className="min-h-9 shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-50"
+                      >
+                        + Tag
+                      </button>
+                    </div>
+                    {tags.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)]"
+                          >
+                            <span>#{tag}</span>
+                            <button
+                              type="button"
+                              aria-label={`Remover tag ${tag}`}
+                              onClick={() =>
+                                setTags((current) =>
+                                  current.filter((item) => item !== tag),
+                                )
+                              }
+                              className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-              </div>
 
-              {/* Detalhes opcionais recolhíveis para priorizar código + preview */}
-              <div className="rounded-2xl border border-border bg-surface-muted/35">
-                <button
-                  type="button"
-                  onClick={() => setShowOptionalDetails((current) => !current)}
-                  aria-expanded={showOptionalDetails}
-                  className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-xs font-semibold text-foreground"
-                >
-                  <span>
-                    Detalhes e links opcionais (descrição, tags, GitHub e demo)
-                  </span>
-                  <span className="text-muted">
-                    {showOptionalDetails ? "Ocultar" : "Expandir"}
-                  </span>
-                </button>
-
-                {showOptionalDetails ? (
-                  <div className="space-y-3.5 border-t border-border p-4">
-                    <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="codit-studio-description"
-                          className="block text-xs font-semibold text-foreground"
-                        >
-                          Descrição curta (opcional)
-                        </label>
-                        <input
-                          id="codit-studio-description"
-                          type="text"
-                          maxLength={500}
-                          value={description}
-                          onChange={(event) =>
-                            setDescription(event.target.value)
-                          }
-                          placeholder="O que este projeto faz e o que você praticou?"
-                          className="min-h-10 w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus:border-accent focus:outline-none sm:text-xs"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="codit-studio-tag-input"
-                          className="block text-xs font-semibold text-foreground"
-                        >
-                          Tags ({tags.length}/6)
-                        </label>
-                        <div className="flex gap-2">
-                          <input
-                            id="codit-studio-tag-input"
-                            type="text"
-                            maxLength={24}
-                            value={tagInput}
-                            onChange={(event) =>
-                              setTagInput(event.target.value)
-                            }
-                            onKeyDown={handleTagKeyDown}
-                            placeholder="ex.: frontend, algoritmo"
-                            className="min-h-10 flex-1 rounded-xl border border-border bg-background px-3 py-1.5 text-base text-foreground focus:border-accent focus:outline-none sm:text-xs"
-                          />
-                          <button
-                            type="button"
-                            disabled={!tagInput.trim() || tags.length >= 6}
-                            onClick={() => addTag(tagInput)}
-                            className="min-h-10 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-50"
-                          >
-                            + Tag
-                          </button>
-                        </div>
-                        {tags.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {tags.map((tag) => (
-                              <span
-                                key={tag}
-                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-foreground"
-                              >
-                                <span>#{tag}</span>
-                                <button
-                                  type="button"
-                                  aria-label={`Remover tag ${tag}`}
-                                  onClick={() =>
-                                    setTags((current) =>
-                                      current.filter((item) => item !== tag),
-                                    )
-                                  }
-                                  className="text-muted hover:text-foreground"
-                                >
-                                  ×
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="codit-studio-repo"
-                          className="block text-xs font-semibold text-foreground"
-                        >
-                          Link do repositório GitHub (opcional)
-                        </label>
-                        <input
-                          id="codit-studio-repo"
-                          type="url"
-                          maxLength={300}
-                          value={repositoryUrl}
-                          onChange={(event) =>
-                            setRepositoryUrl(event.target.value)
-                          }
-                          placeholder="https://github.com/usuario/projeto"
-                          className="min-h-10 w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus:border-accent focus:outline-none sm:text-xs"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="codit-studio-live"
-                          className="block text-xs font-semibold text-foreground"
-                        >
-                          Link da demo / deploy (opcional)
-                        </label>
-                        <input
-                          id="codit-studio-live"
-                          type="url"
-                          maxLength={300}
-                          value={liveUrl}
-                          onChange={(event) => setLiveUrl(event.target.value)}
-                          placeholder="https://meu-projeto.vercel.app"
-                          className="min-h-10 w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus:border-accent focus:outline-none sm:text-xs"
-                        />
-                      </div>
-                    </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="codit-studio-repo"
+                      className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                    >
+                      Repositório GitHub
+                    </label>
+                    <input
+                      id="codit-studio-repo"
+                      type="url"
+                      maxLength={300}
+                      value={repositoryUrl}
+                      onChange={(event) => setRepositoryUrl(event.target.value)}
+                      placeholder="https://github.com/usuario/projeto"
+                      className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+                    />
                   </div>
-                ) : null}
-              </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="codit-studio-live"
+                      className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                    >
+                      Demo / deploy
+                    </label>
+                    <input
+                      id="codit-studio-live"
+                      type="url"
+                      maxLength={300}
+                      value={liveUrl}
+                      onChange={(event) => setLiveUrl(event.target.value)}
+                      placeholder="https://meu-projeto.vercel.app"
+                      className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+                    />
+                  </div>
+                </div>
 
-              {/* Alternador mobile Editor / Preview */}
-              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface-muted p-1 lg:hidden">
-                <button
-                  type="button"
-                  onClick={() => setMobilePane("editor")}
-                  className={`min-h-9 rounded-lg text-xs font-semibold ${
-                    mobilePane === "editor"
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted"
-                  }`}
-                >
-                  Editor ({isMultiFile ? activeTab : meta.fileName})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobilePane("preview")}
-                  className={`min-h-9 rounded-lg text-xs font-semibold ${
-                    mobilePane === "preview"
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted"
-                  }`}
-                >
-                  {meta.supportsLivePreview ? "Executar Preview" : "Visualizar"}
-                </button>
-              </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={isPinned}
+                      onChange={(event) => setIsPinned(event.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent-primary)]"
+                    />
+                    <span>Fixar projeto no topo da lista</span>
+                  </label>
 
-              {/* Editor CodeMirror 6 + Sandbox Preview lado a lado */}
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div
-                  className={`flex min-h-[340px] flex-col overflow-hidden rounded-2xl border border-border bg-surface-solid sm:min-h-[400px] ${
-                    mobilePane === "editor" ? "flex" : "hidden lg:flex"
-                  }`}
-                >
-                  {/* Barra de abas multi-arquivo (HTML/CSS/JS) ou nome de arquivo único */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-muted/70 px-3 py-2">
-                    {isMultiFile ? (
-                      <div
-                        role="tablist"
-                        aria-label="Arquivos do projeto"
-                        className="flex flex-wrap items-center gap-1"
+                  {confirmTemplateSwap ? (
+                    <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                      <span className="text-[var(--accent-primary)]">
+                        Substituir código pelo modelo?
+                      </span>
+                      <button
+                        type="button"
+                        onClick={applyLanguageTemplate}
+                        className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-semibold text-[var(--accent-primary)]"
                       >
-                        {SANDBOX_FILE_TABS.map((tab) => {
-                          const selected = activeTab === tab.key;
-                          const hasContent = files[tab.key].trim().length > 0;
-                          return (
-                            <button
-                              key={tab.key}
-                              type="button"
-                              role="tab"
-                              aria-selected={selected}
-                              onClick={() => setActiveTab(tab.key)}
-                              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
-                                selected
-                                  ? "border-accent bg-surface text-foreground shadow-xs"
-                                  : "border-transparent text-muted hover:border-border hover:text-foreground"
-                              }`}
-                            >
-                              <span>{tab.label}</span>
-                              {hasContent ? (
-                                <span
-                                  aria-hidden="true"
-                                  className="h-1.5 w-1.5 rounded-full bg-signal"
-                                />
-                              ) : null}
-                            </button>
-                          );
-                        })}
-                        <span className="ml-1 text-[11px] text-muted">
-                          {lineCount} {lineCount === 1 ? "linha" : "linhas"}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <LanguageIcon language={language} size={16} />
-                        <span className="font-mono text-xs font-semibold text-foreground">
-                          {meta.fileName}
-                        </span>
-                        <span className="text-[11px] text-muted">
-                          · {lineCount} linhas
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {canFormatCurrentEditor ? (
-                        <button
-                          type="button"
-                          title="Formatar código (Shift+Alt+F)"
-                          disabled={isFormatting}
-                          onClick={() => void handleFormatCurrentCode()}
-                          className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-accent disabled:opacity-50"
-                        >
-                          {isFormatting ? "Formatando..." : "Formatar"}
-                        </button>
-                      ) : null}
-
-                      {meta.supportsLivePreview ? (
-                        <button
-                          type="button"
-                          title="Executar preview agora (Ctrl+Enter)"
-                          onClick={handleRunPreviewNow}
-                          className="rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground transition-opacity hover:opacity-90"
-                        >
-                          Executar
-                        </button>
-                      ) : null}
-
-                      {confirmTemplateSwap ? (
-                        <div className="flex items-center gap-1.5 text-[11px]">
-                          <span className="text-amber-500">Substituir?</span>
-                          <button
-                            type="button"
-                            onClick={applyLanguageTemplate}
-                            className="rounded-md bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-600 dark:text-amber-300"
-                          >
-                            Sim
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmTemplateSwap(false)}
-                            className="rounded-md border border-border px-2 py-0.5 text-muted"
-                          >
-                            Não
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleRequestTemplate}
-                          className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-accent"
-                        >
-                          Modelo
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Instâncias isoladas do CodeMirror 6 por aba preservam histórico local (undo/redo) */}
-                  {isMultiFile ? (
-                    <div className="flex min-h-[280px] flex-1 flex-col sm:min-h-[340px]">
-                      {SANDBOX_FILE_TABS.map((tab) => (
-                        <div
-                          key={tab.key}
-                          role="tabpanel"
-                          aria-label={tab.label}
-                          className={
-                            activeTab === tab.key
-                              ? "flex min-h-[280px] flex-1 flex-col sm:min-h-[340px]"
-                              : "hidden"
-                          }
-                        >
-                          <SandboxCodeEditor
-                            value={files[tab.key]}
-                            language={tab.editorLanguage}
-                            ariaLabel={`Editor de código ${tab.label}`}
-                            minHeight="300px"
-                            onChange={(nextVal) =>
-                              updateFileContent(tab.key, nextVal)
-                            }
-                            onRunShortcut={handleRunPreviewNow}
-                            onFormatShortcut={() => void handleFormatCurrentCode()}
-                          />
-                        </div>
-                      ))}
+                        Sim
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmTemplateSwap(false)}
+                        className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[var(--text-secondary)]"
+                      >
+                        Não
+                      </button>
                     </div>
                   ) : (
-                    <div className="flex min-h-[280px] flex-1 flex-col sm:min-h-[340px]">
-                      <SandboxCodeEditor
-                        value={sourceCode}
-                        language={mapSandboxLanguageToEditor(language)}
-                        ariaLabel={`Código-fonte em ${meta.label}`}
-                        minHeight="300px"
-                        onChange={setSourceCode}
-                        onRunShortcut={handleRunPreviewNow}
-                        onFormatShortcut={
-                          canFormatCurrentEditor
-                            ? () => void handleFormatCurrentCode()
-                            : undefined
-                        }
-                      />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRequestTemplate}
+                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                    >
+                      Restaurar modelo ({meta.fileName})
+                    </button>
                   )}
                 </div>
-
-                <div
-                  className={`min-h-[340px] sm:min-h-[400px] ${
-                    mobilePane === "preview" ? "block" : "hidden lg:block"
-                  }`}
-                >
-                  <SandboxPreview
-                    language={language}
-                    sourceCode={effectiveSourceCode}
-                    projectTitle={title}
-                    runTrigger={runTrigger}
-                    isVisible={mobilePane === "preview" || true}
-                  />
-                </div>
               </div>
-
-              {error ? (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
-                >
-                  {error}
-                </p>
-              ) : null}
-
-              {message ? (
-                <p
-                  role="status"
-                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
-                >
-                  {message}
-                </p>
-              ) : null}
-            </div>
+            ) : null}
           </div>
 
+          {/* Área IDE principal: Editor (--bg-code) + Preview isolado lado a lado (abas no mobile) */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-canvas)]">
+            {/* Abas Mobile (< lg) */}
+            <div
+              role="tablist"
+              aria-label="Alternar entre editor e preview"
+              className="grid h-9 shrink-0 grid-cols-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] lg:hidden"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobilePane === "editor"}
+                onClick={() => setMobilePane("editor")}
+                className={`flex items-center justify-center border-b-2 px-2 font-mono text-xs transition-colors ${
+                  mobilePane === "editor"
+                    ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)]"
+                    : "border-transparent text-[var(--text-secondary)]"
+                }`}
+              >
+                <span className="truncate">
+                  {isMultiFile ? activeTab : meta.fileName}
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobilePane === "preview"}
+                onClick={() => setMobilePane("preview")}
+                className={`flex items-center justify-center border-b-2 px-2 font-mono text-xs transition-colors ${
+                  mobilePane === "preview"
+                    ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)]"
+                    : "border-transparent text-[var(--text-secondary)]"
+                }`}
+              >
+                {meta.supportsLivePreview ? "Preview" : "Saída"}
+              </button>
+            </div>
+
+            {/* Split IDE */}
+            <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2 lg:divide-x lg:divide-[var(--border-subtle)]">
+              {/* Coluna Editor */}
+              <div
+                className={`min-h-0 min-w-0 flex-col bg-[var(--bg-code)] ${
+                  mobilePane === "editor" ? "flex" : "hidden lg:flex"
+                }`}
+              >
+                {/* Barra de arquivos h-9 */}
+                <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2">
+                  {isMultiFile ? (
+                    <div
+                      role="tablist"
+                      aria-label="Arquivos do projeto"
+                      className="codit-no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto"
+                    >
+                      {SANDBOX_FILE_TABS.map((tab) => {
+                        const selected = activeTab === tab.key;
+                        const hasContent = files[tab.key].trim().length > 0;
+                        return (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            onClick={() => setActiveTab(tab.key)}
+                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs tracking-tight transition-colors ${
+                              selected
+                                ? "bg-[var(--bg-code)] font-medium text-[var(--text-primary)]"
+                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            <span>{tab.label}</span>
+                            {hasContent ? (
+                              <span
+                                aria-hidden="true"
+                                className="h-1.5 w-1.5 rounded-full bg-[var(--octopy-accent)]"
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                      <span className="ml-1 hidden shrink-0 font-mono text-[11px] text-[var(--text-muted)] sm:inline">
+                        {lineCount}L
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex min-w-0 items-center gap-2 px-1">
+                      <LanguageIcon language={language} size={14} />
+                      <span className="truncate font-mono text-xs font-medium tracking-tight text-[var(--text-primary)]">
+                        {meta.fileName}
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
+                        {lineCount}L
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {canFormatCurrentEditor ? (
+                      <button
+                        type="button"
+                        title="Formatar código (Shift+Alt+F)"
+                        disabled={isFormatting}
+                        onClick={() => void handleFormatCurrentCode()}
+                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-50"
+                      >
+                        {isFormatting ? "..." : "Formatar"}
+                      </button>
+                    ) : null}
+
+                    {meta.supportsLivePreview ? (
+                      <button
+                        type="button"
+                        title="Executar preview agora (Ctrl+Enter)"
+                        onClick={handleRunPreviewNow}
+                        className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+                      >
+                        Executar
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Instâncias isoladas do CodeMirror 6 por aba preservam histórico local (undo/redo) */}
+                {isMultiFile ? (
+                  <div className="flex min-h-[260px] flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
+                    {SANDBOX_FILE_TABS.map((tab) => (
+                      <div
+                        key={tab.key}
+                        role="tabpanel"
+                        aria-label={tab.label}
+                        className={
+                          activeTab === tab.key
+                            ? "flex min-h-0 flex-1 flex-col"
+                            : "hidden"
+                        }
+                      >
+                        <SandboxCodeEditor
+                          value={files[tab.key]}
+                          language={tab.editorLanguage}
+                          ariaLabel={`Editor de código ${tab.label}`}
+                          minHeight="260px"
+                          onChange={(nextVal) =>
+                            updateFileContent(tab.key, nextVal)
+                          }
+                          onRunShortcut={handleRunPreviewNow}
+                          onFormatShortcut={() => void handleFormatCurrentCode()}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex min-h-[260px] flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
+                    <SandboxCodeEditor
+                      value={sourceCode}
+                      language={mapSandboxLanguageToEditor(language)}
+                      ariaLabel={`Código-fonte em ${meta.label}`}
+                      minHeight="260px"
+                      onChange={setSourceCode}
+                      onRunShortcut={handleRunPreviewNow}
+                      onFormatShortcut={
+                        canFormatCurrentEditor
+                          ? () => void handleFormatCurrentCode()
+                          : undefined
+                      }
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Coluna Preview */}
+              <div
+                className={`min-h-0 min-w-0 flex-col ${
+                  mobilePane === "preview" ? "flex" : "hidden lg:flex"
+                }`}
+              >
+                <SandboxPreview
+                  embedded
+                  language={language}
+                  sourceCode={effectiveSourceCode}
+                  projectTitle={title}
+                  runTrigger={runTrigger}
+                  isVisible={mobilePane === "preview" || true}
+                />
+              </div>
+            </div>
+
+            {/* Barra inferior discreta e recolhível do tutor Octopy (nunca flutuante) */}
+            <aside
+              aria-label="Dock do tutor Octopy no estúdio"
+              className="shrink-0 border-t border-[var(--border-subtle)] border-l-2 border-l-[var(--octopy-accent)] bg-[var(--bg-surface)]"
+            >
+              <div className="flex h-9 items-center justify-between gap-2 px-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <OctopyBadge
+                    size={20}
+                    variant="coding"
+                    className="shrink-0 rounded-md"
+                  />
+                  <span className="shrink-0 font-mono text-[11px] font-medium text-[var(--octopy-accent)]">
+                    Octopy
+                  </span>
+                  <span className="truncate text-xs text-[var(--text-secondary)]">
+                    {octopyDockOpen
+                      ? "Atalhos e orientação do estúdio"
+                      : octopyStudioTip}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOctopyDockOpen((current) => !current)}
+                  aria-expanded={octopyDockOpen}
+                  className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                >
+                  {octopyDockOpen ? "Recolher" : "Dicas"}
+                </button>
+              </div>
+              {octopyDockOpen ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                  <p className="min-w-0 flex-1">{octopyStudioTip}</p>
+                  <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
+                    Ctrl+Enter executa · Shift+Alt+F formata
+                  </span>
+                </div>
+              ) : null}
+            </aside>
+          </div>
+
+          {error ? (
+            <p
+              role="alert"
+              className="shrink-0 border-t border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2 text-xs font-medium text-[var(--text-primary)]"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          {message ? (
+            <p
+              role="status"
+              className="shrink-0 border-t border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-4 py-2 text-xs font-medium text-[var(--text-primary)]"
+            >
+              {message}
+            </p>
+          ) : null}
+
           {/* Rodapé fixo com ação de salvar */}
-          <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-border bg-surface pt-3 pb-[calc(0.75rem+var(--codit-safe-bottom))] pl-[calc(1rem+var(--codit-safe-left))] pr-[calc(1rem+var(--codit-safe-right))] sm:flex-row sm:items-center sm:justify-between sm:pl-[calc(1.5rem+var(--codit-safe-left))] sm:pr-[calc(1.5rem+var(--codit-safe-right))]">
-            <p className="text-[11px] text-muted">
-              Máximo de 200.000 caracteres · Isolado no seu{" "}
-              <code className="font-mono">user_id</code> com lock de versão.
+          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pb-[calc(0.625rem+var(--codit-safe-bottom))] pl-[calc(0.75rem+var(--codit-safe-left))] pr-[calc(0.75rem+var(--codit-safe-right))] sm:flex-row sm:items-center sm:justify-between sm:px-4">
+            <p className="font-mono text-[11px] text-[var(--text-muted)]">
+              máx. 200k chars · isolado por user_id
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent"
+                className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
               >
-                Cancelar / Fechar
+                Fechar
               </button>
               <button
                 type="submit"
                 disabled={isSaving || !isOnline}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-6 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSaving
-                  ? "Salvando projeto..."
+                  ? "Salvando..."
                   : editingProject
-                    ? `Atualizar projeto (v${editingProject.version})`
-                    : "Salvar mini-projeto"}
+                    ? `Atualizar (v${editingProject.version})`
+                    : "Salvar projeto"}
               </button>
             </div>
           </div>

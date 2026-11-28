@@ -1,47 +1,74 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 
-type WorkbenchTabId = "sandbox" | "community" | "voice";
+type SandboxTabId = "html" | "python";
 
-const WORKBENCH_TABS: ReadonlyArray<{
-  id: WorkbenchTabId;
-  tabLabel: string;
-  subtitle: string;
-}> = [
-  {
-    id: "sandbox",
-    tabLabel: "index.html",
-    subtitle: "Sandbox isolado",
+interface SandboxSnippet {
+  id: SandboxTabId;
+  fileName: string;
+  language: "html_css_js" | "python";
+  runtimeLabel: string;
+  code: string;
+  output: string;
+  octopyTip: string;
+  octopyCodeRef: string;
+  octopyHandleRef?: string;
+  octopyTipSuffix: string;
+}
+
+const SANDBOX_SNIPPETS: Record<SandboxTabId, SandboxSnippet> = {
+  html: {
+    id: "html",
+    fileName: "index.html",
+    language: "html_css_js",
+    runtimeLabel: "sandbox ativo",
+    code: `function saudar(usuario) {
+  return \`\${usuario}, seu código roda isolado aqui.\`;
+}
+
+console.log(saudar("@voce"));`,
+    output: "@voce, seu código roda isolado aqui.",
+    octopyTip: "Antes de alterar o retorno, teste o que ",
+    octopyCodeRef: 'saudar("@voce")',
+    octopyHandleRef: "@usuário",
+    octopyTipSuffix: ".",
   },
-  {
-    id: "community",
-    tabLabel: "@comunidade",
-    subtitle: "Feed e clones",
+  python: {
+    id: "python",
+    fileName: "main.py",
+    language: "python",
+    runtimeLabel: "pyodide wasm",
+    code: `def media(notas):
+    return round(sum(notas) / len(notas), 1)
+
+print("media:", media([8.5, 9.0, 9.5]))`,
+    output: "media: 9.0  ·  3/3 testes ok",
+    octopyTip: "O que acontece em ",
+    octopyCodeRef: "media([])",
+    octopyTipSuffix: " se a lista chegar vazia? Trate esse caso primeiro.",
   },
-  {
-    id: "voice",
-    tabLabel: "sala-voz",
-    subtitle: "Voz e tela",
-  },
-];
+};
+
+const SANDBOX_TAB_ORDER: ReadonlyArray<SandboxTabId> = ["html", "python"];
 
 export function HeroWorkbench() {
-  const [activeTab, setActiveTab] = useState<WorkbenchTabId>("sandbox");
+  const [activeTab, setActiveTab] = useState<SandboxTabId>("html");
+  const activeSnippet = SANDBOX_SNIPPETS[activeTab];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface-elevated shadow-sm">
-      {/* Barra superior com abas reais do ambiente */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-muted/70 px-3 py-2.5">
+    <div className="min-w-0 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      {/* Barra de arquivos do Sandbox */}
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1">
         <div
           role="tablist"
-          aria-label="Demonstração interativa do Codit"
-          className="flex flex-wrap items-center gap-1"
+          aria-label="Arquivos de demonstração do Sandbox"
+          className="flex min-w-0 items-center gap-1 overflow-x-auto"
         >
-          {WORKBENCH_TABS.map((tab) => {
+          {SANDBOX_TAB_ORDER.map((tabId) => {
+            const tab = SANDBOX_SNIPPETS[tabId];
             const active = activeTab === tab.id;
             return (
               <button
@@ -50,178 +77,74 @@ export function HeroWorkbench() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs tracking-tight transition-colors ${
                   active
-                    ? "bg-surface text-foreground shadow-xs"
-                    : "text-muted hover:text-foreground"
+                    ? "bg-[var(--bg-surface)] font-medium text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                {tab.tabLabel}
+                <LanguageIcon language={tab.language} size={13} />
+                <span>{tab.fileName}</span>
               </button>
             );
           })}
         </div>
 
-        <span className="text-[11px] font-medium text-muted">
-          {WORKBENCH_TABS.find((tab) => tab.id === activeTab)?.subtitle}
+        <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] tracking-tight text-[var(--text-secondary)]">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rounded-full bg-[var(--status-success)]"
+          />
+          {activeSnippet.runtimeLabel}
         </span>
       </div>
 
-      {/* Painel ativo */}
-      {activeTab === "sandbox" ? (
-        <div className="space-y-4 p-4 sm:p-5">
-          <div className="codit-code-window">
-            <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2 text-[11px] text-slate-400">
-              <span className="inline-flex items-center gap-1.5 font-mono text-slate-200">
-                <LanguageIcon language="html_css_js" size={14} />
-                index.html
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-                />
-                Sandbox ativo
-              </span>
-            </div>
-            <pre className="overflow-x-auto px-3.5 py-3 font-mono text-xs leading-relaxed text-slate-200">
-              <code>{`const meta = "Dominar lógica com projetos reais";
-function iniciar(aluno) {
-  return \`\${aluno}, seu código roda isolado aqui.\`;
-}
-console.log(iniciar("@voce"));`}</code>
-            </pre>
-          </div>
+      {/* Área de código em --bg-code */}
+      <div className="bg-[var(--bg-code)] px-4 py-3.5 text-[var(--text-primary)]">
+        <pre className="overflow-x-auto font-mono text-xs leading-relaxed tracking-tight">
+          <code>{activeSnippet.code}</code>
+        </pre>
+      </div>
 
-          <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/50 p-3.5">
-            <OctopyBadge
-              size={36}
-              variant="coding"
-              className="shrink-0 rounded-xl"
-            />
-            <div className="min-w-0 space-y-1 text-xs leading-relaxed">
-              <p className="font-semibold text-foreground">
-                Octopy · Guia de estudo
-              </p>
-              <p className="text-muted">
-                Dica socrática: antes de mudar a função, observe o que{" "}
-                <code className="font-mono text-foreground">iniciar()</code>{" "}
-                retorna quando recebe um{" "}
-                <code className="font-mono text-foreground">@usuário</code>.
-              </p>
-            </div>
-          </div>
+      {/* Output real do Sandbox */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-4 py-2.5 font-mono text-xs tracking-tight">
+        <span className="shrink-0 text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
+          stdout
+        </span>
+        <span className="min-w-0 break-words text-[var(--text-primary)]">
+          {activeSnippet.output}
+        </span>
+      </div>
 
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted">
-              15 linguagens organizadas no estúdio
-            </span>
-            <Link
-              href="/projetos"
-              className="font-semibold text-accent-strong hover:underline"
-            >
-              Abrir estúdio
-            </Link>
-          </div>
+      {/* Dica curta do Octopy ancorada no rodapé do painel */}
+      <div className="flex items-start gap-3 border-t border-[var(--border-subtle)] border-l-2 border-l-[var(--octopy-accent)] bg-[var(--bg-surface)] px-4 py-3">
+        <OctopyBadge
+          size={28}
+          variant="coding"
+          className="mt-0.5 shrink-0 rounded-md"
+        />
+        <div className="min-w-0 space-y-0.5 text-xs leading-relaxed">
+          <p className="font-mono text-[11px] font-medium tracking-tight text-[var(--octopy-accent)]">
+            Octopy · dica socrática
+          </p>
+          <p className="text-[var(--text-secondary)]">
+            {activeSnippet.octopyTip}
+            <code className="font-mono text-[var(--text-primary)]">
+              {activeSnippet.octopyCodeRef}
+            </code>
+            {activeSnippet.octopyHandleRef ? (
+              <>
+                {" "}
+                produz com outro{" "}
+                <code className="font-mono text-[var(--text-primary)]">
+                  {activeSnippet.octopyHandleRef}
+                </code>
+              </>
+            ) : null}
+            {activeSnippet.octopyTipSuffix}
+          </p>
         </div>
-      ) : activeTab === "community" ? (
-        <div className="space-y-4 p-4 sm:p-5">
-          <div className="space-y-3 rounded-xl border border-border bg-surface-muted/40 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <OctopyBadge
-                  size={34}
-                  variant="happy"
-                  className="shrink-0 rounded-xl"
-                />
-                <div className="leading-tight">
-                  <p className="text-xs font-bold text-foreground">
-                    Marina Costa
-                  </p>
-                  <p className="font-mono text-[11px] text-accent-strong">
-                    @marina.py
-                  </p>
-                </div>
-              </div>
-              <span className="rounded-lg border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
-                Somente amigos
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              <p className="text-sm font-bold text-foreground">
-                Simulador de Pomodoros em JS
-              </p>
-              <p className="text-xs leading-relaxed text-muted">
-                Cronômetro leve para ciclos de estudo com alerta sonoro e histórico local.
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-border pt-2.5 text-xs text-muted">
-              <span>18 curtidas · 6 comentários</span>
-              <span className="font-semibold text-accent-strong">
-                Clonável em modo privado
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted">
-              Perfis públicos sem exposição de e-mail
-            </span>
-            <Link
-              href="/comunidade"
-              className="font-semibold text-accent-strong hover:underline"
-            >
-              Explorar comunidade
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4 p-4 sm:p-5">
-          <div className="space-y-3 rounded-xl border border-border bg-surface-muted/40 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-emerald-500"
-                />
-                Grupo de estudos · Voz ativa
-              </span>
-              <span className="font-mono text-xs font-semibold text-foreground">
-                08:24
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-xl border border-emerald-500/40 bg-surface p-2.5">
-                <p className="font-semibold text-foreground">@lucas.dev</p>
-                <p className="text-[11px] text-muted">Compartilhando tela</p>
-              </div>
-              <div className="rounded-xl border border-border bg-surface p-2.5">
-                <p className="font-semibold text-foreground">@ana.sql</p>
-                <p className="text-[11px] text-muted">Ouvindo por voz</p>
-              </div>
-            </div>
-
-            <p className="text-xs leading-relaxed text-muted">
-              Grupos de até 10 amigos aceitos com chat em tempo real, áudio e compartilhamento de tela sem vídeo de câmera.
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted">
-              Conversas protegidas entre amigos
-            </span>
-            <Link
-              href="/mensagens"
-              className="font-semibold text-accent-strong hover:underline"
-            >
-              Abrir mensagens
-            </Link>
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -99,6 +99,7 @@ export function ProjectsShowcasePanel({
     SandboxVisibility | "all"
   >("all");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   const languageCounts = useMemo(
     () => computeLanguageBreakdown(projects),
@@ -148,19 +149,19 @@ export function ProjectsShowcasePanel({
   return (
     <section
       aria-labelledby="projects-section-title"
-      className="codit-panel space-y-5 p-5 shadow-xs sm:p-6"
+      className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
     >
       {/* Cabeçalho e ações */}
       {!hideTopHeader ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
           <div>
             <h2
               id="projects-section-title"
-              className="text-lg font-bold text-foreground sm:text-xl"
+              className="font-display text-lg font-semibold tracking-[-0.025em] text-[var(--text-primary)]"
             >
               Meus Projetos ({projects.length})
             </h2>
-            <p className="text-xs text-muted sm:text-sm">
+            <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
               Crie, execute no sandbox isolado, organize por linguagem e destaque
               no seu portfólio.
             </p>
@@ -171,7 +172,7 @@ export function ProjectsShowcasePanel({
               type="button"
               onClick={() => void onRefresh()}
               disabled={isLoading || !isOnline}
-              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface-muted px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-60"
+              className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-60"
             >
               {isLoading ? "Atualizando..." : "Atualizar"}
             </button>
@@ -179,22 +180,22 @@ export function ProjectsShowcasePanel({
             <button
               type="button"
               onClick={() => onCreateNew()}
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 sm:text-sm"
+              className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:text-sm"
             >
-              <span>+ Novo projeto</span>
+              Novo projeto
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
           <h2
             id="projects-section-title"
-            className="text-base font-bold text-foreground sm:text-lg"
+            className="font-display text-base font-semibold tracking-[-0.025em] text-[var(--text-primary)]"
           >
             Todos os projetos ({projects.length})
           </h2>
-          <span className="text-xs text-muted">
-            Clique em um projeto para editar código e rodar o Sandbox
+          <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+            Clique para abrir no editor IDE
           </span>
         </div>
       )}
@@ -202,7 +203,7 @@ export function ProjectsShowcasePanel({
       {error ? (
         <p
           role="alert"
-          className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+          className="rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-medium text-[var(--text-primary)]"
         >
           {error}
         </p>
@@ -211,7 +212,7 @@ export function ProjectsShowcasePanel({
       {message ? (
         <p
           role="status"
-          className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+          className="rounded-md border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3 py-2 text-xs font-medium text-[var(--text-primary)]"
         >
           {message}
         </p>
@@ -219,15 +220,15 @@ export function ProjectsShowcasePanel({
 
       {/* Barra de busca e filtros */}
       {projects.length > 0 ? (
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_210px]">
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_200px]">
             <input
               type="search"
               aria-label="Buscar projetos"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Buscar por título, descrição, linguagem ou #tag..."
-              className="min-h-10 w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-accent focus:outline-none"
+              className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
             />
 
             <select
@@ -238,7 +239,7 @@ export function ProjectsShowcasePanel({
                   event.target.value as SandboxVisibility | "all",
                 )
               }
-              className="min-h-10 w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-medium text-foreground focus:border-accent focus:outline-none sm:text-sm"
+              className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
             >
               <option value="all">Todas as visibilidades</option>
               <option value="private">Privado</option>
@@ -249,14 +250,14 @@ export function ProjectsShowcasePanel({
           </div>
 
           {languageCounts.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="codit-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
               <button
                 type="button"
                 onClick={() => setLanguageFilter("all")}
-                className={`inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold transition-colors ${
+                className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[11px] font-medium transition-colors ${
                   languageFilter === "all"
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border bg-surface-muted/50 text-muted hover:border-accent/60 hover:text-foreground"
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span>Todas ({projects.length})</span>
@@ -271,15 +272,15 @@ export function ProjectsShowcasePanel({
                     onClick={() =>
                       setLanguageFilter(selected ? "all" : item.language)
                     }
-                    className={`inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold transition-colors ${
+                    className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[11px] font-medium transition-colors ${
                       selected
-                        ? "border-accent bg-accent-soft text-foreground ring-2 ring-accent/25"
-                        : "border-border bg-surface-muted/50 text-muted hover:border-accent/60 hover:text-foreground"
+                        ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    <LanguageIcon language={item.language} size={15} />
+                    <LanguageIcon language={item.language} size={13} />
                     <span>{item.meta.label}</span>
-                    <span className="opacity-70">({item.count})</span>
+                    <span className="opacity-75">({item.count})</span>
                   </button>
                 );
               })}
@@ -291,30 +292,30 @@ export function ProjectsShowcasePanel({
       {/* Lista / Grade */}
       {isLoading && projects.length === 0 ? (
         <div className="space-y-3 py-10 text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-border border-t-accent" />
-          <p className="text-sm text-muted">
+          <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
+          <p className="text-sm text-[var(--text-secondary)]">
             Carregando seus projetos salvos...
           </p>
         </div>
       ) : projects.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface-muted/35 p-6 text-center sm:p-8">
+        <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-6 text-center sm:p-8">
           <OctopyBadge
-            size={60}
+            size={52}
             variant="coding"
             decorative={false}
-            className="rounded-2xl shadow-sm"
+            className="rounded-md"
           />
           <div className="max-w-md space-y-1.5">
-            <h3 className="text-base font-bold text-foreground">
-              Seu espaço de projetos está pronto!
+            <h3 className="font-display text-base font-medium text-[var(--text-primary)]">
+              Seu espaço de projetos está pronto
             </h3>
-            <p className="text-xs leading-relaxed text-muted sm:text-sm">
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
               Escolha um ponto de partida abaixo para abrir o estúdio, testar no
               sandbox e salvar o primeiro projeto no seu perfil.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {QUICK_STARTER_LANGUAGES.map((lang) => {
               const meta = getLanguageMeta(lang);
               return (
@@ -322,18 +323,18 @@ export function ProjectsShowcasePanel({
                   key={lang}
                   type="button"
                   onClick={() => onCreateNew(lang)}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                 >
-                  <LanguageIcon language={lang} size={18} />
-                  <span>Criar em {meta.label}</span>
+                  <LanguageIcon language={lang} size={15} />
+                  <span>{meta.fileName}</span>
                 </button>
               );
             })}
           </div>
         </div>
       ) : filteredProjects.length === 0 ? (
-        <div className="space-y-3 rounded-2xl border border-dashed border-border bg-surface-muted/30 p-6 text-center">
-          <p className="text-sm font-medium text-foreground">
+        <div className="space-y-3 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-6 text-center">
+          <p className="text-sm font-medium text-[var(--text-primary)]">
             Nenhum projeto encontrado com os filtros atuais.
           </p>
           {hasActiveFilters ? (
@@ -344,7 +345,7 @@ export function ProjectsShowcasePanel({
                 setLanguageFilter("all");
                 setVisibilityFilter("all");
               }}
-              className="rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:border-accent"
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
               Limpar filtros
             </button>
@@ -357,126 +358,111 @@ export function ProjectsShowcasePanel({
             const repoHref = toSafeUrl(project.repository_url);
             const liveHref = toSafeUrl(project.live_url);
             const confirmingDelete = confirmDeleteId === project.id;
+            const menuOpen = openMenuId === project.id;
 
             return (
               <article
                 key={project.id}
-                className={`flex flex-col justify-between overflow-hidden rounded-2xl border bg-background/70 transition-colors ${
+                className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-lg border bg-[var(--bg-canvas)] transition-colors ${
                   project.is_pinned
-                    ? "border-amber-500/45 shadow-xs"
-                    : "border-border hover:border-accent/60"
+                    ? "border-[var(--accent-primary)]/50"
+                    : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
                 }`}
               >
-                <div>
-                  <div className="space-y-3 p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <LanguageBadge
-                          language={project.primary_language}
-                          size="xs"
-                        />
-                        <span className="rounded-lg border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
-                          {VISIBILITY_LABELS[project.visibility]}
-                        </span>
-                        <span className="rounded-lg bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-accent-strong">
-                          v{project.version}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={pinningProjectId === project.id || !isOnline}
-                        onClick={() => void onTogglePin(project)}
-                        aria-label={
-                          project.is_pinned
-                            ? `Desafixar ${project.title}`
-                            : `Fixar ${project.title}`
-                        }
-                        className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
-                          project.is_pinned
-                            ? "border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300"
-                            : "border-border bg-surface text-muted hover:border-accent hover:text-foreground"
-                        }`}
-                      >
-                        {pinningProjectId === project.id
-                          ? "..."
-                          : project.is_pinned
-                            ? "★ Fixado"
-                            : "☆ Fixar"}
-                      </button>
+                <div className="min-w-0 space-y-3 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <LanguageBadge
+                        language={project.primary_language}
+                        size="xs"
+                      />
+                      <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                        {VISIBILITY_LABELS[project.visibility]}
+                      </span>
+                      <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--accent-primary)]">
+                        v{project.version}
+                      </span>
                     </div>
 
-                    <div>
-                      <h3 className="text-base font-bold text-foreground">
-                        {project.title}
-                      </h3>
-                      {project.description ? (
-                        <p className="mt-1 text-xs leading-relaxed text-muted">
-                          {project.description}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    {/* Mini bloco de código */}
-                    <div className="codit-code-window">
-                      <div className="flex items-center justify-between border-b border-white/10 px-3 py-1 text-[10px] text-slate-400">
-                        <span className="font-mono text-slate-200">{meta.fileName}</span>
-                        <span>
-                          {project.source_code.length.toLocaleString("pt-BR")}{" "}
-                          chars
-                        </span>
-                      </div>
-                      <pre className="max-h-24 overflow-hidden px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-200">
-                        <code>{getCodeExcerpt(project.source_code)}</code>
-                      </pre>
-                    </div>
-
-                    {project.tags.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {project.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-muted"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-
-                    {repoHref || liveHref ? (
-                      <div className="flex flex-wrap gap-2 text-[11px]">
-                        {repoHref ? (
-                          <a
-                            href={repoHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-semibold text-accent-strong hover:underline"
-                          >
-                            Repositório ↗
-                          </a>
-                        ) : null}
-                        {liveHref ? (
-                          <a
-                            href={liveHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-semibold text-accent-strong hover:underline"
-                          >
-                            Demo ao vivo ↗
-                          </a>
-                        ) : null}
-                      </div>
+                    {project.is_pinned ? (
+                      <span className="font-mono text-[11px] text-[var(--accent-primary)]">
+                        fixado
+                      </span>
                     ) : null}
                   </div>
+
+                  <div>
+                    <h3 className="text-base font-medium text-[var(--text-primary)]">
+                      {project.title}
+                    </h3>
+                    {project.description ? (
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {project.description}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {/* Mini bloco de código em --bg-code */}
+                  <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-code)]">
+                    <div className="flex h-8 items-center justify-between border-b border-[var(--border-subtle)] px-3 font-mono text-[11px] text-[var(--text-secondary)]">
+                      <span className="truncate text-[var(--text-primary)]">
+                        {meta.fileName}
+                      </span>
+                      <span className="shrink-0">
+                        {project.source_code.length.toLocaleString("pt-BR")}{" "}
+                        chars
+                      </span>
+                    </div>
+                    <pre className="max-h-24 overflow-hidden px-3 py-2 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+                      <code>{getCodeExcerpt(project.source_code)}</code>
+                    </pre>
+                  </div>
+
+                  {project.tags.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {project.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                        >
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {repoHref || liveHref ? (
+                    <div className="flex flex-wrap gap-3 font-mono text-[11px]">
+                      {repoHref ? (
+                        <a
+                          href={repoHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-[var(--accent-primary)] hover:underline"
+                        >
+                          Repositório
+                        </a>
+                      ) : null}
+                      {liveHref ? (
+                        <a
+                          href={liveHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-[var(--accent-primary)] hover:underline"
+                        >
+                          Demo ao vivo
+                        </a>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface/60 px-4 py-3">
-                  <span className="text-[11px] text-muted">
-                    Atualizado em {formatDatePtBr(project.updated_at)}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    {formatDatePtBr(project.updated_at)}
                   </span>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="relative flex flex-wrap items-center gap-1.5">
                     {confirmingDelete ? (
                       <>
                         <button
@@ -486,7 +472,7 @@ export function ProjectsShowcasePanel({
                             setConfirmDeleteId(null);
                             void onDeleteProject(project);
                           }}
-                          className="inline-flex min-h-8 items-center justify-center rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-60"
+                          className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--status-error)] px-2.5 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
                         >
                           {deletingProjectId === project.id
                             ? "Excluindo..."
@@ -495,7 +481,7 @@ export function ProjectsShowcasePanel({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground"
+                          className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
                         >
                           Cancelar
                         </button>
@@ -505,31 +491,74 @@ export function ProjectsShowcasePanel({
                         <button
                           type="button"
                           onClick={() => onOpenProject(project)}
-                          className="inline-flex min-h-8 items-center justify-center rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+                          className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                         >
-                          {meta.supportsLivePreview
-                            ? "Abrir & Executar"
-                            : "Abrir / Editar"}
+                          {meta.supportsLivePreview ? "Abrir IDE" : "Editar"}
                         </button>
                         <button
                           type="button"
-                          disabled={
-                            duplicatingProjectId === project.id || !isOnline
+                          aria-expanded={menuOpen}
+                          aria-label={`Mais ações para ${project.title}`}
+                          onClick={() =>
+                            setOpenMenuId(menuOpen ? null : project.id)
                           }
-                          onClick={() => void onDuplicateProject(project)}
-                          className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-60"
+                          className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                         >
-                          {duplicatingProjectId === project.id
-                            ? "..."
-                            : "Duplicar"}
+                          Ações
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(project.id)}
-                          className="inline-flex min-h-8 items-center justify-center rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-500 transition-opacity hover:opacity-85"
-                        >
-                          Excluir
-                        </button>
+
+                        {menuOpen ? (
+                          <div
+                            role="menu"
+                            className="absolute right-0 bottom-full z-20 mb-1.5 w-40 overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1 shadow-sm"
+                          >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              disabled={
+                                pinningProjectId === project.id || !isOnline
+                              }
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                void onTogglePin(project);
+                              }}
+                              className="flex w-full items-center px-3 py-1.5 text-left text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
+                            >
+                              {pinningProjectId === project.id
+                                ? "Atualizando..."
+                                : project.is_pinned
+                                  ? "Desafixar"
+                                  : "Fixar no topo"}
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              disabled={
+                                duplicatingProjectId === project.id || !isOnline
+                              }
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                void onDuplicateProject(project);
+                              }}
+                              className="flex w-full items-center px-3 py-1.5 text-left text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
+                            >
+                              {duplicatingProjectId === project.id
+                                ? "Duplicando..."
+                                : "Duplicar"}
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setConfirmDeleteId(project.id);
+                              }}
+                              className="flex w-full items-center border-t border-[var(--border-subtle)] px-3 py-1.5 text-left text-xs text-[var(--status-error)] transition-colors hover:bg-[var(--bg-surface)]"
+                            >
+                              Excluir
+                            </button>
+                          </div>
+                        ) : null}
                       </>
                     )}
                   </div>
