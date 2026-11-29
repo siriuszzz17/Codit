@@ -97,6 +97,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   const stopRingtoneRef = useRef<(() => void) | null>(null);
   const outgoingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopOutgoingRingtoneRef = useRef<(() => void) | null>(null);
+  const refreshActiveCallMembersRef = useRef<() => void>(() => undefined);
 
   const stopIncomingRingtone = useCallback(() => {
     stopRingtoneRef.current?.();
@@ -145,10 +146,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     setActiveCall(null);
     setIsJoiningCall(false);
     stopNativeCallNotification();
-    if (
-      currentSnapshot &&
-      currentSnapshot.participants.length <= 1
-    ) {
+    if (currentSnapshot && currentSnapshot.participants.length <= 1) {
       const client = getSupabaseClient();
       if (client) {
         void dispatchVoiceCallCancel(
@@ -293,174 +291,249 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const inboxChannel = client
-      .channel(`codit:user-inbox:${userId}`, {
-        config: { private: true },
-      })
-      .on("broadcast", { event: "call:incoming" }, (event) => {
-        const rawPayload =
-          event && typeof event === "object" && "payload" in event
-            ? event.payload
-            : event;
-        const parsed = incomingCallNoticeSchema.safeParse(rawPayload);
-        if (!parsed.success) {
-          return;
-        }
-        const notice = parsed.data;
-        if (notice.callerId === userId) {
-          return;
-        }
-        if (activeCallRef.current?.conversationId === notice.conversationId) {
-          return;
-        }
+    let disposed = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let membersDebounce: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+    let inboxChannel: ReturnType<typeof client.channel> | null = null;
 
-        const notif = notificationsRef.current;
-        const delivery = notif
-          ? shouldDeliverNotification(notif.prefs, "voice_call", {
-              conversationId: notice.conversationId,
-            })
-          : {
-              allowFeed: true,
-              allowBadge: true,
-              allowToast: true,
-              allowSound: true,
-              allowBrowserPush: false,
-            };
+    const connectInbox = () => {
+      if (disposed) {
+        return;
+      }
 
-        if (!delivery.allowFeed) {
-          return;
-        }
+      const channel = client
+        .channel(`codit:user-inbox:${userId}`, {
+          config: { private: true },
+        })
+        .on("broadcast", { event: "call:incoming" }, (event) => {
+          const rawPayload =
+            event && typeof event === "object" && "payload" in event
+              ? event.payload
+              : event;
+          const parsed = incomingCallNoticeSchema.safeParse(rawPayload);
+          if (!parsed.success) {
+            return;
+          }
+          const notice = parsed.data;
+          if (notice.callerId === userId) {
+            return;
+          }
+          if (activeCallRef.current?.conversationId === notice.conversationId) {
+            return;
+          }
 
-        notif?.recordIncomingVoiceCall(notice);
+          const notif = notificationsRef.current;
+          const delivery = notif
+            ? shouldDeliverNotification(notif.prefs, "voice_call", {
+                conversationId: notice.conversationId,
+              })
+            : {
+                allowFeed: true,
+                allowBadge: true,
+                allowToast: true,
+                allowSound: true,
+                allowBrowserPush: false,
+              };
 
-        if (delivery.allowToast) {
-          setIncomingCall(notice);
+          if (!delivery.allowFeed) {
+            return;
+          }
+
+          notif?.recordIncomingVoiceCall(notice);
+
+          if (delivery.allowToast) {
+            setIncomingCall(notice);
+            if (incomingTimerRef.current !== null) {
+              clearTimeout(incomingTimerRef.current);
+            }
+            const timeoutMs = notice.timeoutSeconds
+              ? notice.timeoutSeconds * 1000
+              : CALL_RINGING_TIMEOUT_MS;
+            incomingTimerRef.current = setTimeout(() => {
+              stopIncomingRingtone();
+              dismissNativeNotificationTag(`call:${notice.conversationId}`);
+              setIncomingCall((current) =>
+                current?.conversationId === notice.conversationId
+                  ? null
+                  : current,
+              );
+            }, timeoutMs);
+          }
+
+          if (delivery.allowSound) {
+            stopIncomingRingtone();
+            stopRingtoneRef.current = startIncomingCallRingtone();
+          }
+        })
+        .on("broadcast", { event: "call:timeout" }, (event) => {
+          const rawPayload =
+            event && typeof event === "object" && "payload" in event
+              ? event.payload
+              : event;
+          const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
+          if (!parsed.success) {
+            return;
+          }
+          const notice = parsed.data;
+          stopIncomingRingtone();
           if (incomingTimerRef.current !== null) {
             clearTimeout(incomingTimerRef.current);
+            incomingTimerRef.current = null;
           }
-          const timeoutMs = notice.timeoutSeconds
-            ? notice.timeoutSeconds * 1000
-            : CALL_RINGING_TIMEOUT_MS;
-          incomingTimerRef.current = setTimeout(() => {
-            stopIncomingRingtone();
-            dismissNativeNotificationTag(`call:${notice.conversationId}`);
-            setIncomingCall((current) =>
-              current?.conversationId === notice.conversationId
-                ? null
-                : current,
-            );
-          }, timeoutMs);
-        }
+          dismissNativeNotificationTag(`call:${notice.conversationId}`);
+          setIncomingCall((current) =>
+            current?.conversationId === notice.conversationId ? null : current,
+          );
 
-        if (delivery.allowSound) {
+          const active = activeCallRef.current;
+          if (
+            active &&
+            active.conversationId === notice.conversationId &&
+            active.participants.length <= 1
+          ) {
+            setCallError("Chamada não atendida (tempo esgotado).");
+            void leaveVoiceCall();
+          }
+        })
+        .on("broadcast", { event: "call:cancelled" }, (event) => {
+          const rawPayload =
+            event && typeof event === "object" && "payload" in event
+              ? event.payload
+              : event;
+          const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
+          if (!parsed.success) {
+            return;
+          }
+          const notice = parsed.data;
           stopIncomingRingtone();
-          stopRingtoneRef.current = startIncomingCallRingtone();
-        }
-      })
-      .on("broadcast", { event: "call:timeout" }, (event) => {
-        const rawPayload =
-          event && typeof event === "object" && "payload" in event
-            ? event.payload
-            : event;
-        const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
-        if (!parsed.success) {
-          return;
-        }
-        const notice = parsed.data;
-        stopIncomingRingtone();
-        if (incomingTimerRef.current !== null) {
-          clearTimeout(incomingTimerRef.current);
-          incomingTimerRef.current = null;
-        }
-        dismissNativeNotificationTag(`call:${notice.conversationId}`);
-        setIncomingCall((current) =>
-          current?.conversationId === notice.conversationId ? null : current,
-        );
-
-        const active = activeCallRef.current;
-        if (
-          active &&
-          active.conversationId === notice.conversationId &&
-          active.participants.length <= 1
-        ) {
-          setCallError("Chamada não atendida (tempo esgotado).");
-          void leaveVoiceCall();
-        }
-      })
-      .on("broadcast", { event: "call:cancelled" }, (event) => {
-        const rawPayload =
-          event && typeof event === "object" && "payload" in event
-            ? event.payload
-            : event;
-        const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
-        if (!parsed.success) {
-          return;
-        }
-        const notice = parsed.data;
-        stopIncomingRingtone();
-        if (incomingTimerRef.current !== null) {
-          clearTimeout(incomingTimerRef.current);
-          incomingTimerRef.current = null;
-        }
-        dismissNativeNotificationTag(`call:${notice.conversationId}`);
-        setIncomingCall((current) =>
-          current?.conversationId === notice.conversationId ? null : current,
-        );
-      })
-      .on("broadcast", { event: "call:answered" }, (event) => {
-        const rawPayload =
-          event && typeof event === "object" && "payload" in event
-            ? event.payload
-            : event;
-        const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
-        if (!parsed.success) {
-          return;
-        }
-        stopIncomingRingtone();
-        if (incomingTimerRef.current !== null) {
-          clearTimeout(incomingTimerRef.current);
-          incomingTimerRef.current = null;
-        }
-        dismissNativeNotificationTag(`call:${parsed.data.conversationId}`);
-        setIncomingCall((current) =>
-          current?.conversationId === parsed.data.conversationId ? null : current,
-        );
-      })
-      .on("broadcast", { event: "message:notify" }, (event) => {
-        const rawPayload =
-          event && typeof event === "object" && "payload" in event
-            ? event.payload
-            : event;
-        emitMessagesChanged();
-        notificationsRef.current?.notifyIncomingMessage(rawPayload);
-      })
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "chat_messages" },
-        (payload) => {
-          emitMessagesChanged();
-          const newRow = (payload?.new ?? null) as
-            | ChatMessageRowNotificationInput
-            | null;
-          if (newRow) {
-            notificationsRef.current?.notifyIncomingMessageFromRow(newRow);
+          if (incomingTimerRef.current !== null) {
+            clearTimeout(incomingTimerRef.current);
+            incomingTimerRef.current = null;
           }
-        },
-      )
-      .subscribe();
+          dismissNativeNotificationTag(`call:${notice.conversationId}`);
+          setIncomingCall((current) =>
+            current?.conversationId === notice.conversationId ? null : current,
+          );
+        })
+        .on("broadcast", { event: "call:answered" }, (event) => {
+          const rawPayload =
+            event && typeof event === "object" && "payload" in event
+              ? event.payload
+              : event;
+          const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
+          if (!parsed.success) {
+            return;
+          }
+          stopIncomingRingtone();
+          if (incomingTimerRef.current !== null) {
+            clearTimeout(incomingTimerRef.current);
+            incomingTimerRef.current = null;
+          }
+          dismissNativeNotificationTag(`call:${parsed.data.conversationId}`);
+          setIncomingCall((current) =>
+            current?.conversationId === parsed.data.conversationId
+              ? null
+              : current,
+          );
+        })
+        .on("broadcast", { event: "message:notify" }, (event) => {
+          const rawPayload =
+            event && typeof event === "object" && "payload" in event
+              ? event.payload
+              : event;
+          emitMessagesChanged();
+          notificationsRef.current?.notifyIncomingMessage(rawPayload);
+        })
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "chat_messages" },
+          (payload) => {
+            emitMessagesChanged();
+            const newRow = (payload?.new ??
+              null) as ChatMessageRowNotificationInput | null;
+            if (newRow) {
+              notificationsRef.current?.notifyIncomingMessageFromRow(newRow);
+            }
+          },
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "chat_conversation_members" },
+          () => {
+            // Entrada/saída de membros: mantém a lista autorizada da chamada em dia.
+            if (membersDebounce !== null) {
+              clearTimeout(membersDebounce);
+            }
+            membersDebounce = setTimeout(() => {
+              membersDebounce = null;
+              refreshActiveCallMembersRef.current();
+            }, 400);
+          },
+        )
+        .subscribe((status, error) => {
+          if (disposed) {
+            return;
+          }
+          if (status === "SUBSCRIBED") {
+            attempt = 0;
+            return;
+          }
+          if (
+            status === "CHANNEL_ERROR" ||
+            status === "TIMED_OUT" ||
+            status === "CLOSED"
+          ) {
+            // Sem isso, um join que falha (JWT/RLS/rede) deixa o usuário sem receber chamadas.
+            console.warn("[codit] canal de inbox falhou, tentando novamente", {
+              status,
+              message: error?.message,
+            });
+            if (retryTimer !== null) {
+              return;
+            }
+            const delayMs = Math.min(30_000, 2_000 * 2 ** attempt);
+            attempt += 1;
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              if (disposed) {
+                return;
+              }
+              if (inboxChannel) {
+                void client.removeChannel(inboxChannel);
+                inboxChannel = null;
+              }
+              connectInbox();
+            }, delayMs);
+          }
+        });
+
+      inboxChannel = channel;
+    };
+
+    connectInbox();
 
     return () => {
-      void client.removeChannel(inboxChannel);
+      disposed = true;
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+      }
+      if (membersDebounce !== null) {
+        clearTimeout(membersDebounce);
+      }
+      if (inboxChannel) {
+        void client.removeChannel(inboxChannel);
+      }
     };
   }, [isConfigured, leaveVoiceCall, stopIncomingRingtone, userId]);
 
-  // Se uma amizade for desfeita durante chamada DM, encerrar chamada na hora (RN-501).
-  useEffect(() => {
-    if (!userId || !isConfigured) {
+  // Atualiza a lista de membros autorizados da chamada ativa e encerra a chamada se a
+  // conversa deixou de estar disponível. Usada quando amizades OU membros do grupo mudam.
+  const refreshActiveCallMembers = useCallback(() => {
+    if (!userId) {
       return;
     }
-
-    return subscribeFriendshipsChanged(() => {
+    {
       const current = activeCallRef.current;
       const manager = managerRef.current;
       if (!current || !manager) {
@@ -489,8 +562,23 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           );
         })
         .catch(() => undefined);
+    }
+  }, [leaveVoiceCall, userId]);
+
+  useEffect(() => {
+    refreshActiveCallMembersRef.current = refreshActiveCallMembers;
+  }, [refreshActiveCallMembers]);
+
+  // Se uma amizade for desfeita durante chamada DM, encerrar chamada na hora (RN-501).
+  useEffect(() => {
+    if (!userId || !isConfigured) {
+      return;
+    }
+
+    return subscribeFriendshipsChanged(() => {
+      refreshActiveCallMembersRef.current();
     });
-  }, [isConfigured, leaveVoiceCall, userId]);
+  }, [isConfigured, userId]);
 
   const joinVoiceCall = useCallback(
     async (summary: ConversationSummary, options?: JoinCallOptions) => {
@@ -566,11 +654,11 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       managerRef.current = manager;
 
       try {
-        await manager.start();
-        if (options?.withVideo) {
-          await manager.startCamera().catch(() => undefined);
-        }
-        setIsJoiningCall(false);
+        // Inicia a captura do microfone/canal e, em paralelo, já avisa quem está sendo
+        // chamado: o prompt de permissão de microfone (comum em conta/aparelho novo) não
+        // deve atrasar o toque do outro lado.
+        const startPromise = manager.start();
+        let notifiedRecipients = false;
 
         if (!options?.isAnswering) {
           const recipientIds = summary.members
@@ -578,6 +666,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
             .filter((id) => id !== userId);
 
           if (recipientIds.length > 0) {
+            notifiedRecipients = true;
             void notifyIncomingCall(
               userId,
               summary.conversation.id,
@@ -592,15 +681,34 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
               hasVideo: Boolean(options?.withVideo),
             });
           }
+        }
 
+        try {
+          await startPromise;
+        } catch (startError) {
+          if (notifiedRecipients) {
+            void dispatchVoiceCallCancel(
+              summary.conversation.id,
+              manager.callId,
+              client,
+            );
+          }
+          throw startError;
+        }
+
+        if (options?.withVideo) {
+          await manager.startCamera().catch(() => undefined);
+        }
+        setIsJoiningCall(false);
+
+        if (!options?.isAnswering) {
           if (manager.getSnapshot().participants.length <= 1) {
             setIsOutgoingRinging(true);
             setRingingDeadlineMs(Date.now() + CALL_RINGING_TIMEOUT_MS);
 
             const notifPrefs = notificationsRef.current?.prefs;
             const allowSound =
-              !notifPrefs ||
-              (!notifPrefs.muteAll && notifPrefs.soundEnabled);
+              !notifPrefs || (!notifPrefs.muteAll && notifPrefs.soundEnabled);
             if (allowSound) {
               stopOutgoingRingtoneRef.current = startOutgoingCallRingback();
             }
@@ -662,20 +770,24 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
         incomingTimerRef.current = null;
       }
       setIncomingCall(null);
-      void dispatchVoiceCallAnswer(notice.conversationId, notice.callId, client);
+      void dispatchVoiceCallAnswer(
+        notice.conversationId,
+        notice.callId,
+        client,
+      );
       try {
         const conversations = await listUserConversations(userId, client);
         const target = conversations.find(
           (item) => item.conversation.id === notice.conversationId,
         );
         if (!target || !target.canSendMessages) {
-          setCallError(
-            "Esta conversa não está mais disponível para chamadas.",
-          );
+          setCallError("Esta conversa não está mais disponível para chamadas.");
           return;
         }
 
-        router.push(`/mensagens?c=${encodeURIComponent(notice.conversationId)}`);
+        router.push(
+          `/mensagens?c=${encodeURIComponent(notice.conversationId)}`,
+        );
         await joinVoiceCall(target, {
           withVideo: options?.withVideo ?? Boolean(notice.hasVideo),
           isAnswering: true,

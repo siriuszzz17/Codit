@@ -20,6 +20,20 @@ import {
   stopMediaStream,
 } from "@/modules/messaging/webrtc-media";
 
+// Sinais WebRTC (offer/answer/ICE) podem chegar antes da presença do remetente ser
+// sincronizada (broadcast e presence não têm ordem garantida). Em vez de descartá-los,
+// guardamos por um curto período e reprocessamos quando a presença chegar.
+const PENDING_SIGNAL_TTL_MS = 15_000;
+const PENDING_SIGNAL_MAX_PER_PEER = 64;
+const PENDING_SIGNAL_MAX_PEERS = 32;
+
+// Watchdog de conexão: se o par não chegar a "connected", reenviamos a offer / reiniciamos o ICE.
+const PEER_CONNECT_WATCHDOG_MS = 12_000;
+const PEER_DISCONNECTED_WATCHDOG_MS = 5_000;
+const PEER_MAX_RECOVERY_ATTEMPTS = 4;
+const PEER_CONNECT_FAILURE_MESSAGE =
+  "Não foi possível conectar o áudio com um dos participantes. A rede de algum dos dois pode bloquear conexões diretas (é necessário um servidor TURN).";
+
 export interface CallUserIdentity {
   userId: string;
   username: string;
@@ -79,6 +93,8 @@ interface PeerConnectionEntry {
   remoteScreenStream: MediaStream | null;
   expectedCameraStreamId: string | null;
   expectedScreenStreamId: string | null;
+  watchdogTimer: ReturnType<typeof setTimeout> | null;
+  recoveryAttempts: number;
 }
 
 export function isPolitePeer(
@@ -145,6 +161,10 @@ export class VoiceCallSessionManager {
   private readonly peers = new Map<string, PeerConnectionEntry>();
   private readonly speakingUserIds = new Set<string>();
   private readonly audioMonitors = new Map<string, () => void>();
+  private readonly pendingSignals = new Map<
+    string,
+    Array<{ signal: CallSignalEnvelope; receivedAt: number }>
+  >();
 
   constructor(options: VoiceCallManagerOptions) {
     this.client = options.client;
@@ -429,7 +449,10 @@ export class VoiceCallSessionManager {
     }
 
     for (const userId of Array.from(this.participants.keys())) {
-      if (userId !== this.localUser.userId && !this.allowedMemberIds.has(userId)) {
+      if (
+        userId !== this.localUser.userId &&
+        !this.allowedMemberIds.has(userId)
+      ) {
         this.participants.delete(userId);
       }
     }
@@ -548,7 +571,166 @@ export class VoiceCallSessionManager {
       this.participants.set(id, entry);
     }
 
+    this.flushPendingSignals();
     this.emit();
+  }
+
+  private pendingSignalKey(userId: string, sessionId: string): string {
+    return `${userId}:${sessionId}`;
+  }
+
+  /** Guarda offer/answer/ICE de um remetente cuja presença ainda não chegou. */
+  private bufferSignalUntilPresence(signal: CallSignalEnvelope): void {
+    if (
+      signal.kind !== "offer" &&
+      signal.kind !== "answer" &&
+      signal.kind !== "ice-candidate"
+    ) {
+      return;
+    }
+
+    const now = Date.now();
+    for (const [key, queue] of Array.from(this.pendingSignals.entries())) {
+      const fresh = queue.filter(
+        (item) => now - item.receivedAt <= PENDING_SIGNAL_TTL_MS,
+      );
+      if (fresh.length === 0) {
+        this.pendingSignals.delete(key);
+      } else if (fresh.length !== queue.length) {
+        this.pendingSignals.set(key, fresh);
+      }
+    }
+
+    const key = this.pendingSignalKey(signal.fromUserId, signal.fromSessionId);
+    if (
+      !this.pendingSignals.has(key) &&
+      this.pendingSignals.size >= PENDING_SIGNAL_MAX_PEERS
+    ) {
+      const oldestKey = this.pendingSignals.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.pendingSignals.delete(oldestKey);
+      }
+    }
+
+    const queue = this.pendingSignals.get(key) ?? [];
+    queue.push({ signal, receivedAt: now });
+    if (queue.length > PENDING_SIGNAL_MAX_PER_PEER) {
+      queue.shift();
+    }
+    this.pendingSignals.set(key, queue);
+  }
+
+  /** Reprocessa, em ordem, os sinais guardados cujo remetente já apareceu na presença. */
+  private flushPendingSignals(): void {
+    if (this.pendingSignals.size === 0) {
+      return;
+    }
+
+    const now = Date.now();
+    for (const [key, queue] of Array.from(this.pendingSignals.entries())) {
+      const fresh = queue.filter(
+        (item) => now - item.receivedAt <= PENDING_SIGNAL_TTL_MS,
+      );
+      const sample = fresh[0]?.signal;
+      if (!sample) {
+        this.pendingSignals.delete(key);
+        continue;
+      }
+
+      const participant = this.participants.get(sample.fromUserId);
+      if (!participant || participant.sessionId !== sample.fromSessionId) {
+        if (fresh.length !== queue.length) {
+          this.pendingSignals.set(key, fresh);
+        }
+        continue;
+      }
+
+      this.pendingSignals.delete(key);
+      void this.replaySignals(fresh.map((item) => item.signal));
+    }
+  }
+
+  private async replaySignals(signals: CallSignalEnvelope[]): Promise<void> {
+    for (const signal of signals) {
+      if (this.disposed) {
+        return;
+      }
+      // Reexecuta TODAS as validações (membro, sessão, presença) do caminho normal.
+      await this.handleIncomingSignalPayload(signal);
+    }
+  }
+
+  private clearPeerWatchdog(entry: PeerConnectionEntry): void {
+    if (entry.watchdogTimer !== null) {
+      clearTimeout(entry.watchdogTimer);
+      entry.watchdogTimer = null;
+    }
+  }
+
+  private armPeerWatchdog(entry: PeerConnectionEntry, delayMs: number): void {
+    this.clearPeerWatchdog(entry);
+    if (this.disposed) {
+      return;
+    }
+    entry.watchdogTimer = setTimeout(() => {
+      entry.watchdogTimer = null;
+      this.recoverPeer(entry);
+    }, delayMs);
+  }
+
+  /**
+   * Recupera um par que não conectou (ou caiu): reenvia a offer pendente ou reinicia o ICE.
+   * Evita o travamento em que uma offer foi perdida e ninguém tenta de novo.
+   */
+  private recoverPeer(entry: PeerConnectionEntry): void {
+    if (this.disposed || this.peers.get(entry.remoteUserId) !== entry) {
+      return;
+    }
+
+    const { pc } = entry;
+    if (pc.signalingState === "closed") {
+      return;
+    }
+    if (pc.connectionState === "connected") {
+      entry.recoveryAttempts = 0;
+      return;
+    }
+
+    entry.recoveryAttempts += 1;
+    if (entry.recoveryAttempts > PEER_MAX_RECOVERY_ATTEMPTS) {
+      this.error = PEER_CONNECT_FAILURE_MESSAGE;
+      this.emit();
+      return;
+    }
+
+    try {
+      if (
+        pc.signalingState === "have-local-offer" &&
+        pc.localDescription?.type === "offer"
+      ) {
+        void this.sendSignal({
+          conversationId: this.conversationId,
+          fromUserId: this.localUser.userId,
+          toUserId: entry.remoteUserId,
+          fromSessionId: this.localSessionId,
+          toSessionId: entry.remoteSessionId,
+          kind: "offer",
+          sdp: { type: "offer", sdp: pc.localDescription.sdp },
+          videoTrackMeta: this.getLocalVideoTrackMeta(),
+        });
+      } else if (pc.signalingState === "stable") {
+        if (typeof pc.restartIce === "function") {
+          pc.restartIce();
+        }
+        if (!pc.localDescription || typeof pc.restartIce !== "function") {
+          void this.renegotiatePeer(entry);
+        }
+      }
+    } catch {
+      // A próxima rodada do watchdog tenta de novo.
+    }
+
+    this.armPeerWatchdog(entry, PEER_CONNECT_WATCHDOG_MS);
   }
 
   private ensurePeerConnection(
@@ -597,6 +779,8 @@ export class VoiceCallSessionManager {
       remoteScreenStream: null,
       expectedCameraStreamId: null,
       expectedScreenStreamId: null,
+      watchdogTimer: null,
+      recoveryAttempts: 0,
     };
 
     this.peers.set(remoteUserId, entry);
@@ -667,12 +851,22 @@ export class VoiceCallSessionManager {
       if (this.disposed) {
         return;
       }
-      if (pc.connectionState === "failed") {
-        try {
-          pc.restartIce();
-        } catch {
-          // noop
+      const state = pc.connectionState;
+      if (state === "connected") {
+        this.clearPeerWatchdog(entry);
+        entry.recoveryAttempts = 0;
+        if (this.error === PEER_CONNECT_FAILURE_MESSAGE) {
+          this.error = null;
+          this.emit();
         }
+        return;
+      }
+      if (state === "failed") {
+        this.recoverPeer(entry);
+        return;
+      }
+      if (state === "disconnected") {
+        this.armPeerWatchdog(entry, PEER_DISCONNECTED_WATCHDOG_MS);
       }
     };
 
@@ -709,7 +903,9 @@ export class VoiceCallSessionManager {
 
         const isCameraTrack =
           (expectedCameraId !== null && streamId === expectedCameraId) ||
-          (expectedScreenId !== null && streamId !== expectedScreenId && Boolean(presence?.cameraEnabled)) ||
+          (expectedScreenId !== null &&
+            streamId !== expectedScreenId &&
+            Boolean(presence?.cameraEnabled)) ||
           (Boolean(presence?.cameraEnabled) && !presence?.screenSharing);
 
         if (isCameraTrack) {
@@ -732,6 +928,8 @@ export class VoiceCallSessionManager {
         this.emit();
       }
     };
+
+    this.armPeerWatchdog(entry, PEER_CONNECT_WATCHDOG_MS);
 
     return entry;
   }
@@ -756,10 +954,7 @@ export class VoiceCallSessionManager {
       return;
     }
 
-    if (
-      signal.toSessionId &&
-      signal.toSessionId !== this.localSessionId
-    ) {
+    if (signal.toSessionId && signal.toSessionId !== this.localSessionId) {
       return;
     }
 
@@ -768,6 +963,9 @@ export class VoiceCallSessionManager {
       !activeParticipant ||
       activeParticipant.sessionId !== signal.fromSessionId
     ) {
+      // A presença pode simplesmente ainda não ter sincronizado: guarda offer/answer/ICE
+      // por alguns segundos e reprocessa quando ela chegar (ver flushPendingSignals).
+      this.bufferSignalUntilPresence(signal);
       return;
     }
 
@@ -893,10 +1091,12 @@ export class VoiceCallSessionManager {
 
     if (signal.videoTrackMeta) {
       if (signal.videoTrackMeta.cameraStreamId !== undefined) {
-        entry.expectedCameraStreamId = signal.videoTrackMeta.cameraStreamId ?? null;
+        entry.expectedCameraStreamId =
+          signal.videoTrackMeta.cameraStreamId ?? null;
       }
       if (signal.videoTrackMeta.screenStreamId !== undefined) {
-        entry.expectedScreenStreamId = signal.videoTrackMeta.screenStreamId ?? null;
+        entry.expectedScreenStreamId =
+          signal.videoTrackMeta.screenStreamId ?? null;
       }
     }
 
@@ -1034,7 +1234,10 @@ export class VoiceCallSessionManager {
     }
 
     try {
-      const cameraStream = await acquireCameraVideoStream(undefined, facingMode);
+      const cameraStream = await acquireCameraVideoStream(
+        undefined,
+        facingMode,
+      );
       if (this.disposed) {
         stopMediaStream(cameraStream);
         return false;
@@ -1319,6 +1522,7 @@ export class VoiceCallSessionManager {
       return;
     }
 
+    this.clearPeerWatchdog(entry);
     this.audioMonitors.get(remoteUserId)?.();
     this.audioMonitors.delete(remoteUserId);
     this.speakingUserIds.delete(remoteUserId);
@@ -1356,6 +1560,7 @@ export class VoiceCallSessionManager {
     for (const remoteUserId of Array.from(this.peers.keys())) {
       this.teardownPeer(remoteUserId);
     }
+    this.pendingSignals.clear();
 
     this.stopVoiceMonitor();
     stopMediaStream(this.localAudioStream);
