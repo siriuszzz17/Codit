@@ -1175,7 +1175,7 @@ export function ProjectStudioModal({
 
                 {/* Instâncias isoladas do CodeMirror 6 por aba preservam histórico local (undo/redo) */}
                 {isMultiFile ? (
-                  <div className="flex min-h-[260px] flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
                     {SANDBOX_FILE_TABS.map((tab) => (
                       <div
                         key={tab.key}
@@ -1191,7 +1191,7 @@ export function ProjectStudioModal({
                           value={files[tab.key]}
                           language={tab.editorLanguage}
                           ariaLabel={`Editor de código ${tab.label}`}
-                          minHeight="260px"
+                          minHeight="0px"
                           onChange={(nextVal) =>
                             updateFileContent(tab.key, nextVal)
                           }
@@ -1202,12 +1202,12 @@ export function ProjectStudioModal({
                     ))}
                   </div>
                 ) : (
-                  <div className="flex min-h-[260px] flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
                     <SandboxCodeEditor
                       value={sourceCode}
                       language={mapSandboxLanguageToEditor(language)}
                       ariaLabel={`Código-fonte em ${meta.label}`}
-                      minHeight="260px"
+                      minHeight="0px"
                       onChange={setSourceCode}
                       onRunShortcut={handleRunPreviewNow}
                       onFormatShortcut={

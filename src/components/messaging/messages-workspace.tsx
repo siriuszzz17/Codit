@@ -1390,7 +1390,7 @@ export function MessagesWorkspace() {
                     onClick={() => void handleStartDirectConversation(friend.id)}
                     className="flex w-14 shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60"
                   >
-                    <span className="rounded-full p-0.5 ring-2 ring-accent/40 transition-transform hover:scale-105">
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full p-0.5 ring-2 ring-accent/40 transition-transform hover:scale-105">
                       <UserAvatar
                         name={friend.full_name}
                         username={friend.username}

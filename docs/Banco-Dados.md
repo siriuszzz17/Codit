@@ -1,6 +1,6 @@
 # Banco de Dados — Codit (`TCC-Codit`)
 
-## 1. Migrações Versionadas (`supabase/migrations/` — 20 arquivos)
+## 1. Migrações Versionadas (`supabase/migrations/` — 21 arquivos)
 
 1. `20261122000001_init_profiles_and_sandbox_projects.sql` — `profiles`, `sandbox_projects`, RLS base.
 2. `20261123000001_enhance_profiles_and_projects.sql` — customização de perfil e 15 linguagens em `sandbox_projects`.
@@ -22,6 +22,7 @@
 18. `20261127000002_add_failed_case_ids_to_lesson_attempts.sql` — coluna `failed_case_ids` em `exercise_submissions` e `record_lesson_attempt` com 8º parâmetro opcional `p_failed_case_ids` + badge `python_fundamentals_complete`.
 19. `20261127000003_fix_lesson_markdown_and_precision.sql` — normaliza quebras de linha `\n` reais nos enunciados `content_md` e corrige precisão numérica IEEE 754 na lição `funcoes-e-calculos`.
 20. `20261128000001_security_audit_hardening.sql` — trigger `prevent_profile_role_escalation` (bloqueia forja de XP/streak/badges/email/LGPD), `GRANT SELECT` por coluna em `lessons` (oculta `solution_code`/`hints`), filtro `user_blocks` em `public_portfolio`/`notify_incoming_call` e tabela/RPC `ai_tutor_rate_limits` (`consume_ai_tutor_rate_limit`).
+21. `20261128000002_restore_google_profile_avatars.sql` - permite avatares HTTPS do Google e restaura URLs preservadas em `public_profiles`.
 
 ---
 

@@ -516,7 +516,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
 
       {/* Área principal fluida */}
       {children ? (
-        <div className="codit-safe-x codit-mobile-nav-clearance min-w-0 flex-1 lg:pl-[220px]">
+        <div className="codit-mobile-nav-clearance min-w-0 flex-1 pl-[var(--codit-safe-left)] pr-[var(--codit-safe-right)] lg:pl-[calc(220px+var(--codit-safe-left))]">
           {children}
         </div>
       ) : null}
