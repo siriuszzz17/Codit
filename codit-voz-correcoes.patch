@@ -1,0 +1,1145 @@
+diff --git a/.env.example b/.env.example
+index 301eebb..46d88df 100644
+--- a/.env.example
++++ b/.env.example
+@@ -49,6 +49,11 @@ AI_PROVIDER_API_KEY=""
+ # Opcional: sobrescreve os servidores STUN padrão (Google e Cloudflare) com servidores
+ # STUN/TURN próprios em JSON válido para redes corporativas / NAT simétrico restrito.
+ # Exemplo: NEXT_PUBLIC_WEBRTC_ICE_SERVERS_JSON='[{"urls":["stun:stun.l.google.com:19302"]}]'
++# IMPORTANTE (chamadas falhando em 4G/5G e Wi-Fi restritos): sem TURN, só STUN é usado e a
++# conexão direta falha em NAT simétrico/CGNAT (comum em operadoras móveis). Configure um TURN
++# (coturn próprio, Metered, Cloudflare Calls TURN, Twilio...) incluindo transporte TCP/TLS 443:
++# NEXT_PUBLIC_WEBRTC_ICE_SERVERS_JSON='[{"urls":["stun:stun.l.google.com:19302"]},{"urls":["turn:SEU_TURN:3478?transport=udp","turn:SEU_TURN:3478?transport=tcp","turns:SEU_TURN:443?transport=tcp"],"username":"USUARIO","credential":"SENHA"}]'
++# Atenção: variáveis NEXT_PUBLIC_* ficam visíveis no navegador. Prefira credenciais TURN temporárias.
+ # NEXT_PUBLIC_WEBRTC_ICE_SERVERS_JSON=""
+ 
+ # Push Notifications Android (FCM HTTP v1) — Supabase Edge Function Secrets (APENAS Server-Side)
+diff --git a/src/modules/messaging/voice-call-manager.ts b/src/modules/messaging/voice-call-manager.ts
+index 53c346d..a72924f 100644
+--- a/src/modules/messaging/voice-call-manager.ts
++++ b/src/modules/messaging/voice-call-manager.ts
+@@ -20,6 +20,20 @@ import {
+   stopMediaStream,
+ } from "@/modules/messaging/webrtc-media";
+ 
++// Sinais WebRTC (offer/answer/ICE) podem chegar antes da presença do remetente ser
++// sincronizada (broadcast e presence não têm ordem garantida). Em vez de descartá-los,
++// guardamos por um curto período e reprocessamos quando a presença chegar.
++const PENDING_SIGNAL_TTL_MS = 15_000;
++const PENDING_SIGNAL_MAX_PER_PEER = 64;
++const PENDING_SIGNAL_MAX_PEERS = 32;
++
++// Watchdog de conexão: se o par não chegar a "connected", reenviamos a offer / reiniciamos o ICE.
++const PEER_CONNECT_WATCHDOG_MS = 12_000;
++const PEER_DISCONNECTED_WATCHDOG_MS = 5_000;
++const PEER_MAX_RECOVERY_ATTEMPTS = 4;
++const PEER_CONNECT_FAILURE_MESSAGE =
++  "Não foi possível conectar o áudio com um dos participantes. A rede de algum dos dois pode bloquear conexões diretas (é necessário um servidor TURN).";
++
+ export interface CallUserIdentity {
+   userId: string;
+   username: string;
+@@ -79,6 +93,8 @@ interface PeerConnectionEntry {
+   remoteScreenStream: MediaStream | null;
+   expectedCameraStreamId: string | null;
+   expectedScreenStreamId: string | null;
++  watchdogTimer: ReturnType<typeof setTimeout> | null;
++  recoveryAttempts: number;
+ }
+ 
+ export function isPolitePeer(
+@@ -145,6 +161,10 @@ export class VoiceCallSessionManager {
+   private readonly peers = new Map<string, PeerConnectionEntry>();
+   private readonly speakingUserIds = new Set<string>();
+   private readonly audioMonitors = new Map<string, () => void>();
++  private readonly pendingSignals = new Map<
++    string,
++    Array<{ signal: CallSignalEnvelope; receivedAt: number }>
++  >();
+ 
+   constructor(options: VoiceCallManagerOptions) {
+     this.client = options.client;
+@@ -429,7 +449,10 @@ export class VoiceCallSessionManager {
+     }
+ 
+     for (const userId of Array.from(this.participants.keys())) {
+-      if (userId !== this.localUser.userId && !this.allowedMemberIds.has(userId)) {
++      if (
++        userId !== this.localUser.userId &&
++        !this.allowedMemberIds.has(userId)
++      ) {
+         this.participants.delete(userId);
+       }
+     }
+@@ -548,9 +571,168 @@ export class VoiceCallSessionManager {
+       this.participants.set(id, entry);
+     }
+ 
++    this.flushPendingSignals();
+     this.emit();
+   }
+ 
++  private pendingSignalKey(userId: string, sessionId: string): string {
++    return `${userId}:${sessionId}`;
++  }
++
++  /** Guarda offer/answer/ICE de um remetente cuja presença ainda não chegou. */
++  private bufferSignalUntilPresence(signal: CallSignalEnvelope): void {
++    if (
++      signal.kind !== "offer" &&
++      signal.kind !== "answer" &&
++      signal.kind !== "ice-candidate"
++    ) {
++      return;
++    }
++
++    const now = Date.now();
++    for (const [key, queue] of Array.from(this.pendingSignals.entries())) {
++      const fresh = queue.filter(
++        (item) => now - item.receivedAt <= PENDING_SIGNAL_TTL_MS,
++      );
++      if (fresh.length === 0) {
++        this.pendingSignals.delete(key);
++      } else if (fresh.length !== queue.length) {
++        this.pendingSignals.set(key, fresh);
++      }
++    }
++
++    const key = this.pendingSignalKey(signal.fromUserId, signal.fromSessionId);
++    if (
++      !this.pendingSignals.has(key) &&
++      this.pendingSignals.size >= PENDING_SIGNAL_MAX_PEERS
++    ) {
++      const oldestKey = this.pendingSignals.keys().next().value;
++      if (oldestKey !== undefined) {
++        this.pendingSignals.delete(oldestKey);
++      }
++    }
++
++    const queue = this.pendingSignals.get(key) ?? [];
++    queue.push({ signal, receivedAt: now });
++    if (queue.length > PENDING_SIGNAL_MAX_PER_PEER) {
++      queue.shift();
++    }
++    this.pendingSignals.set(key, queue);
++  }
++
++  /** Reprocessa, em ordem, os sinais guardados cujo remetente já apareceu na presença. */
++  private flushPendingSignals(): void {
++    if (this.pendingSignals.size === 0) {
++      return;
++    }
++
++    const now = Date.now();
++    for (const [key, queue] of Array.from(this.pendingSignals.entries())) {
++      const fresh = queue.filter(
++        (item) => now - item.receivedAt <= PENDING_SIGNAL_TTL_MS,
++      );
++      const sample = fresh[0]?.signal;
++      if (!sample) {
++        this.pendingSignals.delete(key);
++        continue;
++      }
++
++      const participant = this.participants.get(sample.fromUserId);
++      if (!participant || participant.sessionId !== sample.fromSessionId) {
++        if (fresh.length !== queue.length) {
++          this.pendingSignals.set(key, fresh);
++        }
++        continue;
++      }
++
++      this.pendingSignals.delete(key);
++      void this.replaySignals(fresh.map((item) => item.signal));
++    }
++  }
++
++  private async replaySignals(signals: CallSignalEnvelope[]): Promise<void> {
++    for (const signal of signals) {
++      if (this.disposed) {
++        return;
++      }
++      // Reexecuta TODAS as validações (membro, sessão, presença) do caminho normal.
++      await this.handleIncomingSignalPayload(signal);
++    }
++  }
++
++  private clearPeerWatchdog(entry: PeerConnectionEntry): void {
++    if (entry.watchdogTimer !== null) {
++      clearTimeout(entry.watchdogTimer);
++      entry.watchdogTimer = null;
++    }
++  }
++
++  private armPeerWatchdog(entry: PeerConnectionEntry, delayMs: number): void {
++    this.clearPeerWatchdog(entry);
++    if (this.disposed) {
++      return;
++    }
++    entry.watchdogTimer = setTimeout(() => {
++      entry.watchdogTimer = null;
++      this.recoverPeer(entry);
++    }, delayMs);
++  }
++
++  /**
++   * Recupera um par que não conectou (ou caiu): reenvia a offer pendente ou reinicia o ICE.
++   * Evita o travamento em que uma offer foi perdida e ninguém tenta de novo.
++   */
++  private recoverPeer(entry: PeerConnectionEntry): void {
++    if (this.disposed || this.peers.get(entry.remoteUserId) !== entry) {
++      return;
++    }
++
++    const { pc } = entry;
++    if (pc.signalingState === "closed") {
++      return;
++    }
++    if (pc.connectionState === "connected") {
++      entry.recoveryAttempts = 0;
++      return;
++    }
++
++    entry.recoveryAttempts += 1;
++    if (entry.recoveryAttempts > PEER_MAX_RECOVERY_ATTEMPTS) {
++      this.error = PEER_CONNECT_FAILURE_MESSAGE;
++      this.emit();
++      return;
++    }
++
++    try {
++      if (
++        pc.signalingState === "have-local-offer" &&
++        pc.localDescription?.type === "offer"
++      ) {
++        void this.sendSignal({
++          conversationId: this.conversationId,
++          fromUserId: this.localUser.userId,
++          toUserId: entry.remoteUserId,
++          fromSessionId: this.localSessionId,
++          toSessionId: entry.remoteSessionId,
++          kind: "offer",
++          sdp: { type: "offer", sdp: pc.localDescription.sdp },
++          videoTrackMeta: this.getLocalVideoTrackMeta(),
++        });
++      } else if (pc.signalingState === "stable") {
++        if (typeof pc.restartIce === "function") {
++          pc.restartIce();
++        }
++        if (!pc.localDescription || typeof pc.restartIce !== "function") {
++          void this.renegotiatePeer(entry);
++        }
++      }
++    } catch {
++      // A próxima rodada do watchdog tenta de novo.
++    }
++
++    this.armPeerWatchdog(entry, PEER_CONNECT_WATCHDOG_MS);
++  }
++
+   private ensurePeerConnection(
+     remoteUserId: string,
+     remoteSessionId: string,
+@@ -597,6 +779,8 @@ export class VoiceCallSessionManager {
+       remoteScreenStream: null,
+       expectedCameraStreamId: null,
+       expectedScreenStreamId: null,
++      watchdogTimer: null,
++      recoveryAttempts: 0,
+     };
+ 
+     this.peers.set(remoteUserId, entry);
+@@ -667,12 +851,22 @@ export class VoiceCallSessionManager {
+       if (this.disposed) {
+         return;
+       }
+-      if (pc.connectionState === "failed") {
+-        try {
+-          pc.restartIce();
+-        } catch {
+-          // noop
++      const state = pc.connectionState;
++      if (state === "connected") {
++        this.clearPeerWatchdog(entry);
++        entry.recoveryAttempts = 0;
++        if (this.error === PEER_CONNECT_FAILURE_MESSAGE) {
++          this.error = null;
++          this.emit();
+         }
++        return;
++      }
++      if (state === "failed") {
++        this.recoverPeer(entry);
++        return;
++      }
++      if (state === "disconnected") {
++        this.armPeerWatchdog(entry, PEER_DISCONNECTED_WATCHDOG_MS);
+       }
+     };
+ 
+@@ -709,7 +903,9 @@ export class VoiceCallSessionManager {
+ 
+         const isCameraTrack =
+           (expectedCameraId !== null && streamId === expectedCameraId) ||
+-          (expectedScreenId !== null && streamId !== expectedScreenId && Boolean(presence?.cameraEnabled)) ||
++          (expectedScreenId !== null &&
++            streamId !== expectedScreenId &&
++            Boolean(presence?.cameraEnabled)) ||
+           (Boolean(presence?.cameraEnabled) && !presence?.screenSharing);
+ 
+         if (isCameraTrack) {
+@@ -733,6 +929,8 @@ export class VoiceCallSessionManager {
+       }
+     };
+ 
++    this.armPeerWatchdog(entry, PEER_CONNECT_WATCHDOG_MS);
++
+     return entry;
+   }
+ 
+@@ -756,10 +954,7 @@ export class VoiceCallSessionManager {
+       return;
+     }
+ 
+-    if (
+-      signal.toSessionId &&
+-      signal.toSessionId !== this.localSessionId
+-    ) {
++    if (signal.toSessionId && signal.toSessionId !== this.localSessionId) {
+       return;
+     }
+ 
+@@ -768,6 +963,9 @@ export class VoiceCallSessionManager {
+       !activeParticipant ||
+       activeParticipant.sessionId !== signal.fromSessionId
+     ) {
++      // A presença pode simplesmente ainda não ter sincronizado: guarda offer/answer/ICE
++      // por alguns segundos e reprocessa quando ela chegar (ver flushPendingSignals).
++      this.bufferSignalUntilPresence(signal);
+       return;
+     }
+ 
+@@ -893,10 +1091,12 @@ export class VoiceCallSessionManager {
+ 
+     if (signal.videoTrackMeta) {
+       if (signal.videoTrackMeta.cameraStreamId !== undefined) {
+-        entry.expectedCameraStreamId = signal.videoTrackMeta.cameraStreamId ?? null;
++        entry.expectedCameraStreamId =
++          signal.videoTrackMeta.cameraStreamId ?? null;
+       }
+       if (signal.videoTrackMeta.screenStreamId !== undefined) {
+-        entry.expectedScreenStreamId = signal.videoTrackMeta.screenStreamId ?? null;
++        entry.expectedScreenStreamId =
++          signal.videoTrackMeta.screenStreamId ?? null;
+       }
+     }
+ 
+@@ -1034,7 +1234,10 @@ export class VoiceCallSessionManager {
+     }
+ 
+     try {
+-      const cameraStream = await acquireCameraVideoStream(undefined, facingMode);
++      const cameraStream = await acquireCameraVideoStream(
++        undefined,
++        facingMode,
++      );
+       if (this.disposed) {
+         stopMediaStream(cameraStream);
+         return false;
+@@ -1319,6 +1522,7 @@ export class VoiceCallSessionManager {
+       return;
+     }
+ 
++    this.clearPeerWatchdog(entry);
+     this.audioMonitors.get(remoteUserId)?.();
+     this.audioMonitors.delete(remoteUserId);
+     this.speakingUserIds.delete(remoteUserId);
+@@ -1356,6 +1560,7 @@ export class VoiceCallSessionManager {
+     for (const remoteUserId of Array.from(this.peers.keys())) {
+       this.teardownPeer(remoteUserId);
+     }
++    this.pendingSignals.clear();
+ 
+     this.stopVoiceMonitor();
+     stopMediaStream(this.localAudioStream);
+diff --git a/src/modules/messaging/voice-call-provider.tsx b/src/modules/messaging/voice-call-provider.tsx
+index d9712da..902baa5 100644
+--- a/src/modules/messaging/voice-call-provider.tsx
++++ b/src/modules/messaging/voice-call-provider.tsx
+@@ -97,6 +97,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
+   const stopRingtoneRef = useRef<(() => void) | null>(null);
+   const outgoingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+   const stopOutgoingRingtoneRef = useRef<(() => void) | null>(null);
++  const refreshActiveCallMembersRef = useRef<() => void>(() => undefined);
+ 
+   const stopIncomingRingtone = useCallback(() => {
+     stopRingtoneRef.current?.();
+@@ -145,10 +146,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
+     setActiveCall(null);
+     setIsJoiningCall(false);
+     stopNativeCallNotification();
+-    if (
+-      currentSnapshot &&
+-      currentSnapshot.participants.length <= 1
+-    ) {
++    if (currentSnapshot && currentSnapshot.participants.length <= 1) {
+       const client = getSupabaseClient();
+       if (client) {
+         void dispatchVoiceCallCancel(
+@@ -293,174 +291,249 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
+       return;
+     }
+ 
+-    const inboxChannel = client
+-      .channel(`codit:user-inbox:${userId}`, {
+-        config: { private: true },
+-      })
+-      .on("broadcast", { event: "call:incoming" }, (event) => {
+-        const rawPayload =
+-          event && typeof event === "object" && "payload" in event
+-            ? event.payload
+-            : event;
+-        const parsed = incomingCallNoticeSchema.safeParse(rawPayload);
+-        if (!parsed.success) {
+-          return;
+-        }
+-        const notice = parsed.data;
+-        if (notice.callerId === userId) {
+-          return;
+-        }
+-        if (activeCallRef.current?.conversationId === notice.conversationId) {
+-          return;
+-        }
++    let disposed = false;
++    let retryTimer: ReturnType<typeof setTimeout> | null = null;
++    let membersDebounce: ReturnType<typeof setTimeout> | null = null;
++    let attempt = 0;
++    let inboxChannel: ReturnType<typeof client.channel> | null = null;
+ 
+-        const notif = notificationsRef.current;
+-        const delivery = notif
+-          ? shouldDeliverNotification(notif.prefs, "voice_call", {
+-              conversationId: notice.conversationId,
+-            })
+-          : {
+-              allowFeed: true,
+-              allowBadge: true,
+-              allowToast: true,
+-              allowSound: true,
+-              allowBrowserPush: false,
+-            };
+-
+-        if (!delivery.allowFeed) {
+-          return;
+-        }
++    const connectInbox = () => {
++      if (disposed) {
++        return;
++      }
++
++      const channel = client
++        .channel(`codit:user-inbox:${userId}`, {
++          config: { private: true },
++        })
++        .on("broadcast", { event: "call:incoming" }, (event) => {
++          const rawPayload =
++            event && typeof event === "object" && "payload" in event
++              ? event.payload
++              : event;
++          const parsed = incomingCallNoticeSchema.safeParse(rawPayload);
++          if (!parsed.success) {
++            return;
++          }
++          const notice = parsed.data;
++          if (notice.callerId === userId) {
++            return;
++          }
++          if (activeCallRef.current?.conversationId === notice.conversationId) {
++            return;
++          }
++
++          const notif = notificationsRef.current;
++          const delivery = notif
++            ? shouldDeliverNotification(notif.prefs, "voice_call", {
++                conversationId: notice.conversationId,
++              })
++            : {
++                allowFeed: true,
++                allowBadge: true,
++                allowToast: true,
++                allowSound: true,
++                allowBrowserPush: false,
++              };
++
++          if (!delivery.allowFeed) {
++            return;
++          }
++
++          notif?.recordIncomingVoiceCall(notice);
+ 
+-        notif?.recordIncomingVoiceCall(notice);
++          if (delivery.allowToast) {
++            setIncomingCall(notice);
++            if (incomingTimerRef.current !== null) {
++              clearTimeout(incomingTimerRef.current);
++            }
++            const timeoutMs = notice.timeoutSeconds
++              ? notice.timeoutSeconds * 1000
++              : CALL_RINGING_TIMEOUT_MS;
++            incomingTimerRef.current = setTimeout(() => {
++              stopIncomingRingtone();
++              dismissNativeNotificationTag(`call:${notice.conversationId}`);
++              setIncomingCall((current) =>
++                current?.conversationId === notice.conversationId
++                  ? null
++                  : current,
++              );
++            }, timeoutMs);
++          }
+ 
+-        if (delivery.allowToast) {
+-          setIncomingCall(notice);
++          if (delivery.allowSound) {
++            stopIncomingRingtone();
++            stopRingtoneRef.current = startIncomingCallRingtone();
++          }
++        })
++        .on("broadcast", { event: "call:timeout" }, (event) => {
++          const rawPayload =
++            event && typeof event === "object" && "payload" in event
++              ? event.payload
++              : event;
++          const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
++          if (!parsed.success) {
++            return;
++          }
++          const notice = parsed.data;
++          stopIncomingRingtone();
+           if (incomingTimerRef.current !== null) {
+             clearTimeout(incomingTimerRef.current);
++            incomingTimerRef.current = null;
+           }
+-          const timeoutMs = notice.timeoutSeconds
+-            ? notice.timeoutSeconds * 1000
+-            : CALL_RINGING_TIMEOUT_MS;
+-          incomingTimerRef.current = setTimeout(() => {
+-            stopIncomingRingtone();
+-            dismissNativeNotificationTag(`call:${notice.conversationId}`);
+-            setIncomingCall((current) =>
+-              current?.conversationId === notice.conversationId
+-                ? null
+-                : current,
+-            );
+-          }, timeoutMs);
+-        }
++          dismissNativeNotificationTag(`call:${notice.conversationId}`);
++          setIncomingCall((current) =>
++            current?.conversationId === notice.conversationId ? null : current,
++          );
+ 
+-        if (delivery.allowSound) {
++          const active = activeCallRef.current;
++          if (
++            active &&
++            active.conversationId === notice.conversationId &&
++            active.participants.length <= 1
++          ) {
++            setCallError("Chamada não atendida (tempo esgotado).");
++            void leaveVoiceCall();
++          }
++        })
++        .on("broadcast", { event: "call:cancelled" }, (event) => {
++          const rawPayload =
++            event && typeof event === "object" && "payload" in event
++              ? event.payload
++              : event;
++          const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
++          if (!parsed.success) {
++            return;
++          }
++          const notice = parsed.data;
+           stopIncomingRingtone();
+-          stopRingtoneRef.current = startIncomingCallRingtone();
+-        }
+-      })
+-      .on("broadcast", { event: "call:timeout" }, (event) => {
+-        const rawPayload =
+-          event && typeof event === "object" && "payload" in event
+-            ? event.payload
+-            : event;
+-        const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
+-        if (!parsed.success) {
+-          return;
+-        }
+-        const notice = parsed.data;
+-        stopIncomingRingtone();
+-        if (incomingTimerRef.current !== null) {
+-          clearTimeout(incomingTimerRef.current);
+-          incomingTimerRef.current = null;
+-        }
+-        dismissNativeNotificationTag(`call:${notice.conversationId}`);
+-        setIncomingCall((current) =>
+-          current?.conversationId === notice.conversationId ? null : current,
+-        );
+-
+-        const active = activeCallRef.current;
+-        if (
+-          active &&
+-          active.conversationId === notice.conversationId &&
+-          active.participants.length <= 1
+-        ) {
+-          setCallError("Chamada não atendida (tempo esgotado).");
+-          void leaveVoiceCall();
+-        }
+-      })
+-      .on("broadcast", { event: "call:cancelled" }, (event) => {
+-        const rawPayload =
+-          event && typeof event === "object" && "payload" in event
+-            ? event.payload
+-            : event;
+-        const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
+-        if (!parsed.success) {
+-          return;
+-        }
+-        const notice = parsed.data;
+-        stopIncomingRingtone();
+-        if (incomingTimerRef.current !== null) {
+-          clearTimeout(incomingTimerRef.current);
+-          incomingTimerRef.current = null;
+-        }
+-        dismissNativeNotificationTag(`call:${notice.conversationId}`);
+-        setIncomingCall((current) =>
+-          current?.conversationId === notice.conversationId ? null : current,
+-        );
+-      })
+-      .on("broadcast", { event: "call:answered" }, (event) => {
+-        const rawPayload =
+-          event && typeof event === "object" && "payload" in event
+-            ? event.payload
+-            : event;
+-        const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
+-        if (!parsed.success) {
+-          return;
+-        }
+-        stopIncomingRingtone();
+-        if (incomingTimerRef.current !== null) {
+-          clearTimeout(incomingTimerRef.current);
+-          incomingTimerRef.current = null;
+-        }
+-        dismissNativeNotificationTag(`call:${parsed.data.conversationId}`);
+-        setIncomingCall((current) =>
+-          current?.conversationId === parsed.data.conversationId ? null : current,
+-        );
+-      })
+-      .on("broadcast", { event: "message:notify" }, (event) => {
+-        const rawPayload =
+-          event && typeof event === "object" && "payload" in event
+-            ? event.payload
+-            : event;
+-        emitMessagesChanged();
+-        notificationsRef.current?.notifyIncomingMessage(rawPayload);
+-      })
+-      .on(
+-        "postgres_changes",
+-        { event: "INSERT", schema: "public", table: "chat_messages" },
+-        (payload) => {
++          if (incomingTimerRef.current !== null) {
++            clearTimeout(incomingTimerRef.current);
++            incomingTimerRef.current = null;
++          }
++          dismissNativeNotificationTag(`call:${notice.conversationId}`);
++          setIncomingCall((current) =>
++            current?.conversationId === notice.conversationId ? null : current,
++          );
++        })
++        .on("broadcast", { event: "call:answered" }, (event) => {
++          const rawPayload =
++            event && typeof event === "object" && "payload" in event
++              ? event.payload
++              : event;
++          const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
++          if (!parsed.success) {
++            return;
++          }
++          stopIncomingRingtone();
++          if (incomingTimerRef.current !== null) {
++            clearTimeout(incomingTimerRef.current);
++            incomingTimerRef.current = null;
++          }
++          dismissNativeNotificationTag(`call:${parsed.data.conversationId}`);
++          setIncomingCall((current) =>
++            current?.conversationId === parsed.data.conversationId
++              ? null
++              : current,
++          );
++        })
++        .on("broadcast", { event: "message:notify" }, (event) => {
++          const rawPayload =
++            event && typeof event === "object" && "payload" in event
++              ? event.payload
++              : event;
+           emitMessagesChanged();
+-          const newRow = (payload?.new ?? null) as
+-            | ChatMessageRowNotificationInput
+-            | null;
+-          if (newRow) {
+-            notificationsRef.current?.notifyIncomingMessageFromRow(newRow);
++          notificationsRef.current?.notifyIncomingMessage(rawPayload);
++        })
++        .on(
++          "postgres_changes",
++          { event: "INSERT", schema: "public", table: "chat_messages" },
++          (payload) => {
++            emitMessagesChanged();
++            const newRow = (payload?.new ??
++              null) as ChatMessageRowNotificationInput | null;
++            if (newRow) {
++              notificationsRef.current?.notifyIncomingMessageFromRow(newRow);
++            }
++          },
++        )
++        .on(
++          "postgres_changes",
++          { event: "*", schema: "public", table: "chat_conversation_members" },
++          () => {
++            // Entrada/saída de membros: mantém a lista autorizada da chamada em dia.
++            if (membersDebounce !== null) {
++              clearTimeout(membersDebounce);
++            }
++            membersDebounce = setTimeout(() => {
++              membersDebounce = null;
++              refreshActiveCallMembersRef.current();
++            }, 400);
++          },
++        )
++        .subscribe((status, error) => {
++          if (disposed) {
++            return;
+           }
+-        },
+-      )
+-      .subscribe();
++          if (status === "SUBSCRIBED") {
++            attempt = 0;
++            return;
++          }
++          if (
++            status === "CHANNEL_ERROR" ||
++            status === "TIMED_OUT" ||
++            status === "CLOSED"
++          ) {
++            // Sem isso, um join que falha (JWT/RLS/rede) deixa o usuário sem receber chamadas.
++            console.warn("[codit] canal de inbox falhou, tentando novamente", {
++              status,
++              message: error?.message,
++            });
++            if (retryTimer !== null) {
++              return;
++            }
++            const delayMs = Math.min(30_000, 2_000 * 2 ** attempt);
++            attempt += 1;
++            retryTimer = setTimeout(() => {
++              retryTimer = null;
++              if (disposed) {
++                return;
++              }
++              if (inboxChannel) {
++                void client.removeChannel(inboxChannel);
++                inboxChannel = null;
++              }
++              connectInbox();
++            }, delayMs);
++          }
++        });
++
++      inboxChannel = channel;
++    };
++
++    connectInbox();
+ 
+     return () => {
+-      void client.removeChannel(inboxChannel);
++      disposed = true;
++      if (retryTimer !== null) {
++        clearTimeout(retryTimer);
++      }
++      if (membersDebounce !== null) {
++        clearTimeout(membersDebounce);
++      }
++      if (inboxChannel) {
++        void client.removeChannel(inboxChannel);
++      }
+     };
+   }, [isConfigured, leaveVoiceCall, stopIncomingRingtone, userId]);
+ 
+-  // Se uma amizade for desfeita durante chamada DM, encerrar chamada na hora (RN-501).
+-  useEffect(() => {
+-    if (!userId || !isConfigured) {
++  // Atualiza a lista de membros autorizados da chamada ativa e encerra a chamada se a
++  // conversa deixou de estar disponível. Usada quando amizades OU membros do grupo mudam.
++  const refreshActiveCallMembers = useCallback(() => {
++    if (!userId) {
+       return;
+     }
+-
+-    return subscribeFriendshipsChanged(() => {
++    {
+       const current = activeCallRef.current;
+       const manager = managerRef.current;
+       if (!current || !manager) {
+@@ -489,8 +562,23 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
+           );
+         })
+         .catch(() => undefined);
++    }
++  }, [leaveVoiceCall, userId]);
++
++  useEffect(() => {
++    refreshActiveCallMembersRef.current = refreshActiveCallMembers;
++  }, [refreshActiveCallMembers]);
++
++  // Se uma amizade for desfeita durante chamada DM, encerrar chamada na hora (RN-501).
++  useEffect(() => {
++    if (!userId || !isConfigured) {
++      return;
++    }
++
++    return subscribeFriendshipsChanged(() => {
++      refreshActiveCallMembersRef.current();
+     });
+-  }, [isConfigured, leaveVoiceCall, userId]);
++  }, [isConfigured, userId]);
+ 
+   const joinVoiceCall = useCallback(
+     async (summary: ConversationSummary, options?: JoinCallOptions) => {
+@@ -566,11 +654,11 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
+       managerRef.current = manager;
+ 
+       try {
+-        await manager.start();
+-        if (options?.withVideo) {
+-          await manager.startCamera().catch(() => undefined);
+-        }
+-        setIsJoiningCall(false);
++        // Inicia a captura do microfone/canal e, em paralelo, já avisa quem está sendo
++        // chamado: o prompt de permissão de microfone (comum em conta/aparelho novo) não
++        // deve atrasar o toque do outro lado.
++        const startPromise = manager.start();
++        let notifiedRecipients = false;
+ 
+         if (!options?.isAnswering) {
+           const recipientIds = summary.members
+@@ -578,6 +666,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
+             .filter((id) => id !== userId);
+ 
+           if (recipientIds.length > 0) {
++            notifiedRecipients = true;
+             void notifyIncomingCall(
+               userId,
+               summary.conversation.id,
+@@ -592,15 +681,34 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
+               hasVideo: Boolean(options?.withVideo),
+             });
+           }
++        }
+ 
++        try {
++          await startPromise;
++        } catch (startError) {
++          if (notifiedRecipients) {
++            void dispatchVoiceCallCancel(
++              summary.conversation.id,
++              manager.callId,
++              client,
++            );
++          }
++          throw startError;
++        }
++
++        if (options?.withVideo) {
++          await manager.startCamera().catch(() => undefined);
++        }
++        setIsJoiningCall(false);
++
++        if (!options?.isAnswering) {
+           if (manager.getSnapshot().participants.length <= 1) {
+             setIsOutgoingRinging(true);
+             setRingingDeadlineMs(Date.now() + CALL_RINGING_TIMEOUT_MS);
+ 
+             const notifPrefs = notificationsRef.current?.prefs;
+             const allowSound =
+-              !notifPrefs ||
+-              (!notifPrefs.muteAll && notifPrefs.soundEnabled);
++              !notifPrefs || (!notifPrefs.muteAll && notifPrefs.soundEnabled);
+             if (allowSound) {
+               stopOutgoingRingtoneRef.current = startOutgoingCallRingback();
+             }
+@@ -662,20 +770,24 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
+         incomingTimerRef.current = null;
+       }
+       setIncomingCall(null);
+-      void dispatchVoiceCallAnswer(notice.conversationId, notice.callId, client);
++      void dispatchVoiceCallAnswer(
++        notice.conversationId,
++        notice.callId,
++        client,
++      );
+       try {
+         const conversations = await listUserConversations(userId, client);
+         const target = conversations.find(
+           (item) => item.conversation.id === notice.conversationId,
+         );
+         if (!target || !target.canSendMessages) {
+-          setCallError(
+-            "Esta conversa não está mais disponível para chamadas.",
+-          );
++          setCallError("Esta conversa não está mais disponível para chamadas.");
+           return;
+         }
+ 
+-        router.push(`/mensagens?c=${encodeURIComponent(notice.conversationId)}`);
++        router.push(
++          `/mensagens?c=${encodeURIComponent(notice.conversationId)}`,
++        );
+         await joinVoiceCall(target, {
+           withVideo: options?.withVideo ?? Boolean(notice.hasVideo),
+           isAnswering: true,
+diff --git a/tests/unit/webrtc-call.test.ts b/tests/unit/webrtc-call.test.ts
+index e6fbb88..5d34439 100644
+--- a/tests/unit/webrtc-call.test.ts
++++ b/tests/unit/webrtc-call.test.ts
+@@ -360,7 +360,10 @@ describe("webrtc-media & voice-call-manager", () => {
+     const userC = "44444444-4444-4444-8444-444444444444";
+ 
+     const handlers: { onPresenceSync?: () => void } = {};
+-    const peerInstances: Array<{ close: ReturnType<typeof vi.fn>; setRemoteDescription: ReturnType<typeof vi.fn> }> = [];
++    const peerInstances: Array<{
++      close: ReturnType<typeof vi.fn>;
++      setRemoteDescription: ReturnType<typeof vi.fn>;
++    }> = [];
+     const peerCtor = vi.fn().mockImplementation(function () {
+       const instance = {
+         signalingState: "stable",
+@@ -573,3 +576,222 @@ describe("webrtc-media & voice-call-manager", () => {
+     }
+   });
+ });
++
++describe("voice-call-manager: resiliência da sinalização", () => {
++  const convId = "11111111-1111-4111-8111-111111111111";
++  const userA = "22222222-2222-4222-8222-222222222222";
++  const userB = "33333333-3333-4333-8333-333333333333";
++
++  function createHarness(pcDefaults: Record<string, unknown> = {}) {
++    const handlers: { onPresenceSync?: () => void } = {};
++    const presenceMap: Record<string, Array<Record<string, unknown>>> = {};
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    const peers: any[] = [];
++
++    const peerCtor = vi.fn().mockImplementation(function () {
++      // eslint-disable-next-line @typescript-eslint/no-explicit-any
++      const instance: any = {
++        signalingState: "stable",
++        connectionState: "new",
++        remoteDescription: null,
++        localDescription: null,
++        addTrack: vi.fn(),
++        addTransceiver: vi.fn(),
++        restartIce: vi.fn(),
++        close: vi.fn(),
++        addIceCandidate: vi.fn().mockResolvedValue(undefined),
++        setLocalDescription: vi.fn().mockResolvedValue(undefined),
++        ...pcDefaults,
++      };
++      instance.setRemoteDescription = vi.fn(async (description: unknown) => {
++        instance.remoteDescription = description;
++      });
++      peers.push(instance);
++      return instance;
++    });
++
++    const channelStub = {
++      on: vi.fn(function (
++        this: unknown,
++        type: string,
++        filter: { event?: string },
++        cb: () => void,
++      ) {
++        if (type === "presence" && filter?.event === "sync") {
++          handlers.onPresenceSync = cb;
++        }
++        return this;
++      }),
++      subscribe: vi.fn(function (this: unknown, cb?: (s: string) => void) {
++        cb?.("SUBSCRIBED");
++        return this;
++      }),
++      track: vi.fn().mockResolvedValue("ok"),
++      untrack: vi.fn().mockResolvedValue("ok"),
++      send: vi.fn().mockResolvedValue("ok"),
++      presenceState: vi.fn(() => presenceMap),
++    };
++
++    const client = {
++      channel: vi.fn().mockReturnValue(channelStub),
++      removeChannel: vi.fn().mockResolvedValue("ok"),
++    } as unknown as CoditSupabaseClient;
++
++    vi.stubGlobal("RTCPeerConnection", peerCtor);
++    vi.stubGlobal("navigator", {
++      mediaDevices: {
++        getUserMedia: vi.fn().mockRejectedValue(new Error("no mic")),
++      },
++    });
++
++    const manager = new VoiceCallSessionManager({
++      client,
++      conversationId: convId,
++      conversationTitle: "Grupo",
++      isGroup: true,
++      localUser: {
++        userId: userA,
++        username: "ana",
++        fullName: "Ana",
++        avatarUrl: null,
++      },
++      allowedMemberIds: [userA, userB],
++      onStateChange: vi.fn(),
++    });
++
++    function bJoinsPresence() {
++      presenceMap[userB] = [
++        {
++          userId: userB,
++          username: "bruno",
++          fullName: "Bruno",
++          avatarUrl: null,
++          sessionId: "session-b",
++          muted: false,
++          deafened: false,
++          cameraEnabled: false,
++          screenSharing: false,
++          joinedAt: new Date().toISOString(),
++        },
++      ];
++      handlers.onPresenceSync?.();
++    }
++
++    return { manager, peers, channelStub, handlers, bJoinsPresence };
++  }
++
++  it("não descarta offer/ICE que chegam ANTES da presença e os reprocessa em ordem depois", async () => {
++    const { manager, peers, bJoinsPresence } = createHarness();
++    try {
++      await manager.start();
++
++      // Offer + ICE chegam antes da presença de B sincronizar (corrida real do Realtime).
++      await manager.handleIncomingSignalPayload({
++        conversationId: convId,
++        fromUserId: userB,
++        toUserId: userA,
++        fromSessionId: "session-b",
++        kind: "offer",
++        sdp: { type: "offer", sdp: "v=0..." },
++      });
++      await manager.handleIncomingSignalPayload({
++        conversationId: convId,
++        fromUserId: userB,
++        toUserId: userA,
++        fromSessionId: "session-b",
++        kind: "ice-candidate",
++        candidate: {
++          candidate: "candidate:1 1 udp 1 1.2.3.4 5000 typ host",
++          sdpMid: "0",
++          sdpMLineIndex: 0,
++          usernameFragment: null,
++        },
++      });
++
++      // Ainda sem presença: nenhum peer foi criado nem a offer aplicada.
++      expect(peers).toHaveLength(0);
++
++      bJoinsPresence();
++
++      await vi.waitFor(() => {
++        expect(peers[0]?.setRemoteDescription).toHaveBeenCalledTimes(1);
++        expect(peers[0]?.addIceCandidate).toHaveBeenCalledTimes(1);
++      });
++
++      await manager.leaveCall();
++    } finally {
++      vi.unstubAllGlobals();
++    }
++  });
++
++  it("descarta sinais guardados de quem nunca aparece na presença (sem criar peer)", async () => {
++    const { manager, peers, handlers } = createHarness();
++    try {
++      await manager.start();
++      await manager.handleIncomingSignalPayload({
++        conversationId: convId,
++        fromUserId: userB,
++        toUserId: userA,
++        fromSessionId: "session-fantasma",
++        kind: "offer",
++        sdp: { type: "offer", sdp: "v=0..." },
++      });
++      handlers.onPresenceSync?.();
++      expect(peers).toHaveLength(0);
++      await manager.leaveCall();
++    } finally {
++      vi.unstubAllGlobals();
++    }
++  });
++
++  it("watchdog reenvia a offer pendente quando o par não conecta e avisa sobre TURN no fim", async () => {
++    vi.useFakeTimers();
++    const { manager, channelStub, bJoinsPresence } = createHarness({
++      signalingState: "have-local-offer",
++      connectionState: "connecting",
++      localDescription: { type: "offer", sdp: "v=0 local" },
++    });
++    try {
++      await manager.start();
++      bJoinsPresence();
++
++      const offersSent = () =>
++        channelStub.send.mock.calls.filter(
++          ([message]) =>
++            (message as { payload?: { kind?: string } }).payload?.kind ===
++            "offer",
++        ).length;
++
++      expect(offersSent()).toBe(0);
++      vi.advanceTimersByTime(12_000);
++      expect(offersSent()).toBe(1);
++
++      // Esgota as tentativas: a UI recebe um erro explicativo (rede sem TURN).
++      vi.advanceTimersByTime(12_000 * 6);
++      expect(manager.getSnapshot().error).toContain("TURN");
++
++      await manager.leaveCall();
++    } finally {
++      vi.useRealTimers();
++      vi.unstubAllGlobals();
++    }
++  });
++
++  it("watchdog reinicia o ICE quando o par está estável mas nunca conectou", async () => {
++    vi.useFakeTimers();
++    const { manager, peers, bJoinsPresence } = createHarness({
++      signalingState: "stable",
++      connectionState: "new",
++    });
++    try {
++      await manager.start();
++      bJoinsPresence();
++      vi.advanceTimersByTime(12_000);
++      expect(peers[0]?.restartIce).toHaveBeenCalledTimes(1);
++      await manager.leaveCall();
++    } finally {
++      vi.useRealTimers();
++      vi.unstubAllGlobals();
++    }
++  });
++});
