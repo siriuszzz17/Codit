@@ -1,13 +1,16 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
 ## 1. Status de Build, CI & Versão
-- **Versão atual:** `0.1.26` (web, Tauri, instalador e Android; `versionCode 27`).
-- **Artefatos publicados:** `Codit_0.1.26_x64-setup.exe` + `.sig`, `Codit-mobile.apk` (`versionCode 27`) e `latest.json` no GitHub Releases (`siriuszzz17/Codit`).
-- **Qualidade & CI (`.github/workflows/ci.yml`):** `npm run typecheck`, `npm run lint`, `npm run test` (`33` arquivos / `169` testes unitários passando), `installer/` (`cargo test` 5/5 + Vitest 2/2), `npm run build` (`out/`) e job `rls-integration` (`supabase start` + `npm run test:rls`).
+- **Versão atual:** `0.1.27` (web, Tauri, instalador e Android; `versionCode 28`).
+- **Artefatos publicados:** `Codit_0.1.27_x64-setup.exe` + `.sig`, `Codit-mobile.apk` (`versionCode 28`) e `latest.json` no GitHub Releases (`siriuszzz17/Codit`).
+- **Qualidade & CI (`.github/workflows/ci.yml`):** `npm run typecheck`, `npm run lint`, `npm run test`, `installer/` (`cargo test` + Vitest), `npm run build` (`out/`) e job `rls-integration` (`supabase start` + `npm run test:rls`).
 
 ---
 
-## 2. Funcionalidades Implementadas e Integradas na `master` (`v0.1.26`)
+## 2. Funcionalidades Implementadas e Integradas na `master` (`v0.1.27`)
+
+- **Chamadas WebRTC resilientes & TURN temporário (`v0.1.27`):**
+  - Fila de sinais WebRTC recebidos antes do `presence`, watchdog de renegociação automática quando a conexão não sobe, confirmação de envio de sinais e `hangup` ao sair, exibição do estado real da conexão de áudio e servidores TURN temporários via Edge Function, com testes unitários dedicados.
 
 - **Redesign responsivo (`v0.1.24`):** shell com navegação adaptada a desktop e mobile, tokens visuais documentados em [[DESIGN]] e atualização das telas inicial, projetos, comunidade, trilhas, mensagens, conta e componentes compartilhados.
 
