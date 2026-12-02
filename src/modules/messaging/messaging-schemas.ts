@@ -318,3 +318,23 @@ export function resolveWebRtcIceServers(rawJson?: string): RTCIceServer[] {
     return DEFAULT_WEBRTC_ICE_SERVERS.map((entry) => ({ ...entry }));
   }
 }
+
+export function parseIceServersPayload(
+  payload: unknown,
+): RTCIceServer[] | null {
+  const servers =
+    payload && typeof payload === "object" && "iceServers" in payload
+      ? (payload as { iceServers: unknown }).iceServers
+      : null;
+  const validated = iceServersArraySchema.safeParse(servers);
+  if (!validated.success) {
+    return null;
+  }
+  return validated.data.map((entry) => ({
+    urls: entry.urls,
+    ...(entry.username !== undefined ? { username: entry.username } : {}),
+    ...(entry.credential !== undefined
+      ? { credential: entry.credential }
+      : {}),
+  }));
+}

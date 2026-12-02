@@ -3,6 +3,7 @@ import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import {
   callSignalEnvelopeSchema,
   MAX_GROUP_MEMBERS,
+  parseIceServersPayload,
   resolveWebRtcIceServers,
   type CallSignalEnvelope,
 } from "@/modules/messaging/messaging-schemas";
@@ -129,7 +130,7 @@ export class VoiceCallSessionManager {
   private readonly localSessionId: string;
   private readonly onStateChange: (snapshot: VoiceCallSnapshot) => void;
   private readonly onCallTimeout?: (reason: "missed" | "timeout") => void;
-  private readonly iceServers: RTCIceServer[];
+  private iceServers: RTCIceServer[];
 
   private allowedMemberIds: Set<string>;
   private channel: RealtimeChannel | null = null;
@@ -278,6 +279,8 @@ export class VoiceCallSessionManager {
 
   async start(): Promise<void> {
     this.emit();
+    // Busca TURN em paralelo com a captura do microfone.
+    const turnReady = this.loadTurnIceServers();
 
     // Capturar microfone sem derrubar a chamada caso falhe (ex.: desktop sem microfone ou permissão negada -> modo escuta).
     try {
@@ -317,6 +320,11 @@ export class VoiceCallSessionManager {
 
     this.emit();
 
+    await turnReady;
+    if (this.disposed) {
+      return;
+    }
+
     const channel = this.client.channel(`codit:call:${this.conversationId}`, {
       config: {
         private: true,
@@ -353,6 +361,28 @@ export class VoiceCallSessionManager {
           this.emit();
         }
       });
+  }
+
+  private async loadTurnIceServers(): Promise<void> {
+    try {
+      const request = this.client.functions.invoke("turn-credentials", {
+        method: "POST",
+        body: {},
+      });
+      const timeout = new Promise<null>((resolve) =>
+        setTimeout(() => resolve(null), 4_000),
+      );
+      const result = await Promise.race([request, timeout]);
+      if (!result || result.error) {
+        return;
+      }
+      const servers = parseIceServersPayload(result.data);
+      if (servers && servers.length > 0) {
+        this.iceServers = [...this.iceServers, ...servers];
+      }
+    } catch {
+      // Sem TURN: segue só com STUN.
+    }
   }
 
   async retryMicrophone(): Promise<boolean> {
