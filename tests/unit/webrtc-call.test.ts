@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
+import { parseIceServersPayload } from "@/modules/messaging/messaging-schemas";
 import {
   isPolitePeer,
   VoiceCallSessionManager,
@@ -571,5 +572,150 @@ describe("webrtc-media & voice-call-manager", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("aplica a offer recebida antes do presence quando a sessão aparece", async () => {
+    const convId = "11111111-1111-4111-8111-111111111111";
+    const userA = "22222222-2222-4222-8222-222222222222";
+    const userB = "33333333-3333-4333-8333-333333333333";
+
+    const handlers: { onPresenceSync?: () => void } = {};
+    const peerInstances: Array<{
+      setRemoteDescription: ReturnType<typeof vi.fn>;
+    }> = [];
+    const peerCtor = vi.fn().mockImplementation(function () {
+      const instance = {
+        signalingState: "stable",
+        remoteDescription: null,
+        localDescription: null,
+        addTrack: vi.fn(),
+        addTransceiver: vi.fn(),
+        setRemoteDescription: vi.fn().mockResolvedValue(undefined),
+        setLocalDescription: vi.fn().mockResolvedValue(undefined),
+        addIceCandidate: vi.fn().mockResolvedValue(undefined),
+        close: vi.fn(),
+      };
+      peerInstances.push(instance);
+      return instance;
+    });
+
+    const presenceMap: Record<string, Array<Record<string, unknown>>> = {};
+
+    const channelStub = {
+      on: vi.fn(function (
+        this: unknown,
+        type: string,
+        filter: { event?: string },
+        cb: () => void,
+      ) {
+        if (type === "presence" && filter?.event === "sync") {
+          handlers.onPresenceSync = cb;
+        }
+        return this;
+      }),
+      subscribe: vi.fn(function (this: unknown, cb?: (status: string) => void) {
+        cb?.("SUBSCRIBED");
+        return this;
+      }),
+      track: vi.fn().mockResolvedValue("ok"),
+      untrack: vi.fn().mockResolvedValue("ok"),
+      send: vi.fn().mockResolvedValue("ok"),
+      presenceState: vi.fn(() => presenceMap),
+    };
+
+    const client = {
+      channel: vi.fn().mockReturnValue(channelStub),
+      removeChannel: vi.fn().mockResolvedValue("ok"),
+    } as unknown as CoditSupabaseClient;
+
+    vi.stubGlobal("RTCPeerConnection", peerCtor);
+    vi.stubGlobal("navigator", {
+      mediaDevices: {
+        getUserMedia: vi.fn().mockRejectedValue(new Error("no mic")),
+      },
+    });
+
+    try {
+      const manager = new VoiceCallSessionManager({
+        client,
+        conversationId: convId,
+        conversationTitle: "Bruno",
+        isGroup: false,
+        localUser: {
+          userId: userA,
+          username: "ana",
+          fullName: "Ana",
+          avatarUrl: null,
+        },
+        allowedMemberIds: [userA, userB],
+        onStateChange: vi.fn(),
+      });
+
+      await manager.start();
+
+      // Offer chega antes de B aparecer no presence: não aplica ainda.
+      await manager.handleIncomingSignalPayload({
+        conversationId: convId,
+        fromUserId: userB,
+        toUserId: userA,
+        fromSessionId: "session-b",
+        kind: "offer",
+        sdp: { type: "offer", sdp: "v=0 offer-b" },
+      });
+      expect(peerInstances).toHaveLength(0);
+
+      // B aparece no presence: a offer guardada é aplicada.
+      presenceMap[userB] = [
+        {
+          userId: userB,
+          username: "bruno",
+          fullName: "Bruno",
+          avatarUrl: null,
+          sessionId: "session-b",
+          muted: false,
+          deafened: false,
+          cameraEnabled: false,
+          screenSharing: false,
+          joinedAt: new Date().toISOString(),
+        },
+      ];
+      handlers.onPresenceSync?.();
+
+      await vi.waitFor(() => {
+        expect(peerInstances).toHaveLength(1);
+        expect(peerInstances[0]?.setRemoteDescription).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "offer", sdp: "v=0 offer-b" }),
+        );
+      });
+
+      await manager.leaveCall();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("valida a resposta da Edge Function turn-credentials", () => {
+    expect(
+      parseIceServersPayload({
+        iceServers: [
+          { urls: ["stun:stun.cloudflare.com:3478"] },
+          {
+            urls: ["turn:turn.cloudflare.com:3478?transport=udp"],
+            username: "u",
+            credential: "c",
+          },
+        ],
+      }),
+    ).toEqual([
+      { urls: ["stun:stun.cloudflare.com:3478"] },
+      {
+        urls: ["turn:turn.cloudflare.com:3478?transport=udp"],
+        username: "u",
+        credential: "c",
+      },
+    ]);
+    expect(parseIceServersPayload({ iceServers: [] })).toBeNull();
+    expect(parseIceServersPayload({ iceServers: [{ urls: "http://x" }] })).toBeNull();
+    expect(parseIceServersPayload(null)).toBeNull();
   });
 });
