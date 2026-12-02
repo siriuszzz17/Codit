@@ -88,6 +88,12 @@ export function isPolitePeer(
   return localSessionKey < remoteSessionKey;
 }
 
+const PENDING_SIGNAL_TTL_MS = 30_000;
+const PENDING_SIGNAL_MAX_PER_SESSION = 64;
+const NEGOTIATION_WATCHDOG_MS = 8_000;
+const NEGOTIATION_MAX_ATTEMPTS = 4;
+const SIGNAL_SEND_MAX_ATTEMPTS = 3;
+
 function createSessionId(): string {
   if (
     typeof crypto !== "undefined" &&
@@ -145,6 +151,10 @@ export class VoiceCallSessionManager {
   private readonly peers = new Map<string, PeerConnectionEntry>();
   private readonly speakingUserIds = new Set<string>();
   private readonly audioMonitors = new Map<string, () => void>();
+  private readonly pendingSignals = new Map<
+    string,
+    Array<{ payload: unknown; receivedAt: number }>
+  >();
 
   constructor(options: VoiceCallManagerOptions) {
     this.client = options.client;
@@ -548,6 +558,13 @@ export class VoiceCallSessionManager {
       this.participants.set(id, entry);
     }
 
+    for (const remoteUserId of activeRemoteIds) {
+      const presence = this.participants.get(remoteUserId);
+      if (presence) {
+        void this.flushPendingSignals(remoteUserId, presence.sessionId);
+      }
+    }
+
     this.emit();
   }
 
@@ -768,6 +785,18 @@ export class VoiceCallSessionManager {
       !activeParticipant ||
       activeParticipant.sessionId !== signal.fromSessionId
     ) {
+      // O presence deste cliente pode chegar depois da offer/ICE do outro lado.
+      // Guarda e reaplica quando a sessão aparecer no presence (nunca aplica antes).
+      if (
+        signal.kind === "offer" ||
+        signal.kind === "answer" ||
+        signal.kind === "ice-candidate"
+      ) {
+        this.bufferPendingSignal(
+          `${signal.fromUserId}:${signal.fromSessionId}`,
+          rawPayload,
+        );
+      }
       return;
     }
 
@@ -930,6 +959,41 @@ export class VoiceCallSessionManager {
       }
     } catch {
       // Colisões ou estados encerrados podem falhar de forma segura.
+    }
+  }
+
+  private bufferPendingSignal(key: string, payload: unknown): void {
+    const now = Date.now();
+    const queue = (this.pendingSignals.get(key) ?? []).filter(
+      (item) => now - item.receivedAt < PENDING_SIGNAL_TTL_MS,
+    );
+    queue.push({ payload, receivedAt: now });
+    if (queue.length > PENDING_SIGNAL_MAX_PER_SESSION) {
+      queue.splice(0, queue.length - PENDING_SIGNAL_MAX_PER_SESSION);
+    }
+    this.pendingSignals.set(key, queue);
+  }
+
+  private async flushPendingSignals(
+    remoteUserId: string,
+    remoteSessionId: string,
+  ): Promise<void> {
+    const key = `${remoteUserId}:${remoteSessionId}`;
+    const queue = this.pendingSignals.get(key);
+    if (!queue || queue.length === 0) {
+      return;
+    }
+    this.pendingSignals.delete(key);
+    const now = Date.now();
+    // Ordem FIFO: a offer precisa ser aplicada antes dos candidatos ICE.
+    for (const item of queue) {
+      if (this.disposed) {
+        return;
+      }
+      if (now - item.receivedAt >= PENDING_SIGNAL_TTL_MS) {
+        continue;
+      }
+      await this.handleIncomingSignalPayload(item.payload);
     }
   }
 
@@ -1356,6 +1420,7 @@ export class VoiceCallSessionManager {
     for (const remoteUserId of Array.from(this.peers.keys())) {
       this.teardownPeer(remoteUserId);
     }
+    this.pendingSignals.clear();
 
     this.stopVoiceMonitor();
     stopMediaStream(this.localAudioStream);
