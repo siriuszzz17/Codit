@@ -306,7 +306,7 @@ export class VoiceCallSessionManager {
     const channel = this.client.channel(`codit:call:${this.conversationId}`, {
       config: {
         private: true,
-        broadcast: { self: false, ack: false },
+        broadcast: { self: false, ack: true },
         presence: { key: this.localUser.userId, enabled: true },
       },
     });
@@ -1096,18 +1096,24 @@ export class VoiceCallSessionManager {
   }
 
   private async sendSignal(signal: CallSignalEnvelope): Promise<void> {
-    if (!this.channel || this.disposed) {
-      return;
-    }
-
-    try {
-      await this.channel.send({
-        type: "broadcast",
-        event: "webrtc:signal",
-        payload: signal,
-      });
-    } catch {
-      // noop
+    for (let attempt = 1; attempt <= SIGNAL_SEND_MAX_ATTEMPTS; attempt += 1) {
+      // hangup precisa sair mesmo com a sessão já encerrada (leaveCall).
+      if (!this.channel || (this.disposed && signal.kind !== "hangup")) {
+        return;
+      }
+      try {
+        const result = await this.channel.send({
+          type: "broadcast",
+          event: "webrtc:signal",
+          payload: signal,
+        });
+        if (result === "ok") {
+          return;
+        }
+      } catch {
+        // Tenta de novo abaixo.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
     }
   }
 
