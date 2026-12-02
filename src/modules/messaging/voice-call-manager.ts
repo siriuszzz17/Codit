@@ -79,6 +79,8 @@ interface PeerConnectionEntry {
   remoteScreenStream: MediaStream | null;
   expectedCameraStreamId: string | null;
   expectedScreenStreamId: string | null;
+  watchdogTimer: ReturnType<typeof setTimeout> | null;
+  negotiationAttempts: number;
 }
 
 export function isPolitePeer(
@@ -614,6 +616,8 @@ export class VoiceCallSessionManager {
       remoteScreenStream: null,
       expectedCameraStreamId: null,
       expectedScreenStreamId: null,
+      watchdogTimer: null,
+      negotiationAttempts: 0,
     };
 
     this.peers.set(remoteUserId, entry);
@@ -684,13 +688,23 @@ export class VoiceCallSessionManager {
       if (this.disposed) {
         return;
       }
-      if (pc.connectionState === "failed") {
+      if (pc.connectionState === "connected") {
+        entry.negotiationAttempts = 0;
+        if (entry.watchdogTimer !== null) {
+          clearTimeout(entry.watchdogTimer);
+          entry.watchdogTimer = null;
+        }
+      } else if (pc.connectionState === "failed") {
         try {
           pc.restartIce();
         } catch {
           // noop
         }
+        this.scheduleNegotiationWatchdog(entry);
+      } else if (pc.connectionState === "disconnected") {
+        this.scheduleNegotiationWatchdog(entry);
       }
+      this.emit();
     };
 
     pc.ontrack = (event) => {
@@ -750,6 +764,7 @@ export class VoiceCallSessionManager {
       }
     };
 
+    this.scheduleNegotiationWatchdog(entry);
     return entry;
   }
 
@@ -1031,6 +1046,53 @@ export class VoiceCallSessionManager {
     } finally {
       entry.makingOffer = false;
     }
+  }
+
+  private scheduleNegotiationWatchdog(entry: PeerConnectionEntry): void {
+    if (entry.watchdogTimer !== null) {
+      clearTimeout(entry.watchdogTimer);
+    }
+    // Jitter evita que os dois lados refaçam a offer no mesmo instante.
+    const delay = NEGOTIATION_WATCHDOG_MS + Math.floor(Math.random() * 2_000);
+    entry.watchdogTimer = setTimeout(() => {
+      entry.watchdogTimer = null;
+      void this.runNegotiationWatchdog(entry);
+    }, delay);
+  }
+
+  private async runNegotiationWatchdog(
+    entry: PeerConnectionEntry,
+  ): Promise<void> {
+    const { pc } = entry;
+    if (
+      this.disposed ||
+      this.peers.get(entry.remoteUserId) !== entry ||
+      pc.signalingState === "closed" ||
+      pc.connectionState === "connected" ||
+      entry.negotiationAttempts >= NEGOTIATION_MAX_ATTEMPTS
+    ) {
+      return;
+    }
+    entry.negotiationAttempts += 1;
+
+    try {
+      if (pc.signalingState === "have-local-offer") {
+        // A offer anterior se perdeu: desfaz e manda de novo.
+        await pc.setLocalDescription({ type: "rollback" });
+      }
+      if (pc.signalingState === "stable") {
+        if (pc.remoteDescription) {
+          // Dispara onnegotiationneeded -> renegotiatePeer com ICE restart.
+          pc.restartIce();
+        } else {
+          await this.renegotiatePeer(entry);
+        }
+      }
+    } catch {
+      // Tenta de novo no próximo ciclo do watchdog.
+    }
+
+    this.scheduleNegotiationWatchdog(entry);
   }
 
   private async sendSignal(signal: CallSignalEnvelope): Promise<void> {
@@ -1386,6 +1448,10 @@ export class VoiceCallSessionManager {
     this.audioMonitors.get(remoteUserId)?.();
     this.audioMonitors.delete(remoteUserId);
     this.speakingUserIds.delete(remoteUserId);
+    if (entry.watchdogTimer !== null) {
+      clearTimeout(entry.watchdogTimer);
+      entry.watchdogTimer = null;
+    }
 
     try {
       entry.pc.onnegotiationneeded = null;
