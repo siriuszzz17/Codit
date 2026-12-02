@@ -44,6 +44,7 @@ export interface VoiceCallSnapshot {
   conversationTitle: string;
   isGroup: boolean;
   status: "connecting" | "connected";
+  mediaStatus: "waiting" | "connecting" | "connected" | "failed";
   participants: CallParticipantPresence[];
   speakingUserIds: string[];
   remoteAudioStreams: Map<string, MediaStream>;
@@ -231,12 +232,25 @@ export class VoiceCallSessionManager {
         return a.joinedAt.localeCompare(b.joinedAt);
       });
 
+    const peerStates = Array.from(this.peers.values())
+      .filter((entry) => this.allowedMemberIds.has(entry.remoteUserId))
+      .map((entry) => entry.pc.connectionState);
+    const mediaStatus: VoiceCallSnapshot["mediaStatus"] =
+      peerStates.length === 0
+        ? "waiting"
+        : peerStates.some((state) => state === "connected")
+          ? "connected"
+          : peerStates.every((state) => state === "failed")
+            ? "failed"
+            : "connecting";
+
     return {
       callId: this.callId,
       conversationId: this.conversationId,
       conversationTitle: this.conversationTitle,
       isGroup: this.isGroup,
       status: this.status,
+      mediaStatus,
       participants: orderedParticipants,
       speakingUserIds: Array.from(this.speakingUserIds),
       remoteAudioStreams,

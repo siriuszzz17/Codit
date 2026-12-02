@@ -366,7 +366,11 @@ export function CallStagePanel({
                 ? isOutgoingRinging
                   ? "Chamando..."
                   : "Aguardando participante"
-                : callModeLabel}
+                : activeCall.mediaStatus === "failed"
+                  ? "Falha de rede. Tentando de novo..."
+                  : activeCall.mediaStatus !== "connected"
+                    ? "Conectando áudio..."
+                    : callModeLabel}
           </span>
 
           <span className="font-mono text-xs font-semibold text-white/90">
