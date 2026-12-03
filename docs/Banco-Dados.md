@@ -1,6 +1,6 @@
 # Banco de Dados — Codit (`TCC-Codit`)
 
-## 1. Migrações Versionadas (`supabase/migrations/` — 22 arquivos)
+## 1. Migrações Versionadas (`supabase/migrations/` — 24 arquivos)
 
 1. `20261122000001_init_profiles_and_sandbox_projects.sql` — `profiles`, `sandbox_projects`, RLS base.
 2. `20261123000001_enhance_profiles_and_projects.sql` — customização de perfil e 15 linguagens em `sandbox_projects`.
@@ -24,6 +24,8 @@
 20. `20261128000001_security_audit_hardening.sql` — trigger `prevent_profile_role_escalation` (bloqueia forja de XP/streak/badges/email/LGPD), `GRANT SELECT` por coluna em `lessons` (oculta `solution_code`/`hints`), filtro `user_blocks` em `public_portfolio`/`notify_incoming_call` e tabela/RPC `ai_tutor_rate_limits` (`consume_ai_tutor_rate_limit`).
 21. `20261128000002_restore_google_profile_avatars.sql` - permite avatares HTTPS do Google e restaura URLs preservadas em `public_profiles`.
 22. `20261204000003_add_custom_profile_status.sql` - status público do Octopy com texto, emoji e GIF HTTPS, atualizado por RPC autenticada.
+23. `20261204000004_cleanup_profile_media_on_account_delete.sql` - tentativa inicial de limpeza SQL do Storage, revertida pela migração seguinte.
+24. `20261204000005_remove_unsupported_storage_delete_trigger.sql` - remove trigger incompatível; exclusão de mídia usa Storage API antes da RPC de conta.
 
 ---
 

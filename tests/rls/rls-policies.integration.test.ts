@@ -54,15 +54,10 @@ function resolveLocalSupabaseEnv(): LocalSupabaseEnv {
       : readSupabaseStatusEnv();
 
   const url =
-    process.env.SUPABASE_URL ??
-    fromStatus.API_URL ??
-    "http://127.0.0.1:54321";
-  const anonKey =
-    process.env.SUPABASE_ANON_KEY ?? fromStatus.ANON_KEY ?? "";
+    process.env.SUPABASE_URL ?? fromStatus.API_URL ?? "http://127.0.0.1:54321";
+  const anonKey = process.env.SUPABASE_ANON_KEY ?? fromStatus.ANON_KEY ?? "";
   const serviceRoleKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
-    fromStatus.SERVICE_ROLE_KEY ??
-    "";
+    process.env.SUPABASE_SERVICE_ROLE_KEY ?? fromStatus.SERVICE_ROLE_KEY ?? "";
 
   if (!anonKey || !serviceRoleKey) {
     throw new Error(
@@ -957,14 +952,24 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     // service_role (admin) consegue consumir e o cooldown bloqueia segunda chamada imediata
     const { data: firstCall, error: firstErr } = await admin.rpc(
       "consume_code_runner_rate_limit",
-      { p_user_id: runnerUser.id, p_max_requests: 10, p_window_seconds: 60, p_cooldown_seconds: 3 },
+      {
+        p_user_id: runnerUser.id,
+        p_max_requests: 10,
+        p_window_seconds: 60,
+        p_cooldown_seconds: 3,
+      },
     );
     expect(firstErr).toBeNull();
     expect(firstCall?.allowed).toBe(true);
 
     const { data: secondCall, error: secondErr } = await admin.rpc(
       "consume_code_runner_rate_limit",
-      { p_user_id: runnerUser.id, p_max_requests: 10, p_window_seconds: 60, p_cooldown_seconds: 3 },
+      {
+        p_user_id: runnerUser.id,
+        p_max_requests: 10,
+        p_window_seconds: 60,
+        p_cooldown_seconds: 3,
+      },
     );
     expect(secondErr).toBeNull();
     expect(secondCall?.allowed).toBe(false);
@@ -1082,9 +1087,12 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     expect(updateByFriend ?? []).toHaveLength(0);
 
     // 5. Canal Realtime privado `codit:collab:<projectId>` bloqueia stranger
-    const strangerChannel = stranger.client.channel(`codit:collab:${projectId}`, {
-      config: { private: true },
-    });
+    const strangerChannel = stranger.client.channel(
+      `codit:collab:${projectId}`,
+      {
+        config: { private: true },
+      },
+    );
     const strangerSubStatus = await new Promise<string>((resolve) => {
       const timeout = setTimeout(() => resolve("TIMEOUT"), 4000);
       strangerChannel.subscribe((status) => {
@@ -1196,15 +1204,13 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     expect(weakPassReview.last_quality).toBe(3);
     expect(weakPassReview.interval_days).toBe(1);
 
-    const { data: cleanPassReview, error: cleanErr } = await learnerA.client.rpc(
-      "schedule_lesson_review",
-      {
+    const { data: cleanPassReview, error: cleanErr } =
+      await learnerA.client.rpc("schedule_lesson_review", {
         p_lesson_id: lessonId,
         p_passed: true,
         p_hint_level_used: 0,
         p_reviewed_at: baseIso,
-      },
-    );
+      });
     expect(cleanErr).toBeNull();
     expect(cleanPassReview.last_quality).toBe(5);
     expect(Date.parse(cleanPassReview.next_review_at)).toBeGreaterThan(
@@ -1676,7 +1682,9 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
 
     const { data: pubRow } = await intruder.client
       .from("public_profiles")
-      .select("avatar_path, banner_path, background_preset, background_opacity, profile_font")
+      .select(
+        "avatar_path, banner_path, background_preset, background_opacity, profile_font",
+      )
       .eq("id", owner.id)
       .single();
     expect(pubRow?.avatar_path).toBe(ownAvatarPath);
@@ -1689,8 +1697,9 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
       "export_my_account_data",
     );
     expect(exportErr).toBeNull();
-    const exportedMedia = (exported as { profile_media?: Record<string, unknown> })
-      ?.profile_media;
+    const exportedMedia = (
+      exported as { profile_media?: Record<string, unknown> }
+    )?.profile_media;
     expect(exportedMedia?.avatar_path).toBe(ownAvatarPath);
     expect(exportedMedia?.profile_font).toBe("space_grotesk");
 
@@ -1700,6 +1709,10 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
       .select("username")
       .eq("id", owner.id)
       .single();
+    const { error: removeMediaErr } = await owner.client.storage
+      .from("profile-media")
+      .remove([ownAvatarPath, ownBannerPath]);
+    expect(removeMediaErr).toBeNull();
     const { error: deleteErr } = await owner.client.rpc("delete_my_account", {
       p_confirm_username: ownerProf!.username,
     });

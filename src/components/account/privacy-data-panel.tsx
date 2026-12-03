@@ -130,7 +130,9 @@ export function PrivacyDataPanel({
 
   async function handleToggleReadReceipts(nextValue: boolean) {
     if (!isOnline) {
-      setError("Conecte-se à internet para alterar preferências de privacidade.");
+      setError(
+        "Conecte-se à internet para alterar preferências de privacidade.",
+      );
       return;
     }
     const client = getSupabaseClient();
@@ -249,6 +251,23 @@ export function PrivacyDataPanel({
     setError(null);
     try {
       await unregisterCurrentWebPushDevice(client).catch(() => undefined);
+      const { data: profileMedia, error: listMediaError } = await client.storage
+        .from("profile-media")
+        .list(userId, { limit: 1000 });
+      if (listMediaError) {
+        throw new Error(listMediaError.message);
+      }
+      const mediaPaths = (profileMedia ?? [])
+        .filter((file) => file.name && !file.name.startsWith("."))
+        .map((file) => `${userId}/${file.name}`);
+      if (mediaPaths.length > 0) {
+        const { error: removeMediaError } = await client.storage
+          .from("profile-media")
+          .remove(mediaPaths);
+        if (removeMediaError) {
+          throw new Error(removeMediaError.message);
+        }
+      }
       const { error: rpcError } = await client.rpc("delete_my_account", {
         p_confirm_username: confirmUsername.trim(),
       });
@@ -268,7 +287,10 @@ export function PrivacyDataPanel({
   }
 
   const normalizedExpected = profile.username.toLowerCase();
-  const normalizedTyped = confirmUsername.trim().replace(/^@+/, "").toLowerCase();
+  const normalizedTyped = confirmUsername
+    .trim()
+    .replace(/^@+/, "")
+    .toLowerCase();
   const canConfirmDelete =
     normalizedExpected.length > 0 && normalizedTyped === normalizedExpected;
 

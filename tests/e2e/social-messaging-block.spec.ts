@@ -110,9 +110,7 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
           const threadHeader = document.querySelector("section header");
           const composerFooter = document.querySelector("section footer");
           const topBar = document.querySelector("body > div > header");
-          const bottomNav = document.querySelector(
-            'nav[aria-label="Navegação mobile"], nav[aria-label="Mobile navigation"]',
-          );
+          const bottomNav = document.querySelector('nav[class~="lg:hidden"]');
           const headerButtons = threadHeader
             ? Array.from(threadHeader.querySelectorAll("button"))
                 .filter((el) => el.getBoundingClientRect().width > 0)
@@ -138,7 +136,9 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
             headerTop: headerRect?.top ?? 0,
             topBarBottom: topBarRect?.bottom ?? 0,
             footerBottom: footerRect?.bottom ?? 0,
-            bottomAnchor: bottomNavRect ? bottomNavRect.top : window.innerHeight,
+            bottomAnchor: bottomNavRect
+              ? bottomNavRect.top
+              : window.innerHeight,
           };
         }, viewport.isMobile);
 
@@ -173,9 +173,9 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
         .getByRole("button", { name: "Bloquear usuário" })
         .click();
 
-      await expect(
-        reportDialog.getByText(/Usuário bloqueado/i),
-      ).toBeVisible({ timeout: 15_000 });
+      await expect(reportDialog.getByText(/Usuário bloqueado/i)).toBeVisible({
+        timeout: 15_000,
+      });
 
       // 6. Confirma listagem de bloqueio em /conta
       await pageA.goto("/conta");
