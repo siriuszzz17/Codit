@@ -218,7 +218,9 @@ jobs:
 
       - name: Assemble unsigned debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
 
   tauri-check:
     name: Tauri Desktop Cargo Check
