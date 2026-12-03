@@ -17,6 +17,7 @@ import {
   SANDBOX_VISIBILITY_LABELS,
 } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { UserNameplateCard } from "@/components/social/user-nameplate-card";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import {
@@ -873,40 +874,36 @@ export function CommunityHub() {
                     key={item.project.id}
                     className="space-y-3 border-b border-[var(--border-subtle)] px-2 py-5 transition-colors hover:bg-[var(--bg-elevated)]/40 sm:px-3"
                   >
-                    {/* Autor e metadados */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Link
-                        href={authorHref}
-                        className="flex min-w-0 items-center gap-2.5 text-sm hover:underline"
-                      >
-                        <UserAvatar
-                          name={item.author?.full_name ?? "Estudante Codit"}
-                          username={item.author?.username}
-                          avatarUrl={item.author?.avatar_url}
-                          size="sm"
-                        />
-                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          <span className="truncate font-medium text-[var(--text-primary)]">
-                            {item.author?.full_name ?? "Estudante Codit"}
-                          </span>
-                          {item.author?.username ? (
-                            <span className="truncate font-mono text-xs text-[var(--text-muted)]">
-                              @{item.author.username}
-                            </span>
-                          ) : null}
-                          <span className="font-mono text-xs text-[var(--text-muted)]">
-                            · {formatDatePtBr(item.project.updated_at)}
-                          </span>
-                        </div>
-                      </Link>
-
-                      <div className="flex shrink-0 items-center gap-2">
+                    {/* Autor e metadados com Nameplate */}
+                    <UserNameplateCard
+                      compact
+                      avatarSize="sm"
+                      href={authorHref}
+                      name={item.author?.full_name ?? "Estudante Codit"}
+                      username={item.author?.username}
+                      avatarUrl={item.author?.avatar_url}
+                      avatarPath={item.author?.avatar_path}
+                      badges={item.author?.discord_badges}
+                      maxBadges={4}
+                      nameplateType={item.author?.nameplate_type}
+                      nameplatePreset={item.author?.nameplate_preset}
+                      nameplatePath={item.author?.nameplate_path}
+                      nameplateImageUrl={item.author?.nameplate_image_url}
+                      subtitle={
+                        <span className="font-mono text-xs text-[var(--text-muted)]">
+                          {item.author?.username
+                            ? `@${item.author.username} · `
+                            : ""}
+                          {formatDatePtBr(item.project.updated_at)}
+                        </span>
+                      }
+                      metaRight={
                         <LanguageBadge
                           language={item.project.primary_language}
                           size="xs"
                         />
-                      </div>
-                    </div>
+                      }
+                    />
 
                     {/* Título e descrição */}
                     <div className="space-y-1">
@@ -1041,37 +1038,40 @@ export function CommunityHub() {
                     className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-2 py-5 transition-colors hover:bg-[var(--bg-elevated)]/40 sm:flex-row sm:items-start sm:justify-between sm:px-3"
                   >
                     <div className="min-w-0 flex-1 space-y-2.5">
-                      <div className="flex items-start gap-3">
-                        <UserAvatar
-                          name={person.full_name}
-                          username={person.username}
-                          avatarUrl={person.avatar_url}
-                          size="md"
-                        />
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <Link
-                              href={profileHref}
-                              className="truncate text-sm font-semibold text-[var(--text-primary)] hover:underline"
-                            >
-                              {person.full_name}
-                            </Link>
-                            <span className="truncate font-mono text-xs text-[var(--text-muted)]">
+                      <UserNameplateCard
+                        href={profileHref}
+                        name={person.full_name}
+                        username={person.username}
+                        avatarUrl={person.avatar_url}
+                        avatarPath={person.avatar_path}
+                        avatarSize="md"
+                        badges={person.discord_badges}
+                        maxBadges={5}
+                        nameplateType={person.nameplate_type}
+                        nameplatePreset={person.nameplate_preset}
+                        nameplatePath={person.nameplate_path}
+                        nameplateImageUrl={person.nameplate_image_url}
+                        subtitle={
+                          person.headline ? (
+                            <span>
+                              <span className="font-mono text-[var(--text-muted)]">
+                                @{person.username}
+                              </span>
+                              {" · "}
+                              {person.headline}
+                            </span>
+                          ) : (
+                            <span className="font-mono text-[var(--text-muted)]">
                               @{person.username}
                             </span>
-                          </div>
-                          {person.headline ? (
-                            <p className="truncate text-xs text-[var(--text-secondary)]">
-                              {person.headline}
-                            </p>
-                          ) : null}
-                          {person.bio ? (
-                            <p className="line-clamp-2 max-w-[64ch] pt-0.5 text-sm leading-relaxed text-[var(--text-secondary)]">
-                              {person.bio}
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
+                          )
+                        }
+                      />
+                      {person.bio ? (
+                        <p className="line-clamp-2 max-w-[64ch] pl-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                          {person.bio}
+                        </p>
+                      ) : null}
 
                       {person.skills.length > 0 ? (
                         <div className="flex flex-wrap items-center gap-1.5 pl-12">

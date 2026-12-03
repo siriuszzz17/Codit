@@ -10,6 +10,7 @@ import { CommandPalette } from "@/components/layout/command-palette";
 import { NotificationsNavbarControl } from "@/components/notifications/notifications-bell-menu";
 import { FriendshipsDrawer } from "@/components/social/friendships-drawer";
 import {
+  ADMIN_NAV_ITEM,
   isNavItemActive,
   resolveRouteTitleKey,
   SHELL_NAV_ITEMS,
@@ -153,13 +154,30 @@ function NavItemIcon({
           <path d="M20 21a8 8 0 0 0-16 0" />
         </svg>
       );
+    case "admin":
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      );
   }
 }
 
 export function AppShell({ children }: { children?: React.ReactNode }) {
   const pathname = usePathname();
   const isOnline = useIsOnline();
-  const { user, isLoading: isAuthLoading, isConfigured } = useAuth();
+  const { user, isAdmin, isLoading: isAuthLoading, isConfigured } = useAuth();
   const { t } = useI18n();
   const { activeCall } = useVoiceCall();
   const notifications = useNotificationsOptional();
@@ -474,6 +492,28 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               </Link>
             );
           })}
+
+          {isAdmin ? (
+            <Link
+              href={ADMIN_NAV_ITEM.href}
+              aria-current={
+                isNavItemActive(pathname, ADMIN_NAV_ITEM.href)
+                  ? "page"
+                  : undefined
+              }
+              title={t(ADMIN_NAV_ITEM.descriptionKey)}
+              className={`flex h-9 items-center justify-between gap-2 rounded-md px-2.5 text-[13px] transition-colors ${
+                isNavItemActive(pathname, ADMIN_NAV_ITEM.href)
+                  ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <NavItemIcon icon="admin" size={16} />
+                <span className="truncate">{t(ADMIN_NAV_ITEM.labelKey)}</span>
+              </span>
+            </Link>
+          ) : null}
         </nav>
 
         <div className="shrink-0 space-y-0.5 border-t border-[var(--border-subtle)] px-2 py-2.5">
@@ -602,6 +642,25 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 <path d="m21 21-4.3-4.3" />
               </svg>
             </button>
+            {isAdmin ? (
+              <Link
+                href={ADMIN_NAV_ITEM.href}
+                aria-label={t(ADMIN_NAV_ITEM.labelKey)}
+                title={t(ADMIN_NAV_ITEM.labelKey)}
+                aria-current={
+                  isNavItemActive(pathname, ADMIN_NAV_ITEM.href)
+                    ? "page"
+                    : undefined
+                }
+                className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+                  isNavItemActive(pathname, ADMIN_NAV_ITEM.href)
+                    ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <NavItemIcon icon="admin" size={16} />
+              </Link>
+            ) : null}
             <NotificationsNavbarControl />
             <AppearanceNavbarControl variant="icon" />
             <AuthHeaderControls variant="mobile-icon" />

@@ -6,7 +6,8 @@ export type NavIconKey =
   | "projects"
   | "community"
   | "messages"
-  | "profile";
+  | "profile"
+  | "admin";
 
 export interface PrimaryNavItem {
   href: string;
@@ -135,6 +136,17 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
   },
 ];
 
+export const ADMIN_NAV_ITEM: PrimaryNavItem = {
+  href: "/admin",
+  label: "Painel Admin",
+  shortLabel: "Admin",
+  description: "Emblemas e administradores",
+  labelKey: "nav.admin",
+  shortLabelKey: "nav.adminShort",
+  descriptionKey: "nav.adminDesc",
+  icon: "admin",
+};
+
 export function resolveRouteTitleKey(
   pathname: string | null | undefined,
 ): TranslationKey {
@@ -148,6 +160,7 @@ export function resolveRouteTitleKey(
   if (normalizedPath.startsWith("/mensagens")) return "nav.route.messages";
   if (normalizedPath.startsWith("/conta")) return "nav.route.profile";
   if (normalizedPath.startsWith("/privacidade")) return "nav.route.privacy";
+  if (normalizedPath.startsWith("/admin")) return "nav.route.admin";
   if (normalizedPath.startsWith("/auth")) return "nav.route.auth";
   if (normalizedPath.startsWith("/offline")) return "nav.route.offline";
   return "nav.route.home";
@@ -164,6 +177,7 @@ export function resolveRouteTitle(pathname: string | null | undefined): string {
   if (normalizedPath.startsWith("/mensagens")) return "Mensagens";
   if (normalizedPath.startsWith("/conta")) return "Perfil";
   if (normalizedPath.startsWith("/privacidade")) return "Privacidade";
+  if (normalizedPath.startsWith("/admin")) return "Painel Admin";
   if (normalizedPath.startsWith("/auth")) return "Entrar";
   if (normalizedPath.startsWith("/offline")) return "Offline";
   return "Codit";

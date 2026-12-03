@@ -9,6 +9,8 @@ import type {
   ProfileBackgroundPreset,
   ProfileBannerPreset,
   ProfileFontId,
+  ProfileNameplatePreset,
+  ProfileNameplateType,
   ProfileRow,
 } from "@/lib/supabase/database.types";
 import {
@@ -35,7 +37,20 @@ import {
 export const PROFILE_MEDIA_BUCKET = "profile-media";
 
 const PROFILE_MEDIA_PATH_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(avatar|banner|background)-[a-z0-9-]+\.(png|jpe?g|webp)$/i;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(avatar|banner|background|nameplate)-[a-z0-9-]+\.(png|jpe?g|webp)$/i;
+
+const NAMEPLATE_IMAGE_URL_REGEX =
+  /^(?:\/icons\/[a-z0-9-]+\.(?:png|svg|webp)|https:\/\/(?:[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/profile-media\/|(?:[a-z0-9-]+\.)*googleusercontent\.com\/|avatars\.githubusercontent\.com\/).+)$/i;
+
+export function isValidNameplateImageUrl(
+  value: string | null | undefined,
+): value is string {
+  if (typeof value !== "string") {
+    return false;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 500 && NAMEPLATE_IMAGE_URL_REGEX.test(trimmed);
+}
 
 export function isValidProfileMediaPath(
   path: string | null | undefined,
@@ -201,6 +216,11 @@ export interface SaveProfileCustomizationInput {
   updateOctopyStatus?: boolean;
   avatarUrl?: string | null;
   updateAvatarUrl?: boolean;
+  nameplateType?: ProfileNameplateType;
+  nameplatePreset?: ProfileNameplatePreset;
+  nameplatePath?: string | null;
+  nameplateImageUrl?: string | null;
+  updateNameplate?: boolean;
   replacedMediaPaths?: readonly (string | null | undefined)[];
 }
 
@@ -246,6 +266,26 @@ export async function saveProfileCustomization(
     );
   }
 
+  if (
+    input.nameplatePath !== undefined &&
+    input.nameplatePath !== null &&
+    !isValidProfileMediaPath(input.nameplatePath, userId, "nameplate")
+  ) {
+    throw new ProfileValidationError(
+      "Caminho de imagem do nameplate inválido para esta conta.",
+    );
+  }
+
+  const normalizedNameplateImageUrl = input.nameplateImageUrl?.trim() || null;
+  if (
+    normalizedNameplateImageUrl &&
+    !isValidNameplateImageUrl(normalizedNameplateImageUrl)
+  ) {
+    throw new ProfileValidationError(
+      "URL do nameplate inválida. Envie uma imagem ou use uma URL confiável (/icons/..., Supabase profile-media, Google ou GitHub).",
+    );
+  }
+
   if (!isValidProfileFont(input.profileFont)) {
     throw new ProfileValidationError("Fonte do perfil inválida.");
   }
@@ -277,6 +317,15 @@ export async function saveProfileCustomization(
       p_octopy_companion: input.octopyCompanion ?? null,
       p_avatar_url: input.avatarUrl ?? null,
       p_update_avatar_url: Boolean(input.updateAvatarUrl),
+      ...(input.updateNameplate
+        ? {
+            p_nameplate_type: input.nameplateType ?? "none",
+            p_nameplate_preset: input.nameplatePreset ?? "none",
+            p_nameplate_path: input.nameplatePath ?? null,
+            p_nameplate_image_url: normalizedNameplateImageUrl,
+            p_update_nameplate: true,
+          }
+        : {}),
     },
   );
 
@@ -316,9 +365,12 @@ export async function saveProfileCustomization(
 
   if (input.replacedMediaPaths && input.replacedMediaPaths.length > 0) {
     const activeSet = new Set(
-      [input.avatarPath, input.bannerPath, input.backgroundPath].filter(
-        Boolean,
-      ),
+      [
+        input.avatarPath,
+        input.bannerPath,
+        input.backgroundPath,
+        input.nameplatePath,
+      ].filter(Boolean),
     );
     const toDelete = input.replacedMediaPaths.filter(
       (path) => path && !activeSet.has(path),

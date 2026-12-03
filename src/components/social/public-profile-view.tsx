@@ -7,6 +7,7 @@ import {
   LanguageBadge,
   LanguageIcon,
 } from "@/components/sandbox/language-icon";
+import { BadgeList } from "@/components/social/badge-list";
 import { FriendshipActionButton } from "@/components/social/friendship-action-button";
 import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
@@ -511,28 +512,9 @@ export function PublicProfileView() {
             }
             className="codit-profile-font-scope relative overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
           >
-            {/* Fundo personalizável com opacidade controlada */}
-            {showCustomBackground && customBackgroundUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={customBackgroundUrl}
-                alt=""
-                aria-hidden="true"
-                onError={() => setFailedBackgroundUrl(customBackgroundUrl)}
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                style={{ opacity: backgroundOpacity }}
-              />
-            ) : backgroundPreset ? (
-              <div
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 ${backgroundPreset.previewClass}`}
-                style={{ opacity: backgroundOpacity }}
-              />
-            ) : null}
-
-            {/* Faixa superior (banner customizado 3:1 ou preset) */}
+            {/* Faixa superior isolada (banner customizado 3:1 ou preset) */}
             <div
-              className={`relative h-28 w-full overflow-hidden border-b border-[var(--border-subtle)] sm:h-36 ${banner.gradientClass}`}
+              className={`relative h-32 w-full overflow-hidden border-b border-[var(--border-subtle)] sm:h-40 ${banner.gradientClass}`}
             >
               {showCustomBanner && customBannerUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -566,17 +548,38 @@ export function PublicProfileView() {
               </div>
             </div>
 
-            {/* Corpo com transição suave sobre o fundo personalizado */}
-            <div
-              className="relative px-4 pb-5 sm:px-6 sm:pb-6"
-              style={
-                hasActiveBackground
-                  ? {
-                      backgroundImage: `linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg-surface) ${Math.round(contentScrimOpacity * 100)}%, transparent) 180px)`,
-                    }
-                  : undefined
-              }
-            >
+            {/* Corpo inferior com background contido + scrim escuro e blur controlado */}
+            <div className="relative px-4 pb-5 sm:px-6 sm:pb-6">
+              {hasActiveBackground ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden"
+                >
+                  {showCustomBackground && customBackgroundUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={customBackgroundUrl}
+                      alt=""
+                      onError={() => setFailedBackgroundUrl(customBackgroundUrl)}
+                      className="h-full w-full scale-[1.02] object-cover blur-[2px]"
+                      style={{ opacity: backgroundOpacity }}
+                    />
+                  ) : backgroundPreset ? (
+                    <div
+                      className={`h-full w-full ${backgroundPreset.previewClass}`}
+                      style={{ opacity: backgroundOpacity }}
+                    />
+                  ) : null}
+                  <div
+                    className="absolute inset-0 backdrop-blur-[6px]"
+                    style={{
+                      background: `linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) ${Math.max(76, Math.round(contentScrimOpacity * 100))}%, rgba(9, 10, 15, 0.42)) 0%, color-mix(in srgb, var(--bg-surface) ${Math.max(86, Math.round(contentScrimOpacity * 100) + 6)}%, rgba(9, 10, 15, 0.56)) 100%)`,
+                    }}
+                  />
+                </div>
+              ) : null}
+
+              <div className="relative z-10">
               <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-wrap items-end gap-4">
                   <div
@@ -593,13 +596,17 @@ export function PublicProfileView() {
                   </div>
 
                   <div className="pb-1 pt-2 sm:pt-12">
-                    <div className="flex flex-wrap items-baseline gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h1
                         id="public-profile-title"
                         className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-2xl"
                       >
                         {displayProfile.full_name || "Estudante Codit"}
                       </h1>
+                      <BadgeList
+                        badges={displayProfile.discord_badges}
+                        size="sm"
+                      />
                       <span className="font-mono text-xs text-[var(--text-muted)]">
                         @{displayProfile.username}
                       </span>
@@ -873,6 +880,7 @@ export function PublicProfileView() {
                     ? "Vocês são amigos — você pode visualizar projetos marcados como Portfólio público e Somente amigos."
                     : "Você está vendo apenas os projetos em Portfólio público. Adicione como amigo para liberar projetos exclusivos para amigos."}
               </p>
+              </div>
             </div>
           </section>
 

@@ -13,6 +13,9 @@ import type {
   ProfileBackgroundPreset,
   ProfileBannerPreset,
   ProfileFontId,
+  ProfileNameplatePreset,
+  ProfileNameplateType,
+  PublicDiscordBadge,
 } from "@/lib/supabase/database.types";
 import {
   findLanguageForSkill,
@@ -46,6 +49,10 @@ export interface ProfileDraftState {
   octopyStatusText: string;
   octopyStatusEmoji: string;
   octopyStatusGifUrl: string;
+  nameplateType: ProfileNameplateType;
+  nameplatePreset: ProfileNameplatePreset;
+  nameplatePath: string | null;
+  nameplateImageUrl: string;
   skills: string[];
   showEmail: boolean;
 }
@@ -54,6 +61,7 @@ interface ProfileCustomizerPanelProps {
   draft: ProfileDraftState;
   currentUsername: string;
   usernameChangedAt: string | null;
+  discordBadges?: readonly PublicDiscordBadge[];
   user: User;
   isSaving: boolean;
   isOnline: boolean;
@@ -108,6 +116,7 @@ export function ProfileCustomizerPanel({
   draft,
   currentUsername,
   usernameChangedAt,
+  discordBadges,
   user,
   isSaving,
   isOnline,
@@ -543,6 +552,7 @@ export function ProfileCustomizerPanel({
         <ProfileStyleSections
           userId={user.id}
           draft={draft}
+          discordBadges={discordBadges}
           googleAvatarUrl={googleAvatarUrl}
           trimmedGithub={trimmedGithub}
           isOnline={isOnline}

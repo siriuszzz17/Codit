@@ -22,9 +22,12 @@ import {
   getAvatarFrameMeta,
   getBannerMeta,
   getOctopyCompanionMeta,
+  isAllowedNameplatePreset,
+  isAllowedNameplateType,
   isAllowedProfileBackgroundPreset,
 } from "@/modules/profiles/profile-themes";
 import { uuidSchema } from "@/modules/social/social-schemas";
+import { normalizeDiscordBadges } from "@/modules/admin/admin-schemas";
 
 export type FriendshipRelationStatus =
   | "self"
@@ -123,6 +126,11 @@ export type RawPublicProfileDbRow = Pick<
       | "xp_total"
       | "current_streak"
       | "badges"
+      | "discord_badges"
+      | "nameplate_type"
+      | "nameplate_preset"
+      | "nameplate_image_url"
+      | "nameplate_path"
     >
   >;
 
@@ -187,6 +195,22 @@ export function normalizePublicProfileRow(
     badges: Array.isArray(raw.badges)
       ? raw.badges.filter((item): item is string => typeof item === "string")
       : [],
+    discord_badges: normalizeDiscordBadges(raw.discord_badges),
+    nameplate_type: isAllowedNameplateType(raw.nameplate_type)
+      ? raw.nameplate_type
+      : "none",
+    nameplate_preset: isAllowedNameplatePreset(raw.nameplate_preset)
+      ? raw.nameplate_preset
+      : "none",
+    nameplate_image_url:
+      typeof raw.nameplate_image_url === "string" &&
+      raw.nameplate_image_url.trim() !== ""
+        ? raw.nameplate_image_url.trim()
+        : null,
+    nameplate_path:
+      typeof raw.nameplate_path === "string" && raw.nameplate_path.trim() !== ""
+        ? raw.nameplate_path.trim()
+        : null,
     created_at: raw.created_at,
     updated_at: raw.updated_at,
   };
@@ -194,28 +218,41 @@ export function normalizePublicProfileRow(
 
 export function mergeSelfPublicProfileFallback(
   publicProfile: PublicProfileRow,
-  ownProfile: Pick<
-    ProfileRow,
-    | "id"
-    | "avatar_path"
-    | "banner_path"
-    | "background_path"
-    | "background_preset"
-    | "background_opacity"
-    | "profile_font"
-    | "headline"
-    | "location"
-    | "website_url"
-    | "linkedin_url"
-    | "banner_preset"
-    | "accent_theme"
-    | "avatar_frame"
-    | "octopy_companion"
-    | "skills"
-    | "xp_total"
-    | "current_streak"
-    | "badges"
-  > | null,
+  ownProfile:
+    | (Pick<
+        ProfileRow,
+        | "id"
+        | "avatar_path"
+        | "banner_path"
+        | "background_path"
+        | "background_preset"
+        | "background_opacity"
+        | "profile_font"
+        | "headline"
+        | "location"
+        | "website_url"
+        | "linkedin_url"
+        | "banner_preset"
+        | "accent_theme"
+        | "avatar_frame"
+        | "octopy_companion"
+        | "skills"
+        | "xp_total"
+        | "current_streak"
+        | "badges"
+      > &
+        Partial<
+          Pick<
+            ProfileRow,
+            | "role"
+            | "discord_badges"
+            | "nameplate_type"
+            | "nameplate_preset"
+            | "nameplate_image_url"
+            | "nameplate_path"
+          >
+        >)
+    | null,
   hasPublicCustomizationColumns: boolean,
 ): PublicProfileRow {
   if (!ownProfile || ownProfile.id !== publicProfile.id) {
@@ -232,6 +269,11 @@ export function mergeSelfPublicProfileFallback(
       (ownProfile.badges?.length ?? 0) >= (publicProfile.badges?.length ?? 0)
         ? (ownProfile.badges ?? [])
         : (publicProfile.badges ?? []),
+    discord_badges:
+      (ownProfile.discord_badges?.length ?? 0) >=
+      (publicProfile.discord_badges?.length ?? 0)
+        ? (ownProfile.discord_badges ?? [])
+        : (publicProfile.discord_badges ?? []),
   };
 
   const mergedMedia = {
@@ -245,6 +287,20 @@ export function mergeSelfPublicProfileFallback(
       publicProfile.background_opacity ?? ownProfile.background_opacity ?? 0.25,
     profile_font:
       publicProfile.profile_font ?? ownProfile.profile_font ?? "default",
+    nameplate_type:
+      publicProfile.nameplate_type && publicProfile.nameplate_type !== "none"
+        ? publicProfile.nameplate_type
+        : (ownProfile.nameplate_type ?? "none"),
+    nameplate_preset:
+      publicProfile.nameplate_preset && publicProfile.nameplate_preset !== "none"
+        ? publicProfile.nameplate_preset
+        : (ownProfile.nameplate_preset ?? "none"),
+    nameplate_image_url:
+      publicProfile.nameplate_image_url ??
+      ownProfile.nameplate_image_url ??
+      null,
+    nameplate_path:
+      publicProfile.nameplate_path ?? ownProfile.nameplate_path ?? null,
   };
 
   if (hasPublicCustomizationColumns) {

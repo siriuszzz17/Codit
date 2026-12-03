@@ -33,6 +33,11 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { ProfileRow } from "@/lib/supabase/database.types";
 import { mapSupabaseAuthError } from "@/lib/supabase/errors";
 import { signOutUser } from "@/modules/auth/auth-service";
+import {
+  canManageAdmins as checkCanManageAdmins,
+  isAdmin as checkIsAdmin,
+  isFounder as checkIsFounder,
+} from "@/modules/auth/role-guards";
 import { unregisterCurrentAndroidPushDevice } from "@/modules/notifications/push-notification-service";
 import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
 import { ensureProfile, ProfileServiceError } from "@/modules/profiles/profile-service";
@@ -41,6 +46,9 @@ export interface AuthContextValue {
   user: User | null;
   session: Session | null;
   profile: ProfileRow | null;
+  isFounder: boolean;
+  isAdmin: boolean;
+  canManageAdmins: boolean;
   isLoading: boolean;
   isConfigured: boolean;
   authError: string | null;
@@ -314,6 +322,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       session,
       profile,
+      isFounder: checkIsFounder(profile, user),
+      isAdmin: checkIsAdmin(profile, user),
+      canManageAdmins: checkCanManageAdmins(profile, user),
       isLoading,
       isConfigured: configured,
       authError,

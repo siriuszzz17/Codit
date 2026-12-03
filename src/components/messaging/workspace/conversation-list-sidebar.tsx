@@ -1,6 +1,7 @@
 "use client";
 
 import { UserAvatar } from "@/components/social/user-avatar";
+import { UserNameplateCard } from "@/components/social/user-nameplate-card";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { emitOpenFriendshipsDrawer } from "@/lib/social-events";
 import { MAX_GROUP_MEMBERS } from "@/modules/messaging/messaging-schemas";
@@ -272,7 +273,7 @@ export function ConversationListSidebar({
             />
           </div>
         ) : (
-          <ul className="space-y-1">
+          <ul className="space-y-1.5">
             {filteredConversations.map((item) => {
               const isSelected = item.conversation.id === selectedId;
               const isCallHere =
@@ -280,115 +281,101 @@ export function ConversationListSidebar({
               const peer = item.directPeer;
               const hasUnread = item.unreadCount > 0;
               const isMutedConv = isConversationMuted(item.conversation.id);
+              const isGroup = item.conversation.kind === "group";
 
               return (
                 <li key={item.conversation.id}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectConversation(item.conversation.id)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
-                      isSelected
-                        ? "bg-accent-soft/65"
-                        : "hover:bg-surface-muted/60"
-                    }`}
-                  >
-                    <div className="relative shrink-0">
-                      {item.conversation.kind === "group" ? (
+                  <UserNameplateCard
+                    name={item.displayTitle}
+                    username={peer?.username}
+                    avatarUrl={peer?.avatar_url}
+                    avatarPath={peer?.avatar_path}
+                    avatarSize="md"
+                    avatarSlot={
+                      isGroup ? (
                         <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-border bg-[var(--bg-elevated)] text-sm font-extrabold text-accent-strong">
                           G{item.activeMemberCount}
                         </span>
-                      ) : (
-                        <UserAvatar
-                          name={peer?.full_name ?? item.displayTitle}
-                          username={peer?.username}
-                          avatarUrl={peer?.avatar_url}
-                          size="md"
-                          className="rounded-full"
-                        />
-                      )}
-                      {isCallHere ? (
+                      ) : undefined
+                    }
+                    badges={!isGroup ? peer?.discord_badges : undefined}
+                    maxBadges={3}
+                    nameplateType={!isGroup ? peer?.nameplate_type : "none"}
+                    nameplatePreset={!isGroup ? peer?.nameplate_preset : "none"}
+                    nameplatePath={!isGroup ? peer?.nameplate_path : null}
+                    nameplateImageUrl={
+                      !isGroup ? peer?.nameplate_image_url : null
+                    }
+                    statusDot={isCallHere ? "call" : "none"}
+                    selected={isSelected}
+                    highlightTitle={hasUnread}
+                    onClick={() => onSelectConversation(item.conversation.id)}
+                    titleSuffix={
+                      isMutedConv ? (
                         <span
-                          aria-label="Chamada de voz ativa"
-                          className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-surface bg-[var(--status-success)]"
-                        />
-                      ) : null}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p
-                          className={`flex items-center gap-1.5 truncate text-sm ${
-                            hasUnread
-                              ? "font-extrabold text-foreground"
-                              : "font-semibold text-foreground"
-                          }`}
+                          aria-label="Conversa silenciada"
+                          title="Notificações silenciadas"
+                          className="inline-flex shrink-0 text-muted"
                         >
-                          <span className="truncate">{item.displayTitle}</span>
-                          {isMutedConv ? (
-                            <span
-                              aria-label="Conversa silenciada"
-                              title="Notificações silenciadas"
-                              className="inline-flex shrink-0 text-muted"
-                            >
-                              <svg
-                                width="12"
-                                height="12"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
-                                <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
-                                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                                <line x1="2" x2="22" y1="2" y2="22" />
-                              </svg>
-                            </span>
-                          ) : null}
-                        </p>
-                        <span
-                          className={`shrink-0 text-[11px] ${
-                            hasUnread
-                              ? "font-bold text-accent-strong"
-                              : "text-muted"
-                          }`}
-                        >
-                          {formatInboxTimestamp(
-                            item.conversation.last_message_at ??
-                              item.conversation.updated_at,
-                          )}
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
+                            <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
+                            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                            <line x1="2" x2="22" y1="2" y2="22" />
+                          </svg>
                         </span>
-                      </div>
-
-                      <div className="mt-0.5 flex items-center justify-between gap-2">
-                        <p
-                          className={`truncate text-xs ${
-                            hasUnread
-                              ? "font-semibold text-foreground"
-                              : "text-muted"
-                          }`}
-                        >
-                          {isCallHere
-                            ? "Chamada de voz em andamento..."
-                            : item.conversation.last_message_preview ||
-                              (item.conversation.kind === "group"
-                                ? `${item.activeMemberCount}/${MAX_GROUP_MEMBERS} participantes`
-                                : peer
-                                  ? `@${peer.username} · toque para conversar`
-                                  : "Conversa direta")}
-                        </p>
-
-                        {hasUnread ? (
-                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] font-bold text-accent-foreground">
-                            {item.unreadCount > 9 ? "9+" : item.unreadCount}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </button>
+                      ) : null
+                    }
+                    metaRight={
+                      <span
+                        className={`shrink-0 text-[11px] ${
+                          hasUnread
+                            ? "font-bold text-accent-strong"
+                            : "text-muted"
+                        }`}
+                      >
+                        {formatInboxTimestamp(
+                          item.conversation.last_message_at ??
+                            item.conversation.updated_at,
+                        )}
+                      </span>
+                    }
+                    subtitle={
+                      <span
+                        className={
+                          hasUnread
+                            ? "font-semibold text-foreground"
+                            : "text-muted"
+                        }
+                      >
+                        {isCallHere
+                          ? "Chamada de voz em andamento..."
+                          : item.conversation.last_message_preview ||
+                            (isGroup
+                              ? `${item.activeMemberCount}/${MAX_GROUP_MEMBERS} participantes`
+                              : peer
+                                ? `@${peer.username} · toque para conversar`
+                                : "Conversa direta")}
+                      </span>
+                    }
+                    trailing={
+                      hasUnread ? (
+                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] font-bold text-accent-foreground">
+                          {item.unreadCount > 9 ? "9+" : item.unreadCount}
+                        </span>
+                      ) : null
+                    }
+                  />
                 </li>
               );
             })}

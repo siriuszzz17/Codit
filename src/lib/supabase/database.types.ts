@@ -1,4 +1,117 @@
-export type ProfileRole = "student" | "admin";
+export type ProfileRole = "student" | "admin" | "founder";
+
+export type ProfileNameplateType = "none" | "preset" | "image";
+
+export type ProfileNameplatePreset =
+  | "none"
+  | "nebula_glow"
+  | "cyber_grid"
+  | "aurora_wave"
+  | "sunset_synth"
+  | "emerald_circuit"
+  | "royal_gold";
+
+export type BadgeIconKey =
+  | "crown"
+  | "shield"
+  | "verified"
+  | "sparkles"
+  | "code"
+  | "bug_hunter"
+  | "terminal"
+  | "rocket"
+  | "trophy"
+  | "heart";
+
+export type PublicDiscordBadge = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  color: string;
+  icon_key: BadgeIconKey;
+  icon_url: string | null;
+  is_system: boolean;
+  is_founder_exclusive: boolean;
+};
+
+export type BadgeRow = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  icon_url: string | null;
+  color: string;
+  is_system: boolean;
+  icon_key: BadgeIconKey;
+  is_founder_exclusive: boolean;
+  sort_order: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BadgeInsert = {
+  id?: string;
+  slug: string;
+  name: string;
+  description: string;
+  icon_url?: string | null;
+  color?: string;
+  is_system?: boolean;
+  icon_key?: BadgeIconKey;
+  is_founder_exclusive?: boolean;
+  sort_order?: number;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type BadgeUpdate = {
+  slug?: string;
+  name?: string;
+  description?: string;
+  icon_url?: string | null;
+  color?: string;
+  is_system?: boolean;
+  icon_key?: BadgeIconKey;
+  is_founder_exclusive?: boolean;
+  sort_order?: number;
+  updated_at?: string;
+};
+
+export type UserBadgeRow = {
+  user_id: string;
+  badge_id: string;
+  assigned_by: string | null;
+  created_at: string;
+};
+
+export type UserBadgeInsert = {
+  user_id: string;
+  badge_id: string;
+  assigned_by?: string | null;
+  created_at?: string;
+};
+
+export type SetUserAdminRoleResult = {
+  id: string;
+  username: string;
+  full_name: string;
+  role: ProfileRole;
+};
+
+export type AdminListedUserRow = {
+  id: string;
+  username: string;
+  full_name: string;
+  email: string | null;
+  avatar_url: string | null;
+  avatar_path: string | null;
+  role: ProfileRole;
+  discord_badges: PublicDiscordBadge[];
+  created_at: string;
+};
 
 export type AppColorMode = "system" | "light" | "dark";
 
@@ -222,6 +335,10 @@ export type ProfileRow = {
   background_preset?: ProfileBackgroundPreset;
   background_opacity?: number;
   profile_font?: ProfileFontId;
+  nameplate_type?: ProfileNameplateType;
+  nameplate_preset?: ProfileNameplatePreset;
+  nameplate_image_url?: string | null;
+  nameplate_path?: string | null;
   role: ProfileRole;
   bio: string | null;
   github_username: string | null;
@@ -248,6 +365,7 @@ export type ProfileRow = {
   current_streak?: number;
   last_activity_date?: string | null;
   badges?: string[];
+  discord_badges?: PublicDiscordBadge[];
   onboarding_completed_at?: string | null;
   terms_accepted_at?: string | null;
   privacy_version?: string | null;
@@ -270,6 +388,10 @@ export type ProfileInsert = {
   background_preset?: ProfileBackgroundPreset;
   background_opacity?: number;
   profile_font?: ProfileFontId;
+  nameplate_type?: ProfileNameplateType;
+  nameplate_preset?: ProfileNameplatePreset;
+  nameplate_image_url?: string | null;
+  nameplate_path?: string | null;
   role?: ProfileRole;
   bio?: string | null;
   github_username?: string | null;
@@ -296,6 +418,7 @@ export type ProfileInsert = {
   current_streak?: number;
   last_activity_date?: string | null;
   badges?: string[];
+  discord_badges?: PublicDiscordBadge[];
   onboarding_completed_at?: string | null;
   terms_accepted_at?: string | null;
   privacy_version?: string | null;
@@ -316,6 +439,10 @@ export type ProfileUpdate = {
   background_preset?: ProfileBackgroundPreset;
   background_opacity?: number;
   profile_font?: ProfileFontId;
+  nameplate_type?: ProfileNameplateType;
+  nameplate_preset?: ProfileNameplatePreset;
+  nameplate_image_url?: string | null;
+  nameplate_path?: string | null;
   role?: ProfileRole;
   bio?: string | null;
   github_username?: string | null;
@@ -342,6 +469,7 @@ export type ProfileUpdate = {
   current_streak?: number;
   last_activity_date?: string | null;
   badges?: string[];
+  discord_badges?: PublicDiscordBadge[];
   onboarding_completed_at?: string | null;
   terms_accepted_at?: string | null;
   privacy_version?: string | null;
@@ -354,6 +482,7 @@ export type PublicProfileRow = {
   id: string;
   username: string;
   full_name: string;
+  role?: ProfileRole;
   avatar_url: string | null;
   avatar_path?: string | null;
   banner_path?: string | null;
@@ -361,6 +490,10 @@ export type PublicProfileRow = {
   background_preset?: ProfileBackgroundPreset;
   background_opacity?: number;
   profile_font?: ProfileFontId;
+  nameplate_type?: ProfileNameplateType;
+  nameplate_preset?: ProfileNameplatePreset;
+  nameplate_image_url?: string | null;
+  nameplate_path?: string | null;
   bio: string | null;
   github_username: string | null;
   headline: string | null;
@@ -378,6 +511,7 @@ export type PublicProfileRow = {
   xp_total?: number;
   current_streak?: number;
   badges?: string[];
+  discord_badges?: PublicDiscordBadge[];
   last_seen_at?: string | null;
   send_read_receipts?: boolean;
   created_at: string;
@@ -1794,6 +1928,48 @@ export type Database = {
           },
         ];
       };
+      badges: {
+        Row: BadgeRow;
+        Insert: BadgeInsert;
+        Update: BadgeUpdate;
+        Relationships: [
+          {
+            foreignKeyName: "badges_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_badges: {
+        Row: UserBadgeRow;
+        Insert: UserBadgeInsert;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "user_badges_badge_id_fkey";
+            columns: ["badge_id"];
+            isOneToOne: false;
+            referencedRelation: "badges";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "user_badges_assigned_by_fkey";
+            columns: ["assigned_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -2026,8 +2202,35 @@ export type Database = {
           p_octopy_companion?: OctopyCompanionMood | null;
           p_avatar_url?: string | null;
           p_update_avatar_url?: boolean;
+          p_nameplate_type?: ProfileNameplateType | null;
+          p_nameplate_preset?: ProfileNameplatePreset | null;
+          p_nameplate_path?: string | null;
+          p_nameplate_image_url?: string | null;
+          p_update_nameplate?: boolean;
         };
         Returns: ProfileRow;
+      };
+      is_founder: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      is_staff: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      set_user_admin_role: {
+        Args: {
+          p_target_user_id: string;
+          p_is_admin: boolean;
+        };
+        Returns: SetUserAdminRoleResult[];
+      };
+      admin_list_users: {
+        Args: {
+          p_query?: string;
+          p_limit?: number;
+        };
+        Returns: AdminListedUserRow[];
       };
       update_profile_status: {
         Args: {

@@ -4,9 +4,11 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { ProfileMediaCropModal } from "@/components/account/profile-media-crop-modal";
 import type { ProfileDraftState } from "@/components/account/profile-customizer-panel";
+import { UserNameplateCard } from "@/components/social/user-nameplate-card";
 import { emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import type { PublicDiscordBadge } from "@/lib/supabase/database.types";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   PROFILE_FONT_IDS,
@@ -30,14 +32,23 @@ import {
   PROFILE_AVATAR_FRAMES,
   PROFILE_BANNER_IDS,
   PROFILE_BANNERS,
+  PROFILE_NAMEPLATE_PRESET_IDS,
+  PROFILE_NAMEPLATE_PRESETS,
 } from "@/modules/profiles/profile-themes";
 import { WALLPAPER_PRESETS } from "@/modules/theme/appearance-catalog";
 
-type StyleSubSection = "photo" | "banner" | "background" | "font" | "theme";
+type StyleSubSection =
+  | "photo"
+  | "banner"
+  | "background"
+  | "nameplate"
+  | "font"
+  | "theme";
 
 export interface ProfileStyleSectionsProps {
   userId: string;
   draft: ProfileDraftState;
+  discordBadges?: readonly PublicDiscordBadge[];
   googleAvatarUrl: string | null;
   trimmedGithub: string;
   isOnline: boolean;
@@ -57,6 +68,7 @@ const FONT_CATEGORY_ORDER: readonly ProfileFontCategory[] = [
 export function ProfileStyleSections({
   userId,
   draft,
+  discordBadges,
   googleAvatarUrl,
   trimmedGithub,
   isOnline,
@@ -76,11 +88,13 @@ export function ProfileStyleSections({
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
   const backgroundInputRef = useRef<HTMLInputElement | null>(null);
+  const nameplateInputRef = useRef<HTMLInputElement | null>(null);
 
   const sectionTabs: ReadonlyArray<{ id: StyleSubSection; label: string }> = [
     { id: "photo", label: t("profileCustom.section.photo") },
     { id: "banner", label: t("profileCustom.section.banner") },
     { id: "background", label: t("profileCustom.section.background") },
+    { id: "nameplate", label: "Nameplate" },
     { id: "font", label: t("profileCustom.section.font") },
     { id: "theme", label: t("profileCustom.section.theme") },
   ];
@@ -143,6 +157,14 @@ export function ProfileStyleSections({
             bannerPath: path,
           };
         }
+        if (slot === "nameplate") {
+          return {
+            ...current,
+            nameplateType: "image",
+            nameplatePath: path,
+            nameplateImageUrl: "",
+          };
+        }
         return {
           ...current,
           backgroundPath: path,
@@ -199,17 +221,19 @@ export function ProfileStyleSections({
       return;
     }
 
-    // Background: strip EXIF and resize directly
-    setUploadingSlot("background");
+    // Background / Nameplate: strip EXIF and resize directly
+    setUploadingSlot(slot);
     try {
-      const processed = await processProfileImage(file, "background");
-      await uploadProcessedToSlot("background", processed);
+      const processed = await processProfileImage(file, slot);
+      await uploadProcessedToSlot(slot, processed);
     } catch (error) {
       notifyMediaError(
         "Imagem inválida",
         error instanceof Error
           ? error.message
-          : "Não foi possível processar a imagem de fundo.",
+          : slot === "nameplate"
+            ? "Não foi possível processar a imagem do nameplate."
+            : "Não foi possível processar a imagem de fundo.",
         400,
       );
       setUploadingSlot(null);
@@ -622,6 +646,205 @@ export function ProfileStyleSections({
                   </button>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 3.5. NAMEPLATE (Card de conversa / feed estilo Discord) */}
+      {activeSection === "nameplate" ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-0.5">
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                Nameplate de conversas e comunidade
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Fundo estilizado exibido atrás do seu card na lista de conversas
+                e no diretório da Comunidade.
+              </p>
+            </div>
+            {draft.nameplateType !== "none" ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onChangeDraft((current) => ({
+                    ...current,
+                    nameplateType: "none",
+                    nameplatePreset: "none",
+                    nameplatePath: null,
+                    nameplateImageUrl: "",
+                  }))
+                }
+                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              >
+                Remover nameplate
+              </button>
+            ) : null}
+          </div>
+
+          {/* Pré-visualização ao vivo */}
+          <div className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
+            <p className="font-mono text-[11px] font-semibold text-[var(--text-muted)]">
+              Pré-visualização no chat e comunidade
+            </p>
+            <UserNameplateCard
+              name={draft.fullName.trim() || "Estudante Codit"}
+              username={draft.username.trim().replace(/^@+/, "") || "usuario"}
+              avatarUrl={draft.avatarUrl.trim() || null}
+              avatarPath={draft.avatarPath}
+              badges={discordBadges}
+              nameplateType={draft.nameplateType}
+              nameplatePreset={draft.nameplatePreset}
+              nameplatePath={draft.nameplatePath}
+              nameplateImageUrl={draft.nameplateImageUrl.trim() || null}
+              statusDot="online"
+              statusLabel={
+                draft.octopyStatusText.trim()
+                  ? `${draft.octopyStatusEmoji.trim() ? `${draft.octopyStatusEmoji.trim()} ` : ""}${draft.octopyStatusText.trim()}`
+                  : null
+              }
+              subtitle={
+                draft.headline.trim() ||
+                (draft.username.trim()
+                  ? `@${draft.username.trim().replace(/^@+/, "")} · Estudando no Codit`
+                  : "Pronto para codar no Codit")
+              }
+              metaRight={
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  agora
+                </span>
+              }
+              selected
+            />
+          </div>
+
+          {/* Presets padrão do Codit */}
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">
+              Presets do Codit
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {PROFILE_NAMEPLATE_PRESET_IDS.filter((id) => id !== "none").map(
+                (presetId) => {
+                  const meta = PROFILE_NAMEPLATE_PRESETS[presetId];
+                  const selected =
+                    draft.nameplateType === "preset" &&
+                    draft.nameplatePreset === presetId;
+                  return (
+                    <button
+                      key={presetId}
+                      type="button"
+                      onClick={() =>
+                        onChangeDraft((current) => ({
+                          ...current,
+                          nameplateType: "preset",
+                          nameplatePreset: presetId,
+                          nameplatePath: null,
+                          nameplateImageUrl: "",
+                        }))
+                      }
+                      className={`overflow-hidden rounded-xl border text-left transition-all ${
+                        selected
+                          ? "border-[var(--accent-primary)] ring-2 ring-[var(--accent-primary)]/35"
+                          : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
+                      }`}
+                    >
+                      <div
+                        aria-hidden="true"
+                        className={`relative h-10 w-full overflow-hidden ${meta.gradientClass}`}
+                      >
+                        {meta.patternClass ? (
+                          <div
+                            className={`absolute inset-0 opacity-45 ${meta.patternClass}`}
+                          />
+                        ) : null}
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            background:
+                              "linear-gradient(90deg, rgba(9, 10, 15, 0.58) 0%, transparent 72%)",
+                          }}
+                        />
+                      </div>
+                      <div className="bg-[var(--bg-canvas)]/55 px-2.5 py-2">
+                        <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {meta.label}
+                        </p>
+                        <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                          {meta.description}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                },
+              )}
+            </div>
+          </div>
+
+          {/* Imagem customizada (Upload ou URL) */}
+          <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  Imagem personalizada (até 2 MB)
+                </p>
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  Envie PNG, JPEG ou WebP horizontal (900×240 recomendado) ou
+                  informe uma URL confiável.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={nameplateInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(event) => void handleFileSelect("nameplate", event)}
+                  className="sr-only"
+                />
+                <button
+                  type="button"
+                  disabled={!isOnline || uploadingSlot !== null}
+                  onClick={() => nameplateInputRef.current?.click()}
+                  className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
+                >
+                  {uploadingSlot === "nameplate"
+                    ? "Enviando..."
+                    : "Enviar imagem"}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="codit-profile-nameplate-url"
+                className="block text-[11px] font-medium text-[var(--text-secondary)]"
+              >
+                Ou URL da imagem (opcional: /icons/... ou Supabase profile-media)
+              </label>
+              <input
+                id="codit-profile-nameplate-url"
+                type="text"
+                maxLength={500}
+                value={draft.nameplateImageUrl}
+                onChange={(event) => {
+                  const nextUrl = event.target.value;
+                  onChangeDraft((current) => ({
+                    ...current,
+                    nameplateImageUrl: nextUrl,
+                    nameplatePath: nextUrl.trim() ? null : current.nameplatePath,
+                    nameplateType: nextUrl.trim()
+                      ? "image"
+                      : current.nameplatePath
+                        ? "image"
+                        : current.nameplatePreset !== "none"
+                          ? "preset"
+                          : "none",
+                  }));
+                }}
+                placeholder="https://...supabase.co/storage/v1/object/public/profile-media/..."
+                className="min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+              />
             </div>
           </div>
         </div>

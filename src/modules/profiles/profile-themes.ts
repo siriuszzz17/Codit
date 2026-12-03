@@ -5,6 +5,8 @@ import type {
   ProfileBackgroundPreset,
   ProfileBannerPreset,
   ProfileFontId,
+  ProfileNameplatePreset,
+  ProfileNameplateType,
   SandboxLanguage,
 } from "@/lib/supabase/database.types";
 
@@ -359,6 +361,129 @@ export const PROFILE_BACKGROUND_PRESET_IDS: readonly ProfileBackgroundPreset[] =
   "minimal_paper",
 ] as const;
 
+export const PROFILE_NAMEPLATE_TYPE_IDS: readonly ProfileNameplateType[] = [
+  "none",
+  "preset",
+  "image",
+] as const;
+
+export const PROFILE_NAMEPLATE_PRESET_IDS: readonly ProfileNameplatePreset[] = [
+  "none",
+  "nebula_glow",
+  "cyber_grid",
+  "aurora_wave",
+  "sunset_synth",
+  "emerald_circuit",
+  "royal_gold",
+] as const;
+
+export interface NameplatePresetMeta {
+  id: ProfileNameplatePreset;
+  label: string;
+  description: string;
+  gradientClass: string;
+  patternClass: string;
+  accentHex: string;
+}
+
+export const PROFILE_NAMEPLATE_PRESETS: Record<
+  ProfileNameplatePreset,
+  NameplatePresetMeta
+> = {
+  none: {
+    id: "none",
+    label: "Sem nameplate",
+    description: "Fundo neutro padrão do aplicativo",
+    gradientClass: "",
+    patternClass: "",
+    accentHex: "#64748b",
+  },
+  nebula_glow: {
+    id: "nebula_glow",
+    label: "Nebulosa Octopy",
+    description: "Roxo Codit com brilho galáctico",
+    gradientClass:
+      "bg-gradient-to-r from-[#1e103d] via-[#5b21b6] to-[#9333ea]",
+    patternClass: "codit-pattern-dots",
+    accentHex: "#8b5cf6",
+  },
+  cyber_grid: {
+    id: "cyber_grid",
+    label: "Grade Ciber",
+    description: "Azul profundo com grade técnica neon",
+    gradientClass:
+      "bg-gradient-to-r from-[#090d1f] via-[#1d4ed8] to-[#06b6d4]",
+    patternClass: "codit-pattern-grid",
+    accentHex: "#06b6d4",
+  },
+  aurora_wave: {
+    id: "aurora_wave",
+    label: "Onda Aurora",
+    description: "Turquesa boreal, índigo e violeta",
+    gradientClass:
+      "bg-gradient-to-r from-[#0b1f2a] via-[#0d9488] to-[#7c3aed]",
+    patternClass: "codit-pattern-dots",
+    accentHex: "#14b8a6",
+  },
+  sunset_synth: {
+    id: "sunset_synth",
+    label: "Synthwave Solar",
+    description: "Magenta, coral e púrpura vibrante",
+    gradientClass:
+      "bg-gradient-to-r from-[#2c1028] via-[#db2777] to-[#f97316]",
+    patternClass: "codit-pattern-grid",
+    accentHex: "#ec4899",
+  },
+  emerald_circuit: {
+    id: "emerald_circuit",
+    label: "Circuito Esmeralda",
+    description: "Verde código com contraste escuro",
+    gradientClass:
+      "bg-gradient-to-r from-[#04231b] via-[#059669] to-[#10b981]",
+    patternClass: "codit-pattern-grid",
+    accentHex: "#10b981",
+  },
+  royal_gold: {
+    id: "royal_gold",
+    label: "Ouro Real",
+    description: "Âmbar dourado sobre grafite profundo",
+    gradientClass:
+      "bg-gradient-to-r from-[#1c160d] via-[#b45309] to-[#f59e0b]",
+    patternClass: "codit-pattern-dots",
+    accentHex: "#f59e0b",
+  },
+};
+
+export function isAllowedNameplateType(
+  value: unknown,
+): value is ProfileNameplateType {
+  return (
+    typeof value === "string" &&
+    (PROFILE_NAMEPLATE_TYPE_IDS as readonly string[]).includes(value)
+  );
+}
+
+export function isAllowedNameplatePreset(
+  value: unknown,
+): value is ProfileNameplatePreset {
+  return (
+    typeof value === "string" &&
+    (PROFILE_NAMEPLATE_PRESET_IDS as readonly string[]).includes(value)
+  );
+}
+
+export function getNameplatePresetMeta(
+  preset: string | null | undefined,
+): NameplatePresetMeta {
+  if (
+    preset &&
+    Object.prototype.hasOwnProperty.call(PROFILE_NAMEPLATE_PRESETS, preset)
+  ) {
+    return PROFILE_NAMEPLATE_PRESETS[preset as ProfileNameplatePreset];
+  }
+  return PROFILE_NAMEPLATE_PRESETS.none;
+}
+
 export function isAllowedProfileBackgroundPreset(
   value: unknown,
 ): value is ProfileBackgroundPreset {
@@ -385,6 +510,10 @@ export interface ProfileCustomizationFields {
   background_preset?: ProfileBackgroundPreset;
   background_opacity?: number;
   profile_font?: ProfileFontId;
+  nameplate_type?: ProfileNameplateType;
+  nameplate_preset?: ProfileNameplatePreset;
+  nameplate_image_url?: string | null;
+  nameplate_path?: string | null;
 }
 
 export const DEFAULT_PROFILE_CUSTOMIZATION: ProfileCustomizationFields = {
@@ -404,6 +533,10 @@ export const DEFAULT_PROFILE_CUSTOMIZATION: ProfileCustomizationFields = {
   background_preset: "none",
   background_opacity: 0.25,
   profile_font: "default",
+  nameplate_type: "none",
+  nameplate_preset: "none",
+  nameplate_image_url: null,
+  nameplate_path: null,
 };
 
 export function isAllowedAvatarPath(rawUrl: string): boolean {

@@ -12,7 +12,8 @@
 
 ## 2. Isolamento, Realtime Privado, Moderação & LGPD
 
-- **RLS + Anti-Enumeração (`20261126000001`, `20261126000002`):** todas as 19 tabelas usam RLS; `are_users_friends()` e `is_active_chat_member()` negam consultas de terceiros não participantes; `chat_conversation_members` bloqueia `UPDATE` direto de tabelas (permitido apenas via RPCs `SECURITY DEFINER` com `SET search_path = public`).
+- **RLS + Anti-Enumeração (`20261126000001`, `20261126000002`):** todas as tabelas usam RLS; `are_users_friends()` e `is_active_chat_member()` negam consultas de terceiros não participantes; `chat_conversation_members` bloqueia `UPDATE` direto de tabelas (permitido apenas via RPCs `SECURITY DEFINER` com `SET search_path = public`).
+- **Hierarquia `founder` / `admin` & Emblemas (`20261204000006`):** papel `founder` único e imutável travado por `CHECK` + índice parcial `uq_profiles_single_founder` + triggers exclusivamente para `gustavo.mnf12@gmail.com`; helpers `is_founder()` e `is_staff()` governam RLS de `badges`, `user_badges` e `badge-media`, permitindo promoção/rebaixamento de `admin` apenas ao `founder` e protegendo o emblema de sistema `founder`.
 - **Canais Realtime Privados:** `realtime.messages` exige autenticação e participação verificada (`codit_realtime_messages_*`); clientes conectam exclusivamente com `{ config: { private: true } }`.
 - **Moderação & Bloqueio Bilateral (`20261126000006`):** `public.user_blocks` desfaz amizade imediatamente e bloqueia novas solicitações, DMs, mensagens, broadcasts e visualização de projetos em ambos os sentidos; `public.moderation_reports` registra denúncias de usuários, projetos e mensagens.
 - **Conformidade LGPD (`/privacidade`, `PrivacyConsentGate`, `PrivacyDataPanel`):**

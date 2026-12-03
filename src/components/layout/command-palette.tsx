@@ -224,7 +224,7 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const router = useRouter();
   const isOnline = useIsOnline();
-  const { user, isConfigured } = useAuth();
+  const { user, isAdmin, isConfigured } = useAuth();
   const userId = user?.id ?? null;
 
   const paletteRef = useRef<HTMLDivElement | null>(null);
@@ -418,7 +418,19 @@ export function CommandPalette({
     }
 
     // Routes
-    const matchedRoutes = filterCommandRoutes(query);
+    const availableRoutes: readonly CommandRouteItem[] = isAdmin
+      ? [
+          ...COMMAND_ROUTE_ITEMS,
+          {
+            id: "route:/admin",
+            label: "Painel Administrador",
+            description: "Emblemas e administradores",
+            href: "/admin",
+            keywords: ["admin", "painel", "emblemas", "badges", "fundador"],
+          },
+        ]
+      : COMMAND_ROUTE_ITEMS;
+    const matchedRoutes = filterCommandRoutes(query, availableRoutes);
     for (const route of matchedRoutes) {
       list.push({
         id: route.id,
@@ -518,6 +530,7 @@ export function CommandPalette({
 
     return list;
   }, [
+    isAdmin,
     isHandleQuery,
     navigateTo,
     onOpenChange,

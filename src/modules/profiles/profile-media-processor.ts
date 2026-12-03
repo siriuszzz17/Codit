@@ -1,4 +1,4 @@
-export type ProfileMediaSlot = "avatar" | "banner" | "background";
+export type ProfileMediaSlot = "avatar" | "banner" | "background" | "nameplate";
 
 export type AllowedProfileImageMime = "image/png" | "image/jpeg" | "image/webp";
 
@@ -12,6 +12,7 @@ export const PROFILE_MEDIA_MAX_BYTES: Record<ProfileMediaSlot, number> = {
   avatar: 2 * 1024 * 1024, // 2 MB
   banner: 3 * 1024 * 1024, // 3 MB
   background: 3 * 1024 * 1024, // 3 MB
+  nameplate: 2 * 1024 * 1024, // 2 MB
 };
 
 export const PROFILE_MEDIA_TARGET_DIMENSIONS: Record<
@@ -21,6 +22,7 @@ export const PROFILE_MEDIA_TARGET_DIMENSIONS: Record<
   avatar: { width: 512, height: 512, aspectRatio: 1 },
   banner: { width: 1200, height: 400, aspectRatio: 3 },
   background: { width: 1600, height: 900, aspectRatio: null },
+  nameplate: { width: 900, height: 240, aspectRatio: 3.75 },
 };
 
 export interface ProfileCropRect {

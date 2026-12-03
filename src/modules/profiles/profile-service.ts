@@ -20,6 +20,8 @@ import {
 import {
   DEFAULT_PROFILE_CUSTOMIZATION,
   isAllowedAvatarPath,
+  isAllowedNameplatePreset,
+  isAllowedNameplateType,
   isAllowedProfileBackgroundPreset,
   OCTOPY_COMPANION_IDS,
   PROFILE_ACCENT_IDS,
@@ -27,6 +29,7 @@ import {
   PROFILE_BANNER_IDS,
   type ProfileCustomizationFields,
 } from "@/modules/profiles/profile-themes";
+import { normalizeDiscordBadges } from "@/modules/admin/admin-schemas";
 import {
   coditUsernameSchema,
   formatDateTimePtBr,
@@ -289,6 +292,7 @@ type RawProfileDbRow = Pick<
       | "current_streak"
       | "last_activity_date"
       | "badges"
+      | "discord_badges"
       | "onboarding_completed_at"
       | "terms_accepted_at"
       | "privacy_version"
@@ -415,6 +419,38 @@ export function normalizeProfileRow(
     ...(raw.profile_font !== undefined
       ? { profile_font: getProfileFontMeta(raw.profile_font).id }
       : {}),
+    ...(raw.nameplate_type !== undefined
+      ? {
+          nameplate_type: isAllowedNameplateType(raw.nameplate_type)
+            ? raw.nameplate_type
+            : "none",
+        }
+      : {}),
+    ...(raw.nameplate_preset !== undefined
+      ? {
+          nameplate_preset: isAllowedNameplatePreset(raw.nameplate_preset)
+            ? raw.nameplate_preset
+            : "none",
+        }
+      : {}),
+    ...(raw.nameplate_path !== undefined
+      ? {
+          nameplate_path:
+            typeof raw.nameplate_path === "string" &&
+            raw.nameplate_path.trim() !== ""
+              ? raw.nameplate_path.trim()
+              : null,
+        }
+      : {}),
+    ...(raw.nameplate_image_url !== undefined
+      ? {
+          nameplate_image_url:
+            typeof raw.nameplate_image_url === "string" &&
+            raw.nameplate_image_url.trim() !== ""
+              ? raw.nameplate_image_url.trim()
+              : null,
+        }
+      : {}),
     role: raw.role,
     bio: raw.bio,
     github_username: raw.github_username,
@@ -482,6 +518,9 @@ export function normalizeProfileRow(
       ? { last_activity_date: raw.last_activity_date }
       : {}),
     ...(raw.badges !== undefined ? { badges: raw.badges } : {}),
+    ...(raw.discord_badges !== undefined
+      ? { discord_badges: normalizeDiscordBadges(raw.discord_badges) }
+      : {}),
     ...(raw.onboarding_completed_at !== undefined
       ? { onboarding_completed_at: raw.onboarding_completed_at }
       : {}),

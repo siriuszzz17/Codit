@@ -186,6 +186,16 @@ export function AccountWorkspace() {
       octopyStatusText: profile?.octopy_status_text ?? "",
       octopyStatusEmoji: profile?.octopy_status_emoji ?? "",
       octopyStatusGifUrl: profile?.octopy_status_gif_url ?? "",
+      nameplateType:
+        profile?.nameplate_type ??
+        DEFAULT_PROFILE_CUSTOMIZATION.nameplate_type ??
+        "none",
+      nameplatePreset:
+        profile?.nameplate_preset ??
+        DEFAULT_PROFILE_CUSTOMIZATION.nameplate_preset ??
+        "none",
+      nameplatePath: profile?.nameplate_path ?? null,
+      nameplateImageUrl: profile?.nameplate_image_url ?? "",
       skills: profile?.skills ?? DEFAULT_PROFILE_CUSTOMIZATION.skills,
       showEmail:
         profile?.show_email ?? DEFAULT_PROFILE_CUSTOMIZATION.show_email,
@@ -258,6 +268,10 @@ export function AccountWorkspace() {
       octopy_status_text: activeDraft.octopyStatusText || null,
       octopy_status_emoji: activeDraft.octopyStatusEmoji || null,
       octopy_status_gif_url: activeDraft.octopyStatusGifUrl || null,
+      nameplate_type: activeDraft.nameplateType,
+      nameplate_preset: activeDraft.nameplatePreset,
+      nameplate_path: activeDraft.nameplatePath,
+      nameplate_image_url: activeDraft.nameplateImageUrl.trim() || null,
       skills: activeDraft.skills,
       show_email: activeDraft.showEmail,
     };
@@ -356,6 +370,7 @@ export function AccountWorkspace() {
         resolvedCurrentProfile?.avatar_path,
         resolvedCurrentProfile?.banner_path,
         resolvedCurrentProfile?.background_path,
+        resolvedCurrentProfile?.nameplate_path,
         ...tempUploadedPaths,
       ];
 
@@ -387,6 +402,17 @@ export function AccountWorkspace() {
             ? null
             : activeDraft.avatarUrl.trim() || null,
           updateAvatarUrl: true,
+          nameplateType: activeDraft.nameplateType,
+          nameplatePreset: activeDraft.nameplatePreset,
+          nameplatePath:
+            activeDraft.nameplateType === "image"
+              ? activeDraft.nameplatePath
+              : null,
+          nameplateImageUrl:
+            activeDraft.nameplateType === "image" && !activeDraft.nameplatePath
+              ? activeDraft.nameplateImageUrl.trim() || null
+              : null,
+          updateNameplate: true,
           replacedMediaPaths: previousPaths,
         },
         client,
@@ -503,6 +529,7 @@ export function AccountWorkspace() {
         draft={activeDraft}
         currentUsername={profile?.username ?? ""}
         usernameChangedAt={profile?.username_changed_at ?? null}
+        discordBadges={profile?.discord_badges}
         user={user}
         isSaving={savingProfile}
         isOnline={isOnline}

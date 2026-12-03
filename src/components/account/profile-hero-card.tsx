@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
+import { BadgeList } from "@/components/social/badge-list";
 import { OctopyProfileStatus } from "@/components/social/octopy-profile-status";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { getRoleDisplayLabel } from "@/modules/auth/role-guards";
 import type {
   ProfileRow,
   SandboxProjectRow,
@@ -123,28 +125,9 @@ export function ProfileHeroCard({
       style={cardStyle}
       className="codit-profile-font-scope relative overflow-hidden rounded-lg border border-border bg-surface"
     >
-      {/* Fundo personalizável com opacidade controlada */}
-      {showCustomBackground && customBackgroundUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={customBackgroundUrl}
-          alt=""
-          aria-hidden="true"
-          onError={() => setFailedBackgroundUrl(customBackgroundUrl)}
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          style={{ opacity: backgroundOpacity }}
-        />
-      ) : backgroundPreset ? (
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 ${backgroundPreset.previewClass}`}
-          style={{ opacity: backgroundOpacity }}
-        />
-      ) : null}
-
-      {/* Banner personalizável (imagem 3:1 ou preset) */}
+      {/* Banner isolado no topo (imagem 3:1 ou preset) com linha limpa de separação */}
       <div
-        className={`relative h-32 w-full overflow-hidden sm:h-40 ${banner.gradientClass}`}
+        className={`relative h-32 w-full overflow-hidden border-b border-border sm:h-40 ${banner.gradientClass}`}
       >
         {showCustomBanner && customBannerUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -168,7 +151,7 @@ export function ProfileHeroCard({
         <div className="relative flex h-full flex-col justify-between p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
-              <span>{profile.role === "admin" ? "Admin" : "Estudante"}</span>
+              <span>{getRoleDisplayLabel(profile.role)}</span>
               <span aria-hidden="true" className="opacity-50">
                 ·
               </span>
@@ -201,17 +184,38 @@ export function ProfileHeroCard({
         </div>
       </div>
 
-      {/* Transição gradual evita uma faixa entre banner e conteúdo. */}
-      <div
-        className="relative px-4 pb-5 sm:px-6 sm:pb-6"
-        style={
-          hasActiveBackground
-            ? {
-                backgroundImage: `linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg-surface) ${Math.round(contentScrimOpacity * 100)}%, transparent) 180px)`,
-              }
-            : undefined
-        }
-      >
+      {/* Corpo inferior com background contido + scrim escuro e blur controlado */}
+      <div className="relative px-4 pb-5 sm:px-6 sm:pb-6">
+        {hasActiveBackground ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          >
+            {showCustomBackground && customBackgroundUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={customBackgroundUrl}
+                alt=""
+                onError={() => setFailedBackgroundUrl(customBackgroundUrl)}
+                className="h-full w-full scale-[1.02] object-cover blur-[2px]"
+                style={{ opacity: backgroundOpacity }}
+              />
+            ) : backgroundPreset ? (
+              <div
+                className={`h-full w-full ${backgroundPreset.previewClass}`}
+                style={{ opacity: backgroundOpacity }}
+              />
+            ) : null}
+            <div
+              className="absolute inset-0 backdrop-blur-[6px]"
+              style={{
+                background: `linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) ${Math.max(76, Math.round(contentScrimOpacity * 100))}%, rgba(9, 10, 15, 0.42)) 0%, color-mix(in srgb, var(--bg-surface) ${Math.max(86, Math.round(contentScrimOpacity * 100) + 6)}%, rgba(9, 10, 15, 0.56)) 100%)`,
+              }}
+            />
+          </div>
+        ) : null}
+
+        <div className="relative z-10">
         <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 sm:-mt-12">
           <div className="flex flex-wrap items-end gap-4">
             <div
@@ -248,6 +252,7 @@ export function ProfileHeroCard({
                     @{profile.username}
                   </Link>
                 ) : null}
+                <BadgeList badges={profile.discord_badges} size="sm" />
               </div>
 
               <p className="mt-0.5 text-sm font-medium text-muted">
@@ -494,6 +499,7 @@ export function ProfileHeroCard({
             </div>
           </div>
         ) : null}
+        </div>
       </div>
     </section>
   );
