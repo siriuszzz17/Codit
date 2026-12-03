@@ -150,14 +150,11 @@ export async function acceptFriendshipBetween(
   requesterId: string,
   addresseeId: string,
 ): Promise<void> {
-  const { error } = await admin.from("friendships").upsert(
-    {
-      requester_id: requesterId,
-      addressee_id: addresseeId,
-      status: "accepted",
-    },
-    { onConflict: "requester_id,addressee_id" },
-  );
+  const { error } = await admin.from("friendships").insert({
+    requester_id: requesterId,
+    addressee_id: addresseeId,
+    status: "accepted",
+  });
   if (error) {
     throw new Error(`Falha ao preparar amizade para E2E: ${error.message}`);
   }
