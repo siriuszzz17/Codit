@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   LESSON_AI_MAX_INTERACTIONS,
   LESSON_AI_MAX_MESSAGE_LENGTH,
@@ -25,6 +26,7 @@ interface LessonAiAssistantProps {
   codigoAtual: string;
   failedCases: readonly FailedCasePayload[];
   isAuthenticated: boolean;
+  onHintLevelChange?: (level: number) => void;
 }
 
 export function LessonAiAssistant({
@@ -32,7 +34,9 @@ export function LessonAiAssistant({
   codigoAtual,
   failedCases,
   isAuthenticated,
+  onHintLevelChange,
 }: LessonAiAssistantProps) {
+  const { t } = useI18n();
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -71,14 +75,18 @@ export function LessonAiAssistant({
         client,
       );
 
-      setReplies((prev) => [
-        ...prev,
-        {
-          id: Date.now(),
-          question: trimmedQuestion || null,
-          reply,
-        },
-      ]);
+      setReplies((prev) => {
+        const next = [
+          ...prev,
+          {
+            id: Date.now(),
+            question: trimmedQuestion || null,
+            reply,
+          },
+        ];
+        onHintLevelChange?.(Math.min(3, next.length));
+        return next;
+      });
       setQuestion("");
     } catch (err) {
       setErrorMessage(
@@ -110,7 +118,7 @@ export function LessonAiAssistant({
                 id="lesson-ai-assistant-title"
                 className="font-mono text-xs font-medium tracking-tight text-[var(--octopy-accent)]"
               >
-                Octopy · Tutor Socrático
+                {t("tutor.title")}
               </h2>
               <span
                 className={`rounded-md border px-1.5 py-0.5 font-mono text-[11px] leading-none ${
@@ -179,7 +187,7 @@ export function LessonAiAssistant({
                 aria-hidden="true"
                 className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[var(--octopy-accent)]"
               />
-              <span>Analisando seu código e os testes...</span>
+              <span>{t("tutor.thinking")}</span>
             </div>
           ) : null}
 
@@ -194,18 +202,17 @@ export function LessonAiAssistant({
 
           {!isAuthenticated ? (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)]">
-              <span>Entre na sua conta para pedir orientação ao Octopy.</span>
+              <span>{t("tutor.signInRequired")}</span>
               <Link
                 href="/auth"
                 className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
               >
-                Entrar
+                {t("auth.signIn")}
               </Link>
             </div>
           ) : limitReached ? (
             <p className="border-t border-[var(--border-subtle)] pt-2.5 text-xs text-[var(--text-secondary)]">
-              Limite de {LESSON_AI_MAX_INTERACTIONS} interações nesta lição
-              atingido. Revise as orientações acima e teste novamente.
+              {t("tutor.limitReached")}
             </p>
           ) : (
             <form
@@ -218,8 +225,8 @@ export function LessonAiAssistant({
                 onChange={(event) => setQuestion(event.target.value)}
                 maxLength={LESSON_AI_MAX_MESSAGE_LENGTH}
                 disabled={loading}
-                aria-label="Dúvida específica opcional para o Assistente IA"
-                placeholder="Dúvida opcional (ou clique para analisar)"
+                aria-label={t("tutor.placeholder")}
+                placeholder={t("tutor.placeholder")}
                 className="min-h-9 min-w-0 flex-1 scroll-mt-4 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none disabled:opacity-60 sm:text-xs"
               />
               <button
@@ -227,7 +234,7 @@ export function LessonAiAssistant({
                 disabled={loading}
                 className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
               >
-                {loading ? "Analisando..." : "Pedir ajuda"}
+                {loading ? t("common.loading") : t("tutor.send")}
               </button>
             </form>
           )}

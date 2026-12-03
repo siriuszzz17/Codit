@@ -215,7 +215,7 @@ console.log("Total de tecnologias:", linguagens.length);`,
     badgeBorderClass: "border-blue-500/35",
     defaultRuntimeTarget: "client_iframe",
     legacyLanguage: "typescript",
-    supportsLivePreview: false,
+    supportsLivePreview: true,
     starterCode: `interface ProjetoCodit {
   titulo: string;
   linguagem: "TypeScript" | "Python";
@@ -268,7 +268,7 @@ print(f"Olá, Codit! Sua média atual é {media:.2f}")`,
     badgeBorderClass: "border-cyan-500/35",
     defaultRuntimeTarget: "client_iframe",
     legacyLanguage: "javascript",
-    supportsLivePreview: false,
+    supportsLivePreview: true,
     starterCode: `import { useState } from "react";
 
 export function ContadorCodit() {
@@ -298,16 +298,15 @@ export function ContadorCodit() {
     defaultRuntimeTarget: "remote_piston",
     legacyLanguage: "javascript",
     supportsLivePreview: false,
-    starterCode: `import http from "node:http";
+    starterCode: `const linguagens = ["Node.js", "TypeScript", "SQL"];
+const resumo = {
+  plataforma: "Codit",
+  runtime: process.version,
+  total: linguagens.length,
+  lista: linguagens.join(", "),
+};
 
-const server = http.createServer((_req, res) => {
-  res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-  res.end(JSON.stringify({ status: "ok", mensagem: "API Node.js no Codit" }));
-});
-
-server.listen(3000, () => {
-  console.log("Servidor ouvindo na porta 3000");
-});`,
+console.log("Execução Node.js concluída:", JSON.stringify(resumo, null, 2));`,
   },
   java: {
     id: "java",
@@ -425,7 +424,7 @@ func main() {
     badgeBgClass: "bg-indigo-500/15",
     badgeTextClass: "text-indigo-700 dark:text-indigo-300",
     badgeBorderClass: "border-indigo-500/35",
-    defaultRuntimeTarget: "remote_piston",
+    defaultRuntimeTarget: "client_sql_wasm",
     legacyLanguage: "python",
     supportsLivePreview: false,
     starterCode: `-- Consulta de portfólio de projetos no Codit
@@ -465,6 +464,20 @@ export function getLanguageMeta(language: string): LanguageMeta {
     return LANGUAGE_CATALOG[language];
   }
   return LANGUAGE_CATALOG.html_css_js;
+}
+
+export function isRemoteRuntimeTarget(target: SandboxRuntimeTarget): boolean {
+  return target === "remote_judge0" || target === "remote_piston";
+}
+
+export function hasConfiguredRunner(language: SandboxLanguage): boolean {
+  const meta = getLanguageMeta(language);
+  return (
+    meta.supportsLivePreview ||
+    meta.defaultRuntimeTarget === "client_pyodide" ||
+    meta.defaultRuntimeTarget === "client_sql_wasm" ||
+    isRemoteRuntimeTarget(meta.defaultRuntimeTarget)
+  );
 }
 
 export function isCoreLegacyLanguage(

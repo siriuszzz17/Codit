@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageBadge } from "@/components/sandbox/language-icon";
+import { emitProblemToast } from "@/lib/app-toast";
+import { createProblemDetails } from "@/lib/problem-details";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";
-import { getLanguageMeta } from "@/modules/sandbox/language-catalog";
+import {
+  getLanguageMeta,
+  isRemoteRuntimeTarget,
+} from "@/modules/sandbox/language-catalog";
 import {
   PYODIDE_EXECUTION_TIMEOUT_MS,
   resetPyodideWorker,
@@ -12,9 +17,29 @@ import {
   type PyodideLoadProgress,
 } from "@/modules/sandbox/pyodide-runner";
 import {
+  isRemoteRunnerLanguage,
+  REMOTE_RUNNER_MAX_STDIN_BYTES,
+  RemoteRunnerError,
+  runRemoteCode,
+  type RemoteExecResult,
+} from "@/modules/sandbox/remote-runner";
+import {
   buildSandboxedPreviewDocument,
+  buildSandboxTranspileErrorDocument,
   SANDBOX_EXECUTION_TIMEOUT_MS,
 } from "@/modules/sandbox/sandbox-runner";
+import {
+  resetSqlWorker,
+  runSqlCode,
+  SQL_EXECUTION_TIMEOUT_MS,
+  SQL_SAMPLE_TABLES,
+  type SqlExecResult,
+  type SqlLoadProgress,
+} from "@/modules/sandbox/sql-runner";
+import {
+  transpileReactJsx,
+  transpileTypeScript,
+} from "@/modules/sandbox/typescript-runner";
 
 interface ConsoleEntry {
   id: number;
@@ -33,16 +58,25 @@ interface SandboxPreviewProps {
 
 function getRuntimeLabel(language: SandboxLanguage): string {
   const meta = getLanguageMeta(language);
+  if (language === "typescript") {
+    return "TypeScript (Sucrase + Iframe)";
+  }
+  if (language === "react") {
+    return "React JSX (Sucrase + Iframe)";
+  }
   if (meta.supportsLivePreview) {
     return "Sandbox Iframe Isolado";
   }
   if (meta.defaultRuntimeTarget === "client_pyodide") {
     return "Pyodide WASM (Worker 5s)";
   }
-  if (meta.defaultRuntimeTarget === "client_iframe") {
-    return "Inspeção Estática (Build em breve)";
+  if (meta.defaultRuntimeTarget === "client_sql_wasm") {
+    return "SQLite WASM (Worker 5s)";
   }
-  return "Sandbox Remoto (Fase 5)";
+  if (isRemoteRuntimeTarget(meta.defaultRuntimeTarget)) {
+    return "Sandbox Remoto Isolado";
+  }
+  return "Inspeção Estática";
 }
 
 function downloadSourceFile(fileName: string, content: string): void {
@@ -82,58 +116,196 @@ export function SandboxPreview({
     sourceCode,
   });
   const [runCounter, setRunCounter] = useState(1);
+  const [transpiledDoc, setTranspiledDoc] = useState<{
+    runId: string;
+    html: string;
+  } | null>(null);
   const [logs, setLogs] = useState<ConsoleEntry[]>([]);
   const [readyRunId, setReadyRunId] = useState<string | null>(null);
   const [timedOutRunId, setTimedOutRunId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const isPythonPyodide = meta.defaultRuntimeTarget === "client_pyodide";
+  const isSqlWasm = meta.defaultRuntimeTarget === "client_sql_wasm";
+  const isRemoteCompiled =
+    isRemoteRuntimeTarget(meta.defaultRuntimeTarget) &&
+    isRemoteRunnerLanguage(language);
+
+  const scopeKey = `${projectTitle}::${language}`;
+
+  // Estado Python (Pyodide)
   const [pythonRunning, setPythonRunning] = useState(false);
-  const [pythonProgress, setPythonProgress] =
-    useState<PyodideLoadProgress | null>(null);
-  const [pythonResult, setPythonResult] = useState<PyodideExecResult | null>(
-    null,
-  );
+  const [pythonProgressState, setPythonProgressState] = useState<{
+    scope: string;
+    value: PyodideLoadProgress;
+  } | null>(null);
+  const [pythonResultState, setPythonResultState] = useState<{
+    scope: string;
+    value: PyodideExecResult;
+  } | null>(null);
+  const pythonProgress =
+    pythonProgressState?.scope === scopeKey ? pythonProgressState.value : null;
+  const pythonResult =
+    pythonResultState?.scope === scopeKey ? pythonResultState.value : null;
+
+  // Estado SQL (sql.js WASM)
+  const [sqlRunning, setSqlRunning] = useState(false);
+  const [sqlProgressState, setSqlProgressState] = useState<{
+    scope: string;
+    value: SqlLoadProgress;
+  } | null>(null);
+  const [sqlResultState, setSqlResultState] = useState<{
+    scope: string;
+    value: SqlExecResult;
+  } | null>(null);
+  const [showSqlSchema, setShowSqlSchema] = useState(false);
+  const sqlProgress =
+    sqlProgressState?.scope === scopeKey ? sqlProgressState.value : null;
+  const sqlResult =
+    sqlResultState?.scope === scopeKey ? sqlResultState.value : null;
+
+  // Estado Remoto (Judge0 / Piston via Edge Function code-runner)
+  const [remoteStdin, setRemoteStdin] = useState("");
+  const [remoteRunning, setRemoteRunning] = useState(false);
+  const [remoteResultState, setRemoteResultState] = useState<{
+    scope: string;
+    value: RemoteExecResult;
+  } | null>(null);
+  const [remoteErrorState, setRemoteErrorState] = useState<{
+    scope: string;
+    value: string;
+  } | null>(null);
+  const remoteResult =
+    remoteResultState?.scope === scopeKey ? remoteResultState.value : null;
+  const remoteError =
+    remoteErrorState?.scope === scopeKey ? remoteErrorState.value : null;
 
   useEffect(() => {
     return () => {
       resetPyodideWorker();
+      resetSqlWorker();
     };
   }, [projectTitle, language]);
 
-  async function handleRunPython() {
+  const handleRunPython = useCallback(async () => {
     if (pythonRunning) return;
     setPythonRunning(true);
-    setPythonResult(null);
+    setPythonResultState(null);
     try {
       const result = await runPythonCode(sourceCode, {
         timeoutMs: PYODIDE_EXECUTION_TIMEOUT_MS,
-        onProgress: (progress) => setPythonProgress(progress),
+        onProgress: (progress) =>
+          setPythonProgressState({ scope: scopeKey, value: progress }),
       });
-      setPythonResult(result);
+      setPythonResultState({ scope: scopeKey, value: result });
     } finally {
       setPythonRunning(false);
     }
-  }
+  }, [pythonRunning, scopeKey, sourceCode]);
+
+  const handleRunSql = useCallback(async () => {
+    if (sqlRunning) return;
+    setSqlRunning(true);
+    setSqlResultState(null);
+    try {
+      const result = await runSqlCode(sourceCode, {
+        timeoutMs: SQL_EXECUTION_TIMEOUT_MS,
+        onProgress: (progress) =>
+          setSqlProgressState({ scope: scopeKey, value: progress }),
+      });
+      setSqlResultState({ scope: scopeKey, value: result });
+    } finally {
+      setSqlRunning(false);
+    }
+  }, [scopeKey, sourceCode, sqlRunning]);
+
+  const handleRunRemote = useCallback(async () => {
+    if (remoteRunning || !isRemoteRunnerLanguage(language)) return;
+    setRemoteRunning(true);
+    setRemoteErrorState(null);
+    try {
+      const result = await runRemoteCode({
+        language,
+        code: sourceCode,
+        stdin: remoteStdin,
+      });
+      setRemoteResultState({ scope: scopeKey, value: result });
+    } catch (err) {
+      const message =
+        err instanceof RemoteRunnerError
+          ? err.message
+          : "Não foi possível executar o código remotamente agora.";
+      const status = err instanceof RemoteRunnerError ? err.status : 503;
+      setRemoteErrorState({ scope: scopeKey, value: message });
+      emitProblemToast(
+        createProblemDetails({
+          type:
+            status === 429
+              ? "https://codit.dev/problems/code-runner-rate-limit"
+              : "https://codit.dev/problems/code-runner-error",
+          status,
+          title:
+            status === 429
+              ? "Limite de execuções atingido"
+              : "Falha na execução remota",
+          detail: message,
+        }),
+      );
+    } finally {
+      setRemoteRunning(false);
+    }
+  }, [language, remoteRunning, remoteStdin, scopeKey, sourceCode]);
 
   // Execução imediata quando acionada por atalho (Ctrl+Enter) ou botão externo
   useEffect(() => {
-    if (!meta.supportsLivePreview) {
-      return;
-    }
     if (runTrigger === lastRunTriggerRef.current) {
       return;
     }
     lastRunTriggerRef.current = runTrigger;
-    lastExecutedRef.current = { language, sourceCode };
-    setLogs([]);
-    setReadyRunId(null);
-    setTimedOutRunId(null);
-    setExecutedPayload({ language, sourceCode });
-    setRunCounter((current) => current + 1);
-  }, [language, meta.supportsLivePreview, runTrigger, sourceCode]);
 
-  // Debounce automático quando usuário edita código ou troca linguagem no estúdio
+    const timer = window.setTimeout(() => {
+      if (meta.supportsLivePreview) {
+        lastExecutedRef.current = { language, sourceCode };
+        setLogs([]);
+        setReadyRunId(null);
+        setTimedOutRunId(null);
+        setExecutedPayload({ language, sourceCode });
+        setRunCounter((current) => current + 1);
+        return;
+      }
+
+      if (isPythonPyodide) {
+        void handleRunPython();
+        return;
+      }
+
+      if (isSqlWasm) {
+        void handleRunSql();
+        return;
+      }
+
+      if (isRemoteCompiled) {
+        void handleRunRemote();
+      }
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [
+    handleRunPython,
+    handleRunRemote,
+    handleRunSql,
+    isPythonPyodide,
+    isRemoteCompiled,
+    isSqlWasm,
+    language,
+    meta.supportsLivePreview,
+    runTrigger,
+    sourceCode,
+  ]);
+
+  // Debounce automático quando usuário edita código ou troca linguagem no estúdio (apenas live preview)
   useEffect(() => {
     if (!meta.supportsLivePreview) {
       return;
@@ -164,9 +336,13 @@ export function SandboxPreview({
   const activeRunId = `codit-run-${runCounter}`;
   const isTimedOut = timedOutRunId === activeRunId;
   const isReady = readyRunId === activeRunId;
+  const needsAsyncTranspile =
+    meta.supportsLivePreview &&
+    (executedPayload.language === "typescript" ||
+      executedPayload.language === "react");
 
-  const srcDoc = useMemo(() => {
-    if (!meta.supportsLivePreview) {
+  const syncSrcDoc = useMemo(() => {
+    if (!meta.supportsLivePreview || needsAsyncTranspile) {
       return "";
     }
     return buildSandboxedPreviewDocument(
@@ -179,7 +355,62 @@ export function SandboxPreview({
     executedPayload.language,
     executedPayload.sourceCode,
     meta.supportsLivePreview,
+    needsAsyncTranspile,
   ]);
+
+  // Compila srcDoc sob demanda apenas para TS e React JSX
+  useEffect(() => {
+    if (!needsAsyncTranspile) {
+      return;
+    }
+
+    let cancelled = false;
+    const targetLang = executedPayload.language;
+    const targetSource = executedPayload.sourceCode;
+
+    const transpilePromise =
+      targetLang === "typescript"
+        ? transpileTypeScript(targetSource)
+        : transpileReactJsx(targetSource);
+
+    void transpilePromise.then((res) => {
+      if (cancelled) return;
+      if (!res.ok) {
+        const loc =
+          res.line !== undefined
+            ? ` (linha ${res.line}${res.column !== undefined ? `, coluna ${res.column}` : ""})`
+            : "";
+        setTranspiledDoc({
+          runId: activeRunId,
+          html: buildSandboxTranspileErrorDocument(
+            targetLang === "typescript" ? "TypeScript" : "React JSX",
+            `${res.error}${loc}`,
+            activeRunId,
+          ),
+        });
+        return;
+      }
+      setTranspiledDoc({
+        runId: activeRunId,
+        html: buildSandboxedPreviewDocument(targetLang, res.code, activeRunId),
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeRunId,
+    executedPayload.language,
+    executedPayload.sourceCode,
+    needsAsyncTranspile,
+  ]);
+
+  const srcDoc = needsAsyncTranspile
+    ? transpiledDoc?.runId === activeRunId
+      ? transpiledDoc.html
+      : ""
+    : syncSrcDoc;
 
   useEffect(() => {
     if (!meta.supportsLivePreview) {
@@ -286,6 +517,7 @@ export function SandboxPreview({
     ? "flex h-full min-w-0 flex-col overflow-hidden"
     : "flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-[var(--border-subtle)]";
 
+  // 1. Python (Pyodide WASM Worker)
   if (!meta.supportsLivePreview && isPythonPyodide) {
     return (
       <div className={`${containerClass} bg-[var(--bg-code)] text-[var(--text-primary)]`}>
@@ -378,7 +610,7 @@ export function SandboxPreview({
                   <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-error)]">
                     stderr
                   </p>
-                  <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[#FCA5A5]">
+                  <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]">
                     {pythonResult.stderr}
                   </pre>
                 </div>
@@ -419,6 +651,375 @@ export function SandboxPreview({
     );
   }
 
+  // 2. SQL (SQLite WASM em Web Worker isolado)
+  if (!meta.supportsLivePreview && isSqlWasm) {
+    return (
+      <div className={`${containerClass} bg-[var(--bg-code)] text-[var(--text-primary)]`}>
+        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+            <LanguageBadge language={language} size="xs" showFileName />
+            <span className="hidden truncate font-mono text-[11px] text-[var(--text-secondary)] sm:inline">
+              {getRuntimeLabel(language)}
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowSqlSchema((v) => !v)}
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+            >
+              {showSqlSchema ? "Ocultar tabelas" : "Tabelas"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleRunSql()}
+              disabled={sqlRunning}
+              className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+            >
+              {sqlRunning ? "Executando..." : "Executar SQL"}
+            </button>
+          </div>
+        </div>
+
+        {showSqlSchema ? (
+          <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)]">
+            <p className="mb-1 font-sans text-xs font-medium text-[var(--text-primary)]">
+              Tabelas de exemplo carregadas em memória (SQLite):
+            </p>
+            <ul className="space-y-0.5">
+              {SQL_SAMPLE_TABLES.map((schema) => (
+                <li key={schema} className="break-all">
+                  {schema}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {sqlProgress && sqlProgress.stage !== "ready" ? (
+          <div
+            role="status"
+            className="space-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+          >
+            <div className="flex items-center justify-between gap-2 text-[var(--text-primary)]">
+              <span>{sqlProgress.label}</span>
+              <span className="font-mono text-[11px] text-[var(--accent-primary)]">
+                {sqlProgress.percent}%
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+              <div
+                className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300"
+                style={{ width: `${sqlProgress.percent}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex-1 overflow-auto p-3.5 font-mono text-xs leading-relaxed">
+          {!sqlResult ? (
+            <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 text-center text-[var(--text-secondary)]">
+              <p className="font-mono text-xs font-medium text-[var(--text-primary)]">
+                SQLite isolado no navegador (Worker + WASM)
+              </p>
+              <p className="max-w-sm font-sans text-xs leading-relaxed text-[var(--text-secondary)]">
+                Clique em &ldquo;Executar SQL&rdquo; para rodar consultas em um
+                banco de exemplo em memória (tabelas{" "}
+                <code className="font-mono text-[var(--text-primary)]">
+                  sandbox_projects
+                </code>
+                ,{" "}
+                <code className="font-mono text-[var(--text-primary)]">
+                  profiles
+                </code>
+                ,{" "}
+                <code className="font-mono text-[var(--text-primary)]">
+                  tracks
+                </code>{" "}
+                e{" "}
+                <code className="font-mono text-[var(--text-primary)]">
+                  lessons
+                </code>
+                ).
+              </p>
+            </div>
+          ) : sqlResult.timedOut ? (
+            <div
+              role="alert"
+              className="space-y-1.5 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3 text-[var(--text-primary)]"
+            >
+              <p className="font-semibold text-[var(--accent-primary)]">
+                Consulta encerrada pelo watchdog de segurança (5s)
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                {sqlResult.runtimeError}
+              </p>
+            </div>
+          ) : sqlResult.runtimeError ? (
+            <div
+              role="alert"
+              className="rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]"
+            >
+              <p className="mb-1 font-sans text-xs font-semibold">
+                Erro na consulta SQL
+              </p>
+              <pre className="whitespace-pre-wrap break-words text-[11px]">
+                {sqlResult.runtimeError}
+              </pre>
+            </div>
+          ) : sqlResult.tables.length === 0 ? (
+            <p className="text-[var(--text-secondary)]">
+              Consulta executada com sucesso ({sqlResult.rowsModified}{" "}
+              {sqlResult.rowsModified === 1
+                ? "registro afetado"
+                : "registros afetados"}
+              ). Use <code className="font-mono text-[var(--text-primary)]">SELECT</code>{" "}
+              para visualizar linhas.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {sqlResult.tables.map((table, tIdx) => (
+                <div
+                  key={`sql-table-${tIdx}`}
+                  className="overflow-x-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                >
+                  <table className="w-full border-collapse text-left text-[11px]">
+                    <thead>
+                      <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                        {table.columns.map((col, cIdx) => (
+                          <th
+                            key={`col-${cIdx}`}
+                            className="px-2.5 py-1.5 font-semibold text-[var(--text-primary)]"
+                          >
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {table.rows.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={Math.max(1, table.columns.length)}
+                            className="px-2.5 py-2 text-[var(--text-muted)]"
+                          >
+                            Nenhuma linha retornada.
+                          </td>
+                        </tr>
+                      ) : (
+                        table.rows.map((row, rIdx) => (
+                          <tr
+                            key={`row-${rIdx}`}
+                            className="border-b border-[var(--border-subtle)]/60 last:border-b-0"
+                          >
+                            {row.map((cell, cellIdx) => (
+                              <td
+                                key={`cell-${rIdx}-${cellIdx}`}
+                                className="px-2.5 py-1.5 text-[var(--text-primary)]"
+                              >
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+
+              {sqlResult.truncated ? (
+                <p className="text-[11px] text-[var(--accent-primary)]">
+                  Resultado truncado no limite de segurança (16 KB / 200 linhas).
+                </p>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+          <span>
+            {sqlResult
+              ? `Última execução: ${sqlResult.executionMs}ms`
+              : "SQLite em memória · Watchdog 5s"}
+          </span>
+          <button
+            type="button"
+            onClick={() => downloadSourceFile(meta.fileName, sourceCode)}
+            className="font-mono text-[11px] text-[var(--text-secondary)] underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
+          >
+            Baixar {meta.fileName}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. Execução Remota (Judge0 CE / Piston via Edge Function autenticada code-runner)
+  if (!meta.supportsLivePreview && isRemoteCompiled) {
+    return (
+      <div className={`${containerClass} bg-[var(--bg-code)] text-[var(--text-primary)]`}>
+        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+            <LanguageBadge language={language} size="xs" showFileName />
+            <span className="hidden truncate font-mono text-[11px] text-[var(--text-secondary)] sm:inline">
+              {getRuntimeLabel(language)}
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleCopyCode()}
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+            >
+              {copied ? "Copiado" : "Copiar"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleRunRemote()}
+              disabled={remoteRunning}
+              className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+            >
+              {remoteRunning ? "Executando..." : `Executar ${meta.shortLabel}`}
+            </button>
+          </div>
+        </div>
+
+        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+          <label
+            htmlFor="codit-remote-stdin"
+            className="mb-1 block font-sans text-[11px] font-medium text-[var(--text-secondary)]"
+          >
+            Entrada padrão (stdin, opcional · máx.{" "}
+            {Math.round(REMOTE_RUNNER_MAX_STDIN_BYTES / 1024)} KB)
+          </label>
+          <textarea
+            id="codit-remote-stdin"
+            rows={2}
+            value={remoteStdin}
+            onChange={(ev) => setRemoteStdin(ev.target.value)}
+            placeholder="Digite entradas lidas pelo programa (uma por linha)..."
+            className="w-full resize-y rounded-md border border-[var(--border-subtle)] bg-[var(--bg-code)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+          />
+        </div>
+
+        <div className="flex-1 overflow-auto p-3.5 font-mono text-xs leading-relaxed">
+          {remoteRunning ? (
+            <div
+              role="status"
+              className="flex h-full min-h-[160px] flex-col items-center justify-center gap-2 text-center text-[var(--text-secondary)]"
+            >
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent-primary)]" />
+              <p className="font-sans text-xs text-[var(--text-primary)]">
+                Compilando e executando {meta.label} em ambiente isolado...
+              </p>
+            </div>
+          ) : remoteError ? (
+            <div
+              role="alert"
+              className="space-y-1.5 rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]"
+            >
+              <p className="font-sans text-xs font-semibold">
+                Não foi possível concluir a execução
+              </p>
+              <p className="font-sans text-xs text-[var(--text-primary)]">
+                {remoteError}
+              </p>
+            </div>
+          ) : !remoteResult ? (
+            <div className="flex h-full min-h-[160px] flex-col items-center justify-center gap-2 text-center text-[var(--text-secondary)]">
+              <p className="font-mono text-xs font-medium text-[var(--text-primary)]">
+                Execução remota isolada ({meta.label})
+              </p>
+              <p className="max-w-sm font-sans text-xs leading-relaxed text-[var(--text-secondary)]">
+                Clique em &ldquo;Executar {meta.shortLabel}&rdquo; ou pressione{" "}
+                <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[10px]">
+                  Ctrl+Enter
+                </kbd>{" "}
+                para compilar e rodar o código com limites de CPU (5s), memória
+                (128 MB) e saída (16 KB).
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                <span
+                  className={`rounded-full px-2 py-0.5 font-semibold ${
+                    remoteResult.timedOut || remoteResult.exitCode !== 0
+                      ? "bg-[var(--status-error)]/15 text-[var(--status-error)]"
+                      : "bg-[var(--status-success)]/15 text-[var(--status-success)]"
+                  }`}
+                >
+                  {remoteResult.statusLabel}
+                </span>
+                {remoteResult.exitCode !== null ? (
+                  <span className="text-[var(--text-secondary)]">
+                    código de saída: {remoteResult.exitCode}
+                  </span>
+                ) : null}
+                <span className="text-[var(--text-secondary)]">
+                  tempo: {remoteResult.executionMs}ms
+                </span>
+              </div>
+
+              {remoteResult.stdout ? (
+                <div>
+                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
+                    stdout
+                  </p>
+                  <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
+                    {remoteResult.stdout}
+                  </pre>
+                </div>
+              ) : null}
+
+              {remoteResult.stderr ? (
+                <div>
+                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-error)]">
+                    stderr
+                  </p>
+                  <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]">
+                    {remoteResult.stderr}
+                  </pre>
+                </div>
+              ) : null}
+
+              {!remoteResult.stdout && !remoteResult.stderr ? (
+                <p className="text-[var(--text-secondary)]">
+                  Execução concluída sem saída padrão.
+                </p>
+              ) : null}
+
+              {remoteResult.truncated ? (
+                <p className="text-[11px] text-[var(--accent-primary)]">
+                  Saída truncada no limite de 16 KB.
+                </p>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+          <span>
+            {remoteResult
+              ? `Última execução: ${remoteResult.executionMs}ms`
+              : "Limite: 10 execuções/min · CPU 5s"}
+          </span>
+          <button
+            type="button"
+            onClick={() => downloadSourceFile(meta.fileName, sourceCode)}
+            className="font-mono text-[11px] text-[var(--text-secondary)] underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
+          >
+            Baixar {meta.fileName}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 4. Fallback estático (caso alguma linguagem não tenha runner configurado)
   if (!meta.supportsLivePreview) {
     const lineCount = sourceCode ? sourceCode.split(/\r?\n/).length : 0;
     const lines = sourceCode.split(/\r?\n/);
@@ -485,6 +1086,7 @@ export function SandboxPreview({
     );
   }
 
+  // 5. Live Preview Iframe (HTML/CSS/JS, TypeScript, React JSX)
   return (
     <div className={`${containerClass} bg-[var(--bg-surface)]`}>
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
@@ -503,7 +1105,7 @@ export function SandboxPreview({
             {isTimedOut
               ? "watchdog 4s (tempo limite)"
               : isReady
-                ? "preview isolado"
+                ? getRuntimeLabel(language)
                 : "executando..."}
           </span>
         </div>

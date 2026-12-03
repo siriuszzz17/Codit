@@ -1,8 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
+import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
+import { getSupabaseClient } from "@/lib/supabase/client";
+import { useAuth } from "@/modules/auth/auth-provider";
+import {
+  getContinueLearningLesson,
+  type ContinueLearningTarget,
+} from "@/modules/learning/learning-service";
 
 type SandboxTabId = "html" | "python";
 
@@ -147,4 +155,123 @@ export function HeroWorkbench() {
       </div>
     </div>
   );
+}
+
+export function ContinueLearningCard({
+  target,
+}: {
+  target: ContinueLearningTarget;
+}) {
+  const lessonHref = `/trilhas/licao?slug=${encodeURIComponent(target.lesson.slug)}`;
+  const statusLabel =
+    target.status === "in_progress" ? "Em andamento" : "Próxima lição";
+
+  return (
+    <section
+      aria-labelledby="continue-learning-title"
+      className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+    >
+      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span className="rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-primary)]">
+              {statusLabel}
+            </span>
+            <span className="text-[var(--text-secondary)]">
+              {target.track.title} · +{target.lesson.xp_reward} XP
+            </span>
+          </div>
+
+          <h2
+            id="continue-learning-title"
+            className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)] sm:text-lg"
+          >
+            Continuar de onde parou: {target.lesson.title}
+          </h2>
+          <p className="max-w-[64ch] text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+            {target.lesson.summary}
+          </p>
+        </div>
+
+        <Link
+          href={lessonHref}
+          className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:text-sm"
+        >
+          Continuar lição
+        </Link>
+      </div>
+
+      <div className="space-y-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-2 font-mono text-xs">
+          <span className="text-[var(--text-secondary)]">
+            Progresso na trilha
+          </span>
+          <span className="font-medium text-[var(--text-primary)]">
+            {target.completedInTrack}/{target.totalInTrack} ({target.percentComplete}%)
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuenow={target.percentComplete}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`Progresso em ${target.track.title}`}
+          className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
+        >
+          <div
+            className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-200"
+            style={{ width: `${target.percentComplete}%` }}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function HomeLearningProgressSlot() {
+  const { user, isLoading: isAuthLoading, isConfigured } = useAuth();
+  const [target, setTarget] = useState<ContinueLearningTarget | null>(null);
+  const [resolvedUserId, setResolvedUserId] = useState<string | null>(null);
+
+  const userId = user?.id ?? null;
+
+  useEffect(() => {
+    if (!isConfigured || isAuthLoading || !userId) {
+      return;
+    }
+
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+
+    let cancelled = false;
+    void getContinueLearningLesson(userId, client)
+      .then((found) => {
+        if (!cancelled) {
+          setTarget(found);
+          setResolvedUserId(userId);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setTarget(null);
+          setResolvedUserId(userId);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthLoading, isConfigured, userId]);
+
+  if (!userId) {
+    return <FirstStepsCard />;
+  }
+
+  if (resolvedUserId === userId && target) {
+    return <ContinueLearningCard target={target} />;
+  }
+
+  return <FirstStepsCard />;
 }

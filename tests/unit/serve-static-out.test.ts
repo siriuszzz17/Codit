@@ -1,0 +1,90 @@
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  getMimeType,
+  resolveStaticFilePath,
+} from "../../scripts/serve-static-out.mjs";
+
+describe("serve-static-out", () => {
+  let tempDir = "";
+
+  beforeAll(() => {
+    tempDir = mkdtempSync(path.join(os.tmpdir(), "codit-static-out-"));
+    writeFileSync(path.join(tempDir, "index.html"), "<html>home</html>");
+    writeFileSync(path.join(tempDir, "trilhas.html"), "<html>trilhas</html>");
+    writeFileSync(path.join(tempDir, "404.html"), "<html>404</html>");
+    mkdirSync(path.join(tempDir, "trilhas"), { recursive: true });
+    writeFileSync(
+      path.join(tempDir, "trilhas", "licao.html"),
+      "<html>licao</html>",
+    );
+    mkdirSync(path.join(tempDir, "projetos"), { recursive: true });
+    writeFileSync(
+      path.join(tempDir, "projetos", "index.html"),
+      "<html>projetos</html>",
+    );
+  });
+
+  afterAll(() => {
+    if (tempDir) {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("resolve a raiz, rotas limpas .html e subdiretórios index.html", () => {
+    expect(resolveStaticFilePath(tempDir, "/")).toEqual({
+      status: 200,
+      filePath: path.join(tempDir, "index.html"),
+    });
+    expect(resolveStaticFilePath(tempDir, "/trilhas")).toEqual({
+      status: 200,
+      filePath: path.join(tempDir, "trilhas.html"),
+    });
+    expect(resolveStaticFilePath(tempDir, "/trilhas/licao")).toEqual({
+      status: 200,
+      filePath: path.join(tempDir, "trilhas", "licao.html"),
+    });
+    expect(resolveStaticFilePath(tempDir, "/projetos")).toEqual({
+      status: 200,
+      filePath: path.join(tempDir, "projetos", "index.html"),
+    });
+  });
+
+  it("retorna 404.html para rotas inexistentes", () => {
+    expect(resolveStaticFilePath(tempDir, "/rota-inexistente")).toEqual({
+      status: 404,
+      filePath: path.join(tempDir, "404.html"),
+    });
+  });
+
+  it("bloqueia path traversal e sequências malformadas", () => {
+    expect(resolveStaticFilePath(tempDir, "/../../package.json")).toEqual({
+      status: 400,
+      filePath: null,
+    });
+    expect(resolveStaticFilePath(tempDir, "/%2e%2e/%2e%2e/secret")).toEqual({
+      status: 400,
+      filePath: null,
+    });
+    expect(resolveStaticFilePath(tempDir, "/%E0%A4%A")).toEqual({
+      status: 400,
+      filePath: null,
+    });
+    expect(resolveStaticFilePath(tempDir, "/index.html%00.png")).toEqual({
+      status: 400,
+      filePath: null,
+    });
+  });
+
+  it("resolve MIME types esperados para artefatos web e WASM", () => {
+    expect(getMimeType("app.html")).toBe("text/html; charset=utf-8");
+    expect(getMimeType("bundle.js")).toBe("application/javascript; charset=utf-8");
+    expect(getMimeType("pyodide.wasm")).toBe("application/wasm");
+    expect(getMimeType("manifest.webmanifest")).toBe(
+      "application/manifest+json; charset=utf-8",
+    );
+    expect(getMimeType("unknown.bin")).toBe("application/octet-stream");
+  });
+});

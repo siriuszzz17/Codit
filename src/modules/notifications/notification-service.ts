@@ -591,3 +591,58 @@ export function playNotificationChime(): void {
     // Web Audio indisponível ou bloqueado sem gesto prévio.
   }
 }
+
+export function hasStudiedToday(
+  lastActivityDate: string | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!lastActivityDate || typeof lastActivityDate !== "string") {
+    return false;
+  }
+  const normalized = lastActivityDate.trim().slice(0, 10);
+  const todayUtc = now.toISOString().slice(0, 10);
+  return normalized === todayUtc;
+}
+
+export function computeNextDailyReminderDate(
+  timeHHMM: string,
+  studiedToday: boolean,
+  now: Date = new Date(),
+): Date {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(timeHHMM);
+  const hours = match ? Number(match[1]) : 19;
+  const minutes = match ? Number(match[2]) : 0;
+
+  const target = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    hours,
+    minutes,
+    0,
+    0,
+  );
+
+  if (studiedToday || target.getTime() <= now.getTime()) {
+    target.setDate(target.getDate() + 1);
+  }
+
+  return target;
+}
+
+export function buildDailyReminderCopy(currentStreak: number): {
+  title: string;
+  body: string;
+} {
+  if (currentStreak > 0) {
+    const dayLabel = currentStreak === 1 ? "dia" : "dias";
+    return {
+      title: `Proteja sua sequência de ${currentStreak} ${dayLabel}`,
+      body: "Complete uma lição hoje no Codit para manter sua sequência ativa.",
+    };
+  }
+  return {
+    title: "Hora de praticar no Codit",
+    body: "Reserve alguns minutos para avançar nas trilhas de JavaScript e Python.",
+  };
+}

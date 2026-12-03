@@ -2,10 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import { parseIceServersPayload } from "@/modules/messaging/messaging-schemas";
 import {
+  computeCallFailureHint,
+  extractPeerDiagnosticsFromStats,
   isPolitePeer,
   VoiceCallSessionManager,
   type VoiceCallSnapshot,
 } from "@/modules/messaging/voice-call-manager";
+import * as errorObservability from "@/lib/error-observability";
 import {
   acquireCameraVideoStream,
   acquireScreenShareStream,
@@ -717,5 +720,155 @@ describe("webrtc-media & voice-call-manager", () => {
     expect(parseIceServersPayload({ iceServers: [] })).toBeNull();
     expect(parseIceServersPayload({ iceServers: [{ urls: "http://x" }] })).toBeNull();
     expect(parseIceServersPayload(null)).toBeNull();
+  });
+
+  it("extrai diagnosticos completos de getStats() incluindo relay, protocolo, jitter, perda e RTT", () => {
+    const stats = [
+      {
+        id: "transport-1",
+        type: "transport",
+        selectedCandidatePairId: "pair-1",
+      },
+      {
+        id: "pair-1",
+        type: "candidate-pair",
+        state: "succeeded",
+        nominated: true,
+        localCandidateId: "local-1",
+        remoteCandidateId: "remote-1",
+        currentRoundTripTime: 0.084,
+      },
+      {
+        id: "local-1",
+        type: "local-candidate",
+        candidateType: "relay",
+        protocol: "udp",
+        relayProtocol: "tls",
+      },
+      {
+        id: "remote-1",
+        type: "remote-candidate",
+        candidateType: "srflx",
+        protocol: "udp",
+      },
+      {
+        id: "in-audio",
+        type: "inbound-rtp",
+        packetsLost: 5,
+        packetsReceived: 195,
+        jitter: 0.0145,
+      },
+    ];
+
+    const diag = extractPeerDiagnosticsFromStats(stats, {
+      remoteUserId: "33333333-3333-4333-8333-333333333333",
+      remoteLabel: "Bruno",
+      iceConnectionState: "connected",
+      connectionState: "connected",
+      connectMs: 1230,
+    });
+
+    expect(diag).toMatchObject({
+      candidateType: "relay",
+      usingTurn: true,
+      localProtocol: "udp",
+      relayProtocol: "tls",
+      packetsLost: 5,
+      packetLossPct: 2.5,
+      rttMs: 84,
+      jitterMs: 14.5,
+      connectMs: 1230,
+    });
+
+    expect(
+      computeCallFailureHint(false, [
+        { ...diag, iceConnectionState: "failed", usingTurn: false },
+      ]),
+    ).toContain("sem servidor TURN");
+    expect(
+      computeCallFailureHint(true, [
+        { ...diag, iceConnectionState: "failed", usingTurn: false },
+      ]),
+    ).toContain("candidato TURN/relay");
+    expect(
+      computeCallFailureHint(true, [
+        { ...diag, iceConnectionState: "failed", usingTurn: true },
+      ]),
+    ).toContain("TURN ativo");
+  });
+
+  it("registra telemetria sanitizada sem PII quando turn-credentials falha e ao encerrar chamada", async () => {
+    const captureSpy = vi
+      .spyOn(errorObservability, "captureErrorEvent")
+      .mockResolvedValue(undefined);
+
+    const convId = "11111111-1111-4111-8111-111111111111";
+    const userA = "22222222-2222-4222-8222-222222222222";
+    const userB = "33333333-3333-4333-8333-333333333333";
+
+    const channelStub = {
+      on: vi.fn().mockReturnThis(),
+      subscribe: vi.fn((cb?: (status: string) => void) => {
+        cb?.("SUBSCRIBED");
+        return channelStub;
+      }),
+      track: vi.fn().mockResolvedValue("ok"),
+      untrack: vi.fn().mockResolvedValue("ok"),
+      send: vi.fn().mockResolvedValue("ok"),
+      presenceState: vi.fn().mockReturnValue({}),
+    };
+
+    const client = {
+      channel: vi.fn().mockReturnValue(channelStub),
+      removeChannel: vi.fn().mockResolvedValue("ok"),
+      functions: {
+        invoke: vi.fn().mockResolvedValue({
+          data: null,
+          error: { context: { status: 503 }, message: "turn_not_configured" },
+        }),
+      },
+    } as unknown as CoditSupabaseClient;
+
+    vi.stubGlobal("RTCPeerConnection", vi.fn());
+    vi.stubGlobal("navigator", {
+      mediaDevices: {
+        getUserMedia: vi.fn().mockRejectedValue(new Error("no mic")),
+      },
+    });
+
+    try {
+      const manager = new VoiceCallSessionManager({
+        client,
+        conversationId: convId,
+        conversationTitle: "Grupo Estudo",
+        isGroup: true,
+        localUser: {
+          userId: userA,
+          username: "ana",
+          fullName: "Ana Silva",
+          avatarUrl: null,
+        },
+        allowedMemberIds: [userA, userB],
+        onStateChange: vi.fn(),
+      });
+
+      await manager.start();
+      await manager.leaveCall();
+
+      const problemTypes = captureSpy.mock.calls.map(
+        (call) => call[0].problemType,
+      );
+      expect(problemTypes).toContain("webrtc:turn_fetch_failed");
+      expect(problemTypes).toContain("webrtc:call_summary");
+
+      const allSerialized = JSON.stringify(captureSpy.mock.calls);
+      expect(allSerialized).not.toContain(convId);
+      expect(allSerialized).not.toContain(userA);
+      expect(allSerialized).not.toContain(userB);
+      expect(allSerialized).not.toContain("Ana Silva");
+    } finally {
+      captureSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 });

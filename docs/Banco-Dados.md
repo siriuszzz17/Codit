@@ -54,4 +54,10 @@
 - **`storage.objects` (`bucket_id = 'chat-attachments'`):** leitura/upload restritos a membros ativos da conversa correspondente ao 1º segmento do path.
 
 ## 4. Navegação
+- **`20261203000004_add_code_runner_rate_limits.sql`:** amplia `runtime_target` com `'client_sql_wasm'` e cria `public.code_runner_rate_limits` (RLS estrito sem acesso público/autenticado) + RPC `SECURITY DEFINER` `consume_code_runner_rate_limit` (exclusiva `service_role`).
+- **`20261203000006_add_project_collaboration.sql`:** cria `public.sandbox_project_collaborators` (somente `SELECT` direto; mutações via `invite_project_collaborator`, `respond_project_collaborator_invite`, `remove_project_collaborator`), `can_collaborate_on_project()`, trigger de revogação em `user_blocks`, `SELECT` em `sandbox_projects` para colaboradores aceitos e autorização em `realtime.messages` para `codit:collab:<projectId>`.
+- **`20261203000007_add_spaced_repetition_and_daily_challenge.sql`:** cria `public.lesson_reviews` e `public.daily_challenge_completions` (RLS estrita ao dono, escrita apenas via RPC `SECURITY DEFINER`), RPCs `schedule_lesson_review`, `get_daily_challenge`, `complete_daily_challenge`, integra agendamento SM-2 em `record_lesson_attempt` e adiciona `retention_rate` / `due_reviews_count` em `get_learning_retention_analytics`.
+
+- **`20261203000009_add_profile_preferred_locale.sql`:** adiciona `profiles.preferred_locale TEXT NOT NULL DEFAULT 'system'` com `CHECK (preferred_locale IN ('system', 'pt-BR', 'en'))`, protegido pela RLS existente de `public.profiles`.
+
 [[INDEX]] · [[Backend]] · [[Auth-Seguranca]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[STATE]]

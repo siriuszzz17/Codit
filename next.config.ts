@@ -10,7 +10,7 @@ function buildGlobalCsp(isDev: boolean): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data: https://*.supabase.co https://lh3.googleusercontent.com https://avatars.githubusercontent.com",
     "font-src 'self' data:",
-    "media-src 'self' blob:",
+    "media-src 'self' blob: https://*.supabase.co",
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net/pyodide/v0.27.4/full/${isDev ? " ws: wss:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",

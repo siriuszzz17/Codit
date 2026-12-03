@@ -15,22 +15,32 @@ import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
 import {
   DEFAULT_APPEARANCE_PREFS,
+  DEFAULT_EDITOR_PREFS,
   type AppAppearancePrefs,
+  type EditorPrefs,
 } from "@/modules/theme/appearance-catalog";
 import {
   applyAppearanceToDocument,
   fetchUserAppearance,
   normalizeAppearancePrefs,
+  normalizeEditorPrefs,
   persistUserAppearance,
+  persistUserEditorPrefs,
   readLocalAppearance,
+  readLocalEditorPrefs,
+  resolveUserEditorPrefs,
   writeLocalAppearance,
+  writeLocalEditorPrefs,
 } from "@/modules/theme/appearance-service";
 
 export interface AppearanceContextValue {
   prefs: AppAppearancePrefs;
+  editorPrefs: EditorPrefs;
   isSyncing: boolean;
   updateAppearance: (patch: Partial<AppAppearancePrefs>) => void;
   resetAppearance: () => void;
+  updateEditorPrefs: (patch: Partial<EditorPrefs>) => void;
+  resetEditorPrefs: () => void;
 }
 
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
@@ -43,9 +53,15 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<AppAppearancePrefs>(() => {
     return readLocalAppearance(null) ?? { ...DEFAULT_APPEARANCE_PREFS };
   });
+  const [editorPrefs, setEditorPrefs] = useState<EditorPrefs>(() => {
+    return readLocalEditorPrefs(null) ?? { ...DEFAULT_EDITOR_PREFS };
+  });
   const [isSyncing, setIsSyncing] = useState(false);
 
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const editorPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const loadedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -73,6 +89,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     void fetchUserAppearance(user, client).then((remotePrefs) => {
       if (!cancelled) {
         setPrefs(remotePrefs);
+        setEditorPrefs(resolveUserEditorPrefs(user));
       }
     });
 
@@ -85,6 +102,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     return () => {
       if (persistTimerRef.current !== null) {
         clearTimeout(persistTimerRef.current);
+      }
+      if (editorPersistTimerRef.current !== null) {
+        clearTimeout(editorPersistTimerRef.current);
       }
     };
   }, []);
@@ -118,6 +138,35 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     [isConfigured, isOnline, userId],
   );
 
+  const scheduleEditorPersistence = useCallback(
+    (nextEditorPrefs: EditorPrefs) => {
+      writeLocalEditorPrefs(nextEditorPrefs, userId);
+
+      if (!userId || !isConfigured || !isOnline) {
+        return;
+      }
+
+      const client = getSupabaseClient();
+      if (!client) {
+        return;
+      }
+
+      if (editorPersistTimerRef.current !== null) {
+        clearTimeout(editorPersistTimerRef.current);
+      }
+
+      editorPersistTimerRef.current = setTimeout(() => {
+        setIsSyncing(true);
+        void persistUserEditorPrefs(userId, nextEditorPrefs, client)
+          .catch(() => undefined)
+          .finally(() => {
+            setIsSyncing(false);
+          });
+      }, 500);
+    },
+    [isConfigured, isOnline, userId],
+  );
+
   const updateAppearance = useCallback(
     (patch: Partial<AppAppearancePrefs>) => {
       setPrefs((current) => {
@@ -135,14 +184,42 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     schedulePersistence(next);
   }, [schedulePersistence]);
 
+  const updateEditorPrefs = useCallback(
+    (patch: Partial<EditorPrefs>) => {
+      setEditorPrefs((current) => {
+        const next = normalizeEditorPrefs({ ...current, ...patch });
+        scheduleEditorPersistence(next);
+        return next;
+      });
+    },
+    [scheduleEditorPersistence],
+  );
+
+  const resetEditorPrefs = useCallback(() => {
+    const next = { ...DEFAULT_EDITOR_PREFS };
+    setEditorPrefs(next);
+    scheduleEditorPersistence(next);
+  }, [scheduleEditorPersistence]);
+
   const value = useMemo<AppearanceContextValue>(
     () => ({
       prefs,
+      editorPrefs,
       isSyncing,
       updateAppearance,
       resetAppearance,
+      updateEditorPrefs,
+      resetEditorPrefs,
     }),
-    [isSyncing, prefs, resetAppearance, updateAppearance],
+    [
+      editorPrefs,
+      isSyncing,
+      prefs,
+      resetAppearance,
+      resetEditorPrefs,
+      updateAppearance,
+      updateEditorPrefs,
+    ],
   );
 
   return (
@@ -150,6 +227,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       {children}
     </AppearanceContext.Provider>
   );
+}
+
+export function useAppearanceOptional(): AppearanceContextValue | null {
+  return useContext(AppearanceContext);
 }
 
 export function useAppearance(): AppearanceContextValue {

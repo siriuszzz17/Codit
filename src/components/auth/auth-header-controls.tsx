@@ -4,12 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { isAllowedAvatarPath } from "@/modules/profiles/profile-themes";
 
 function resolveDisplayLabel(
   username: string | undefined,
   fullName: string | undefined,
   email: string | undefined,
+  fallbackLabel: string,
 ): string {
   const cleanHandle = username?.trim().replace(/^@+/, "");
   if (cleanHandle) {
@@ -25,7 +27,7 @@ function resolveDisplayLabel(
   }
 
   const emailPrefix = email?.split("@")[0]?.trim();
-  return emailPrefix || "Minha conta";
+  return emailPrefix || fallbackLabel;
 }
 
 export function AuthHeaderControls({
@@ -34,6 +36,7 @@ export function AuthHeaderControls({
   variant?: "sidebar" | "mobile-icon";
 }) {
   const { user, profile, isLoading, signOut } = useAuth();
+  const { t } = useI18n();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
@@ -65,6 +68,7 @@ export function AuthHeaderControls({
       profile?.full_name ??
         (user.user_metadata?.full_name as string | undefined),
       user.email,
+      t("auth.myAccount"),
     );
     const avatarUrl = profile?.avatar_url ?? null;
     const isPixelAvatar =
@@ -75,8 +79,8 @@ export function AuthHeaderControls({
       return (
         <Link
           href="/conta"
-          title={`Perfil (${label})`}
-          aria-label={`Abrir perfil ${label}`}
+          title={t("auth.profileTooltip", { label })}
+          aria-label={t("auth.openProfile", { label })}
           className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
         >
           {showAvatar && avatarUrl ? (
@@ -118,7 +122,7 @@ export function AuthHeaderControls({
       <div className="flex items-center gap-1">
         <Link
           href="/conta"
-          title="Abrir meu perfil"
+          title={t("auth.goToProfile")}
           className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2.5 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
         >
           {showAvatar && avatarUrl ? (
@@ -150,8 +154,8 @@ export function AuthHeaderControls({
           type="button"
           onClick={() => void handleSignOut()}
           disabled={isSigningOut}
-          aria-label={isSigningOut ? "Saindo da conta" : "Sair"}
-          title="Sair"
+          aria-label={isSigningOut ? t("auth.signingOut") : t("auth.signOut")}
+          title={t("auth.signOut")}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <svg
@@ -178,11 +182,11 @@ export function AuthHeaderControls({
     return (
       <Link
         href="/auth"
-        aria-label="Entrar na conta"
-        title="Entrar"
+        aria-label={t("auth.signIn")}
+        title={t("auth.signIn")}
         className="inline-flex h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
       >
-        Entrar
+        {t("auth.signIn")}
       </Link>
     );
   }
@@ -193,13 +197,13 @@ export function AuthHeaderControls({
         href="/auth"
         className="inline-flex h-9 flex-1 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
       >
-        Entrar
+        {t("auth.signIn")}
       </Link>
       <Link
         href="/auth?mode=signup"
         className="inline-flex h-9 flex-1 items-center justify-center rounded-md bg-[var(--accent-primary)] px-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
       >
-        Criar conta
+        {t("auth.signUp")}
       </Link>
     </div>
   );

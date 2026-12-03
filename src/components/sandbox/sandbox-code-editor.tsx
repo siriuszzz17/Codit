@@ -5,11 +5,19 @@ import CodeMirror from "@uiw/react-codemirror";
 import { css } from "@codemirror/lang-css";
 import { html } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { Prec, type Extension } from "@codemirror/state";
+import {
+  HighlightStyle,
+  indentUnit,
+  syntaxHighlighting,
+} from "@codemirror/language";
+import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { yCollab } from "y-codemirror.next";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";
+import type { SandboxCollabEditorBinding } from "@/modules/sandbox/collab/use-project-collaboration";
+import { DEFAULT_EDITOR_PREFS } from "@/modules/theme/appearance-catalog";
+import { useAppearanceOptional } from "@/modules/theme/appearance-provider";
 
 export type CodeEditorLanguage =
   | "html"
@@ -102,6 +110,33 @@ const coditEditorTheme = EditorView.theme({
     backgroundColor: "rgba(16, 185, 129, 0.20)",
     outline: "1px solid rgba(16, 185, 129, 0.50)",
   },
+  ".cm-ySelection": {
+    borderRadius: "2px",
+  },
+  ".cm-ySelectionCaret": {
+    position: "relative",
+    borderLeft: "2px solid",
+    marginLeft: "-1px",
+    marginRight: "-1px",
+    boxSizing: "border-box",
+    display: "inline",
+  },
+  ".cm-ySelectionInfo": {
+    position: "absolute",
+    top: "-1.35em",
+    left: "-1px",
+    fontSize: "10px",
+    fontFamily: "var(--font-mono)",
+    fontWeight: "600",
+    lineHeight: "1.2",
+    padding: "1px 5px",
+    borderRadius: "4px 4px 4px 0",
+    color: "#111318",
+    whiteSpace: "nowrap",
+    pointerEvents: "none",
+    userSelect: "none",
+    zIndex: "20",
+  },
 });
 
 const coditHighlightStyle = HighlightStyle.define([
@@ -132,6 +167,7 @@ interface SandboxCodeEditorProps {
   onFormatShortcut?: () => void;
   minHeight?: string;
   readOnly?: boolean;
+  collabBinding?: SandboxCollabEditorBinding | null;
 }
 
 export function SandboxCodeEditor({
@@ -143,7 +179,12 @@ export function SandboxCodeEditor({
   onFormatShortcut,
   minHeight = "280px",
   readOnly = false,
+  collabBinding = null,
 }: SandboxCodeEditorProps) {
+  const appearance = useAppearanceOptional();
+  const editorPrefs = appearance?.editorPrefs ?? DEFAULT_EDITOR_PREFS;
+  const isCollab = Boolean(collabBinding);
+
   const extensions = useMemo<Extension[]>(() => {
     const langExt: Extension[] = [];
     if (language === "html") {
@@ -179,32 +220,69 @@ export function SandboxCodeEditor({
       ]),
     );
 
-    return [
+    const fontSizeTheme = EditorView.theme({
+      "&": {
+        fontSize: `${editorPrefs.fontSize}px`,
+      },
+    });
+
+    const baseExtensions: Extension[] = [
       ...langExt,
       coditEditorTheme,
+      fontSizeTheme,
       syntaxHighlighting(coditHighlightStyle),
-      EditorView.lineWrapping,
+      EditorState.tabSize.of(editorPrefs.tabSize),
+      indentUnit.of(" ".repeat(editorPrefs.tabSize)),
       EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
       shortcutsExt,
     ];
-  }, [ariaLabel, language, onFormatShortcut, onRunShortcut]);
+
+    if (collabBinding) {
+      baseExtensions.push(
+        yCollab(collabBinding.yText, collabBinding.awareness, {
+          undoManager: collabBinding.undoManager,
+        }),
+      );
+    }
+
+    if (editorPrefs.lineWrapping) {
+      baseExtensions.push(EditorView.lineWrapping);
+    }
+
+    return baseExtensions;
+  }, [
+    ariaLabel,
+    collabBinding,
+    editorPrefs.fontSize,
+    editorPrefs.lineWrapping,
+    editorPrefs.tabSize,
+    language,
+    onFormatShortcut,
+    onRunShortcut,
+  ]);
+
+  const initialCollabValue = useMemo(
+    () => (collabBinding ? collabBinding.yText.toString() : ""),
+    [collabBinding],
+  );
 
   return (
     <div className="codit-cm-wrapper flex-1 overflow-hidden bg-[var(--bg-code)] font-mono">
       <CodeMirror
-        value={value}
+        key={isCollab ? "collab" : "local"}
+        value={isCollab ? initialCollabValue : value}
         height="100%"
         minHeight={minHeight}
         theme="none"
         readOnly={readOnly}
         extensions={extensions}
-        onChange={onChange}
+        onChange={isCollab ? undefined : onChange}
         basicSetup={{
-          lineNumbers: true,
-          highlightActiveLineGutter: true,
+          lineNumbers: editorPrefs.lineNumbers,
+          highlightActiveLineGutter: editorPrefs.lineNumbers,
           highlightSpecialChars: true,
-          history: true,
-          foldGutter: true,
+          history: !isCollab,
+          foldGutter: editorPrefs.lineNumbers,
           drawSelection: true,
           dropCursor: true,
           allowMultipleSelections: true,
@@ -219,11 +297,11 @@ export function SandboxCodeEditor({
           closeBracketsKeymap: true,
           defaultKeymap: true,
           searchKeymap: true,
-          historyKeymap: true,
+          historyKeymap: !isCollab,
           foldKeymap: true,
           completionKeymap: true,
           lintKeymap: false,
-          tabSize: 2,
+          tabSize: editorPrefs.tabSize,
         }}
       />
     </div>

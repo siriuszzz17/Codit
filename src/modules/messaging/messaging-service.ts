@@ -23,11 +23,16 @@ import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
 import {
   chatReactionEmojiSchema,
   createGroupConversationSchema,
+  editChatMessageSchema,
+  formatAudioDuration,
   groupTitleSchema,
   MAX_GROUP_MEMBERS,
+  sanitizeAudioWaveform,
   searchConversationQuerySchema,
   sendChatMessageSchema,
   sendCodeMessageSchema,
+  validateChatAttachmentFile,
+  validateChatAudioFile,
   validateChatImageFile,
   validateGroupMemberAddition,
 } from "@/modules/messaging/messaging-schemas";
@@ -50,10 +55,28 @@ export interface ConversationSummary {
   displayTitle: string;
 }
 
+export interface ChatMessageReplyPreview {
+  id: string;
+  senderId: string | null;
+  senderName: string | null;
+  content: string;
+  messageType: ChatMessageRow["message_type"];
+  isDeleted: boolean;
+}
+
 export interface ChatMessageItem {
   message: ChatMessageRow;
   sender: PublicProfileRow | null;
   reactions?: ChatMessageReactionRow[] | undefined;
+  replyTo?: ChatMessageReplyPreview | null | undefined;
+}
+
+export interface ListConversationMessagesOptions {
+  limit?: number;
+  before?: {
+    createdAt: string;
+    id?: string;
+  };
 }
 
 export interface MessagingServiceErrorDetails {
@@ -389,7 +412,7 @@ export async function listUserConversations(
 export async function listConversationMessages(
   userId: string,
   conversationId: string,
-  options?: { limit?: number },
+  options?: ListConversationMessagesOptions,
   client: CoditSupabaseClient = requireSupabaseClient(),
 ): Promise<ChatMessageItem[]> {
   const validUserId = assertValidUuid(userId, "Identificador do usuário");
@@ -406,12 +429,29 @@ export async function listConversationMessages(
     });
   });
 
-  const { data, error, status } = await client
+  let query = client
     .from("chat_messages")
     .select("*")
     .eq("conversation_id", validConversationId)
-    .is("deleted_at", null)
+    .is("deleted_at", null);
+
+  if (options?.before?.createdAt) {
+    const beforeCreatedAt = options.before.createdAt;
+    const beforeId = options.before.id
+      ? assertValidUuid(options.before.id, "Cursor de mensagem")
+      : null;
+    if (beforeId) {
+      query = query.or(
+        `created_at.lt.${beforeCreatedAt},and(created_at.eq.${beforeCreatedAt},id.lt.${beforeId})`,
+      );
+    } else {
+      query = query.lt("created_at", beforeCreatedAt);
+    }
+  }
+
+  const { data, error, status } = await query
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(limit);
 
   if (error) {
@@ -427,7 +467,51 @@ export async function listConversationMessages(
     return [];
   }
 
-  const senderIds = Array.from(new Set(rows.map((item) => item.sender_id)));
+  const rowById = new Map<string, ChatMessageRow>(
+    rows.map((item) => [item.id, item]),
+  );
+
+  // B1: busca mensagens respondidas que não estão nesta página (antigas ou removidas)
+  const replyIds = Array.from(
+    new Set(
+      rows
+        .map((item) => item.reply_to_message_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const missingReplyIds = replyIds.filter((id) => !rowById.has(id));
+  const extraReplyRows = new Map<
+    string,
+    Pick<
+      ChatMessageRow,
+      "id" | "sender_id" | "content" | "message_type" | "deleted_at"
+    >
+  >();
+
+  if (missingReplyIds.length > 0) {
+    try {
+      const { data: replyData, error: replyError } = await client
+        .from("chat_messages")
+        .select("id, sender_id, content, message_type, deleted_at")
+        .eq("conversation_id", validConversationId)
+        .in("id", missingReplyIds);
+
+      if (!replyError && replyData) {
+        for (const r of replyData) {
+          extraReplyRows.set(r.id, r);
+        }
+      }
+    } catch {
+      // Fallback silencioso caso o cliente mockado não implemente busca secundária.
+    }
+  }
+
+  const senderIds = Array.from(
+    new Set([
+      ...rows.map((item) => item.sender_id),
+      ...Array.from(extraReplyRows.values()).map((item) => item.sender_id),
+    ]),
+  );
   const {
     data: sendersData,
     error: sendersError,
@@ -465,11 +549,43 @@ export async function listConversationMessages(
     // Tabela de reações opcional antes da migração Fase 3.
   }
 
-  return rows.map((message) => ({
-    message,
-    sender: senderMap.get(message.sender_id) ?? null,
-    reactions: reactionsByMessage.get(message.id) ?? [],
-  }));
+  return rows.map((message) => {
+    let replyTo: ChatMessageReplyPreview | null = null;
+    if (message.reply_to_message_id) {
+      const target =
+        rowById.get(message.reply_to_message_id) ??
+        extraReplyRows.get(message.reply_to_message_id) ??
+        null;
+      if (!target || target.deleted_at !== null) {
+        replyTo = {
+          id: message.reply_to_message_id,
+          senderId: target?.sender_id ?? null,
+          senderName: target
+            ? (senderMap.get(target.sender_id)?.full_name ?? null)
+            : null,
+          content: "[Mensagem removida]",
+          messageType: "text",
+          isDeleted: true,
+        };
+      } else {
+        replyTo = {
+          id: target.id,
+          senderId: target.sender_id,
+          senderName: senderMap.get(target.sender_id)?.full_name ?? null,
+          content: target.content,
+          messageType: target.message_type,
+          isDeleted: false,
+        };
+      }
+    }
+
+    return {
+      message,
+      sender: senderMap.get(message.sender_id) ?? null,
+      reactions: reactionsByMessage.get(message.id) ?? [],
+      ...(replyTo ? { replyTo } : {}),
+    };
+  });
 }
 
 export async function getOrCreateDirectConversation(
@@ -780,6 +896,7 @@ export async function sendConversationMessage(
   conversationId: string,
   rawContent: string,
   client: CoditSupabaseClient = requireSupabaseClient(),
+  options?: { replyToMessageId?: string | null },
 ): Promise<ChatMessageItem> {
   const validUserId = assertValidUuid(userId, "Identificador do usuário");
   const validConversationId = assertValidUuid(
@@ -794,7 +911,10 @@ export async function sendConversationMessage(
     });
   });
 
-  const parsed = sendChatMessageSchema.safeParse({ content: rawContent });
+  const parsed = sendChatMessageSchema.safeParse({
+    content: rawContent,
+    replyToMessageId: options?.replyToMessageId ?? undefined,
+  });
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
     throw new MessagingValidationError(
@@ -869,6 +989,9 @@ export async function sendConversationMessage(
       sender_id: validUserId,
       message_type: "text",
       content: parsed.data.content,
+      ...(parsed.data.replyToMessageId
+        ? { reply_to_message_id: parsed.data.replyToMessageId }
+        : {}),
     })
     .select("*")
     .single();
@@ -920,6 +1043,32 @@ export async function softDeleteConversationMessage(
     });
   });
 
+  // Captura o storage_path antes do soft-delete, pois o trigger zera metadata_json.
+  let storagePathToRemove: string | null = null;
+  try {
+    const { data: existingRow } = await client
+      .from("chat_messages")
+      .select("message_type, metadata_json")
+      .eq("id", validMessageId)
+      .eq("sender_id", validUserId)
+      .is("deleted_at", null)
+      .maybeSingle();
+
+    const rawPath = existingRow?.metadata_json?.storage_path;
+    if (
+      existingRow &&
+      (existingRow.message_type === "audio" ||
+        existingRow.message_type === "image" ||
+        existingRow.message_type === "file") &&
+      typeof rawPath === "string" &&
+      rawPath.trim().length > 0
+    ) {
+      storagePathToRemove = rawPath.trim();
+    }
+  } catch {
+    storagePathToRemove = null;
+  }
+
   const { data, error, status } = await client
     .from("chat_messages")
     .update({
@@ -939,7 +1088,93 @@ export async function softDeleteConversationMessage(
     });
   }
 
+  if (data !== null && storagePathToRemove) {
+    try {
+      await client.storage
+        .from("chat-attachments")
+        .remove([storagePathToRemove]);
+    } catch {
+      // Remoção de arquivo no Storage é best-effort após a redação da mensagem.
+    }
+  }
+
   return data !== null;
+}
+
+export async function editConversationMessage(
+  userId: string,
+  messageId: string,
+  rawContent: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<ChatMessageRow> {
+  const validUserId = assertValidUuid(userId, "Identificador do usuário");
+  const validMessageId = assertValidUuid(
+    messageId,
+    "Identificador da mensagem",
+  );
+
+  await assertAuthenticatedUserMatches(validUserId, client, (message) => {
+    return new MessagingServiceError(message, {
+      code: "AUTH_USER_MISMATCH",
+      status: 403,
+    });
+  });
+
+  const parsed = editChatMessageSchema.safeParse({ content: rawContent });
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    throw new MessagingValidationError(
+      firstIssue?.message ?? "Escreva um conteúdo válido para editar.",
+    );
+  }
+
+  const { data, error, status } = await client.rpc("edit_chat_message", {
+    p_message_id: validMessageId,
+    p_content: parsed.data.content,
+  });
+
+  if (error || !data) {
+    throw toMessagingServiceError(
+      error ?? new Error("Não foi possível editar a mensagem."),
+      {
+        status,
+        table: "chat_messages",
+        operation: "editConversationMessage.rpc",
+      },
+    );
+  }
+
+  return data;
+}
+
+export async function updateSendReadReceiptsPreference(
+  userId: string,
+  enabled: boolean,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<boolean> {
+  const validUserId = assertValidUuid(userId, "Identificador do usuário");
+
+  await assertAuthenticatedUserMatches(validUserId, client, (message) => {
+    return new MessagingServiceError(message, {
+      code: "AUTH_USER_MISMATCH",
+      status: 403,
+    });
+  });
+
+  const { error, status } = await client
+    .from("profiles")
+    .update({ send_read_receipts: Boolean(enabled) })
+    .eq("id", validUserId);
+
+  if (error) {
+    throw toMessagingServiceError(error, {
+      status,
+      table: "profiles",
+      operation: "updateSendReadReceiptsPreference",
+    });
+  }
+
+  return Boolean(enabled);
 }
 
 export async function markConversationRead(
@@ -1225,6 +1460,213 @@ export async function sendImageConversationMessage(
         status,
         table: "chat_messages",
         operation: "sendImageConversationMessage.insert",
+      },
+    );
+  }
+
+  const { data: senderData } = await client
+    .from("public_profiles")
+    .select("*")
+    .eq("id", validUserId)
+    .maybeSingle();
+
+  return {
+    message: data,
+    sender: senderData ?? null,
+    reactions: [],
+  };
+}
+
+export async function sendFileConversationMessage(
+  userId: string,
+  conversationId: string,
+  file: File,
+  caption?: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+  options?: { replyToMessageId?: string | null },
+): Promise<ChatMessageItem> {
+  const validUserId = assertValidUuid(userId, "Identificador do usuário");
+  const validConversationId = assertValidUuid(
+    conversationId,
+    "Identificador da conversa",
+  );
+  const validReplyToId = options?.replyToMessageId
+    ? assertValidUuid(options.replyToMessageId, "Mensagem respondida")
+    : null;
+
+  await assertAuthenticatedUserMatches(validUserId, client, (message) => {
+    return new MessagingServiceError(message, {
+      code: "AUTH_USER_MISMATCH",
+      status: 403,
+    });
+  });
+
+  const validation = validateChatAttachmentFile(file);
+  if (!validation.ok) {
+    throw new MessagingValidationError(validation.message);
+  }
+
+  await assertCanSendInConversation(validUserId, validConversationId, client);
+
+  const randomId =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const storagePath = `${validConversationId}/${validUserId}/${randomId}.${validation.extension}`;
+
+  const { error: uploadError } = await client.storage
+    .from("chat-attachments")
+    .upload(storagePath, file, {
+      contentType: validation.mimeType,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw toMessagingServiceError(uploadError, {
+      table: "chat-attachments",
+      operation: "sendFileConversationMessage.upload",
+    });
+  }
+
+  const cleanCaption = caption?.trim() || validation.safeName;
+  const metadata: ChatMessageMetadataJson = {
+    storage_path: storagePath,
+    mime_type: validation.mimeType,
+    file_size: file.size,
+    filename: validation.safeName,
+  };
+
+  const { data, error, status } = await client
+    .from("chat_messages")
+    .insert({
+      conversation_id: validConversationId,
+      sender_id: validUserId,
+      message_type: "file",
+      content: cleanCaption.slice(0, 2000),
+      metadata_json: metadata,
+      ...(validReplyToId ? { reply_to_message_id: validReplyToId } : {}),
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw toMessagingServiceError(
+      error ?? new Error("Falha ao enviar arquivo."),
+      {
+        status,
+        table: "chat_messages",
+        operation: "sendFileConversationMessage.insert",
+      },
+    );
+  }
+
+  const { data: senderData } = await client
+    .from("public_profiles")
+    .select("*")
+    .eq("id", validUserId)
+    .maybeSingle();
+
+  return {
+    message: data,
+    sender: senderData ?? null,
+    reactions: [],
+  };
+}
+
+export async function sendAudioConversationMessage(
+  userId: string,
+  conversationId: string,
+  audio: {
+    blob: Blob;
+    mimeType?: string;
+    durationMs: number;
+    waveform?: number[];
+  },
+  client: CoditSupabaseClient = requireSupabaseClient(),
+  options?: { replyToMessageId?: string | null },
+): Promise<ChatMessageItem> {
+  const validUserId = assertValidUuid(userId, "Identificador do usuário");
+  const validConversationId = assertValidUuid(
+    conversationId,
+    "Identificador da conversa",
+  );
+  const validReplyToId = options?.replyToMessageId
+    ? assertValidUuid(options.replyToMessageId, "Mensagem respondida")
+    : null;
+
+  await assertAuthenticatedUserMatches(validUserId, client, (message) => {
+    return new MessagingServiceError(message, {
+      code: "AUTH_USER_MISMATCH",
+      status: 403,
+    });
+  });
+
+  const validation = validateChatAudioFile({
+    type: audio.mimeType || audio.blob.type,
+    size: audio.blob.size,
+    durationMs: audio.durationMs,
+  });
+  if (!validation.ok) {
+    throw new MessagingValidationError(validation.message);
+  }
+
+  await assertCanSendInConversation(validUserId, validConversationId, client);
+
+  const randomId =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const storagePath = `${validConversationId}/${validUserId}/${randomId}.${validation.extension}`;
+
+  const { error: uploadError } = await client.storage
+    .from("chat-attachments")
+    .upload(storagePath, audio.blob, {
+      contentType: validation.mimeType,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw toMessagingServiceError(uploadError, {
+      table: "chat-attachments",
+      operation: "sendAudioConversationMessage.upload",
+    });
+  }
+
+  const waveform = sanitizeAudioWaveform(audio.waveform);
+  const durationLabel = formatAudioDuration(validation.durationMs);
+  const metadata: ChatMessageMetadataJson = {
+    storage_path: storagePath,
+    mime_type: validation.mimeType,
+    file_size: audio.blob.size,
+    duration_ms: validation.durationMs,
+    ...(waveform.length > 0 ? { waveform } : {}),
+  };
+
+  const { data, error, status } = await client
+    .from("chat_messages")
+    .insert({
+      conversation_id: validConversationId,
+      sender_id: validUserId,
+      message_type: "audio",
+      content: `Mensagem de voz (${durationLabel})`,
+      metadata_json: metadata,
+      ...(validReplyToId ? { reply_to_message_id: validReplyToId } : {}),
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    try {
+      await client.storage.from("chat-attachments").remove([storagePath]);
+    } catch {
+      // Melhor esforço para evitar arquivo órfão caso o insert falhe.
+    }
+    throw toMessagingServiceError(
+      error ?? new Error("Falha ao enviar mensagem de voz."),
+      {
+        status,
+        table: "chat_messages",
+        operation: "sendAudioConversationMessage.insert",
       },
     );
   }

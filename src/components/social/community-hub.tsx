@@ -41,6 +41,8 @@ import {
   resolveRelationStatus,
   searchCommunityUsers,
   SocialServiceError,
+  type CommunityFeedCursor,
+  type CommunityFeedSort,
   type CommunityProjectCard,
   type UserFriendshipsBundle,
 } from "@/modules/social/social-service";
@@ -71,13 +73,17 @@ export function CommunityHub() {
   const [feedLanguage, setFeedLanguage] = useState<SandboxLanguage | "all">(
     "all",
   );
+  const [feedSort, setFeedSort] = useState<CommunityFeedSort>("recent");
   const [feedTextFilter, setFeedTextFilter] = useState("");
 
   const [initialLoading, setInitialLoading] = useState<boolean>(isConfigured);
   const [feedLoading, setFeedLoading] = useState(false);
+  const [loadingMoreFeed, setLoadingMoreFeed] = useState(false);
   const [peopleLoading, setPeopleLoading] = useState(false);
 
   const [feedProjects, setFeedProjects] = useState<CommunityProjectCard[]>([]);
+  const [feedCursor, setFeedCursor] = useState<CommunityFeedCursor | null>(null);
+  const [hasMoreFeed, setHasMoreFeed] = useState(false);
   const [peopleResults, setPeopleResults] = useState<PublicProfileRow[]>([]);
   const [friendshipsBundle, setFriendshipsBundle] =
     useState<UserFriendshipsBundle>(EMPTY_FRIENDSHIPS);
@@ -92,6 +98,7 @@ export function CommunityHub() {
   const searchInputRef = useRef(searchInput);
   const feedScopeRef = useRef(feedScope);
   const feedLanguageRef = useRef(feedLanguage);
+  const feedSortRef = useRef(feedSort);
   const handledProjectParamRef = useRef<string | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -106,6 +113,10 @@ export function CommunityHub() {
   useEffect(() => {
     feedLanguageRef.current = feedLanguage;
   }, [feedLanguage]);
+
+  useEffect(() => {
+    feedSortRef.current = feedSort;
+  }, [feedSort]);
 
   useEffect(() => {
     return () => {
@@ -133,12 +144,13 @@ export function CommunityHub() {
       }
 
       try {
-        const [projectsData, usersData, friendshipsData] = await Promise.all([
+        const [projectsPage, usersData, friendshipsData] = await Promise.all([
           listCommunityProjects(
             {
               viewerId: userId,
               scope: feedScopeRef.current,
               language: feedLanguageRef.current,
+              sortBy: feedSortRef.current,
             },
             client,
           ),
@@ -152,7 +164,9 @@ export function CommunityHub() {
           return;
         }
 
-        setFeedProjects(projectsData);
+        setFeedProjects(projectsPage.items);
+        setFeedCursor(projectsPage.nextCursor);
+        setHasMoreFeed(projectsPage.hasMore);
         setPeopleResults(usersData);
         setFriendshipsBundle(friendshipsData);
         setSocialError(null);
@@ -247,6 +261,7 @@ export function CommunityHub() {
   async function reloadFeed(
     nextScope: FeedScope,
     nextLanguage: SandboxLanguage | "all",
+    nextSort: CommunityFeedSort = feedSort,
   ) {
     const client = getSupabaseClient();
     if (!client) {
@@ -256,15 +271,18 @@ export function CommunityHub() {
     setFeedLoading(true);
     setSocialError(null);
     try {
-      const projectsData = await listCommunityProjects(
+      const projectsPage = await listCommunityProjects(
         {
           viewerId: userId,
           scope: nextScope,
           language: nextLanguage,
+          sortBy: nextSort,
         },
         client,
       );
-      setFeedProjects(projectsData);
+      setFeedProjects(projectsPage.items);
+      setFeedCursor(projectsPage.nextCursor);
+      setHasMoreFeed(projectsPage.hasMore);
       setMigrationMissing(false);
       setPermissionGrantMissing(false);
     } catch (error) {
@@ -281,6 +299,48 @@ export function CommunityHub() {
       );
     } finally {
       setFeedLoading(false);
+    }
+  }
+
+  async function handleLoadMoreFeed() {
+    if (!hasMoreFeed || !feedCursor || loadingMoreFeed) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+
+    setLoadingMoreFeed(true);
+    setSocialError(null);
+    try {
+      const nextPage = await listCommunityProjects(
+        {
+          viewerId: userId,
+          scope: feedScope,
+          language: feedLanguage,
+          sortBy: feedSort,
+          cursor: feedCursor,
+        },
+        client,
+      );
+      setFeedProjects((current) => {
+        const seen = new Set(current.map((entry) => entry.project.id));
+        const appended = nextPage.items.filter(
+          (entry) => !seen.has(entry.project.id),
+        );
+        return [...current, ...appended];
+      });
+      setFeedCursor(nextPage.nextCursor);
+      setHasMoreFeed(nextPage.hasMore);
+    } catch (error) {
+      setSocialError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível carregar mais projetos.",
+      );
+    } finally {
+      setLoadingMoreFeed(false);
     }
   }
 
@@ -322,7 +382,7 @@ export function CommunityHub() {
 
     setSocialError(null);
     try {
-      const [friendshipsData, projectsData] = await Promise.all([
+      const [friendshipsData, projectsPage] = await Promise.all([
         userId
           ? listUserFriendships(userId, client)
           : Promise.resolve(EMPTY_FRIENDSHIPS),
@@ -331,12 +391,15 @@ export function CommunityHub() {
             viewerId: userId,
             scope: feedScope,
             language: feedLanguage,
+            sortBy: feedSort,
           },
           client,
         ),
       ]);
       setFriendshipsBundle(friendshipsData);
-      setFeedProjects(projectsData);
+      setFeedProjects(projectsPage.items);
+      setFeedCursor(projectsPage.nextCursor);
+      setHasMoreFeed(projectsPage.hasMore);
       setMigrationMissing(false);
       setPermissionGrantMissing(false);
     } catch (error) {
@@ -381,12 +444,17 @@ export function CommunityHub() {
 
   function handleFeedScopeChange(nextScope: FeedScope) {
     setFeedScope(nextScope);
-    void reloadFeed(nextScope, feedLanguage);
+    void reloadFeed(nextScope, feedLanguage, feedSort);
   }
 
   function handleFeedLanguageChange(nextLanguage: SandboxLanguage | "all") {
     setFeedLanguage(nextLanguage);
-    void reloadFeed(feedScope, nextLanguage);
+    void reloadFeed(feedScope, nextLanguage, feedSort);
+  }
+
+  function handleFeedSortChange(nextSort: CommunityFeedSort) {
+    setFeedSort(nextSort);
+    void reloadFeed(feedScope, feedLanguage, nextSort);
   }
 
   async function handleCopyOwnHandle() {
@@ -717,6 +785,21 @@ export function CommunityHub() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="codit-feed-sort" className="sr-only">
+                Ordenar projetos
+              </label>
+              <select
+                id="codit-feed-sort"
+                value={feedSort}
+                onChange={(event) =>
+                  handleFeedSortChange(event.target.value as CommunityFeedSort)
+                }
+                className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+              >
+                <option value="recent">Mais recentes</option>
+                <option value="most_liked">Mais curtidos</option>
+              </select>
+
               <label htmlFor="codit-feed-language" className="sr-only">
                 Filtrar por linguagem
               </label>
@@ -754,7 +837,7 @@ export function CommunityHub() {
 
               <button
                 type="button"
-                onClick={() => void reloadFeed(feedScope, feedLanguage)}
+                onClick={() => void reloadFeed(feedScope, feedLanguage, feedSort)}
                 disabled={feedLoading || !isConfigured || !isOnline}
                 className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
               >
@@ -896,6 +979,18 @@ export function CommunityHub() {
                   </article>
                 );
               })}
+              {hasMoreFeed ? (
+                <div className="flex justify-center pt-5">
+                  <button
+                    type="button"
+                    onClick={() => void handleLoadMoreFeed()}
+                    disabled={loadingMoreFeed || !isOnline}
+                    className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {loadingMoreFeed ? "Carregando..." : "Carregar mais"}
+                  </button>
+                </div>
+              ) : null}
             </div>
           )}
         </section>

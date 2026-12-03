@@ -16,13 +16,21 @@ import {
   APP_COLOR_MODE_IDS,
   APP_THEME_IDS,
   DEFAULT_APPEARANCE_PREFS,
+  DEFAULT_EDITOR_PREFS,
+  EDITOR_FONT_SIZES,
+  EDITOR_TAB_SIZES,
   WALLPAPER_INTENSITY_IDS,
   WALLPAPER_PRESET_IDS,
   type AppAppearancePrefs,
+  type EditorFontSize,
+  type EditorPrefs,
+  type EditorTabSize,
 } from "@/modules/theme/appearance-catalog";
 
 const APPEARANCE_GLOBAL_STORAGE_KEY = "codit:appearance:v1";
 const APPEARANCE_USER_STORAGE_PREFIX = "codit:appearance:user:";
+const EDITOR_GLOBAL_STORAGE_KEY = "codit:editor-prefs:v1";
+const EDITOR_USER_STORAGE_PREFIX = "codit:editor-prefs:user:";
 
 export const appearancePrefsSchema = z.object({
   colorMode: z.enum(APP_COLOR_MODE_IDS),
@@ -248,4 +256,157 @@ export async function persistUserAppearance(
       ? ((error as { code?: string }).code ?? undefined)
       : undefined,
   );
+}
+
+export const editorPrefsSchema = z.object({
+  fontSize: z.union([
+    z.literal(12),
+    z.literal(13),
+    z.literal(14),
+    z.literal(16),
+  ]),
+  tabSize: z.union([z.literal(2), z.literal(4)]),
+  lineWrapping: z.boolean(),
+  lineNumbers: z.boolean(),
+});
+
+export function normalizeEditorPrefs(raw: unknown): EditorPrefs {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_EDITOR_PREFS };
+  }
+
+  const record = raw as Record<string, unknown>;
+  const fontRaw = Number(record.fontSize ?? record.font_size);
+  const tabRaw = Number(record.tabSize ?? record.tab_size);
+  const wrapRaw = record.lineWrapping ?? record.line_wrapping;
+  const numbersRaw = record.lineNumbers ?? record.line_numbers;
+
+  const fontSize: EditorFontSize = EDITOR_FONT_SIZES.includes(
+    fontRaw as EditorFontSize,
+  )
+    ? (fontRaw as EditorFontSize)
+    : DEFAULT_EDITOR_PREFS.fontSize;
+
+  const tabSize: EditorTabSize = EDITOR_TAB_SIZES.includes(
+    tabRaw as EditorTabSize,
+  )
+    ? (tabRaw as EditorTabSize)
+    : DEFAULT_EDITOR_PREFS.tabSize;
+
+  return {
+    fontSize,
+    tabSize,
+    lineWrapping:
+      typeof wrapRaw === "boolean"
+        ? wrapRaw
+        : DEFAULT_EDITOR_PREFS.lineWrapping,
+    lineNumbers:
+      typeof numbersRaw === "boolean"
+        ? numbersRaw
+        : DEFAULT_EDITOR_PREFS.lineNumbers,
+  };
+}
+
+function getEditorStorageKey(userId?: string | null): string {
+  return userId
+    ? `${EDITOR_USER_STORAGE_PREFIX}${userId}`
+    : EDITOR_GLOBAL_STORAGE_KEY;
+}
+
+export function readLocalEditorPrefs(
+  userId?: string | null,
+): EditorPrefs | null {
+  if (typeof window === "undefined" || !window.localStorage) {
+    return null;
+  }
+
+  try {
+    const raw =
+      (userId
+        ? window.localStorage.getItem(getEditorStorageKey(userId))
+        : null) ?? window.localStorage.getItem(EDITOR_GLOBAL_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    return normalizeEditorPrefs(JSON.parse(raw) as unknown);
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocalEditorPrefs(
+  prefs: EditorPrefs,
+  userId?: string | null,
+): void {
+  if (typeof window === "undefined" || !window.localStorage) {
+    return;
+  }
+
+  const normalized = normalizeEditorPrefs(prefs);
+  const serialized = JSON.stringify(normalized);
+
+  try {
+    window.localStorage.setItem(EDITOR_GLOBAL_STORAGE_KEY, serialized);
+    if (userId) {
+      window.localStorage.setItem(getEditorStorageKey(userId), serialized);
+    }
+  } catch {
+    // Ignora falha de cota ou modo privado.
+  }
+}
+
+export function readMetadataEditorPrefs(
+  user: Pick<User, "user_metadata">,
+): EditorPrefs | null {
+  const metadata = user.user_metadata;
+  if (!metadata || typeof metadata !== "object") {
+    return null;
+  }
+  const candidate = (metadata as Record<string, unknown>).codit_editor_prefs;
+  if (!candidate || typeof candidate !== "object") {
+    return null;
+  }
+  return normalizeEditorPrefs(candidate);
+}
+
+export function resolveUserEditorPrefs(
+  user: Pick<User, "id" | "user_metadata">,
+): EditorPrefs {
+  const localPrefs = readLocalEditorPrefs(user.id);
+  const metadataPrefs = readMetadataEditorPrefs(user);
+  const resolved = metadataPrefs ?? localPrefs ?? { ...DEFAULT_EDITOR_PREFS };
+  writeLocalEditorPrefs(resolved, user.id);
+  return resolved;
+}
+
+export async function persistUserEditorPrefs(
+  userId: string,
+  prefs: EditorPrefs,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<{ prefs: EditorPrefs; syncedToCloud: boolean }> {
+  const normalized = normalizeEditorPrefs(prefs);
+  writeLocalEditorPrefs(normalized, userId);
+
+  await assertAuthenticatedUserMatches(
+    userId,
+    client,
+    (message) => new AppearanceServiceError(message, "AUTH_USER_MISMATCH"),
+  );
+
+  try {
+    if (typeof client.auth?.updateUser === "function") {
+      const { error } = await client.auth.updateUser({
+        data: {
+          codit_editor_prefs: normalized,
+        },
+      });
+      if (!error) {
+        return { prefs: normalized, syncedToCloud: true };
+      }
+    }
+  } catch {
+    // Mantém persistência local por userId em caso de indisponibilidade.
+  }
+
+  return { prefs: normalized, syncedToCloud: false };
 }

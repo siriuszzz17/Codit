@@ -4,7 +4,9 @@ import {
   APP_COLOR_MODE_IDS,
   APP_THEME_IDS,
   DEFAULT_APPEARANCE_PREFS,
+  DEFAULT_EDITOR_PREFS,
   isDefaultAppearance,
+  isDefaultEditorPrefs,
   WALLPAPER_INTENSITY_IDS,
   WALLPAPER_PRESET_IDS,
 } from "@/modules/theme/appearance-catalog";
@@ -14,9 +16,14 @@ import {
   applyAppearanceToDocument,
   fetchUserAppearance,
   normalizeAppearancePrefs,
+  normalizeEditorPrefs,
   persistUserAppearance,
+  persistUserEditorPrefs,
   readLocalAppearance,
+  readLocalEditorPrefs,
+  resolveUserEditorPrefs,
   writeLocalAppearance,
+  writeLocalEditorPrefs,
 } from "@/modules/theme/appearance-service";
 
 describe("appearance theme & wallpaper system", () => {
@@ -224,6 +231,74 @@ describe("appearance theme & wallpaper system", () => {
       appTheme: "mono_graphite",
       wallpaperPreset: "isometric_matrix",
       wallpaperIntensity: "subtle",
+    });
+  });
+
+  it("normalizes, persists per-user, and resolves code editor preferences", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+      },
+    });
+
+    expect(isDefaultEditorPrefs(DEFAULT_EDITOR_PREFS)).toBe(true);
+    expect(
+      normalizeEditorPrefs({
+        fontSize: 99,
+        tabSize: 8,
+        lineWrapping: "yes",
+        lineNumbers: null,
+      }),
+    ).toEqual(DEFAULT_EDITOR_PREFS);
+
+    const customEditor = {
+      fontSize: 16 as const,
+      tabSize: 4 as const,
+      lineWrapping: false,
+      lineNumbers: false,
+    };
+    expect(isDefaultEditorPrefs(customEditor)).toBe(false);
+
+    writeLocalEditorPrefs(customEditor, "user-1");
+    expect(readLocalEditorPrefs("user-1")).toEqual(customEditor);
+
+    const updateUser = vi.fn().mockResolvedValue({ data: {}, error: null });
+    const client = {
+      auth: {
+        getSession: vi.fn().mockResolvedValue({
+          data: { session: { user: { id: "user-1" } } },
+          error: null,
+        }),
+        updateUser,
+      },
+    } as unknown as CoditSupabaseClient;
+
+    const saved = await persistUserEditorPrefs("user-1", customEditor, client);
+    expect(saved).toEqual({ prefs: customEditor, syncedToCloud: true });
+    expect(updateUser).toHaveBeenCalledWith({
+      data: { codit_editor_prefs: customEditor },
+    });
+
+    const resolved = resolveUserEditorPrefs({
+      id: "user-2",
+      user_metadata: {
+        codit_editor_prefs: {
+          fontSize: 14,
+          tabSize: 4,
+          lineWrapping: true,
+          lineNumbers: false,
+        },
+      },
+    });
+    expect(resolved).toEqual({
+      fontSize: 14,
+      tabSize: 4,
+      lineWrapping: true,
+      lineNumbers: false,
     });
   });
 });

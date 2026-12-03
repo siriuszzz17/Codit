@@ -2,6 +2,10 @@ export type ProfileRole = "student" | "admin";
 
 export type AppColorMode = "system" | "light" | "dark";
 
+export type AppLocale = "pt-BR" | "en";
+
+export type AppLocalePreference = "system" | AppLocale;
+
 export type AppThemeId =
   | "original"
   | "ocean_circuit"
@@ -71,6 +75,7 @@ export type SandboxLanguage =
 export type SandboxRuntimeTarget =
   | "client_iframe"
   | "client_pyodide"
+  | "client_sql_wasm"
   | "remote_judge0"
   | "remote_piston";
 
@@ -91,6 +96,8 @@ export type ChatMessageType =
   | "system"
   | "code"
   | "image"
+  | "file"
+  | "audio"
   | "project_share";
 
 export type ChatReactionEmoji = "👍" | "❤️" | "🔥" | "😂" | "🚀" | "👀";
@@ -117,6 +124,8 @@ export type ChatMessageMetadataJson = {
   storage_path?: string;
   mime_type?: string;
   file_size?: number;
+  duration_ms?: number;
+  waveform?: number[];
   project_id?: string;
   project_title?: string;
   project_language?: SandboxLanguage;
@@ -139,6 +148,9 @@ export type NotificationPreferencesJson = {
   toast_enabled?: boolean;
   sound_enabled?: boolean;
   browser_push_enabled?: boolean;
+  hide_push_preview?: boolean;
+  daily_reminder_enabled?: boolean;
+  daily_reminder_time?: string;
   categories?: {
     messages?: boolean;
     voice_calls?: boolean;
@@ -175,6 +187,7 @@ export type ProfileRow = {
   app_theme?: AppThemeId;
   wallpaper_preset?: WallpaperPresetId;
   wallpaper_intensity?: WallpaperIntensity;
+  preferred_locale?: AppLocalePreference;
   notification_prefs?: NotificationPreferencesJson;
   xp_total?: number;
   current_streak?: number;
@@ -184,6 +197,7 @@ export type ProfileRow = {
   terms_accepted_at?: string | null;
   privacy_version?: string | null;
   last_seen_at?: string | null;
+  send_read_receipts?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -212,6 +226,7 @@ export type ProfileInsert = {
   app_theme?: AppThemeId;
   wallpaper_preset?: WallpaperPresetId;
   wallpaper_intensity?: WallpaperIntensity;
+  preferred_locale?: AppLocalePreference;
   notification_prefs?: NotificationPreferencesJson;
   xp_total?: number;
   current_streak?: number;
@@ -221,6 +236,7 @@ export type ProfileInsert = {
   terms_accepted_at?: string | null;
   privacy_version?: string | null;
   last_seen_at?: string | null;
+  send_read_receipts?: boolean;
   created_at?: string;
   updated_at?: string;
 };
@@ -247,6 +263,7 @@ export type ProfileUpdate = {
   app_theme?: AppThemeId;
   wallpaper_preset?: WallpaperPresetId;
   wallpaper_intensity?: WallpaperIntensity;
+  preferred_locale?: AppLocalePreference;
   notification_prefs?: NotificationPreferencesJson;
   xp_total?: number;
   current_streak?: number;
@@ -256,6 +273,7 @@ export type ProfileUpdate = {
   terms_accepted_at?: string | null;
   privacy_version?: string | null;
   last_seen_at?: string | null;
+  send_read_receipts?: boolean;
   updated_at?: string;
 };
 
@@ -279,6 +297,7 @@ export type PublicProfileRow = {
   current_streak?: number;
   badges?: string[];
   last_seen_at?: string | null;
+  send_read_receipts?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -404,6 +423,7 @@ export type SandboxProjectRow = {
   visibility: SandboxVisibility;
   share_slug: string | null;
   is_pinned: boolean;
+  likes_count?: number;
   tags: string[];
   repository_url: string | null;
   live_url: string | null;
@@ -432,6 +452,9 @@ export type SandboxProjectInsert = {
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;
+  /** Colunas legadas NOT NULL em schemas pré-Fase 3 (fallback de inserção). */
+  language?: SandboxLanguage;
+  code?: string;
 };
 
 export type SandboxProjectUpdate = {
@@ -480,6 +503,47 @@ export type SandboxProjectVersionInsert = {
 
 export type SandboxProjectVersionUpdate = {
   summary?: string | null;
+};
+
+export type ProjectCollaboratorStatus =
+  | "pending"
+  | "accepted"
+  | "declined"
+  | "revoked";
+
+export type ProjectCollaboratorRole = "editor";
+
+export type SandboxProjectCollaboratorRow = {
+  id: string;
+  project_id: string;
+  owner_id: string;
+  collaborator_id: string;
+  status: ProjectCollaboratorStatus;
+  role: ProjectCollaboratorRole;
+  invited_at: string;
+  responded_at: string | null;
+  revoked_at: string | null;
+  updated_at: string;
+};
+
+export type SandboxProjectCollaboratorInsert = {
+  id?: string;
+  project_id: string;
+  owner_id: string;
+  collaborator_id: string;
+  status?: ProjectCollaboratorStatus;
+  role?: ProjectCollaboratorRole;
+  invited_at?: string;
+  responded_at?: string | null;
+  revoked_at?: string | null;
+  updated_at?: string;
+};
+
+export type SandboxProjectCollaboratorUpdate = {
+  status?: ProjectCollaboratorStatus;
+  responded_at?: string | null;
+  revoked_at?: string | null;
+  updated_at?: string;
 };
 
 export type ChatConversationRow = {
@@ -550,6 +614,8 @@ export type ChatMessageRow = {
   message_type: ChatMessageType;
   content: string;
   metadata_json?: ChatMessageMetadataJson;
+  reply_to_message_id?: string | null;
+  edited_at?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -562,6 +628,8 @@ export type ChatMessageInsert = {
   message_type?: ChatMessageType;
   content: string;
   metadata_json?: ChatMessageMetadataJson;
+  reply_to_message_id?: string | null;
+  edited_at?: string | null;
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;
@@ -654,11 +722,15 @@ export type NotificationUpdate = {
   read_at?: string | null;
 };
 
+export type PushDevicePlatform = "android" | "web";
+
 export type PushDeviceRow = {
   id: string;
   user_id: string;
-  platform: "android";
+  platform: PushDevicePlatform;
   token: string;
+  p256dh: string | null;
+  auth_secret: string | null;
   created_at: string;
   updated_at: string;
   last_seen_at: string;
@@ -667,8 +739,10 @@ export type PushDeviceRow = {
 export type PushDeviceInsert = {
   id?: string;
   user_id: string;
-  platform?: "android";
+  platform?: PushDevicePlatform;
   token: string;
+  p256dh?: string | null;
+  auth_secret?: string | null;
   created_at?: string;
   updated_at?: string;
   last_seen_at?: string;
@@ -676,8 +750,10 @@ export type PushDeviceInsert = {
 
 export type PushDeviceUpdate = {
   user_id?: string;
-  platform?: "android";
+  platform?: PushDevicePlatform;
   token?: string;
+  p256dh?: string | null;
+  auth_secret?: string | null;
   updated_at?: string;
   last_seen_at?: string;
 };
@@ -800,6 +876,7 @@ export type LessonRow = {
   starter_code: string;
   solution_code: string;
   language: string;
+  difficulty?: TrackDifficulty;
   assertions_json: unknown;
   estimated_minutes: number;
   order_index: number;
@@ -910,6 +987,73 @@ export type LearningRetentionAnalyticsRow = {
   top_failed_assertion_id: string | null;
   top_failed_assertion_label: string | null;
   top_failed_assertion_count: number;
+  review_total_count?: number;
+  review_passed_count?: number;
+  retention_rate?: number;
+  due_reviews_count?: number;
+};
+
+export type LessonReviewRow = {
+  user_id: string;
+  lesson_id: string;
+  next_review_at: string;
+  interval_days: number;
+  ease_factor: number;
+  repetitions: number;
+  lapses: number;
+  reviews_total: number;
+  reviews_passed: number;
+  last_quality: number;
+  last_reviewed_at: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DailyChallengeCompletionRow = {
+  user_id: string;
+  challenge_date: string;
+  lesson_id: string;
+  xp_bonus: number;
+  hint_level_used: number;
+  completed_at: string;
+};
+
+export type LessonReviewScheduleResult = {
+  lesson_id: string;
+  next_review_at: string;
+  interval_days: number;
+  ease_factor: number;
+  repetitions: number;
+  lapses: number;
+  reviews_total: number;
+  reviews_passed: number;
+  last_quality: number;
+  last_reviewed_at: string;
+  newly_unlocked_badges?: string[];
+};
+
+export type DailyChallengeRpcResult = {
+  challenge_date: string;
+  user_level: TrackDifficulty;
+  xp_bonus: number;
+  completed_today: boolean;
+  completed_at: string | null;
+  xp_awarded_today: number;
+  track_title: string;
+  track_slug: string;
+  lesson: Omit<LessonRow, "solution_code" | "hints">;
+};
+
+export type CompleteDailyChallengeRpcResult = {
+  passed: boolean;
+  challenge_date: string;
+  already_claimed: boolean;
+  xp_earned: number;
+  xp_total: number;
+  current_streak: number;
+  badges: string[];
+  newly_unlocked_badges: string[];
+  review: LessonReviewScheduleResult | null;
 };
 
 export type UserLessonProgressRow = {
@@ -994,6 +1138,18 @@ export type LearningAnalyticsSummaryRpcResult = {
   lessons: LearningAnalyticsLessonBreakdown[];
 };
 
+export type FriendsWeeklyXpRankingRow = {
+  rank_position: number;
+  user_id: string;
+  username: string;
+  full_name: string;
+  avatar_url: string | null;
+  weekly_xp: number;
+  xp_total: number;
+  current_streak: number;
+  is_self: boolean;
+};
+
 export type RecordLessonAttemptRpcResult = {
   status: LessonProgressStatus;
   already_completed: boolean;
@@ -1004,6 +1160,7 @@ export type RecordLessonAttemptRpcResult = {
   newly_unlocked_badges: string[];
   attempts_count: number;
   completed_at: string | null;
+  review?: LessonReviewScheduleResult | null;
 };
 
 export type Database = {
@@ -1121,6 +1278,34 @@ export type Database = {
           {
             foreignKeyName: "fk_sandbox_project_versions_user_id";
             columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sandbox_project_collaborators: {
+        Row: SandboxProjectCollaboratorRow;
+        Insert: SandboxProjectCollaboratorInsert;
+        Update: SandboxProjectCollaboratorUpdate;
+        Relationships: [
+          {
+            foreignKeyName: "fk_sandbox_project_collaborators_project_id";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "sandbox_projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fk_sandbox_project_collaborators_owner_id";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fk_sandbox_project_collaborators_collaborator_id";
+            columns: ["collaborator_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -1407,6 +1592,112 @@ export type Database = {
           },
         ];
       };
+      code_runner_rate_limits: {
+        Row: {
+          user_id: string;
+          window_started_at: string;
+          request_count: number;
+          last_request_at: string;
+        };
+        Insert: {
+          user_id: string;
+          window_started_at?: string;
+          request_count?: number;
+          last_request_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          window_started_at?: string;
+          request_count?: number;
+          last_request_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "code_runner_rate_limits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lesson_reviews: {
+        Row: LessonReviewRow;
+        Insert: {
+          user_id: string;
+          lesson_id: string;
+          next_review_at: string;
+          interval_days?: number;
+          ease_factor?: number;
+          repetitions?: number;
+          lapses?: number;
+          reviews_total?: number;
+          reviews_passed?: number;
+          last_quality?: number;
+          last_reviewed_at?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          next_review_at?: string;
+          interval_days?: number;
+          ease_factor?: number;
+          repetitions?: number;
+          lapses?: number;
+          reviews_total?: number;
+          reviews_passed?: number;
+          last_quality?: number;
+          last_reviewed_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lesson_reviews_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lesson_reviews_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      daily_challenge_completions: {
+        Row: DailyChallengeCompletionRow;
+        Insert: {
+          user_id: string;
+          challenge_date: string;
+          lesson_id: string;
+          xp_bonus?: number;
+          hint_level_used?: number;
+          completed_at?: string;
+        };
+        Update: {
+          xp_bonus?: number;
+          hint_level_used?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "daily_challenge_completions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "daily_challenge_completions_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -1522,6 +1813,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      register_web_push_device: {
+        Args: {
+          p_endpoint: string;
+          p_p256dh: string;
+          p_auth: string;
+        };
+        Returns: undefined;
+      };
       unregister_push_device: {
         Args: {
           p_token: string;
@@ -1547,6 +1846,34 @@ export type Database = {
         };
         Returns: RecordLessonAttemptRpcResult;
       };
+      schedule_lesson_review: {
+        Args: {
+          p_lesson_id: string;
+          p_passed: boolean;
+          p_hint_level_used?: number;
+          p_reviewed_at?: string;
+        };
+        Returns: LessonReviewScheduleResult;
+      };
+      get_daily_challenge: {
+        Args: {
+          p_date?: string;
+        };
+        Returns: DailyChallengeRpcResult | null;
+      };
+      complete_daily_challenge: {
+        Args: {
+          p_lesson_id: string;
+          p_code: string;
+          p_passed: boolean;
+          p_passed_cases: number;
+          p_total_cases: number;
+          p_execution_ms?: number;
+          p_hint_level_used?: number;
+          p_failed_case_ids?: string[];
+        };
+        Returns: CompleteDailyChallengeRpcResult;
+      };
       are_users_blocked: {
         Args: {
           p_user_a: string;
@@ -1565,6 +1892,20 @@ export type Database = {
           p_limit?: number;
         };
         Returns: ChatMessageRow[];
+      };
+      edit_chat_message: {
+        Args: {
+          p_message_id: string;
+          p_content: string;
+        };
+        Returns: ChatMessageRow;
+      };
+      is_valid_reply_target: {
+        Args: {
+          p_conversation_id: string;
+          p_reply_to_message_id: string | null;
+        };
+        Returns: boolean;
       };
       accept_privacy_terms: {
         Args: {
@@ -1585,6 +1926,50 @@ export type Database = {
       get_learning_analytics_summary: {
         Args: Record<string, never>;
         Returns: LearningAnalyticsSummaryRpcResult;
+      };
+      get_friends_weekly_xp_ranking: {
+        Args: Record<string, never>;
+        Returns: FriendsWeeklyXpRankingRow[];
+      };
+      consume_code_runner_rate_limit: {
+        Args: {
+          p_user_id: string;
+          p_max_requests?: number;
+          p_window_seconds?: number;
+          p_cooldown_seconds?: number;
+        };
+        Returns: {
+          allowed: boolean;
+          retry_after_seconds: number;
+        };
+      };
+      can_collaborate_on_project: {
+        Args: {
+          p_project_id: string;
+          p_user_id?: string;
+        };
+        Returns: boolean;
+      };
+      invite_project_collaborator: {
+        Args: {
+          p_project_id: string;
+          p_friend_id: string;
+        };
+        Returns: SandboxProjectCollaboratorRow;
+      };
+      respond_project_collaborator_invite: {
+        Args: {
+          p_project_id: string;
+          p_accept: boolean;
+        };
+        Returns: SandboxProjectCollaboratorRow;
+      };
+      remove_project_collaborator: {
+        Args: {
+          p_project_id: string;
+          p_target_user_id?: string;
+        };
+        Returns: boolean;
       };
     };
     Enums: Record<string, never>;

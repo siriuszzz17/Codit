@@ -1,9 +1,11 @@
 import { requireSupabaseClient, type CoditSupabaseClient } from "@/lib/supabase/client";
 import type {
+  FriendsWeeklyXpRankingRow,
   LearningAnalyticsSummaryRpcResult,
   LessonProgressStatus,
   LessonRow,
   RecordLessonAttemptRpcResult,
+  TrackDifficulty,
   TrackRow,
   UserLessonProgressRow,
 } from "@/lib/supabase/database.types";
@@ -25,9 +27,21 @@ import {
   type RecordLessonAttemptInput,
 } from "@/modules/learning/learning-schemas";
 
-export interface NormalizedLesson extends Omit<LessonRow, "hints" | "test_cases"> {
+export interface NormalizedLesson
+  extends Omit<LessonRow, "hints" | "test_cases" | "difficulty"> {
+  difficulty: TrackDifficulty;
   hints: LessonHint[];
   test_cases: LessonTestCase[];
+}
+
+export interface ContinueLearningTarget {
+  track: TrackRow;
+  lesson: NormalizedLesson;
+  status: LessonProgressStatus;
+  attemptsCount: number;
+  completedInTrack: number;
+  totalInTrack: number;
+  percentComplete: number;
 }
 
 export interface LessonWithProgress {
@@ -65,7 +79,17 @@ export class LearningServiceError extends Error {
 }
 
 const PUBLIC_LESSON_COLUMNS =
+  "id, track_id, slug, title, summary, content_md, starter_code, language, difficulty, order_index, xp_reward, test_cases, is_published, created_at, updated_at";
+
+const LEGACY_PUBLIC_LESSON_COLUMNS =
   "id, track_id, slug, title, summary, content_md, starter_code, language, order_index, xp_reward, test_cases, is_published, created_at, updated_at";
+
+function normalizeDifficulty(value: unknown): TrackDifficulty {
+  if (value === "intermediate" || value === "advanced") {
+    return value;
+  }
+  return "beginner";
+}
 
 export function normalizeLessonRow(
   row: Omit<LessonRow, "solution_code" | "hints"> & {
@@ -75,6 +99,7 @@ export function normalizeLessonRow(
 ): NormalizedLesson {
   return {
     ...row,
+    difficulty: normalizeDifficulty(row.difficulty),
     solution_code: "",
     hints: normalizeLessonHints(row.hints ?? []),
     test_cases: normalizeLessonTestCases(row.test_cases),
@@ -136,12 +161,29 @@ export async function listPublishedTracksWithProgress(
 
   const trackIds = tracks.map((t) => t.id);
 
-  const { data: lessonsData, error: lessonsError } = await supabase
-    .from("lessons")
-    .select(PUBLIC_LESSON_COLUMNS)
-    .in("track_id", trackIds)
-    .eq("is_published", true)
-    .order("order_index", { ascending: true });
+  let rawLessonsData: unknown[] | null = null;
+  let lessonsError: unknown = null;
+  {
+    const primary = await supabase
+      .from("lessons")
+      .select(PUBLIC_LESSON_COLUMNS)
+      .in("track_id", trackIds)
+      .eq("is_published", true)
+      .order("order_index", { ascending: true });
+    rawLessonsData = primary.data as unknown[] | null;
+    lessonsError = primary.error;
+
+    if (lessonsError && isMissingDatabaseSchemaError(lessonsError)) {
+      const fallback = await supabase
+        .from("lessons")
+        .select(LEGACY_PUBLIC_LESSON_COLUMNS)
+        .in("track_id", trackIds)
+        .eq("is_published", true)
+        .order("order_index", { ascending: true });
+      rawLessonsData = fallback.data as unknown[] | null;
+      lessonsError = fallback.error;
+    }
+  }
 
   if (lessonsError) {
     const missing = isMissingDatabaseSchemaError(lessonsError);
@@ -155,7 +197,7 @@ export async function listPublishedTracksWithProgress(
     );
   }
 
-  const normalizedLessons = ((lessonsData ?? []) as LessonRow[]).map(
+  const normalizedLessons = ((rawLessonsData ?? []) as LessonRow[]).map(
     normalizeLessonRow,
   );
 
@@ -215,12 +257,31 @@ export async function getLessonBySlug(
 
   const supabase = client ?? requireSupabaseClient();
 
-  const { data: lessonData, error: lessonError } = await supabase
-    .from("lessons")
-    .select(PUBLIC_LESSON_COLUMNS)
-    .eq("slug", parsedSlug.data)
-    .eq("is_published", true)
-    .maybeSingle();
+  let useLegacyColumns = false;
+  let rawLessonData: unknown = null;
+  let lessonError: unknown = null;
+  {
+    const primary = await supabase
+      .from("lessons")
+      .select(PUBLIC_LESSON_COLUMNS)
+      .eq("slug", parsedSlug.data)
+      .eq("is_published", true)
+      .maybeSingle();
+    rawLessonData = primary.data;
+    lessonError = primary.error;
+
+    if (lessonError && isMissingDatabaseSchemaError(lessonError)) {
+      useLegacyColumns = true;
+      const fallback = await supabase
+        .from("lessons")
+        .select(LEGACY_PUBLIC_LESSON_COLUMNS)
+        .eq("slug", parsedSlug.data)
+        .eq("is_published", true)
+        .maybeSingle();
+      rawLessonData = fallback.data;
+      lessonError = fallback.error;
+    }
+  }
 
   if (lessonError) {
     const missing = isMissingDatabaseSchemaError(lessonError);
@@ -234,13 +295,13 @@ export async function getLessonBySlug(
     );
   }
 
-  if (!lessonData) {
+  if (!rawLessonData) {
     return null;
   }
 
-  const lesson = normalizeLessonRow(lessonData as LessonRow);
+  const lesson = normalizeLessonRow(rawLessonData as LessonRow);
 
-  const [{ data: trackData, error: trackError }, { data: siblingsData }] =
+  const [{ data: trackData, error: trackError }, siblingsResult] =
     await Promise.all([
       supabase
         .from("tracks")
@@ -248,12 +309,19 @@ export async function getLessonBySlug(
         .eq("id", lesson.track_id)
         .eq("is_published", true)
         .maybeSingle(),
-      supabase
-        .from("lessons")
-        .select(PUBLIC_LESSON_COLUMNS)
-        .eq("track_id", lesson.track_id)
-        .eq("is_published", true)
-        .order("order_index", { ascending: true }),
+      useLegacyColumns
+        ? supabase
+            .from("lessons")
+            .select(LEGACY_PUBLIC_LESSON_COLUMNS)
+            .eq("track_id", lesson.track_id)
+            .eq("is_published", true)
+            .order("order_index", { ascending: true })
+        : supabase
+            .from("lessons")
+            .select(PUBLIC_LESSON_COLUMNS)
+            .eq("track_id", lesson.track_id)
+            .eq("is_published", true)
+            .order("order_index", { ascending: true }),
     ]);
 
   if (trackError || !trackData) {
@@ -269,7 +337,9 @@ export async function getLessonBySlug(
     return null;
   }
 
-  const siblingLessons = ((siblingsData ?? []) as LessonRow[])
+  const siblingLessons = (
+    ((siblingsResult.data as unknown) ?? []) as LessonRow[]
+  )
     .map(normalizeLessonRow)
     .sort((a, b) => a.order_index - b.order_index);
 
@@ -367,6 +437,7 @@ export async function recordLessonAttempt(
     attempts_count:
       typeof raw.attempts_count === "number" ? raw.attempts_count : 1,
     completed_at: raw.completed_at ?? null,
+    review: raw.review ?? null,
   };
 }
 
@@ -409,4 +480,132 @@ export async function getLearningAnalyticsSummary(
     return null;
   }
   return data;
+}
+
+export async function getFriendsWeeklyXpRanking(
+  client?: CoditSupabaseClient,
+): Promise<FriendsWeeklyXpRankingRow[]> {
+  const supabase = client ?? requireSupabaseClient();
+  const { data, error } = await supabase.rpc("get_friends_weekly_xp_ranking");
+  if (error || !Array.isArray(data)) {
+    return [];
+  }
+  return data.map((row, index) => ({
+    rank_position:
+      typeof row.rank_position === "number" ? row.rank_position : index + 1,
+    user_id: String(row.user_id ?? ""),
+    username: String(row.username ?? ""),
+    full_name: String(row.full_name ?? "Estudante Codit"),
+    avatar_url: typeof row.avatar_url === "string" ? row.avatar_url : null,
+    weekly_xp: typeof row.weekly_xp === "number" ? row.weekly_xp : 0,
+    xp_total: typeof row.xp_total === "number" ? row.xp_total : 0,
+    current_streak:
+      typeof row.current_streak === "number" ? row.current_streak : 0,
+    is_self: Boolean(row.is_self),
+  }));
+}
+
+export function pickContinueLearningTarget(
+  tracks: readonly TrackWithLessonsAndProgress[],
+): ContinueLearningTarget | null {
+  let hasAnyProgress = false;
+  let latestInProgress: {
+    trackItem: TrackWithLessonsAndProgress;
+    entry: LessonWithProgress;
+    ts: number;
+  } | null = null;
+  let latestCompleted: {
+    trackItem: TrackWithLessonsAndProgress;
+    ts: number;
+  } | null = null;
+
+  for (const trackItem of tracks) {
+    for (const entry of trackItem.lessons) {
+      if (!entry.progress) {
+        continue;
+      }
+      hasAnyProgress = true;
+      const rawDate =
+        entry.progress.last_attempt_at ??
+        entry.progress.updated_at ??
+        entry.progress.completed_at ??
+        "";
+      const ts = rawDate ? Date.parse(rawDate) || 0 : 0;
+
+      if (entry.status === "in_progress") {
+        if (!latestInProgress || ts > latestInProgress.ts) {
+          latestInProgress = { trackItem, entry, ts };
+        }
+      } else if (entry.status === "completed") {
+        if (!latestCompleted || ts > latestCompleted.ts) {
+          latestCompleted = { trackItem, ts };
+        }
+      }
+    }
+  }
+
+  if (!hasAnyProgress) {
+    return null;
+  }
+
+  if (latestInProgress) {
+    const { trackItem, entry } = latestInProgress;
+    return {
+      track: trackItem.track,
+      lesson: entry.lesson,
+      status: entry.status,
+      attemptsCount: entry.progress?.attempts_count ?? 0,
+      completedInTrack: trackItem.completedCount,
+      totalInTrack: trackItem.totalCount,
+      percentComplete: trackItem.percentComplete,
+    };
+  }
+
+  if (latestCompleted) {
+    const nextInSameTrack = latestCompleted.trackItem.lessons.find(
+      (entry) => entry.status !== "completed",
+    );
+    if (nextInSameTrack) {
+      const trackItem = latestCompleted.trackItem;
+      return {
+        track: trackItem.track,
+        lesson: nextInSameTrack.lesson,
+        status: nextInSameTrack.status,
+        attemptsCount: nextInSameTrack.progress?.attempts_count ?? 0,
+        completedInTrack: trackItem.completedCount,
+        totalInTrack: trackItem.totalCount,
+        percentComplete: trackItem.percentComplete,
+      };
+    }
+  }
+
+  for (const trackItem of tracks) {
+    const nextLesson = trackItem.lessons.find(
+      (entry) => entry.status !== "completed",
+    );
+    if (nextLesson) {
+      return {
+        track: trackItem.track,
+        lesson: nextLesson.lesson,
+        status: nextLesson.status,
+        attemptsCount: nextLesson.progress?.attempts_count ?? 0,
+        completedInTrack: trackItem.completedCount,
+        totalInTrack: trackItem.totalCount,
+        percentComplete: trackItem.percentComplete,
+      };
+    }
+  }
+
+  return null;
+}
+
+export async function getContinueLearningLesson(
+  userId: string,
+  client?: CoditSupabaseClient,
+): Promise<ContinueLearningTarget | null> {
+  if (!userId) {
+    return null;
+  }
+  const tracks = await listPublishedTracksWithProgress(userId, client);
+  return pickContinueLearningTarget(tracks);
 }

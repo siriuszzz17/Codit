@@ -6,15 +6,17 @@ import { useEffect, useRef, useState } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { AppearanceNavbarControl } from "@/components/layout/appearance-menu";
+import { CommandPalette } from "@/components/layout/command-palette";
 import { NotificationsNavbarControl } from "@/components/notifications/notifications-bell-menu";
 import { FriendshipsDrawer } from "@/components/social/friendships-drawer";
 import {
   isNavItemActive,
-  resolveRouteTitle,
+  resolveRouteTitleKey,
   SHELL_NAV_ITEMS,
   shouldShowTopNavbar,
   type NavIconKey,
 } from "@/lib/navigation";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   subscribeFriendshipsChanged,
   subscribeMessagesChanged,
@@ -158,6 +160,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
   const pathname = usePathname();
   const isOnline = useIsOnline();
   const { user, isLoading: isAuthLoading, isConfigured } = useAuth();
+  const { t } = useI18n();
   const { activeCall } = useVoiceCall();
   const notifications = useNotificationsOptional();
   const userId = user?.id ?? null;
@@ -172,6 +175,8 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<FriendshipsDrawerTab>("friends");
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
 
   const incomingCountRef = useRef(0);
   useEffect(() => {
@@ -360,7 +365,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
     ) : null;
   }
 
-  const routeTitle = resolveRouteTitle(pathname);
+  const routeTitle = t(resolveRouteTitleKey(pathname));
   const showFriendRequestsBadge = notifications
     ? shouldDeliverNotification(notifications.prefs, "friend_request").allowBadge
     : true;
@@ -398,19 +403,52 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
           <NotificationsNavbarControl />
         </div>
 
+        <div className="shrink-0 px-2 pt-2.5">
+          <button
+            type="button"
+            onClick={() => setCommandPaletteOpen(true)}
+            aria-label="Abrir paleta de comandos (Ctrl+K)"
+            className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong,var(--border-subtle))] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <span className="truncate">{t("nav.search")}...</span>
+            </span>
+            <kbd className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[10px]">
+              Ctrl+K
+            </kbd>
+          </button>
+        </div>
+
         <nav
-          aria-label="Navegação principal"
+          aria-label={t("nav.mainNavigation")}
           className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3"
         >
           {SHELL_NAV_ITEMS.map((item) => {
             const active = isNavItemActive(pathname, item.href);
             const isMessages = item.icon === "messages";
+            const itemLabel = t(item.labelKey);
+            const itemDesc = t(item.descriptionKey);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                title={item.description}
+                title={itemDesc}
                 className={`flex h-9 items-center justify-between gap-2 rounded-md px-2.5 text-[13px] transition-colors ${
                   active
                     ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]"
@@ -419,7 +457,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <NavItemIcon icon={item.icon} size={16} />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{itemLabel}</span>
                 </span>
                 {isMessages && activeCall ? (
                   <span
@@ -439,6 +477,42 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         </nav>
 
         <div className="shrink-0 space-y-0.5 border-t border-[var(--border-subtle)] px-2 py-2.5">
+          <button
+            type="button"
+            onClick={() => setShortcutsHelpOpen(true)}
+            aria-label="Ver atalhos de teclado"
+            title="Atalhos de teclado (?)"
+            className="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+          >
+            <span className="flex items-center gap-2.5">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path d="M6 8h.001" />
+                <path d="M10 8h.001" />
+                <path d="M14 8h.001" />
+                <path d="M18 8h.001" />
+                <path d="M8 12h.001" />
+                <path d="M12 12h.001" />
+                <path d="M16 12h.001" />
+                <path d="M7 16h10" />
+              </svg>
+              <span>{t("nav.shortcuts")}</span>
+            </span>
+            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+              ?
+            </kbd>
+          </button>
+
           <AppearanceNavbarControl variant="sidebar" />
 
           <button
@@ -447,10 +521,10 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
             aria-expanded={drawerOpen}
             aria-label={
               incomingCount > 0
-                ? `Amizades (${incomingCount} solicitações pendentes)`
-                : "Gerenciar amizades"
+                ? t("nav.friendsWithRequests", { count: incomingCount })
+                : t("nav.openFriends")
             }
-            title="Amigos"
+            title={t("nav.friends")}
             className="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <span className="flex items-center gap-2.5">
@@ -470,7 +544,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
-              <span>Amigos</span>
+              <span>{t("nav.friends")}</span>
             </span>
             {userId && incomingCount > 0 ? (
               <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
@@ -507,6 +581,27 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              aria-label="Abrir paleta de comandos"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+            </button>
             <NotificationsNavbarControl />
             <AppearanceNavbarControl variant="icon" />
             <AuthHeaderControls variant="mobile-icon" />
@@ -523,7 +618,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
 
       {/* Mobile / Android Capacitor (< lg): Bottom Tab Bar fixa h-14 */}
       <nav
-        aria-label="Navegação móvel"
+        aria-label={t("nav.mobileNavigation")}
         className="codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
         style={{ paddingBottom: "var(--codit-safe-bottom)" }}
       >
@@ -549,7 +644,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                   />
                 ) : null}
                 <NavItemIcon icon={item.icon} size={18} />
-                <span className="truncate">{item.shortLabel}</span>
+                <span className="truncate">{t(item.shortLabelKey)}</span>
                 {isMessages && activeCall ? (
                   <span
                     aria-label="Chamada de voz ativa"
@@ -579,6 +674,13 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         onSelectTab={setDrawerTab}
         onClose={() => setDrawerOpen(false)}
         onRefresh={refreshFriendshipsNow}
+      />
+
+      <CommandPalette
+        open={commandPaletteOpen}
+        onOpenChange={setCommandPaletteOpen}
+        shortcutsOpen={shortcutsHelpOpen}
+        onShortcutsOpenChange={setShortcutsHelpOpen}
       />
     </>
   );

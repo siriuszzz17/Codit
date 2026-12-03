@@ -11,6 +11,7 @@ import {
   cloneProjectToMySandbox,
   createProjectComment,
   getPublicProfileBundle,
+  listCommunityProjects,
   listVisibleProjectsByAuthor,
   mergeSelfPublicProfileFallback,
   normalizePublicProfileRow,
@@ -585,5 +586,93 @@ describe("social-service", () => {
     expect(bundle?.hasPublicCustomizationColumns).toBe(true);
     expect(bundle?.profile.banner_preset).toBe("midnight_grid");
     expect(bundle?.profile.skills).toEqual(["TypeScript", "Python", "React"]);
+  });
+
+  it("paginates community projects with cursor without duplicates and supports most_liked sorting (C1)", async () => {
+    const p1 = createProject({
+      id: "10000000-0000-4000-8000-000000000001",
+      title: "Projeto 1",
+      likes_count: 10,
+      updated_at: "2026-12-03T12:00:00.000Z",
+    });
+    const p2 = createProject({
+      id: "10000000-0000-4000-8000-000000000002",
+      title: "Projeto 2",
+      likes_count: 5,
+      updated_at: "2026-12-03T11:00:00.000Z",
+    });
+    const p3 = createProject({
+      id: "10000000-0000-4000-8000-000000000003",
+      title: "Projeto 3",
+      likes_count: 2,
+      updated_at: "2026-12-03T10:00:00.000Z",
+    });
+
+    const orCalls: string[] = [];
+    const orderCalls: Array<[string, boolean]> = [];
+    let callIdx = 0;
+
+    const makeBuilder = (rows: SandboxProjectRow[]) => {
+      const builder = {
+        in: vi.fn().mockReturnThis(),
+        is: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        or: vi.fn((expr: string) => {
+          orCalls.push(expr);
+          return builder;
+        }),
+        order: vi.fn((col: string, opts: { ascending: boolean }) => {
+          orderCalls.push([col, opts.ascending]);
+          return builder;
+        }),
+        limit: vi.fn().mockResolvedValue({ data: rows, error: null, status: 200 }),
+      };
+      return builder;
+    };
+
+    const client = {
+      from: vi.fn((table: string) => {
+        if (table === "sandbox_projects") {
+          callIdx += 1;
+          // Page 1 returns limit+1 (3 rows for limit=2), Page 2 returns remaining 1 row
+          const rows = callIdx === 1 ? [p1, p2, p3] : [p3];
+          return { select: vi.fn().mockReturnValue(makeBuilder(rows)) };
+        }
+        return {
+          select: vi.fn().mockReturnValue({
+            in: vi.fn().mockResolvedValue({ data: [], error: null, status: 200 }),
+          }),
+        };
+      }),
+    } as unknown as CoditSupabaseClient;
+
+    const page1 = await listCommunityProjects(
+      { viewerId: USER_A, scope: "all", sortBy: "most_liked", limit: 2 },
+      client,
+    );
+    expect(page1.items.map((item) => item.project.id)).toEqual([p1.id, p2.id]);
+    expect(page1.hasMore).toBe(true);
+    expect(page1.nextCursor).toEqual({
+      updatedAt: p2.updated_at,
+      id: p2.id,
+      likesCount: 5,
+    });
+    expect(orderCalls[0]).toEqual(["likes_count", false]);
+
+    const page2 = await listCommunityProjects(
+      {
+        viewerId: USER_A,
+        scope: "all",
+        sortBy: "most_liked",
+        cursor: page1.nextCursor,
+        limit: 2,
+      },
+      client,
+    );
+    expect(page2.items.map((item) => item.project.id)).toEqual([p3.id]);
+    expect(page2.hasMore).toBe(false);
+    expect(page2.nextCursor).toBeNull();
+    expect(orCalls[0]).toContain(`likes_count.lt.5`);
+    expect(orCalls[0]).toContain(p2.id);
   });
 });

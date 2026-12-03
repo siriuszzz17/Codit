@@ -45,3 +45,4 @@
 - Referência visual: [[DESIGN]]. Aplicar cores por tokens semânticos `var(--...)`, sem cores hardcoded nos componentes.
 - Shell responsivo único: Sidebar fixa no desktop; Top Bar minimalista e Bottom Tab Bar com safe area no mobile/Capacitor.
 - Refatorar `/`, `/projetos`, `/comunidade`, `/trilhas`, `/mensagens` e `/conta` conforme as diretrizes de cada módulo em `DESIGN.md`.
+- **i18n (`src/modules/i18n/`, Etapa 1):** `I18nProvider` + `useI18n()` com dicionários tipados `pt-BR`/`en`, detecção do dispositivo (`system`), seletor em `AppearanceNavbarControl` e `AuthScreen`, cobrindo navegação, paleta de comandos, autenticação e UI de trilhas/lições.

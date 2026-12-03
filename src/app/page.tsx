@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { HeroWorkbench } from "@/components/home/hero-workbench";
-import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
+import {
+  HeroWorkbench,
+  HomeLearningProgressSlot,
+} from "@/components/home/hero-workbench";
 
 const LEARNING_PILLARS: ReadonlyArray<{
   title: string;
@@ -105,7 +107,7 @@ export default function HomePage() {
           <HeroWorkbench />
         </section>
 
-        <FirstStepsCard />
+        <HomeLearningProgressSlot />
 
         {/* Bento assimétrico com miniaturas funcionais de cada módulo */}
         <section aria-labelledby="areas-title" className="space-y-4">

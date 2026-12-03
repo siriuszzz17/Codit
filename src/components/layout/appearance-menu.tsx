@@ -3,30 +3,91 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { LOCALE_PREFERENCE_OPTIONS } from "@/modules/i18n/locale-catalog";
 import {
   APP_COLOR_MODES,
   APP_THEMES,
+  EDITOR_FONT_SIZES,
+  EDITOR_TAB_SIZES,
   isDefaultAppearance,
+  isDefaultEditorPrefs,
   WALLPAPER_INTENSITIES,
   WALLPAPER_PRESETS,
 } from "@/modules/theme/appearance-catalog";
 import { useAppearance } from "@/modules/theme/appearance-provider";
 
 function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
-  const { prefs, isSyncing, updateAppearance, resetAppearance } =
-    useAppearance();
-  const usingDefault = isDefaultAppearance(prefs);
+  const {
+    prefs,
+    editorPrefs,
+    isSyncing,
+    updateAppearance,
+    resetAppearance,
+    updateEditorPrefs,
+    resetEditorPrefs,
+  } = useAppearance();
+  const {
+    preference: localePreference,
+    isSyncing: isLocaleSyncing,
+    setLocalePreference,
+    t,
+  } = useI18n();
+  const usingDefault =
+    isDefaultAppearance(prefs) && isDefaultEditorPrefs(editorPrefs);
 
   return (
     <div className={compact ? "space-y-4" : "space-y-6"}>
+      {/* Idioma da interface */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-foreground">
+            {t("common.language")}
+          </span>
+          {isLocaleSyncing ? (
+            <span className="text-[11px] text-muted">{t("common.saving")}</span>
+          ) : null}
+        </div>
+        <div
+          role="radiogroup"
+          aria-label={t("common.language")}
+          className="grid grid-cols-3 gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
+        >
+          {LOCALE_PREFERENCE_OPTIONS.map((option) => {
+            const active = localePreference === option.id;
+            const label =
+              option.id === "system"
+                ? t("common.languageSystem")
+                : option.nativeLabel;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setLocalePreference(option.id)}
+                className={`min-h-9 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-muted">{t("common.languageHint")}</p>
+      </div>
+
       {/* Modo claro / escuro */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-foreground">
-            Modo de iluminação
+            {t("appearance.colorMode")}
           </span>
           {isSyncing ? (
-            <span className="text-[11px] text-muted">Salvando...</span>
+            <span className="text-[11px] text-muted">{t("common.saving")}</span>
           ) : null}
         </div>
         <div
@@ -201,13 +262,118 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
         </div>
       ) : null}
 
+      {/* Configurações do editor de código */}
+      <div className="space-y-3 border-t border-border pt-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-foreground">
+            Editor de código
+          </span>
+          <span className="text-[11px] text-muted">
+            Aplicado em todos os projetos
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-medium text-muted">
+              Tamanho da fonte
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Tamanho da fonte do editor"
+              className="grid grid-cols-4 gap-1 rounded-lg border border-border bg-surface-muted/70 p-1"
+            >
+              {EDITOR_FONT_SIZES.map((size) => {
+                const active = editorPrefs.fontSize === size;
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => updateEditorPrefs({ fontSize: size })}
+                    className={`min-h-8 rounded-md px-1.5 py-1 font-mono text-xs font-semibold transition-colors ${
+                      active
+                        ? "bg-surface text-foreground shadow-xs"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    {size}px
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-medium text-muted">
+              Tamanho do tab
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Tamanho do tab do editor"
+              className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-muted/70 p-1"
+            >
+              {EDITOR_TAB_SIZES.map((tabSize) => {
+                const active = editorPrefs.tabSize === tabSize;
+                return (
+                  <button
+                    key={tabSize}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => updateEditorPrefs({ tabSize })}
+                    className={`min-h-8 rounded-md px-2 py-1 font-mono text-xs font-semibold transition-colors ${
+                      active
+                        ? "bg-surface text-foreground shadow-xs"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    {tabSize} espaços
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+            <input
+              type="checkbox"
+              checked={editorPrefs.lineWrapping}
+              onChange={(event) =>
+                updateEditorPrefs({ lineWrapping: event.target.checked })
+              }
+              className="h-4 w-4 rounded border-border accent-accent"
+            />
+            <span>Quebra de linha</span>
+          </label>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+            <input
+              type="checkbox"
+              checked={editorPrefs.lineNumbers}
+              onChange={(event) =>
+                updateEditorPrefs({ lineNumbers: event.target.checked })
+              }
+              className="h-4 w-4 rounded border-border accent-accent"
+            />
+            <span>Números de linha</span>
+          </label>
+        </div>
+      </div>
+
       <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
         <span className="text-[11px] text-muted">
           Salvo automaticamente no dispositivo e na conta.
         </span>
         <button
           type="button"
-          onClick={resetAppearance}
+          onClick={() => {
+            resetAppearance();
+            resetEditorPrefs();
+          }}
           disabled={usingDefault}
           className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface-muted px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
@@ -228,6 +394,7 @@ export function AppearanceNavbarControl({
   variant?: "sidebar" | "icon";
 }) {
   const { prefs } = useAppearance();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -259,8 +426,8 @@ export function AppearanceNavbarControl({
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Personalizar tema e papel de parede"
-        title="Tema e papel de parede"
+        aria-label={t("appearance.buttonTitle")}
+        title={t("appearance.buttonTitle")}
         className={buttonClassName}
       >
         <span className="inline-flex items-center gap-2">
@@ -279,7 +446,7 @@ export function AppearanceNavbarControl({
             <path d="M2 17l10 5 10-5" />
             <path d="M2 12l10 5 10-5" />
           </svg>
-          {variant === "sidebar" ? <span>Aparência</span> : null}
+          {variant === "sidebar" ? <span>{t("appearance.buttonTitle")}</span> : null}
         </span>
         {hasCustomLook ? (
           <span
@@ -313,10 +480,10 @@ export function AppearanceNavbarControl({
             <div className="mb-4 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div>
                 <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
-                  Aparência do aplicativo
+                  {t("appearance.modalTitle")}
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Wallpaper aplicado apenas no fundo; painéis permanecem sólidos.
+                  {t("appearance.modalSubtitle")}
                 </p>
               </div>
               <button
@@ -324,7 +491,7 @@ export function AppearanceNavbarControl({
                 onClick={() => setOpen(false)}
                 className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
               >
-                Fechar
+                {t("common.close")}
               </button>
             </div>
 

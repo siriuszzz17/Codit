@@ -17,6 +17,8 @@ import {
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { LOCALE_PREFERENCE_OPTIONS } from "@/modules/i18n/locale-catalog";
 import {
   getFieldErrors,
   loginSchema,
@@ -97,6 +99,7 @@ export function AuthScreen() {
   const isOnline = useIsOnline();
   const { user, profile, isLoading, isConfigured, authError, signOut } =
     useAuth();
+  const { preference: localePreference, setLocalePreference, t } = useI18n();
 
   const urlMode = useSyncExternalStore(
     subscribeModeQuery,
@@ -515,9 +518,41 @@ export function AuthScreen() {
 
         {/* Formulário limpo */}
         <section
-          aria-label="Autenticação do aluno"
+          aria-label={t("auth.titleSignIn")}
           className="codit-panel order-1 p-5 shadow-xs sm:p-7 lg:order-2"
         >
+          <div className="mb-4 flex items-center justify-end gap-1">
+            <div
+              role="radiogroup"
+              aria-label={t("common.language")}
+              className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-0.5"
+            >
+              {LOCALE_PREFERENCE_OPTIONS.map((option) => {
+                const active = localePreference === option.id;
+                const label =
+                  option.id === "system"
+                    ? t("common.languageSystem")
+                    : option.nativeLabel;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setLocalePreference(option.id)}
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                      active
+                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {!isConfigured ? (
             <div
               role="status"
@@ -603,7 +638,7 @@ export function AuthScreen() {
                   href="/conta"
                   className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent"
                 >
-                  Meu perfil
+                  {t("auth.goToProfile")}
                 </Link>
                 <button
                   type="button"
@@ -611,7 +646,9 @@ export function AuthScreen() {
                   disabled={effectiveAction === "signout"}
                   className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:border-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {effectiveAction === "signout" ? "Saindo..." : "Sair"}
+                  {effectiveAction === "signout"
+                    ? t("auth.signingOut")
+                    : t("auth.signOut")}
                 </button>
               </div>
             </div>
@@ -633,7 +670,7 @@ export function AuthScreen() {
                       : "text-muted hover:text-foreground"
                   }`}
                 >
-                  Entrar
+                  {t("auth.signIn")}
                 </button>
                 <button
                   type="button"
@@ -646,7 +683,7 @@ export function AuthScreen() {
                       : "text-muted hover:text-foreground"
                   }`}
                 >
-                  Criar conta
+                  {t("auth.signUp")}
                 </button>
               </div>
 
@@ -681,17 +718,17 @@ export function AuthScreen() {
                 <GoogleIcon />
                 <span>
                   {effectiveAction === "google"
-                    ? "Abrindo login do Google..."
+                    ? t("auth.submitting")
                     : isWaitingExternalOAuth
-                      ? "Aguardando retorno do Google..."
-                      : "Continuar com Google"}
+                      ? t("auth.submitting")
+                      : t("auth.continueWithGoogle")}
                 </span>
               </button>
 
               <div className="relative flex items-center py-0.5">
                 <div className="grow border-t border-border" />
                 <span className="mx-3 shrink-0 text-xs text-muted">
-                  ou use seu e-mail
+                  {t("auth.orWithEmail")}
                 </span>
                 <div className="grow border-t border-border" />
               </div>
@@ -708,14 +745,14 @@ export function AuthScreen() {
                         htmlFor="codit-auth-fullname"
                         className="block text-xs font-semibold text-foreground"
                       >
-                        Nome completo
+                        {t("auth.fullNameLabel")}
                       </label>
                       <input
                         id="codit-auth-fullname"
                         name="fullName"
                         type="text"
                         autoComplete="name"
-                        placeholder="Ex.: Maria Oliveira"
+                        placeholder={t("auth.fullNamePlaceholder")}
                         value={fullName}
                         onChange={(event) => setFullName(event.target.value)}
                         aria-invalid={Boolean(fieldErrors.fullName)}
@@ -792,7 +829,7 @@ export function AuthScreen() {
                     htmlFor="codit-auth-email"
                     className="block text-xs font-semibold text-foreground"
                   >
-                    E-mail
+                    {t("auth.emailLabel")}
                   </label>
                   <input
                     id="codit-auth-email"
@@ -800,7 +837,7 @@ export function AuthScreen() {
                     type="email"
                     inputMode="email"
                     autoComplete="email"
-                    placeholder="voce@exemplo.com"
+                    placeholder={t("auth.emailPlaceholder")}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     aria-invalid={Boolean(fieldErrors.email)}
@@ -825,7 +862,7 @@ export function AuthScreen() {
                       htmlFor="codit-auth-password"
                       className="block text-xs font-semibold text-foreground"
                     >
-                      Senha
+                      {t("auth.passwordLabel")}
                     </label>
                     <button
                       type="button"
@@ -883,14 +920,14 @@ export function AuthScreen() {
                       htmlFor="codit-auth-confirm-password"
                       className="block text-xs font-semibold text-foreground"
                     >
-                      Confirmar senha
+                      {t("auth.confirmPasswordLabel")}
                     </label>
                     <input
                       id="codit-auth-confirm-password"
                       name="confirmPassword"
                       type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
-                      placeholder="Repita a senha"
+                      placeholder={t("auth.confirmPasswordPlaceholder")}
                       value={confirmPassword}
                       onChange={(event) =>
                         setConfirmPassword(event.target.value)
@@ -926,14 +963,14 @@ export function AuthScreen() {
                           className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-accent"
                         />
                         <span>
-                          Li e concordo com a{" "}
+                          {t("auth.termsPrefix")}{" "}
                           <Link
                             href="/privacidade"
                             className="font-semibold text-accent-strong underline"
                           >
-                            Política de Privacidade e Termos de Uso
-                          </Link>{" "}
-                          do Codit (LGPD).
+                            {t("auth.termsLink")}
+                          </Link>
+                          .
                         </span>
                       </label>
                       {fieldErrors.acceptedTerms ? (
@@ -1083,38 +1120,30 @@ export function AuthScreen() {
                   className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {effectiveAction === "email"
-                    ? mode === "login"
-                      ? "Entrando..."
-                      : "Criando conta..."
+                    ? t("auth.submitting")
                     : mode === "login"
-                      ? "Entrar"
-                      : "Criar conta gratuita"}
+                      ? t("auth.submitSignIn")
+                      : t("auth.submitSignUp")}
                 </button>
               </form>
 
               <p className="text-center text-xs text-muted">
                 {mode === "login" ? (
-                  <>
-                    Ainda não tem conta?{" "}
-                    <button
-                      type="button"
-                      onClick={() => switchMode("signup")}
-                      className="font-semibold text-accent-strong hover:underline"
-                    >
-                      Criar conta
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => switchMode("signup")}
+                    className="font-semibold text-accent-strong hover:underline"
+                  >
+                    {t("auth.switchToSignUp")}
+                  </button>
                 ) : (
-                  <>
-                    Já possui conta?{" "}
-                    <button
-                      type="button"
-                      onClick={() => switchMode("login")}
-                      className="font-semibold text-accent-strong hover:underline"
-                    >
-                      Entrar agora
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => switchMode("login")}
+                    className="font-semibold text-accent-strong hover:underline"
+                  >
+                    {t("auth.switchToSignIn")}
+                  </button>
                 )}
               </p>
             </div>

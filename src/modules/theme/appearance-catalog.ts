@@ -246,3 +246,38 @@ export function isDefaultAppearance(prefs: AppAppearancePrefs): boolean {
     prefs.wallpaperIntensity === DEFAULT_APPEARANCE_PREFS.wallpaperIntensity
   );
 }
+
+export type EditorFontSize = 12 | 13 | 14 | 16;
+export type EditorTabSize = 2 | 4;
+
+export interface EditorPrefs {
+  fontSize: EditorFontSize;
+  tabSize: EditorTabSize;
+  lineWrapping: boolean;
+  lineNumbers: boolean;
+}
+
+export const EDITOR_FONT_SIZES: readonly EditorFontSize[] = [
+  12,
+  13,
+  14,
+  16,
+] as const;
+
+export const EDITOR_TAB_SIZES: readonly EditorTabSize[] = [2, 4] as const;
+
+export const DEFAULT_EDITOR_PREFS: EditorPrefs = {
+  fontSize: 13,
+  tabSize: 2,
+  lineWrapping: true,
+  lineNumbers: true,
+};
+
+export function isDefaultEditorPrefs(prefs: EditorPrefs): boolean {
+  return (
+    prefs.fontSize === DEFAULT_EDITOR_PREFS.fontSize &&
+    prefs.tabSize === DEFAULT_EDITOR_PREFS.tabSize &&
+    prefs.lineWrapping === DEFAULT_EDITOR_PREFS.lineWrapping &&
+    prefs.lineNumbers === DEFAULT_EDITOR_PREFS.lineNumbers
+  );
+}

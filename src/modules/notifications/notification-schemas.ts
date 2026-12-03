@@ -74,11 +74,27 @@ export const NOTIFICATION_CATEGORY_CATALOG: ReadonlyArray<NotificationCategoryMe
     },
   ];
 
+export const DEFAULT_DAILY_REMINDER_TIME = "19:00";
+const DAILY_REMINDER_TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+export function normalizeDailyReminderTime(
+  candidate: unknown,
+  fallback = DEFAULT_DAILY_REMINDER_TIME,
+): string {
+  if (typeof candidate === "string" && DAILY_REMINDER_TIME_RE.test(candidate)) {
+    return candidate;
+  }
+  return fallback;
+}
+
 export interface NotificationPreferences {
   muteAll: boolean;
   toastEnabled: boolean;
   soundEnabled: boolean;
   browserPushEnabled: boolean;
+  hidePushPreview: boolean;
+  dailyReminderEnabled: boolean;
+  dailyReminderTime: string;
   categories: Record<NotificationPreferenceCategoryKey, boolean>;
   mutedConversationIds: string[];
 }
@@ -89,6 +105,9 @@ export function createDefaultNotificationPreferences(): NotificationPreferences 
     toastEnabled: true,
     soundEnabled: true,
     browserPushEnabled: false,
+    hidePushPreview: false,
+    dailyReminderEnabled: false,
+    dailyReminderTime: DEFAULT_DAILY_REMINDER_TIME,
     categories: {
       messages: true,
       voice_calls: true,
@@ -110,6 +129,9 @@ export const notificationPreferencesSchema = z.object({
   toastEnabled: z.boolean(),
   soundEnabled: z.boolean(),
   browserPushEnabled: z.boolean(),
+  hidePushPreview: z.boolean(),
+  dailyReminderEnabled: z.boolean(),
+  dailyReminderTime: z.string().regex(DAILY_REMINDER_TIME_RE),
   categories: z.object({
     messages: z.boolean(),
     voice_calls: z.boolean(),
@@ -192,6 +214,18 @@ export function normalizeNotificationPreferences(
       record.browserPushEnabled ?? record.browser_push_enabled,
       defaults.browserPushEnabled,
     ),
+    hidePushPreview: pickBoolean(
+      record.hidePushPreview ?? record.hide_push_preview,
+      defaults.hidePushPreview,
+    ),
+    dailyReminderEnabled: pickBoolean(
+      record.dailyReminderEnabled ?? record.daily_reminder_enabled,
+      defaults.dailyReminderEnabled,
+    ),
+    dailyReminderTime: normalizeDailyReminderTime(
+      record.dailyReminderTime ?? record.daily_reminder_time,
+      defaults.dailyReminderTime,
+    ),
     categories: {
       messages: pickBoolean(rawCategories.messages, defaults.categories.messages),
       voice_calls: pickBoolean(
@@ -234,6 +268,9 @@ export function toDatabaseNotificationPrefs(
     toast_enabled: normalized.toastEnabled,
     sound_enabled: normalized.soundEnabled,
     browser_push_enabled: normalized.browserPushEnabled,
+    hide_push_preview: normalized.hidePushPreview,
+    daily_reminder_enabled: normalized.dailyReminderEnabled,
+    daily_reminder_time: normalized.dailyReminderTime,
     categories: {
       messages: normalized.categories.messages,
       voice_calls: normalized.categories.voice_calls,
@@ -329,6 +366,9 @@ export function isDefaultNotificationPreferences(
     prefs.toastEnabled === defaults.toastEnabled &&
     prefs.soundEnabled === defaults.soundEnabled &&
     prefs.browserPushEnabled === defaults.browserPushEnabled &&
+    prefs.hidePushPreview === defaults.hidePushPreview &&
+    prefs.dailyReminderEnabled === defaults.dailyReminderEnabled &&
+    prefs.dailyReminderTime === defaults.dailyReminderTime &&
     prefs.mutedConversationIds.length === 0 &&
     NOTIFICATION_CATEGORY_KEYS.every(
       (key) => prefs.categories[key] === defaults.categories[key],

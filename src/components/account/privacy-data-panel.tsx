@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
 import type { ProfileRow } from "@/lib/supabase/database.types";
 import { CURRENT_PRIVACY_VERSION } from "@/modules/auth/auth-schemas";
+import { updateSendReadReceiptsPreference } from "@/modules/messaging/messaging-service";
 import {
   listBlockedUsers,
   unblockUser,
@@ -36,8 +38,15 @@ export function PrivacyDataPanel({
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [confirmUsername, setConfirmUsername] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [optimisticReadReceipts, setOptimisticReadReceipts] = useState<
+    boolean | null
+  >(null);
+  const [savingReadReceipts, setSavingReadReceipts] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const sendReadReceipts =
+    optimisticReadReceipts ?? profile.send_read_receipts !== false;
 
   const deleteDialogRef = useRef<HTMLDivElement | null>(null);
   useDialogA11y({
@@ -71,6 +80,40 @@ export function PrivacyDataPanel({
       cancelled = true;
     };
   }, [userId]);
+
+  async function handleToggleReadReceipts(nextValue: boolean) {
+    if (!isOnline) {
+      setError("Conecte-se à internet para alterar preferências de privacidade.");
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      setError("Cliente Supabase não configurado.");
+      return;
+    }
+    setSavingReadReceipts(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      await updateSendReadReceiptsPreference(userId, nextValue, client);
+      setOptimisticReadReceipts(nextValue);
+      await onRefreshProfile();
+      setOptimisticReadReceipts(null);
+      setFeedback(
+        nextValue
+          ? "Confirmação de leitura ativada para conversas diretas."
+          : "Confirmação de leitura desativada para conversas diretas.",
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível atualizar a preferência de leitura.",
+      );
+    } finally {
+      setSavingReadReceipts(false);
+    }
+  }
 
   async function handleAcceptTerms() {
     if (!isOnline) {
@@ -191,6 +234,7 @@ export function PrivacyDataPanel({
     setDeletingAccount(true);
     setError(null);
     try {
+      await unregisterCurrentWebPushDevice(client).catch(() => undefined);
       const { error: rpcError } = await client.rpc("delete_my_account", {
         p_confirm_username: confirmUsername.trim(),
       });
@@ -278,6 +322,31 @@ export function PrivacyDataPanel({
           </code>
         </p>
       )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface-muted/40 p-4">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <label
+            htmlFor="codit-send-read-receipts-toggle"
+            className="block text-xs font-semibold text-foreground sm:text-sm"
+          >
+            Enviar indicador &ldquo;Visto&rdquo; em conversas diretas
+          </label>
+          <p className="text-xs text-muted">
+            Quando desativado, seus amigos não verão quando você leu a última
+            mensagem em conversas diretas.
+          </p>
+        </div>
+        <input
+          id="codit-send-read-receipts-toggle"
+          type="checkbox"
+          checked={sendReadReceipts}
+          disabled={savingReadReceipts || !isOnline}
+          onChange={(event) =>
+            void handleToggleReadReceipts(event.target.checked)
+          }
+          className="h-5 w-5 shrink-0 accent-[var(--accent-primary)] disabled:opacity-50"
+        />
+      </div>
 
       {error ? (
         <p

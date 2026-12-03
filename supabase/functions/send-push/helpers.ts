@@ -350,6 +350,81 @@ export class CallRingingRegistry {
   }
 }
 
+export interface WebPushPayload {
+  title: string;
+  body: string;
+  linkHref: string;
+  category: PushNotificationCategory;
+  tag: string;
+  conversationId: string;
+  callId: string;
+  hasVideo: boolean;
+  icon: string;
+  badge: string;
+  requireInteraction: boolean;
+  silent: boolean;
+}
+
+export function shouldHidePushPreview(rawPrefs: unknown): boolean {
+  if (!rawPrefs || typeof rawPrefs !== "object") {
+    return false;
+  }
+  const record = rawPrefs as Record<string, unknown>;
+  return (record.hide_push_preview ?? record.hidePushPreview) === true;
+}
+
+function sanitizeSafeLinkPath(rawHref: unknown): string {
+  if (typeof rawHref === "string" && rawHref.startsWith("/") && !rawHref.startsWith("//")) {
+    return rawHref.slice(0, 200);
+  }
+  return "/";
+}
+
+/**
+ * Monta payload Web Push enxuto e sem conteúdo sensível.
+ * Quando `hidePreview` está ativo (equivalente a `VISIBILITY_PRIVATE`),
+ * oculta remetente/texto da mensagem e exibe apenas aviso genérico.
+ */
+export function buildWebPushPayload(
+  spec: PushMessageSpec,
+  options?: { hidePreview?: boolean },
+): WebPushPayload {
+  const hidePreview = options?.hidePreview === true;
+  const safeLinkHref = sanitizeSafeLinkPath(spec.linkHref);
+  const isSilentCancel = spec.category === "voice_call_cancel" && !spec.body.trim();
+
+  let title = spec.title.trim().slice(0, 140) || "Codit";
+  let body = spec.body.trim().slice(0, 240);
+
+  if (hidePreview && !isSilentCancel) {
+    title = "Codit";
+    if (spec.category === "message") {
+      body = "Você recebeu uma nova mensagem.";
+    } else if (spec.category === "voice_call") {
+      body = "Chamada recebida. Abra o Codit para responder.";
+    } else if (spec.category === "voice_call_cancel") {
+      body = "Você tem uma chamada perdida.";
+    } else {
+      body = "Você tem uma nova notificação no Codit.";
+    }
+  }
+
+  return {
+    title,
+    body,
+    linkHref: safeLinkHref,
+    category: spec.category,
+    tag: spec.tag.slice(0, 64),
+    conversationId: spec.conversationId ?? "",
+    callId: spec.callId ?? "",
+    hasVideo: Boolean(spec.hasVideo),
+    icon: "/icons/icon-192x192.png",
+    badge: "/icons/icon-192x192.png",
+    requireInteraction: spec.category === "voice_call",
+    silent: isSilentCancel,
+  };
+}
+
 export interface RealtimeBroadcastEventInput {
   topic: string;
   event: string;

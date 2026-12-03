@@ -10,7 +10,7 @@
 
 ## 2. Trilhas, Correção Automática (JS & Pyodide) & Gamificação
 1. `/trilhas` (`TracksOverview`) carrega `listPublishedTracksWithProgress()` + `getLearningAnalyticsSummary()` (`learning-service.ts`).
-2. Em `/trilhas/licao?slug=...` (`LessonWorkbench`), o aluno edita o código e consulta até 3 níveis de dicas socráticas em `OctopyHintPanel`.
+2. Em `/trilhas/licao?slug=...` (`LessonWorkbench`), o aluno edita o código e pode consultar o Assistente IA Socrático em `LessonAiAssistant` (Edge Function `lesson-ai-tutor`, máx. 3 interações/lição).
 3. Ao executar testes:
    - JavaScript: `runLessonAssertions()` (`learning/assert-runner.ts`) avalia `test_cases` em `<iframe sandbox="allow-scripts">` com timeout de `4000ms`.
    - Python: `runPythonLessonAssertions()` (`learning/pyodide-runner.ts`) inicia Web Worker Pyodide (`v0.27.4`), reporta estágios de download/init e termina o Worker se exceder timeout.
@@ -29,6 +29,7 @@
 1. `VoiceCallProvider.joinVoiceCall()` inicia `VoiceCallSessionManager` no canal privado `codit:call:<conversationId>`, chama RPC `notify_incoming_call` e aciona `dispatchVoiceCallPush()` → `send-push` (`call_sessions` `ringing` + timer `60s` `CallRingingRegistry`).
 2. Pares negociam áudio, câmera (`user`/`environment`) e tela (`getDisplayMedia` ou `ScreenCaptureService` `MediaProjection` no Android) com resolução polite-peer (`isPolitePeer`).
 3. No Android, `CallForegroundService` (`NOTIFICATION_ID = 4101`) mantém `WakeLock`/`WifiLock` e controles nativos (`toggle-mute`, `hangup`, `return`).
+4. `VoiceCallSessionManager` coleta `getStats()` (ICE, `host`/`srflx`/`prflx`/`relay`, protocolos, RTT, jitter, perda e tempo de conexão) e registra falhas categorizadas (`webrtc:*`) + resumo sanitizado sem PII (`webrtc:call_summary` em `leaveCall`) via `call-telemetry.ts` para `error_events`/`client_error_logs` (auditoria e decisão SFU em `docs/call-diagnostics-report.md`).
 
 ---
 

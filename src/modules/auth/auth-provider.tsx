@@ -34,6 +34,7 @@ import type { ProfileRow } from "@/lib/supabase/database.types";
 import { mapSupabaseAuthError } from "@/lib/supabase/errors";
 import { signOutUser } from "@/modules/auth/auth-service";
 import { unregisterCurrentAndroidPushDevice } from "@/modules/notifications/push-notification-service";
+import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
 import { ensureProfile, ProfileServiceError } from "@/modules/profiles/profile-service";
 
 export interface AuthContextValue {
@@ -297,7 +298,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     clearNativeAuthSession();
-    await unregisterCurrentAndroidPushDevice(client);
+    await Promise.allSettled([
+      unregisterCurrentAndroidPushDevice(client),
+      unregisterCurrentWebPushDevice(client),
+    ]);
     await signOutUser(client);
     setSession(null);
     setUser(null);

@@ -9,9 +9,12 @@ import {
 } from "@/modules/learning/learning-schemas";
 import {
   computeTrackProgressSummary,
+  getFriendsWeeklyXpRanking,
   LearningServiceError,
+  pickContinueLearningTarget,
   recordLessonAttempt,
   type LessonWithProgress,
+  type TrackWithLessonsAndProgress,
 } from "@/modules/learning/learning-service";
 
 describe("learning-schemas & gamification rules", () => {
@@ -178,5 +181,137 @@ describe("learning-service", () => {
         hintLevelUsed: 0,
       }),
     ).rejects.toBeInstanceOf(LearningServiceError);
+  });
+
+  it("picks continue-learning target only for users with progress (C4)", () => {
+    const baseTrack = {
+      id: "t1",
+      slug: "fundamentos-javascript",
+      title: "Fundamentos de JavaScript",
+      description: "",
+      category: "programming",
+      level: "beginner",
+      difficulty: "beginner" as const,
+      language: "javascript",
+      estimated_minutes: 50,
+      order_index: 1,
+      is_published: true,
+      created_at: "",
+      updated_at: "",
+    };
+
+    const makeLesson = (id: string, slug: string) => ({
+      id,
+      track_id: "t1",
+      slug,
+      title: slug,
+      summary: "Resumo",
+      content_md: "",
+      starter_code: "",
+      solution_code: "",
+      language: "javascript",
+      difficulty: "beginner" as const,
+      assertions_json: [],
+      estimated_minutes: 10,
+      order_index: 1,
+      xp_reward: 50,
+      hints: [],
+      test_cases: [],
+      is_published: true,
+      created_at: "",
+      updated_at: "",
+    });
+
+    // Novo usuário sem progresso -> null (exibe FirstStepsCard)
+    const freshTracks: TrackWithLessonsAndProgress[] = [
+      {
+        track: baseTrack,
+        lessons: [
+          { lesson: makeLesson("l1", "licao-1"), progress: null, status: "not_started" },
+        ],
+        completedCount: 0,
+        totalCount: 1,
+        percentComplete: 0,
+        totalXpAvailable: 50,
+      },
+    ];
+    expect(pickContinueLearningTarget(freshTracks)).toBeNull();
+
+    // Usuário com lição em andamento -> retorna a mais recente in_progress
+    const inProgressTracks: TrackWithLessonsAndProgress[] = [
+      {
+        track: baseTrack,
+        lessons: [
+          {
+            lesson: makeLesson("l1", "licao-1"),
+            status: "completed",
+            progress: {
+              user_id: "u1",
+              lesson_id: "l1",
+              status: "completed",
+              best_code: "ok",
+              attempts_count: 1,
+              max_hint_level_used: 0,
+              xp_awarded: 50,
+              completed_at: "2026-12-01T10:00:00.000Z",
+              last_attempt_at: "2026-12-01T10:00:00.000Z",
+              created_at: "",
+              updated_at: "2026-12-01T10:00:00.000Z",
+            },
+          },
+          {
+            lesson: makeLesson("l2", "licao-2"),
+            status: "in_progress",
+            progress: {
+              user_id: "u1",
+              lesson_id: "l2",
+              status: "in_progress",
+              best_code: null,
+              attempts_count: 2,
+              max_hint_level_used: 0,
+              xp_awarded: 0,
+              completed_at: null,
+              last_attempt_at: "2026-12-03T09:00:00.000Z",
+              created_at: "",
+              updated_at: "2026-12-03T09:00:00.000Z",
+            },
+          },
+        ],
+        completedCount: 1,
+        totalCount: 2,
+        percentComplete: 50,
+        totalXpAvailable: 100,
+      },
+    ];
+    const target = pickContinueLearningTarget(inProgressTracks);
+    expect(target?.lesson.slug).toBe("licao-2");
+    expect(target?.status).toBe("in_progress");
+    expect(target?.percentComplete).toBe(50);
+  });
+
+  it("loads weekly friend XP ranking via RPC without exposing PII (C2)", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [
+        {
+          rank_position: 1,
+          user_id: "u2",
+          username: "bia.py",
+          full_name: "Bia",
+          avatar_url: null,
+          weekly_xp: 180,
+          xp_total: 420,
+          current_streak: 4,
+          is_self: false,
+        },
+      ],
+      error: null,
+    });
+    const rows = await getFriendsWeeklyXpRanking({
+      rpc,
+    } as unknown as CoditSupabaseClient);
+    expect(rpc).toHaveBeenCalledWith("get_friends_weekly_xp_ranking");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.weekly_xp).toBe(180);
+    expect(rows[0]).not.toHaveProperty("email");
   });
 });

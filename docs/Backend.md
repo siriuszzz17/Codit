@@ -31,3 +31,8 @@
 [[INDEX]] · [[Banco-Dados]] · [[Auth-Seguranca]] · [[Frontend]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[STATE]]
 
 Avatares OAuth do Google s�o URLs HTTPS externas; "20261128000002_restore_google_profile_avatars.sql" permite "googleusercontent.com" e restaura URLs preservadas em "public_profiles". Avatares n�o usam bucket Storage.
+
+
+- **Edge Function `code-runner` (`supabase/functions/code-runner/`):** proxy autenticado (JWT via `/auth/v1/user`) para Judge0 CE / Piston (`SANDBOX_API_URL`, `SANDBOX_API_KEY`, `SANDBOX_PROVIDER`), allowlist de 7 linguagens (`nodejs`, `java`, `csharp`, `cpp`, `go`, `rust`, `php`), limites (código 32 KB, stdin 4 KB, CPU 5s, RAM 128 MB, saída 16 KB) e rate limit persistente via `consume_code_runner_rate_limit`.
+- **Web Push em `send-push` (`supabase/functions/send-push/web-push.ts`, `20261203000005`):** estende `push_devices` (`platform IN ('android', 'web')`, `p256dh`, `auth_secret`) e RPC `register_web_push_device`, despachando VAPID ES256 + RFC 8291 `aes128gcm` (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`) com allowlist anti-SSRF, remoção em `404`/`410`, filtro `user_blocks` e redação `hide_push_preview`.
+- **Mensagens de voz (`20261203000008`):** `chat_messages.message_type = 'audio'`, preview `[Áudio]` em `on_chat_message_inserted()`, bucket privado `chat-attachments` (5 MB) expandido para `audio/webm`, `audio/mp4`, `audio/ogg`, `audio/mpeg`, `audio/wav` e política `chat_attachments_delete_own` em `storage.objects` para remoção ao apagar mensagem.

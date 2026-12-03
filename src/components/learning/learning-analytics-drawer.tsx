@@ -5,6 +5,7 @@ import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   fetchLearningRetentionAnalytics,
   type LearningAnalyticsPayload,
@@ -33,6 +34,7 @@ export function LearningAnalyticsDrawer({
   onClose,
   trackSlug = null,
 }: LearningAnalyticsDrawerProps) {
+  const { t } = useI18n();
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -142,10 +144,10 @@ export function LearningAnalyticsDrawer({
               id="learning-analytics-title"
               className="truncate font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)] sm:text-lg"
             >
-              Métricas de aprendizado
+              {t("analytics.title")}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Funil de retenção por lição, dicas do Octopy e gargalos de validação.
+              {t("analytics.subtitle")}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -155,14 +157,14 @@ export function LearningAnalyticsDrawer({
               disabled={loading}
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-60"
             >
-              {loading ? "Atualizando..." : "Atualizar"}
+              {loading ? t("analytics.loading") : t("common.retry")}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              Fechar
+              {t("common.close")}
             </button>
           </div>
         </header>
@@ -189,7 +191,7 @@ export function LearningAnalyticsDrawer({
               {summary ? (
                 <section
                   aria-label="Resumo geral de aprendizado"
-                  className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+                  className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-5 sm:divide-x sm:divide-y-0"
                 >
                   <div className="p-3">
                     <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
@@ -197,6 +199,14 @@ export function LearningAnalyticsDrawer({
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       {summary.avgCompletionRate}%
+                    </p>
+                  </div>
+                  <div className="p-3">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                      Retenção média
+                    </p>
+                    <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
+                      {summary.avgRetentionRate}%
                     </p>
                   </div>
                   <div className="p-3">
@@ -265,9 +275,16 @@ export function LearningAnalyticsDrawer({
                               {row.track_title}
                             </p>
                           </div>
-                          <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--text-primary)]">
-                            {row.completion_rate}% concluído
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--text-primary)]">
+                              {row.completion_rate}% concluído
+                            </span>
+                            {(row.review_total_count ?? 0) > 0 ? (
+                              <span className="rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2 py-0.5 font-mono text-xs font-medium text-[var(--status-success)]">
+                                {row.retention_rate ?? 0}% retenção
+                              </span>
+                            ) : null}
+                          </div>
                         </div>
 
                         <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">

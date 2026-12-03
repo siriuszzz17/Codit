@@ -31,7 +31,7 @@
 ### 2.3 Camada Nativa & CSP
 - **CSP Web (`next.config.ts`, `vercel.json`) & Desktop (`src-tauri/tauri.conf.json`):** permitem `'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.4/full/` em `script-src`, `worker-src 'self' blob:` e `https://cdn.jsdelivr.net/pyodide/v0.27.4/full/` em `connect-src` para carregar o runtime Pyodide WASM com segurança.
 - **Permissões de Mídia Alinhadas:** `Microphone` e `Camera` habilitados em Web (`Permissions-Policy: camera=(self), microphone=(self), display-capture=(self)`), Tauri (`src-tauri/src/lib.rs`) e Android (`CoditWebChromeClient.java` + `CallForegroundService.java`).
-- **Pipeline CI (`.github/workflows/ci.yml`):** job `quality` (`typecheck`, `lint`, `test`, `build`) + job `rls-integration` (`supabase start` aplicando todas as 21 migrações + `npm run test:rls`).
+- **Pipeline CI (`.github/workflows/ci.yml`):** jobs `quality` (`typecheck`, `lint`, `test:coverage` com `@vitest/coverage-v8`, `build`), `rls-integration` (`supabase start` + `test:rls`), `e2e` (`supabase start` + build estático `out/` servido por `scripts/serve-static-out.mjs` + Playwright com artefatos em falha), `android-check` (`android:sync` + `./gradlew assembleDebug` sem assinatura) e `tauri-check` (`cargo check` em `src-tauri/`), todos com cache e actions fixadas por SHA sem segredos reais.
 
 ---
 

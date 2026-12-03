@@ -15,7 +15,9 @@ import {
   MessagingServiceError,
   MessagingValidationError,
   notifyIncomingCall,
+  sendAudioConversationMessage,
   sendConversationMessage,
+  softDeleteConversationMessage,
 } from "@/modules/messaging/messaging-service";
 
 const USER_A = "11111111-1111-4111-8111-111111111111";
@@ -548,5 +550,225 @@ describe("messaging-service", () => {
       p_call_id: callId,
       p_has_video: true,
     });
+  });
+
+  it("uploads voice message to chat-attachments and persists metadata_json", async () => {
+    const uploadMock = vi.fn().mockResolvedValue({ error: null });
+    const removeMock = vi.fn().mockResolvedValue({ error: null });
+    const insertedRow: ChatMessageRow = {
+      id: makeUuid(90),
+      conversation_id: CONV_ID,
+      sender_id: USER_A,
+      message_type: "audio",
+      content: "Mensagem de voz (0:12)",
+      metadata_json: {
+        storage_path: `${CONV_ID}/${USER_A}/clip.webm`,
+        mime_type: "audio/webm",
+        file_size: 1200,
+        duration_ms: 12_000,
+        waveform: [20, 60, 40],
+      },
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      deleted_at: null,
+    };
+
+    const client = {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: USER_A } },
+          error: null,
+        }),
+      },
+      storage: {
+        from: vi.fn().mockReturnValue({
+          upload: uploadMock,
+          remove: removeMock,
+        }),
+      },
+      from: vi.fn((table: string) => {
+        if (table === "chat_conversations") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: () =>
+                  Promise.resolve({
+                    data: { id: CONV_ID, kind: "group" },
+                    error: null,
+                    status: 200,
+                  }),
+              }),
+            }),
+          };
+        }
+        if (table === "chat_conversation_members") {
+          return {
+            select: () => ({
+              eq: () => ({
+                is: () =>
+                  Promise.resolve({
+                    data: [{ user_id: USER_A }, { user_id: USER_B }],
+                    error: null,
+                    status: 200,
+                  }),
+              }),
+            }),
+          };
+        }
+        if (table === "chat_messages") {
+          return {
+            insert: () => ({
+              select: () => ({
+                single: () =>
+                  Promise.resolve({
+                    data: insertedRow,
+                    error: null,
+                    status: 201,
+                  }),
+              }),
+            }),
+          };
+        }
+        if (table === "public_profiles") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: () =>
+                  Promise.resolve({
+                    data: makeProfile(USER_A, "alice", "Alice"),
+                    error: null,
+                  }),
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table ${table}`);
+      }),
+    } as unknown as CoditSupabaseClient;
+
+    const blob = new Blob([new Uint8Array(1200)], {
+      type: "audio/webm;codecs=opus",
+    });
+
+    const item = await sendAudioConversationMessage(
+      USER_A,
+      CONV_ID,
+      {
+        blob,
+        mimeType: "audio/webm;codecs=opus",
+        durationMs: 12_000,
+        waveform: [20, 60, 40],
+      },
+      client,
+    );
+
+    expect(item.message.message_type).toBe("audio");
+    expect(uploadMock).toHaveBeenCalledTimes(1);
+    const [uploadedPath, , uploadOpts] = uploadMock.mock.calls[0]!;
+    expect(uploadedPath).toMatch(
+      new RegExp(`^${CONV_ID}/${USER_A}/.+\\.webm$`),
+    );
+    expect(uploadOpts).toEqual({
+      contentType: "audio/webm",
+      upsert: false,
+    });
+    expect(removeMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized voice message before calling Storage", async () => {
+    const uploadMock = vi.fn();
+    const client = {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: USER_A } },
+          error: null,
+        }),
+      },
+      storage: {
+        from: vi.fn().mockReturnValue({ upload: uploadMock }),
+      },
+    } as unknown as CoditSupabaseClient;
+
+    const oversizedBlob = new Blob([new Uint8Array(5 * 1024 * 1024 + 10)], {
+      type: "audio/webm",
+    });
+
+    await expect(
+      sendAudioConversationMessage(
+        USER_A,
+        CONV_ID,
+        {
+          blob: oversizedBlob,
+          mimeType: "audio/webm",
+          durationMs: 5_000,
+        },
+        client,
+      ),
+    ).rejects.toBeInstanceOf(MessagingValidationError);
+
+    expect(uploadMock).not.toHaveBeenCalled();
+  });
+
+  it("removes audio object from Storage when soft-deleting an audio message", async () => {
+    const storagePath = `${CONV_ID}/${USER_A}/clip-delete.webm`;
+    const removeMock = vi.fn().mockResolvedValue({ error: null });
+    const msgId = makeUuid(91);
+
+    const client = {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: USER_A } },
+          error: null,
+        }),
+      },
+      storage: {
+        from: vi.fn().mockReturnValue({
+          remove: removeMock,
+        }),
+      },
+      from: vi.fn((table: string) => {
+        if (table !== "chat_messages") {
+          throw new Error(`Unexpected table ${table}`);
+        }
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                is: () => ({
+                  maybeSingle: () =>
+                    Promise.resolve({
+                      data: {
+                        message_type: "audio",
+                        metadata_json: { storage_path: storagePath },
+                      },
+                      error: null,
+                    }),
+                }),
+              }),
+            }),
+          }),
+          update: () => ({
+            eq: () => ({
+              eq: () => ({
+                is: () => ({
+                  select: () => ({
+                    maybeSingle: () =>
+                      Promise.resolve({
+                        data: { id: msgId },
+                        error: null,
+                        status: 200,
+                      }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }),
+    } as unknown as CoditSupabaseClient;
+
+    const deleted = await softDeleteConversationMessage(USER_A, msgId, client);
+    expect(deleted).toBe(true);
+    expect(removeMock).toHaveBeenCalledWith([storagePath]);
   });
 });

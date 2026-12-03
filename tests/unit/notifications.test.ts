@@ -18,8 +18,11 @@ import {
   toDatabaseNotificationPrefs,
 } from "@/modules/notifications/notification-schemas";
 import {
+  buildDailyReminderCopy,
   clearReadNotifications,
+  computeNextDailyReminderDate,
   fetchUserNotificationPrefs,
+  hasStudiedToday,
   listUserNotifications,
   markAllNotificationsRead,
   NotificationServiceError,
@@ -79,6 +82,9 @@ describe("notifications preferences & delivery logic", () => {
       toastEnabled: false,
       soundEnabled: true,
       browserPushEnabled: true,
+      hidePushPreview: false,
+      dailyReminderEnabled: false,
+      dailyReminderTime: "19:00",
       categories: {
         messages: true,
         voice_calls: false,
@@ -97,6 +103,9 @@ describe("notifications preferences & delivery logic", () => {
       toast_enabled: false,
       sound_enabled: true,
       browser_push_enabled: true,
+      hide_push_preview: false,
+      daily_reminder_enabled: false,
+      daily_reminder_time: "19:00",
       categories: {
         messages: true,
         voice_calls: false,
@@ -579,5 +588,35 @@ describe("notifications service & Supabase error diagnostics", () => {
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();
     }
+  });
+
+  it("computes daily & streak reminder schedule and skips today when user already studied (C3)", () => {
+    const now = new Date(2026, 11, 3, 14, 0, 0, 0);
+    const todayUtc = now.toISOString().slice(0, 10);
+
+    expect(hasStudiedToday(todayUtc, now)).toBe(true);
+    expect(hasStudiedToday("2026-12-01", now)).toBe(false);
+    expect(hasStudiedToday(null, now)).toBe(false);
+
+    // Ainda não estudou hoje e 19:00 está no futuro -> agenda para hoje 19:00
+    const sameDay = computeNextDailyReminderDate("19:00", false, now);
+    expect(sameDay.getDate()).toBe(3);
+    expect(sameDay.getHours()).toBe(19);
+    expect(sameDay.getMinutes()).toBe(0);
+
+    // Já estudou hoje -> pula hoje e agenda para amanhã 19:00
+    const skippedToday = computeNextDailyReminderDate("19:00", true, now);
+    expect(skippedToday.getDate()).toBe(4);
+    expect(skippedToday.getHours()).toBe(19);
+
+    // Horário já passou hoje (09:30 < 14:00) -> agenda para amanhã 09:30
+    const passedToday = computeNextDailyReminderDate("09:30", false, now);
+    expect(passedToday.getDate()).toBe(4);
+    expect(passedToday.getHours()).toBe(9);
+    expect(passedToday.getMinutes()).toBe(30);
+
+    expect(buildDailyReminderCopy(0).title).toContain("Codit");
+    expect(buildDailyReminderCopy(5).title).toContain("5 dias");
+    expect(buildDailyReminderCopy(1).title).toContain("1 dia");
   });
 });

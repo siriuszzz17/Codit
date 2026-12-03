@@ -17,15 +17,22 @@
 import {
   buildFcmDataOnlyMessage,
   buildRealtimeBroadcastBody,
+  buildWebPushPayload,
   CALL_RINGING_TIMEOUT_MS,
   CALL_RINGING_TIMEOUT_SECONDS,
   CallRingingRegistry,
   type PushMessageSpec,
   type PushNotificationCategory,
   type RealtimeBroadcastEventInput,
+  shouldHidePushPreview,
   UUID_REGEX,
   validateQuickReplyInput,
 } from "./helpers.ts";
+import {
+  sendWebPushNotification,
+  type VapidConfig,
+  type WebPushSubscriptionRecord,
+} from "./web-push.ts";
 
 const DEFAULT_GOOGLE_TOKEN_URI = "https://oauth2.googleapis.com/token";
 const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
@@ -621,6 +628,153 @@ async function sendFcmToTokens(
   return { sent, failed, removed: deadTokens.length };
 }
 
+interface PushDeviceRecord {
+  user_id?: string;
+  platform: string;
+  token: string;
+  p256dh?: string | null;
+  auth_secret?: string | null;
+}
+
+function getOptionalVapidConfig(): VapidConfig | null {
+  const publicKey = Deno.env.get("VAPID_PUBLIC_KEY")?.trim() ?? "";
+  const privateKey = Deno.env.get("VAPID_PRIVATE_KEY")?.trim() ?? "";
+  const subject =
+    Deno.env.get("VAPID_SUBJECT")?.trim() || "https://codit-omega.vercel.app";
+  if (!publicKey || !privateKey) {
+    return null;
+  }
+  return { publicKey, privateKey, subject };
+}
+
+async function sendWebPushToDevices(
+  supabaseUrl: string,
+  serviceKey: string,
+  devices: Array<{
+    subscription: WebPushSubscriptionRecord;
+    hidePreview: boolean;
+  }>,
+  spec: PushMessageSpec,
+): Promise<{ sent: number; failed: number; removed: number }> {
+  if (devices.length === 0) {
+    return { sent: 0, failed: 0, removed: 0 };
+  }
+
+  const vapid = getOptionalVapidConfig();
+  if (!vapid) {
+    return { sent: 0, failed: 0, removed: 0 };
+  }
+
+  const seen = new Set<string>();
+  const uniqueDevices = devices.filter((item) => {
+    const endpoint = item.subscription.endpoint.trim();
+    if (!endpoint || seen.has(endpoint)) {
+      return false;
+    }
+    seen.add(endpoint);
+    return true;
+  });
+
+  const deadEndpoints: string[] = [];
+  let sent = 0;
+  let failed = 0;
+  const urgency =
+    spec.category === "voice_call" || spec.category === "message"
+      ? "high"
+      : "normal";
+
+  await Promise.allSettled(
+    uniqueDevices.map(async ({ subscription, hidePreview }) => {
+      try {
+        const payload = buildWebPushPayload(spec, { hidePreview });
+        const result = await sendWebPushNotification(
+          subscription,
+          payload as unknown as Record<string, unknown>,
+          vapid,
+          {
+            ttl: spec.ttl,
+            urgency,
+            topic: spec.tag,
+          },
+        );
+        if (result.ok) {
+          sent += 1;
+          return;
+        }
+        failed += 1;
+        if (result.expired) {
+          deadEndpoints.push(subscription.endpoint);
+        }
+      } catch {
+        failed += 1;
+      }
+    }),
+  );
+
+  if (deadEndpoints.length > 0) {
+    await deleteDeadPushTokens(supabaseUrl, serviceKey, deadEndpoints);
+  }
+
+  return { sent, failed, removed: deadEndpoints.length };
+}
+
+async function dispatchPushToDevices(
+  supabaseUrl: string,
+  serviceKey: string,
+  devices: PushDeviceRecord[],
+  spec: PushMessageSpec,
+  prefsByUser?: Map<string, unknown>,
+  singleUserPrefs?: unknown,
+): Promise<{ sent: number; failed: number; removed: number }> {
+  const androidTokens: string[] = [];
+  const webTargets: Array<{
+    subscription: WebPushSubscriptionRecord;
+    hidePreview: boolean;
+  }> = [];
+
+  for (const device of devices) {
+    if (device.platform === "android") {
+      androidTokens.push(device.token);
+    } else if (
+      device.platform === "web" &&
+      typeof device.p256dh === "string" &&
+      device.p256dh.trim().length > 0 &&
+      typeof device.auth_secret === "string" &&
+      device.auth_secret.trim().length > 0
+    ) {
+      const userPrefs =
+        device.user_id && prefsByUser
+          ? prefsByUser.get(device.user_id)
+          : singleUserPrefs;
+      webTargets.push({
+        subscription: {
+          endpoint: device.token,
+          p256dh: device.p256dh,
+          auth: device.auth_secret,
+        },
+        hidePreview: shouldHidePushPreview(userPrefs),
+      });
+    }
+  }
+
+  const [fcmResult, webResult] = await Promise.all([
+    androidTokens.length > 0
+      ? sendFcmToTokens(supabaseUrl, serviceKey, androidTokens, spec).catch(
+          () => ({ sent: 0, failed: androidTokens.length, removed: 0 }),
+        )
+      : Promise.resolve({ sent: 0, failed: 0, removed: 0 }),
+    webTargets.length > 0
+      ? sendWebPushToDevices(supabaseUrl, serviceKey, webTargets, spec)
+      : Promise.resolve({ sent: 0, failed: 0, removed: 0 }),
+  ]);
+
+  return {
+    sent: fcmResult.sent + webResult.sent,
+    failed: fcmResult.failed + webResult.failed,
+    removed: fcmResult.removed + webResult.removed,
+  };
+}
+
 function formatActorDisplayName(
   profile: { full_name?: string | null; username?: string | null } | undefined,
   fallback: string,
@@ -667,16 +821,28 @@ async function handleNotificationsWebhook(
       ? record.actor_id
       : null;
 
+  if (actorId) {
+    const allowed = await filterUnblockedRecipients(
+      supabaseUrl,
+      serviceKey,
+      actorId,
+      [recipientId],
+    );
+    if (allowed.length === 0) {
+      return jsonResponse({ skipped: "blocked_recipient" });
+    }
+  }
+
   const [profiles, devices, actorProfiles] = await Promise.all([
     fetchSupabaseRest<Array<{ notification_prefs?: unknown }>>(
       supabaseUrl,
       serviceKey,
       `profiles?id=eq.${encodeURIComponent(recipientId)}&select=notification_prefs&limit=1`,
     ),
-    fetchSupabaseRest<Array<{ token: string }>>(
+    fetchSupabaseRest<PushDeviceRecord[]>(
       supabaseUrl,
       serviceKey,
-      `push_devices?user_id=eq.${encodeURIComponent(recipientId)}&platform=eq.android&select=token`,
+      `push_devices?user_id=eq.${encodeURIComponent(recipientId)}&platform=in.(android,web)&select=user_id,platform,token,p256dh,auth_secret`,
     ),
     actorId
       ? fetchSupabaseRest<
@@ -709,10 +875,10 @@ async function handleNotificationsWebhook(
       : `notif:${id}`;
   const actor = actorProfiles[0];
 
-  const result = await sendFcmToTokens(
+  const result = await dispatchPushToDevices(
     supabaseUrl,
     serviceKey,
-    devices.map((d) => d.token),
+    devices,
     {
       title: title.slice(0, 140),
       body: (rawBody || "Você tem uma nova atualização no Codit.").slice(0, 240),
@@ -728,6 +894,8 @@ async function handleNotificationsWebhook(
       actorUsername: actor?.username ?? null,
       actorAvatarUrl: actor?.avatar_url ?? null,
     },
+    undefined,
+    profiles[0]?.notification_prefs,
   );
 
   return jsonResponse({ ok: true, table: "notifications", ...result });
@@ -803,10 +971,10 @@ async function handleChatMessageWebhook(
       serviceKey,
       `profiles?id=${encodeURIComponent(idFilter)}&select=id,notification_prefs`,
     ),
-    fetchSupabaseRest<Array<{ user_id: string; token: string }>>(
+    fetchSupabaseRest<PushDeviceRecord[]>(
       supabaseUrl,
       serviceKey,
-      `push_devices?user_id=${encodeURIComponent(idFilter)}&platform=eq.android&select=user_id,token`,
+      `push_devices?user_id=${encodeURIComponent(idFilter)}&platform=in.(android,web)&select=user_id,platform,token,p256dh,auth_secret`,
     ),
   ]);
 
@@ -819,17 +987,17 @@ async function handleChatMessageWebhook(
     prefsByUser.set(profile.id, profile.notification_prefs);
   }
 
-  const eligibleTokens = devices
-    .filter((device) =>
-      shouldSendPushForPrefs(
-        prefsByUser.get(device.user_id),
-        "messages",
-        conversationId,
-      ),
-    )
-    .map((device) => device.token);
+  const eligibleDevices = devices.filter((device) =>
+    device.user_id
+      ? shouldSendPushForPrefs(
+          prefsByUser.get(device.user_id),
+          "messages",
+          conversationId,
+        )
+      : false,
+  );
 
-  if (eligibleTokens.length === 0) {
+  if (eligibleDevices.length === 0) {
     return jsonResponse({ skipped: "all_recipients_muted" });
   }
 
@@ -839,22 +1007,28 @@ async function handleChatMessageWebhook(
   const groupTitle = conversation.title?.trim() || "Grupo Codit";
   const title = isGroup ? `${senderName} em ${groupTitle}` : senderName;
 
-  const result = await sendFcmToTokens(supabaseUrl, serviceKey, eligibleTokens, {
-    title: title.slice(0, 140),
-    body: content.slice(0, 180),
-    linkHref: `/mensagens?c=${encodeURIComponent(conversationId)}`,
-    category: "message",
-    conversationId,
-    conversationTitle: (isGroup ? groupTitle : senderName).slice(0, 140),
-    isGroup,
-    tag: `conv:${conversationId}`,
-    ttl: "86400s",
-    actorId: senderId,
-    actorName: senderName.slice(0, 120),
-    actorUsername: senderProfile?.username ?? null,
-    actorAvatarUrl: senderProfile?.avatar_url ?? null,
-    supportsReply: true,
-  });
+  const result = await dispatchPushToDevices(
+    supabaseUrl,
+    serviceKey,
+    eligibleDevices,
+    {
+      title: title.slice(0, 140),
+      body: content.slice(0, 180),
+      linkHref: `/mensagens?c=${encodeURIComponent(conversationId)}`,
+      category: "message",
+      conversationId,
+      conversationTitle: (isGroup ? groupTitle : senderName).slice(0, 140),
+      isGroup,
+      tag: `conv:${conversationId}`,
+      ttl: "86400s",
+      actorId: senderId,
+      actorName: senderName.slice(0, 120),
+      actorUsername: senderProfile?.username ?? null,
+      actorAvatarUrl: senderProfile?.avatar_url ?? null,
+      supportsReply: true,
+    },
+    prefsByUser,
+  );
 
   return jsonResponse({ ok: true, table: "chat_messages", ...result });
 }
@@ -974,10 +1148,10 @@ async function handleVoiceCallPush(
       serviceKey,
       `profiles?id=${encodeURIComponent(idFilter)}&select=id,notification_prefs`,
     ),
-    fetchSupabaseRest<Array<{ user_id: string; token: string }>>(
+    fetchSupabaseRest<PushDeviceRecord[]>(
       supabaseUrl,
       serviceKey,
-      `push_devices?user_id=${encodeURIComponent(idFilter)}&platform=eq.android&select=user_id,token`,
+      `push_devices?user_id=${encodeURIComponent(idFilter)}&platform=in.(android,web)&select=user_id,platform,token,p256dh,auth_secret`,
     ),
   ]);
 
@@ -986,15 +1160,15 @@ async function handleVoiceCallPush(
     prefsByUser.set(profile.id, profile.notification_prefs);
   }
 
-  const eligibleTokens = devices
-    .filter((device) =>
-      shouldSendPushForPrefs(
-        prefsByUser.get(device.user_id),
-        "voice_calls",
-        conversationId,
-      ),
-    )
-    .map((device) => device.token);
+  const eligibleDevices = devices.filter((device) =>
+    device.user_id
+      ? shouldSendPushForPrefs(
+          prefsByUser.get(device.user_id),
+          "voice_calls",
+          conversationId,
+        )
+      : false,
+  );
 
   const callerProfile = callerProfiles[0];
   const callerName = formatActorDisplayName(callerProfile, "Amigo do Codit");
@@ -1068,23 +1242,29 @@ async function handleVoiceCallPush(
 
       await Promise.allSettled([
         broadcastRealtimeEvents(supabaseUrl, serviceKey, broadcastTargets),
-        eligibleTokens.length > 0
-          ? sendFcmToTokens(supabaseUrl, serviceKey, eligibleTokens, {
-              title: "Chamada perdida",
-              body: `${callerName} ligou para você.`,
-              linkHref: `/mensagens?c=${encodeURIComponent(expiredSession.conversationId)}`,
-              category: "voice_call_cancel",
-              conversationId: expiredSession.conversationId,
-              conversationTitle: isGroup ? groupTitle : callerName,
-              isGroup,
-              tag: `call:${expiredSession.conversationId}`,
-              ttl: "30s",
-              actorId: callerId,
-              actorName: callerName.slice(0, 120),
-              actorUsername: callerProfile?.username ?? null,
-              actorAvatarUrl: callerProfile?.avatar_url ?? null,
-              callId: expiredSession.callId,
-            })
+        eligibleDevices.length > 0
+          ? dispatchPushToDevices(
+              supabaseUrl,
+              serviceKey,
+              eligibleDevices,
+              {
+                title: "Chamada perdida",
+                body: `${callerName} ligou para você.`,
+                linkHref: `/mensagens?c=${encodeURIComponent(expiredSession.conversationId)}`,
+                category: "voice_call_cancel",
+                conversationId: expiredSession.conversationId,
+                conversationTitle: isGroup ? groupTitle : callerName,
+                isGroup,
+                tag: `call:${expiredSession.conversationId}`,
+                ttl: "30s",
+                actorId: callerId,
+                actorName: callerName.slice(0, 120),
+                actorUsername: callerProfile?.username ?? null,
+                actorAvatarUrl: callerProfile?.avatar_url ?? null,
+                callId: expiredSession.callId,
+              },
+              prefsByUser,
+            )
           : Promise.resolve(),
       ]);
     },
@@ -1094,7 +1274,7 @@ async function handleVoiceCallPush(
     EdgeRuntime.waitUntil(waitPromise);
   }
 
-  if (eligibleTokens.length === 0) {
+  if (eligibleDevices.length === 0) {
     return jsonResponse({
       ok: true,
       skipped: devices.length === 0 ? "no_registered_devices" : "all_recipients_muted",
@@ -1103,25 +1283,31 @@ async function handleVoiceCallPush(
     });
   }
 
-  const result = await sendFcmToTokens(supabaseUrl, serviceKey, eligibleTokens, {
-    title: title.slice(0, 140),
-    body: "Toque para entrar na chamada no Codit.",
-    linkHref: `/mensagens?c=${encodeURIComponent(conversationId)}`,
-    category: "voice_call",
-    conversationId,
-    conversationTitle: (isGroup ? groupTitle : callerName).slice(0, 140),
-    isGroup,
-    tag: `call:${conversationId}`,
-    ttl: `${CALL_RINGING_TIMEOUT_SECONDS}s`,
-    actorId: callerId,
-    actorName: callerName.slice(0, 120),
-    actorUsername: callerProfile?.username ?? null,
-    actorAvatarUrl: callerProfile?.avatar_url ?? null,
-    callId,
-    hasVideo,
-    timeoutSeconds: CALL_RINGING_TIMEOUT_SECONDS,
-    supportsReply: false,
-  });
+  const result = await dispatchPushToDevices(
+    supabaseUrl,
+    serviceKey,
+    eligibleDevices,
+    {
+      title: title.slice(0, 140),
+      body: "Toque para entrar na chamada no Codit.",
+      linkHref: `/mensagens?c=${encodeURIComponent(conversationId)}`,
+      category: "voice_call",
+      conversationId,
+      conversationTitle: (isGroup ? groupTitle : callerName).slice(0, 140),
+      isGroup,
+      tag: `call:${conversationId}`,
+      ttl: `${CALL_RINGING_TIMEOUT_SECONDS}s`,
+      actorId: callerId,
+      actorName: callerName.slice(0, 120),
+      actorUsername: callerProfile?.username ?? null,
+      actorAvatarUrl: callerProfile?.avatar_url ?? null,
+      callId,
+      hasVideo,
+      timeoutSeconds: CALL_RINGING_TIMEOUT_SECONDS,
+      supportsReply: false,
+    },
+    prefsByUser,
+  );
 
   return jsonResponse({
     ok: true,
@@ -1190,10 +1376,10 @@ async function handleVoiceCallStateChange(
 
   if (otherMemberIds.length > 0) {
     const idFilter = `in.(${otherMemberIds.join(",")})`;
-    const devices = await fetchSupabaseRest<Array<{ token: string }>>(
+    const devices = await fetchSupabaseRest<PushDeviceRecord[]>(
       supabaseUrl,
       serviceKey,
-      `push_devices?user_id=${encodeURIComponent(idFilter)}&platform=eq.android&select=token`,
+      `push_devices?user_id=${encodeURIComponent(idFilter)}&platform=in.(android,web)&select=user_id,platform,token,p256dh,auth_secret`,
     ).catch(() => []);
 
     const eventName = action === "answer" ? "call:answered" : "call:cancelled";
@@ -1216,10 +1402,10 @@ async function handleVoiceCallStateChange(
         })),
       ),
       devices.length > 0
-        ? sendFcmToTokens(
+        ? dispatchPushToDevices(
             supabaseUrl,
             serviceKey,
-            devices.map((d) => d.token),
+            devices,
             {
               title: "Chamada encerrada",
               body: "",

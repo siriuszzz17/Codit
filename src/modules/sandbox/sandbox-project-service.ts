@@ -10,6 +10,7 @@ import {
 import type {
   SandboxLanguage,
   SandboxProjectFilesJson,
+  SandboxProjectInsert,
   SandboxProjectRow,
   SandboxProjectVersionRow,
   SandboxRuntimeTarget,
@@ -627,8 +628,7 @@ export async function createSandboxProject(
   const legacyLanguage = toLegacySandboxLanguage(parsed.data.primaryLanguage);
   const legacyRuntime = resolveDefaultRuntimeTarget(legacyLanguage);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const legacyPayload: any = {
+  const legacyPayload: SandboxProjectInsert = {
     ...corePayload,
     primary_language: legacyLanguage,
     runtime_target: legacyRuntime,

@@ -11,6 +11,7 @@ import { emitAppToast } from "@/lib/app-toast";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type { RecordLessonAttemptRpcResult } from "@/lib/supabase/database.types";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   runLessonAssertions,
   type AssertRunSummary,
@@ -41,6 +42,7 @@ export function LessonWorkbench() {
 
   const { user, isLoading: isAuthLoading, isConfigured, refreshProfile } =
     useAuth();
+  const { t } = useI18n();
   const userId = user?.id ?? null;
 
   const [bundle, setBundle] = useState<LessonDetailBundle | null>(null);
@@ -55,6 +57,7 @@ export function LessonWorkbench() {
     useState<PyodideLoadProgress | null>(null);
   const [lastRpcResult, setLastRpcResult] =
     useState<RecordLessonAttemptRpcResult | null>(null);
+  const [hintLevelUsed, setHintLevelUsed] = useState(0);
 
   const loading =
     Boolean(slug) && isConfigured && (isAuthLoading || loadedSlug !== slug);
@@ -82,6 +85,7 @@ export function LessonWorkbench() {
         setBundle(result);
         setRunSummary(null);
         setLastRpcResult(null);
+        setHintLevelUsed(0);
         setErrorMessage(null);
         if (result) {
           setCode(result.progress?.best_code || result.lesson.starter_code);
@@ -154,7 +158,7 @@ export function LessonWorkbench() {
                 passedCases: summary.passedCount,
                 totalCases: summary.totalCount,
                 executionMs: summary.executionMs,
-                hintLevelUsed: 0,
+                hintLevelUsed,
                 failedCaseIds,
               },
               client,
@@ -236,12 +240,12 @@ export function LessonWorkbench() {
     return (
       <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
         <EmptyStateCard
-          title="Lição não encontrada"
+          title={t("lesson.notFound")}
           description={
             errorMessage ??
             "Não encontramos essa lição publicada no catálogo do Codit."
           }
-          action={{ label: "Voltar para trilhas", href: "/trilhas" }}
+          action={{ label: t("lesson.backToTracks"), href: "/trilhas" }}
         />
       </main>
     );
@@ -297,7 +301,7 @@ export function LessonWorkbench() {
               href={`/trilhas/licao?slug=${encodeURIComponent(bundle.nextLessonSlug)}`}
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
             >
-              Próxima lição
+              {t("lesson.nextLesson")}
             </Link>
           ) : null}
         </div>
@@ -326,7 +330,7 @@ export function LessonWorkbench() {
                   </span>
                   {alreadyCompleted ? (
                     <span className="rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2 py-0.5 font-medium text-[var(--status-success)]">
-                      Concluída
+                      {t("learning.completedBadge")}
                     </span>
                   ) : (
                     <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-medium text-[var(--text-secondary)]">
@@ -509,6 +513,7 @@ export function LessonWorkbench() {
             codigoAtual={code}
             failedCases={failedCasesForAi}
             isAuthenticated={Boolean(user)}
+            onHintLevelChange={setHintLevelUsed}
           />
         </div>
 

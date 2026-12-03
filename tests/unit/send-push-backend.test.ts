@@ -2,12 +2,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildFcmDataOnlyMessage,
   buildRealtimeBroadcastBody,
+  buildWebPushPayload,
   CALL_RINGING_TIMEOUT_MS,
   CALL_RINGING_TIMEOUT_SECONDS,
   CallRingingRegistry,
   sanitizeAvatarUrl,
+  shouldHidePushPreview,
   validateQuickReplyInput,
 } from "../../supabase/functions/send-push/helpers";
+import {
+  base64UrlDecodeBytes,
+  base64UrlEncodeBytes,
+  buildVapidAuthorizationHeader,
+  encryptWebPushPayload,
+  isAllowedWebPushEndpoint,
+  sendWebPushNotification,
+} from "../../supabase/functions/send-push/web-push";
 
 const CONV_ID = "11111111-1111-4111-8111-111111111111";
 const CALL_ID = "22222222-2222-4222-8222-222222222222";
@@ -210,5 +220,202 @@ describe("send-push backend helpers", () => {
         },
       ],
     });
+  });
+
+  it("builds Web Push payloads respecting hidePushPreview (VISIBILITY_PRIVATE equivalent)", () => {
+    expect(shouldHidePushPreview({ hide_push_preview: true })).toBe(true);
+    expect(shouldHidePushPreview({ hidePushPreview: true })).toBe(true);
+    expect(shouldHidePushPreview({ hide_push_preview: false })).toBe(false);
+    expect(shouldHidePushPreview(null)).toBe(false);
+
+    const visible = buildWebPushPayload(
+      {
+        title: "Ana Silva",
+        body: "Oi, código pronto!",
+        linkHref: `/mensagens?c=${CONV_ID}`,
+        category: "message",
+        conversationId: CONV_ID,
+        tag: `conv:${CONV_ID}`,
+        ttl: "86400s",
+      },
+      { hidePreview: false },
+    );
+
+    expect(visible).toMatchObject({
+      title: "Ana Silva",
+      body: "Oi, código pronto!",
+      linkHref: `/mensagens?c=${CONV_ID}`,
+      category: "message",
+      requireInteraction: false,
+      silent: false,
+    });
+
+    const redacted = buildWebPushPayload(
+      {
+        title: "Ana Silva",
+        body: "Mensagem confidencial",
+        linkHref: "//evil.example/phish",
+        category: "message",
+        conversationId: CONV_ID,
+        tag: `conv:${CONV_ID}`,
+        ttl: "86400s",
+      },
+      { hidePreview: true },
+    );
+
+    expect(redacted.title).toBe("Codit");
+    expect(redacted.body).toBe("Você recebeu uma nova mensagem.");
+    expect(redacted.body).not.toContain("confidencial");
+    expect(redacted.linkHref).toBe("/");
+
+    const silentCancel = buildWebPushPayload(
+      {
+        title: "Chamada encerrada",
+        body: "",
+        linkHref: `/mensagens?c=${CONV_ID}`,
+        category: "voice_call_cancel",
+        conversationId: CONV_ID,
+        tag: `call:${CONV_ID}`,
+        ttl: "30s",
+        callId: CALL_ID,
+      },
+      { hidePreview: true },
+    );
+    expect(silentCancel.silent).toBe(true);
+    expect(silentCancel.body).toBe("");
+  });
+
+  it("enforces anti-SSRF allowlist for Web Push endpoints", () => {
+    expect(
+      isAllowedWebPushEndpoint("https://fcm.googleapis.com/fcm/send/abc1234567890"),
+    ).toBe(true);
+    expect(
+      isAllowedWebPushEndpoint(
+        "https://updates.push.services.mozilla.com/wpush/v2/abc1234567890",
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedWebPushEndpoint(
+        "https://wns2-bl2p.notify.windows.com/w/?token=abc1234567890",
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedWebPushEndpoint(
+        "https://web.push.apple.com/QABCD12345678901234567890",
+      ),
+    ).toBe(true);
+
+    expect(
+      isAllowedWebPushEndpoint("http://fcm.googleapis.com/fcm/send/abc1234567890"),
+    ).toBe(false);
+    expect(
+      isAllowedWebPushEndpoint("https://169.254.169.254/latest/meta-data/"),
+    ).toBe(false);
+    expect(isAllowedWebPushEndpoint("https://localhost/push/1234567890")).toBe(
+      false,
+    );
+    expect(isAllowedWebPushEndpoint("https://evil.example.com/push/1234567890")).toBe(
+      false,
+    );
+  });
+
+  it("signs valid VAPID ES256 JWTs, encrypts RFC 8291 aes128gcm payloads, and detects 410 expiry", async () => {
+    const vapidPair = await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"],
+    );
+    const vapidPubRaw = new Uint8Array(
+      await crypto.subtle.exportKey("raw", vapidPair.publicKey),
+    );
+    const vapidPrivJwk = await crypto.subtle.exportKey(
+      "jwk",
+      vapidPair.privateKey,
+    );
+    const vapidConfig = {
+      publicKey: base64UrlEncodeBytes(vapidPubRaw),
+      privateKey: vapidPrivJwk.d!,
+      subject: "https://codit-omega.vercel.app",
+    };
+
+    const endpoint =
+      "https://fcm.googleapis.com/fcm/send/test-sub-token-0123456789";
+    const authHeader = await buildVapidAuthorizationHeader(
+      endpoint,
+      vapidConfig,
+      { nowSeconds: 1_700_000_000, ttlSeconds: 3600 },
+    );
+
+    expect(authHeader.startsWith("vapid t=")).toBe(true);
+    const jwtMatch = authHeader.match(/^vapid t=([^,]+), k=(.+)$/);
+    expect(jwtMatch).not.toBeNull();
+    const [headerB64, payloadB64, sigB64] = jwtMatch![1]!.split(".");
+    const payload = JSON.parse(
+      new TextDecoder().decode(base64UrlDecodeBytes(payloadB64!)),
+    ) as { aud: string; sub: string; exp: number };
+    expect(payload).toEqual({
+      aud: "https://fcm.googleapis.com",
+      sub: "https://codit-omega.vercel.app",
+      exp: 1_700_003_600,
+    });
+
+    const sigValid = await crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      vapidPair.publicKey,
+      base64UrlDecodeBytes(sigB64!),
+      new TextEncoder().encode(`${headerB64}.${payloadB64}`),
+    );
+    expect(sigValid).toBe(true);
+
+    // Gera chave de cliente ECDH P-256 + auth secret (16 bytes) para testar RFC 8291
+    const uaPair = await crypto.subtle.generateKey(
+      { name: "ECDH", namedCurve: "P-256" },
+      true,
+      ["deriveBits"],
+    );
+    const uaPubRaw = new Uint8Array(
+      await crypto.subtle.exportKey("raw", uaPair.publicKey),
+    );
+    const uaAuth = new Uint8Array(16);
+    crypto.getRandomValues(uaAuth);
+
+    const encrypted = await encryptWebPushPayload(
+      JSON.stringify({ title: "Codit", body: "Olá!" }),
+      base64UrlEncodeBytes(uaPubRaw),
+      base64UrlEncodeBytes(uaAuth),
+    );
+    // Header RFC 8188 = 16 (salt) + 4 (rs) + 1 (idlen=65) + 65 (keyid) = 86 bytes + ciphertext + 16-byte GCM tag
+    expect(encrypted.byteLength).toBeGreaterThan(86 + 16);
+    expect(encrypted[20]).toBe(65);
+    expect(encrypted[21]).toBe(0x04);
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 201 }))
+      .mockResolvedValueOnce(new Response("Gone", { status: 410 }));
+
+    const subscription = {
+      endpoint,
+      p256dh: base64UrlEncodeBytes(uaPubRaw),
+      auth: base64UrlEncodeBytes(uaAuth),
+    };
+
+    const okRes = await sendWebPushNotification(
+      subscription,
+      { title: "Codit", body: "Olá" },
+      vapidConfig,
+      { ttl: "60s", urgency: "high", topic: `conv:${CONV_ID}`, fetchImpl: fetchMock },
+    );
+    expect(okRes).toEqual({ ok: true, status: 201, expired: false });
+
+    const expiredRes = await sendWebPushNotification(
+      subscription,
+      { title: "Codit", body: "Olá" },
+      vapidConfig,
+      { fetchImpl: fetchMock },
+    );
+    expect(expiredRes.ok).toBe(false);
+    expect(expiredRes.status).toBe(410);
+    expect(expiredRes.expired).toBe(true);
   });
 });

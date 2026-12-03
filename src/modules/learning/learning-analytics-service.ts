@@ -24,6 +24,8 @@ export interface LearningAnalyticsSummary {
   totalLessons: number;
   totalAttempts: number;
   avgCompletionRate: number;
+  avgRetentionRate: number;
+  totalDueReviews: number;
   avgAttemptsToPass: number;
   avgDurationSeconds: number;
   avgHintLevel: number;
@@ -48,6 +50,8 @@ export function summarizeLearningAnalytics(
       totalLessons: 0,
       totalAttempts: 0,
       avgCompletionRate: 0,
+      avgRetentionRate: 0,
+      totalDueReviews: 0,
       avgAttemptsToPass: 0,
       avgDurationSeconds: 0,
       avgHintLevel: 0,
@@ -57,6 +61,9 @@ export function summarizeLearningAnalytics(
 
   let totalAttempts = 0;
   let completionSum = 0;
+  let retentionSum = 0;
+  let retentionCount = 0;
+  let totalDueReviews = 0;
   let attemptsToPassSum = 0;
   let attemptsToPassCount = 0;
   let durationSum = 0;
@@ -69,6 +76,13 @@ export function summarizeLearningAnalytics(
     const attempts = Number(row.total_attempts) || 0;
     totalAttempts += attempts;
     completionSum += Number(row.completion_rate) || 0;
+
+    const reviewTotal = Number(row.review_total_count) || 0;
+    if (reviewTotal > 0) {
+      retentionSum += Number(row.retention_rate) || 0;
+      retentionCount += 1;
+    }
+    totalDueReviews += Number(row.due_reviews_count) || 0;
 
     if (Number(row.avg_attempts_to_pass) > 0) {
       attemptsToPassSum += Number(row.avg_attempts_to_pass);
@@ -99,6 +113,11 @@ export function summarizeLearningAnalytics(
     totalLessons: rows.length,
     totalAttempts,
     avgCompletionRate: Math.round((completionSum / rows.length) * 10) / 10,
+    avgRetentionRate:
+      retentionCount > 0
+        ? Math.round((retentionSum / retentionCount) * 10) / 10
+        : 0,
+    totalDueReviews,
     avgAttemptsToPass:
       attemptsToPassCount > 0
         ? Math.round((attemptsToPassSum / attemptsToPassCount) * 100) / 100
@@ -191,6 +210,10 @@ export async function fetchLearningRetentionAnalytics(
         avg_hint_level: Number(row.avg_hint_level) || 0,
         max_hint_level_used: Number(row.max_hint_level_used) || 0,
         top_failed_assertion_count: Number(row.top_failed_assertion_count) || 0,
+        review_total_count: Number(row.review_total_count) || 0,
+        review_passed_count: Number(row.review_passed_count) || 0,
+        retention_rate: Number(row.retention_rate) || 0,
+        due_reviews_count: Number(row.due_reviews_count) || 0,
       }))
     : [];
 

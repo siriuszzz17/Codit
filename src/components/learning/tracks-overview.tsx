@@ -1,22 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
+import { ContinueLearningCard } from "@/components/home/hero-workbench";
 import { LearningAnalyticsDrawer } from "@/components/learning/learning-analytics-drawer";
+import {
+  QuickPracticeModal,
+  type QuickPracticeTarget,
+} from "@/components/learning/quick-practice-modal";
 import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
+import { UserAvatar } from "@/components/social/user-avatar";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
-import type { LearningAnalyticsSummaryRpcResult } from "@/lib/supabase/database.types";
+import type {
+  FriendsWeeklyXpRankingRow,
+  LearningAnalyticsSummaryRpcResult,
+  LessonReviewRow,
+  TrackDifficulty,
+} from "@/lib/supabase/database.types";
 import {
+  getFriendsWeeklyXpRanking,
   getLearningAnalyticsSummary,
   LearningServiceError,
   listPublishedTracksWithProgress,
+  pickContinueLearningTarget,
   type TrackWithLessonsAndProgress,
 } from "@/modules/learning/learning-service";
+import {
+  buildDueReviewQueue,
+  getDailyChallenge,
+  listUserLessonReviews,
+  type DailyChallengeBundle,
+} from "@/modules/learning/review-service";
+import { formatNextReviewLabel } from "@/modules/learning/spaced-repetition";
 
 const DIFFICULTY_LABELS: Record<string, string> = {
   beginner: "Iniciante",
@@ -43,11 +64,32 @@ const STATUS_META = {
 } as const;
 
 export function TracksOverview() {
-  const { user, profile, isLoading: isAuthLoading, isConfigured } = useAuth();
+  const {
+    user,
+    profile,
+    isLoading: isAuthLoading,
+    isConfigured,
+    refreshProfile,
+  } = useAuth();
+  const { locale, t } = useI18n();
   const [tracks, setTracks] = useState<TrackWithLessonsAndProgress[]>([]);
+  const [friendsRanking, setFriendsRanking] = useState<
+    FriendsWeeklyXpRankingRow[]
+  >([]);
+  const [reviews, setReviews] = useState<LessonReviewRow[]>([]);
+  const [dailyChallenge, setDailyChallenge] =
+    useState<DailyChallengeBundle | null>(null);
+  const [practiceTarget, setPracticeTarget] =
+    useState<QuickPracticeTarget | null>(null);
   const [analytics, setAnalytics] =
     useState<LearningAnalyticsSummaryRpcResult | null>(null);
   const [analyticsDrawerOpen, setAnalyticsDrawerOpen] = useState(false);
+  const [difficultyFilter, setDifficultyFilter] = useState<
+    "all" | TrackDifficulty
+  >("all");
+  const [languageFilter, setLanguageFilter] = useState<
+    "all" | "javascript" | "python"
+  >("all");
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [migrationMissing, setMigrationMissing] = useState(false);
@@ -72,13 +114,25 @@ export function TracksOverview() {
 
       setLoading(true);
       try {
-        const [result, analyticsData] = await Promise.all([
+        const [
+          result,
+          analyticsData,
+          rankingData,
+          reviewsData,
+          dailyChallengeData,
+        ] = await Promise.all([
           listPublishedTracksWithProgress(userId, client),
           userId ? getLearningAnalyticsSummary(client) : Promise.resolve(null),
+          userId ? getFriendsWeeklyXpRanking(client) : Promise.resolve([]),
+          userId ? listUserLessonReviews(userId, client) : Promise.resolve([]),
+          userId ? getDailyChallenge(client) : Promise.resolve(null),
         ]);
         if (cancelled) return;
         setTracks(result);
         setAnalytics(analyticsData);
+        setFriendsRanking(rankingData);
+        setReviews(reviewsData);
+        setDailyChallenge(dailyChallengeData);
         setErrorMessage(null);
         setMigrationMissing(false);
       } catch (err) {
@@ -104,10 +158,57 @@ export function TracksOverview() {
     };
   }, [isAuthLoading, isConfigured, userId]);
 
+  const reloadRetentionWidgets = useCallback(async () => {
+    if (!userId) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    const [reviewsData, dailyChallengeData] = await Promise.all([
+      listUserLessonReviews(userId, client),
+      getDailyChallenge(client),
+    ]);
+    setReviews(reviewsData);
+    setDailyChallenge(dailyChallengeData);
+    await refreshProfile();
+  }, [refreshProfile, userId]);
+
+  const dueReviews = useMemo(
+    () => buildDueReviewQueue(reviews, tracks),
+    [reviews, tracks],
+  );
+
   const totalCompletedLessons = tracks.reduce(
     (sum, item) => sum + item.completedCount,
     0,
   );
+  const continueTarget = useMemo(
+    () => pickContinueLearningTarget(tracks),
+    [tracks],
+  );
+  const filteredTracks = useMemo(() => {
+    return tracks
+      .filter((item) => {
+        if (languageFilter === "all") return true;
+        return item.track.language.toLowerCase() === languageFilter;
+      })
+      .map((item) => {
+        if (difficultyFilter === "all") {
+          return item;
+        }
+        const matchingLessons = item.lessons.filter(
+          (entry) => entry.lesson.difficulty === difficultyFilter,
+        );
+        return {
+          ...item,
+          lessons: matchingLessons,
+        };
+      })
+      .filter((item) => item.lessons.length > 0);
+  }, [difficultyFilter, languageFilter, tracks]);
+
   const xpTotal = profile?.xp_total ?? 0;
   const currentStreak = profile?.current_streak ?? 0;
   const badges = profile?.badges ?? [];
@@ -118,12 +219,16 @@ export function TracksOverview() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div className="min-w-0 space-y-1">
           <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
-            Trilhas de Programação
+            {t("learning.title")}
           </h1>
           <p className="max-w-[64ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-            Resolva desafios práticos com correção automática em sandbox isolado,
-            dicas progressivas do Octopy e ganhe XP ao avançar.
+            {t("learning.subtitle")}
           </p>
+          {locale === "en" ? (
+            <p className="text-xs text-[var(--text-muted)]">
+              {t("learning.dbContentNotice")}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-2">
@@ -131,7 +236,7 @@ export function TracksOverview() {
             href="/projetos"
             className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
           >
-            Abrir estúdio
+            {t("command.action.newProject")}
           </Link>
         </div>
       </header>
@@ -212,7 +317,231 @@ export function TracksOverview() {
         </div>
       ) : null}
 
-      <FirstStepsCard completedLessonsCount={totalCompletedLessons} />
+      {continueTarget ? (
+        <ContinueLearningCard target={continueTarget} />
+      ) : (
+        <FirstStepsCard completedLessonsCount={totalCompletedLessons} />
+      )}
+
+      {user && (dailyChallenge || dueReviews.length > 0) ? (
+        <section
+          aria-label="Revisão espaçada e desafio diário"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2"
+        >
+          {/* Desafio diário */}
+          {dailyChallenge ? (
+            <div className="flex flex-col justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                    {t("learning.dailyChallenge")}
+                  </h2>
+                  <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                    <span className="rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-2 py-0.5 font-medium text-[var(--accent-primary)]">
+                      +{dailyChallenge.xpBonus} XP
+                    </span>
+                    <span
+                      className={`rounded-md border px-2 py-0.5 font-medium ${
+                        dailyChallenge.completedToday
+                          ? "border-[var(--status-success)]/35 bg-[var(--status-success)]/10 text-[var(--status-success)]"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      {dailyChallenge.completedToday
+                        ? "Concluído hoje"
+                        : "Disponível hoje"}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-sm font-medium text-[var(--text-primary)]">
+                  {dailyChallenge.lesson.title}
+                </p>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {dailyChallenge.lesson.summary ||
+                    "Resolva o exercício do dia para manter sua sequência ativa e ganhar bônus de XP."}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+                <span className="font-mono text-xs text-[var(--text-muted)]">
+                  {dailyChallenge.trackTitle} ·{" "}
+                  {dailyChallenge.lesson.language.toLowerCase() === "python"
+                    ? "Python"
+                    : "JavaScript"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPracticeTarget({
+                      mode: "daily_challenge",
+                      lesson: dailyChallenge.lesson,
+                      trackTitle: dailyChallenge.trackTitle,
+                      xpBonus: dailyChallenge.xpBonus,
+                      completedToday: dailyChallenge.completedToday,
+                    })
+                  }
+                  className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+                >
+                  {dailyChallenge.completedToday
+                    ? "Praticar novamente"
+                    : "Resolver desafio"}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Fila Revisar hoje */}
+          <div className="flex flex-col justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                  {t("learning.reviewToday")}
+                </h2>
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
+                  {dueReviews.length}{" "}
+                  {dueReviews.length === 1 ? "pendente" : "pendentes"}
+                </span>
+              </div>
+
+              {dueReviews.length === 0 ? (
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Tudo em dia por enquanto. Conforme você pratica lições, o
+                  Codit agenda revisões automáticas para reforçar a memória.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+                  {dueReviews.slice(0, 4).map((item) => (
+                    <li
+                      key={item.review.lesson_id}
+                      className="flex items-center justify-between gap-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-[var(--text-primary)] sm:text-sm">
+                          {item.lesson.title}
+                        </p>
+                        <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                          {formatNextReviewLabel(item.review.next_review_at)} ·{" "}
+                          intervalo {item.review.interval_days}d
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPracticeTarget({
+                            mode: "review",
+                            lesson: item.lesson,
+                            trackTitle: item.trackTitle,
+                          })
+                        }
+                        className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                      >
+                        Revisar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {dueReviews.length > 4 ? (
+              <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                +{dueReviews.length - 4} outras lições na fila de revisão.
+              </p>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {user && friendsRanking.length > 0 ? (
+        <section
+          aria-labelledby="codit-friends-weekly-ranking-title"
+          className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-5">
+            <div className="min-w-0 space-y-0.5">
+              <h2
+                id="codit-friends-weekly-ranking-title"
+                className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
+              >
+                Ranking semanal entre amigos
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                XP conquistado nos últimos 7 dias apenas entre você e seus amigos aceitos.
+              </p>
+            </div>
+            <Link
+              href="/comunidade"
+              className="font-mono text-xs text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
+            >
+              Gerenciar amigos
+            </Link>
+          </div>
+
+          <ol className="divide-y divide-[var(--border-subtle)]">
+            {friendsRanking.map((row) => (
+              <li
+                key={row.user_id}
+                className={`flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5 ${
+                  row.is_self ? "bg-[var(--accent-soft)]/50" : ""
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-mono text-xs font-semibold text-[var(--text-primary)]">
+                    {row.rank_position}
+                  </span>
+                  <UserAvatar
+                    name={row.full_name}
+                    username={row.username}
+                    avatarUrl={row.avatar_url}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Link
+                        href={`/comunidade/perfil?u=${encodeURIComponent(row.username)}`}
+                        className="truncate text-sm font-medium text-[var(--text-primary)] hover:underline"
+                      >
+                        {row.full_name}
+                      </Link>
+                      {row.is_self ? (
+                        <span className="rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--accent-primary)]">
+                          Você
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
+                      @{row.username} · {row.current_streak}{" "}
+                      {row.current_streak === 1 ? "dia" : "dias"} de sequência
+                    </p>
+                  </div>
+                </div>
+
+                <div className="shrink-0 text-right font-mono">
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">
+                    +{row.weekly_xp} XP
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {row.xp_total} total
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          {friendsRanking.length === 1 ? (
+            <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 px-4 py-2.5 text-xs text-[var(--text-secondary)] sm:px-5">
+              Adicione colegas na{" "}
+              <Link
+                href="/comunidade"
+                className="font-medium text-[var(--accent-primary)] hover:underline"
+              >
+                Comunidade
+              </Link>{" "}
+              para comparar seu progresso semanal.
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {!isConfigured ? (
         <EmptyStateCard
@@ -254,7 +583,70 @@ export function TracksOverview() {
         />
       ) : (
         <div className="space-y-6">
-          {tracks.map((item) => {
+          {/* Filtros de nível e linguagem */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div
+              role="group"
+              aria-label="Filtrar por nível"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {(
+                [
+                  { id: "all", label: "Todos os níveis" },
+                  { id: "beginner", label: "Iniciante" },
+                  { id: "intermediate", label: "Intermediário" },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setDifficultyFilter(option.id)}
+                  className={`min-h-8 rounded-md border px-3 py-1 font-mono text-xs font-medium transition-colors ${
+                    difficultyFilter === option.id
+                      ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="codit-tracks-language-filter" className="sr-only">
+                Filtrar trilha por linguagem
+              </label>
+              <select
+                id="codit-tracks-language-filter"
+                value={languageFilter}
+                onChange={(event) =>
+                  setLanguageFilter(
+                    event.target.value as "all" | "javascript" | "python",
+                  )
+                }
+                className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+              >
+                <option value="all">Todas as linguagens</option>
+                <option value="javascript">JavaScript</option>
+                <option value="python">Python</option>
+              </select>
+            </div>
+          </div>
+
+          {filteredTracks.length === 0 ? (
+            <EmptyStateCard
+              title="Nenhuma lição encontrada para este filtro"
+              description="Altere o nível ou a linguagem selecionada para visualizar outras lições disponíveis."
+              action={{
+                label: "Limpar filtros",
+                onClick: () => {
+                  setDifficultyFilter("all");
+                  setLanguageFilter("all");
+                },
+              }}
+            />
+          ) : (
+            filteredTracks.map((item) => {
             const nextLesson =
               item.lessons.find((entry) => entry.status !== "completed") ??
               item.lessons[0];
@@ -363,6 +755,10 @@ export function TracksOverview() {
                           </div>
 
                           <div className="flex shrink-0 items-center gap-2.5 pl-10 sm:pl-0">
+                            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                              {DIFFICULTY_LABELS[entry.lesson.difficulty] ??
+                                entry.lesson.difficulty}
+                            </span>
                             <span className="font-mono text-xs text-[var(--text-secondary)]">
                               +{entry.lesson.xp_reward} XP
                             </span>
@@ -379,7 +775,8 @@ export function TracksOverview() {
                 </ol>
               </section>
             );
-          })}
+          })
+          )}
         </div>
       )}
 
@@ -457,6 +854,11 @@ export function TracksOverview() {
           onClose={() => setAnalyticsDrawerOpen(false)}
         />
       ) : null}
+      <QuickPracticeModal
+        target={practiceTarget}
+        onClose={() => setPracticeTarget(null)}
+        onCompleted={reloadRetentionWidgets}
+      />
     </main>
   );
 }

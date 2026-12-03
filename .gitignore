@@ -11,6 +11,9 @@ build/
 dist/
 coverage/
 .vitest/
+playwright-report/
+test-results/
+blob-report/
 
 # TypeScript / Next.js generated types
 *.tsbuildinfo

@@ -50,6 +50,8 @@ export function NotificationPreferencesPanel({
     prefs,
     isSyncingPrefs,
     browserPermission,
+    webPushSupported,
+    webPushActive,
     conversationTitlesById,
     updatePrefs,
     setCategoryEnabled,
@@ -71,6 +73,22 @@ export function NotificationPreferencesPanel({
       return;
     }
     void requestBrowserPermission();
+  }
+
+  function handleDailyReminderToggle() {
+    if (prefs.dailyReminderEnabled) {
+      updatePrefs({ dailyReminderEnabled: false });
+      return;
+    }
+    if (browserPermission === "default") {
+      void requestBrowserPermission().then((result) => {
+        if (result === "granted") {
+          updatePrefs({ dailyReminderEnabled: true });
+        }
+      });
+      return;
+    }
+    updatePrefs({ dailyReminderEnabled: true });
   }
 
   return (
@@ -151,15 +169,24 @@ export function NotificationPreferencesPanel({
 
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-foreground">
-                Notificações do sistema
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs font-semibold text-foreground">
+                  Notificações do sistema
+                </p>
+                {webPushActive && !prefs.muteAll ? (
+                  <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                    Web Push ativo
+                  </span>
+                ) : null}
+              </div>
               <p className="text-[11px] text-muted">
                 {browserPermission === "unsupported"
                   ? "Indisponível neste ambiente."
                   : browserPermission === "denied"
                     ? "Permissão bloqueada nas configurações do sistema."
-                    : "Mostra avisos fora do Codit quando o app estiver em segundo plano."}
+                    : webPushSupported
+                      ? "Receba mensagens, chamadas e avisos mesmo com a aba do navegador fechada."
+                      : "Mostra avisos fora do Codit quando o app estiver em segundo plano."}
               </p>
             </div>
             {browserPermission === "default" ? (
@@ -187,6 +214,73 @@ export function NotificationPreferencesPanel({
                 onChange={handleBrowserToggle}
               />
             )}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-foreground">
+                Ocultar conteúdo nas notificações push
+              </p>
+              <p className="text-[11px] text-muted">
+                Exibe apenas um aviso genérico sem prévia da mensagem ou nome do
+                remetente.
+              </p>
+            </div>
+            <ToggleSwitch
+              checked={prefs.hidePushPreview}
+              disabled={prefs.muteAll || !prefs.browserPushEnabled}
+              label="Ocultar conteúdo nas notificações push"
+              onChange={() =>
+                updatePrefs({ hidePushPreview: !prefs.hidePushPreview })
+              }
+            />
+          </div>
+
+          <div className="space-y-2.5 px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-foreground">
+                  Lembrete diário de estudo e sequência
+                </p>
+                <p className="text-[11px] text-muted">
+                  Notificação local opcional no horário escolhido. Some
+                  automaticamente quando você já estudou no dia.
+                </p>
+              </div>
+              <ToggleSwitch
+                checked={prefs.dailyReminderEnabled && !prefs.muteAll}
+                disabled={
+                  prefs.muteAll ||
+                  browserPermission === "unsupported" ||
+                  browserPermission === "denied"
+                }
+                label="Ativar lembrete diário de estudo e sequência"
+                onChange={handleDailyReminderToggle}
+              />
+            </div>
+
+            {prefs.dailyReminderEnabled && !prefs.muteAll ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2">
+                <label
+                  htmlFor="codit-daily-reminder-time"
+                  className="text-xs font-medium text-foreground"
+                >
+                  Horário do lembrete
+                </label>
+                <input
+                  id="codit-daily-reminder-time"
+                  type="time"
+                  value={prefs.dailyReminderTime}
+                  onChange={(event) => {
+                    const nextTime = event.target.value;
+                    if (nextTime) {
+                      updatePrefs({ dailyReminderTime: nextTime });
+                    }
+                  }}
+                  className="min-h-8 rounded-lg border border-border bg-surface-muted px-2.5 py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

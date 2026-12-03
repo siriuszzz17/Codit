@@ -4,14 +4,29 @@ import {
   CALL_RINGING_TIMEOUT_SECONDS,
   callSignalEnvelopeSchema,
   callTimeoutNoticeSchema,
+  canEditChatMessage,
   createGroupConversationSchema,
   DEFAULT_WEBRTC_ICE_SERVERS,
+  editChatMessageSchema,
+  formatAudioDuration,
+  formatChatFileSize,
+  MAX_CHAT_AUDIO_BYTES,
+  MAX_CHAT_AUDIO_DURATION_MS,
+  MAX_CHAT_FILE_BYTES,
   MAX_GROUP_INVITEES,
   MAX_GROUP_MEMBERS,
+  MESSAGE_EDIT_WINDOW_MS,
   resolveWebRtcIceServers,
   sendChatMessageSchema,
+  validateChatAttachmentFile,
+  validateChatAudioFile,
   validateGroupMemberAddition,
 } from "@/modules/messaging/messaging-schemas";
+import {
+  computeCallFailureHint,
+  extractPeerDiagnosticsFromStats,
+  hasTurnIceServerConfigured,
+} from "@/modules/messaging/voice-call-manager";
 
 function makeUuid(index: number): string {
   const hex = String(index).padStart(12, "0");
@@ -169,5 +184,278 @@ describe("messaging-schemas", () => {
         timedOutAt: new Date().toISOString(),
       }).success,
     ).toBe(true);
+  });
+
+  it("validates replyToMessageId (B1) and message edit window rules (B2)", () => {
+    expect(
+      sendChatMessageSchema.safeParse({
+        content: "Respondendo!",
+        replyToMessageId: makeUuid(7),
+      }).success,
+    ).toBe(true);
+    expect(
+      sendChatMessageSchema.safeParse({
+        content: "Inválido",
+        replyToMessageId: "not-a-uuid",
+      }).success,
+    ).toBe(false);
+
+    expect(editChatMessageSchema.safeParse({ content: "  " }).success).toBe(
+      false,
+    );
+    expect(
+      editChatMessageSchema.safeParse({ content: "Editado" }).success,
+    ).toBe(true);
+
+    const nowMs = Date.parse("2026-12-03T12:00:00.000Z");
+    const authorId = makeUuid(1);
+    const otherId = makeUuid(2);
+
+    expect(
+      canEditChatMessage(
+        {
+          sender_id: authorId,
+          message_type: "text",
+          created_at: new Date(nowMs - MESSAGE_EDIT_WINDOW_MS + 1000).toISOString(),
+          deleted_at: null,
+        },
+        authorId,
+        nowMs,
+      ),
+    ).toBe(true);
+
+    expect(
+      canEditChatMessage(
+        {
+          sender_id: authorId,
+          message_type: "text",
+          created_at: new Date(nowMs - MESSAGE_EDIT_WINDOW_MS - 1000).toISOString(),
+          deleted_at: null,
+        },
+        authorId,
+        nowMs,
+      ),
+    ).toBe(false);
+
+    expect(
+      canEditChatMessage(
+        {
+          sender_id: authorId,
+          message_type: "text",
+          created_at: new Date(nowMs - 5000).toISOString(),
+          deleted_at: null,
+        },
+        otherId,
+        nowMs,
+      ),
+    ).toBe(false);
+
+    expect(
+      canEditChatMessage(
+        {
+          sender_id: authorId,
+          message_type: "image",
+          created_at: new Date(nowMs - 5000).toISOString(),
+          deleted_at: null,
+        },
+        authorId,
+        nowMs,
+      ),
+    ).toBe(false);
+  });
+
+  it("enforces safe file allowlist and 5 MB limit for chat attachments (B5)", () => {
+    expect(
+      validateChatAttachmentFile({
+        name: "notas.md",
+        type: "text/markdown",
+        size: 1024,
+      }),
+    ).toMatchObject({ ok: true, extension: "md", mimeType: "text/markdown" });
+
+    expect(
+      validateChatAttachmentFile({
+        name: "dados.csv",
+        type: "",
+        size: 2048,
+      }),
+    ).toMatchObject({ ok: true, extension: "csv", mimeType: "text/csv" });
+
+    expect(
+      validateChatAttachmentFile({
+        name: "script.html",
+        type: "text/html",
+        size: 512,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateChatAttachmentFile({
+        name: "payload.exe",
+        type: "application/octet-stream",
+        size: 512,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateChatAttachmentFile({
+        name: "falso.txt",
+        type: "text/html",
+        size: 512,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateChatAttachmentFile({
+        name: "grande.pdf",
+        type: "application/pdf",
+        size: MAX_CHAT_FILE_BYTES + 1,
+      }).ok,
+    ).toBe(false);
+
+    expect(formatChatFileSize(512)).toBe("512 B");
+    expect(formatChatFileSize(2048)).toBe("2.0 KB");
+    expect(formatChatFileSize(2 * 1024 * 1024)).toBe("2.00 MB");
+  });
+
+  it("extracts WebRTC call diagnostics and failure hints from getStats (B6)", () => {
+    expect(
+      hasTurnIceServerConfigured([{ urls: "stun:stun.l.google.com:19302" }]),
+    ).toBe(false);
+    expect(
+      hasTurnIceServerConfigured([{ urls: "turns:turn.codit.app:5349" }]),
+    ).toBe(true);
+
+    const fakeStats = [
+      {
+        id: "transport-1",
+        type: "transport",
+        selectedCandidatePairId: "pair-1",
+      },
+      {
+        id: "pair-1",
+        type: "candidate-pair",
+        nominated: true,
+        state: "succeeded",
+        localCandidateId: "local-1",
+        remoteCandidateId: "remote-1",
+        currentRoundTripTime: 0.042,
+      },
+      {
+        id: "local-1",
+        type: "local-candidate",
+        candidateType: "relay",
+      },
+      {
+        id: "remote-1",
+        type: "remote-candidate",
+        candidateType: "srflx",
+      },
+      {
+        id: "in-audio",
+        type: "inbound-rtp",
+        packetsLost: 2,
+        packetsReceived: 98,
+      },
+    ];
+
+    const diag = extractPeerDiagnosticsFromStats(fakeStats, {
+      remoteUserId: makeUuid(9),
+      remoteLabel: "Colega",
+      iceConnectionState: "connected",
+      connectionState: "connected",
+    });
+
+    expect(diag).toEqual({
+      remoteUserId: makeUuid(9),
+      remoteLabel: "Colega",
+      iceConnectionState: "connected",
+      connectionState: "connected",
+      candidateType: "relay",
+      usingTurn: true,
+      localProtocol: "unknown",
+      relayProtocol: "unknown",
+      packetsLost: 2,
+      packetLossPct: 2,
+      rttMs: 42,
+      jitterMs: null,
+      connectMs: null,
+    });
+
+    expect(
+      computeCallFailureHint(false, [
+        { ...diag, iceConnectionState: "failed", usingTurn: false },
+      ]),
+    ).toContain("sem servidor TURN");
+
+    expect(
+      computeCallFailureHint(true, [
+        { ...diag, iceConnectionState: "failed", usingTurn: true },
+      ]),
+    ).toContain("com TURN ativo");
+  });
+
+  it("validates chat audio files, size limit (5 MB), duration limit (2 min) and formatting", () => {
+    expect(
+      validateChatAudioFile({
+        type: "audio/webm;codecs=opus",
+        size: 64_000,
+        durationMs: 12_500,
+      }),
+    ).toMatchObject({
+      ok: true,
+      extension: "webm",
+      mimeType: "audio/webm",
+      durationMs: 12_500,
+    });
+
+    expect(
+      validateChatAudioFile({
+        type: "audio/mp4;codecs=mp4a.40.2",
+        size: 128_000,
+        durationMs: 30_000,
+      }),
+    ).toMatchObject({
+      ok: true,
+      extension: "m4a",
+      mimeType: "audio/mp4",
+      durationMs: 30_000,
+    });
+
+    expect(
+      validateChatAudioFile({
+        type: "audio/webm",
+        size: 0,
+        durationMs: 1000,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateChatAudioFile({
+        type: "audio/webm",
+        size: MAX_CHAT_AUDIO_BYTES + 1,
+        durationMs: 5000,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateChatAudioFile({
+        type: "audio/webm",
+        size: 10_000,
+        durationMs: MAX_CHAT_AUDIO_DURATION_MS + 5000,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateChatAudioFile({
+        type: "text/html",
+        size: 1024,
+        durationMs: 2000,
+      }).ok,
+    ).toBe(false);
+
+    expect(formatAudioDuration(0)).toBe("0:00");
+    expect(formatAudioDuration(9_400)).toBe("0:09");
+    expect(formatAudioDuration(120_000)).toBe("2:00");
   });
 });

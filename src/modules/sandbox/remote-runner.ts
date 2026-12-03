@@ -1,0 +1,201 @@
+import { z } from "zod";
+import {
+  requireSupabaseClient,
+  type CoditSupabaseClient,
+} from "@/lib/supabase/client";
+import { assertHasAuthenticatedSession } from "@/lib/supabase/session-guard";
+import type { SandboxLanguage } from "@/lib/supabase/database.types";
+
+export const REMOTE_RUNNER_LANGUAGES = [
+  "nodejs",
+  "java",
+  "csharp",
+  "cpp",
+  "go",
+  "rust",
+  "php",
+] as const;
+
+export type RemoteRunnerLanguage = (typeof REMOTE_RUNNER_LANGUAGES)[number];
+
+export const REMOTE_RUNNER_MAX_CODE_BYTES = 32 * 1024;
+export const REMOTE_RUNNER_MAX_STDIN_BYTES = 4 * 1024;
+
+export interface RemoteExecInput {
+  language: RemoteRunnerLanguage;
+  code: string;
+  stdin?: string;
+}
+
+export interface RemoteExecResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  executionMs: number;
+  truncated: boolean;
+  timedOut: boolean;
+  statusLabel: string;
+}
+
+const remoteExecResultSchema = z.object({
+  stdout: z.string().default(""),
+  stderr: z.string().default(""),
+  exitCode: z.number().int().nullable().default(null),
+  executionMs: z.number().nonnegative().default(0),
+  truncated: z.boolean().default(false),
+  timedOut: z.boolean().default(false),
+  statusLabel: z.string().default("Concluído"),
+});
+
+export class RemoteRunnerError extends Error {
+  readonly status: number;
+  readonly retryAfterSeconds: number | null;
+
+  constructor(
+    message: string,
+    status: number = 500,
+    retryAfterSeconds: number | null = null,
+  ) {
+    super(message);
+    this.name = "RemoteRunnerError";
+    this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+export function isRemoteRunnerLanguage(
+  language: SandboxLanguage | string,
+): language is RemoteRunnerLanguage {
+  return (REMOTE_RUNNER_LANGUAGES as readonly string[]).includes(language);
+}
+
+function utf8Bytes(value: string): number {
+  if (typeof TextEncoder !== "undefined") {
+    return new TextEncoder().encode(value).byteLength;
+  }
+  return value.length;
+}
+
+async function extractInvokeError(error: unknown): Promise<RemoteRunnerError> {
+  if (typeof error === "object" && error !== null && "context" in error) {
+    const ctx = (error as { context?: unknown }).context;
+    if (ctx && typeof (ctx as Response).json === "function") {
+      const response = ctx as Response;
+      const status = typeof response.status === "number" ? response.status : 500;
+      try {
+        const body = (await response.clone().json()) as {
+          error?: unknown;
+          retryAfterSeconds?: unknown;
+        };
+        const retryAfter =
+          typeof body?.retryAfterSeconds === "number" &&
+          Number.isFinite(body.retryAfterSeconds)
+            ? body.retryAfterSeconds
+            : null;
+        if (typeof body?.error === "string" && body.error.trim()) {
+          return new RemoteRunnerError(body.error.trim(), status, retryAfter);
+        }
+      } catch {
+        // Fallback para mensagem padrão segura abaixo.
+      }
+      if (status === 429) {
+        return new RemoteRunnerError(
+          "Limite de execuções remotas atingido. Aguarde alguns segundos e tente novamente.",
+          429,
+        );
+      }
+      if (status === 503 || status === 504) {
+        return new RemoteRunnerError(
+          "Serviço de execução remota indisponível no momento.",
+          status,
+        );
+      }
+      if (status === 401) {
+        return new RemoteRunnerError(
+          "Entre na sua conta para executar código remoto.",
+          401,
+        );
+      }
+    }
+  }
+  return new RemoteRunnerError(
+    "Não foi possível executar o código remotamente agora. Tente novamente em instantes.",
+    503,
+  );
+}
+
+/**
+ * Envia código para a Edge Function autenticada `code-runner` (nunca direto ao Judge0/Piston).
+ */
+export async function runRemoteCode(
+  input: RemoteExecInput,
+  client?: CoditSupabaseClient,
+): Promise<RemoteExecResult> {
+  if (!isRemoteRunnerLanguage(input.language)) {
+    throw new RemoteRunnerError(
+      "Linguagem não suportada para execução remota.",
+      400,
+    );
+  }
+
+  if (!input.code.trim()) {
+    throw new RemoteRunnerError(
+      "Escreva algum código antes de executar.",
+      400,
+    );
+  }
+
+  if (utf8Bytes(input.code) > REMOTE_RUNNER_MAX_CODE_BYTES) {
+    throw new RemoteRunnerError(
+      `O código excede o limite de ${Math.round(REMOTE_RUNNER_MAX_CODE_BYTES / 1024)} KB.`,
+      413,
+    );
+  }
+
+  const stdin = input.stdin ?? "";
+  if (utf8Bytes(stdin) > REMOTE_RUNNER_MAX_STDIN_BYTES) {
+    throw new RemoteRunnerError(
+      `A entrada (stdin) excede o limite de ${Math.round(REMOTE_RUNNER_MAX_STDIN_BYTES / 1024)} KB.`,
+      413,
+    );
+  }
+
+  const supabase = client ?? requireSupabaseClient();
+  await assertHasAuthenticatedSession(
+    supabase,
+    () =>
+      new RemoteRunnerError(
+        "Entre na sua conta para executar linguagens compiladas.",
+        401,
+      ),
+  );
+
+  if (typeof supabase.functions?.invoke !== "function") {
+    throw new RemoteRunnerError(
+      "Execução remota indisponível neste ambiente.",
+      503,
+    );
+  }
+
+  const { data, error } = await supabase.functions.invoke("code-runner", {
+    body: {
+      language: input.language,
+      code: input.code,
+      stdin,
+    },
+  });
+
+  if (error) {
+    throw await extractInvokeError(error);
+  }
+
+  const parsed = remoteExecResultSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new RemoteRunnerError(
+      "Resposta inesperada do serviço de execução remota.",
+      502,
+    );
+  }
+
+  return parsed.data;
+}

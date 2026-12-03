@@ -387,6 +387,60 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
       .select("id")
       .eq("user_id", userA.id);
     expect(cReadsPush ?? []).toHaveLength(0);
+
+    // Web Push: register_web_push_device exige HTTPS e autenticação, e isola por user_id
+    const webEndpoint = `https://fcm.googleapis.com/fcm/send/rls_web_${Date.now()}_0123456789`;
+    const webP256dh =
+      "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM";
+    const webAuth = "tBHItJI5svbpez7KI4CCXg";
+
+    const { error: anonWebPushErr } = await anon.rpc(
+      "register_web_push_device",
+      { p_endpoint: webEndpoint, p_p256dh: webP256dh, p_auth: webAuth },
+    );
+    expect(anonWebPushErr).not.toBeNull();
+
+    const { error: httpWebPushErr } = await userA.client.rpc(
+      "register_web_push_device",
+      {
+        p_endpoint: "http://fcm.googleapis.com/fcm/send/insecure_0123456789",
+        p_p256dh: webP256dh,
+        p_auth: webAuth,
+      },
+    );
+    expect(httpWebPushErr).not.toBeNull();
+
+    const { error: aWebPushErr } = await userA.client.rpc(
+      "register_web_push_device",
+      { p_endpoint: webEndpoint, p_p256dh: webP256dh, p_auth: webAuth },
+    );
+    expect(aWebPushErr).toBeNull();
+
+    const { data: aOwnWebPush } = await userA.client
+      .from("push_devices")
+      .select("platform, token")
+      .eq("token", webEndpoint);
+    expect(aOwnWebPush).toEqual([{ platform: "web", token: webEndpoint }]);
+
+    const { data: cReadsAWebPush } = await userC.client
+      .from("push_devices")
+      .select("id")
+      .eq("token", webEndpoint);
+    expect(cReadsAWebPush ?? []).toHaveLength(0);
+
+    await userC.client.rpc("unregister_push_device", { p_token: webEndpoint });
+    const { data: stillPresentForA } = await userA.client
+      .from("push_devices")
+      .select("id")
+      .eq("token", webEndpoint);
+    expect(stillPresentForA).toHaveLength(1);
+
+    await userA.client.rpc("unregister_push_device", { p_token: webEndpoint });
+    const { data: removedForA } = await userA.client
+      .from("push_devices")
+      .select("id")
+      .eq("token", webEndpoint);
+    expect(removedForA ?? []).toHaveLength(0);
   });
 
   it("enforces Phase 4 RLS on tracks, lessons, telemetry and executes get_learning_retention_analytics", async () => {
@@ -568,6 +622,12 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     await disposable.client.rpc("register_push_device", {
       p_token: `fcm_lgpd_test_token_${Date.now()}_0123456789`,
     });
+    await disposable.client.rpc("register_web_push_device", {
+      p_endpoint: `https://fcm.googleapis.com/fcm/send/lgpd_web_${Date.now()}_0123456789`,
+      p_p256dh:
+        "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
+      p_auth: "tBHItJI5svbpez7KI4CCXg",
+    });
 
     // Username errado falha
     const { error: wrongErr } = await disposable.client.rpc(
@@ -595,5 +655,799 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     expect(pubRes.data ?? []).toHaveLength(0);
     expect(projRes.data ?? []).toHaveLength(0);
     expect(pushRes.data ?? []).toHaveLength(0);
+  });
+
+  it("enforces B1 same-conversation reply_to_message_id and B2 edit_chat_message window/author/block rules", async () => {
+    const actor1 = await createSignedInActor("b12a");
+    const actor2 = await createSignedInActor("b12b");
+    const actor3 = await createSignedInActor("b12c");
+
+    // Amizades aceitas: actor1 <-> actor2 e actor1 <-> actor3
+    await admin.from("friendships").insert([
+      {
+        requester_id: actor1.id,
+        addressee_id: actor2.id,
+        status: "accepted",
+        accepted_at: new Date().toISOString(),
+      },
+      {
+        requester_id: actor1.id,
+        addressee_id: actor3.id,
+        status: "accepted",
+        accepted_at: new Date().toISOString(),
+      },
+    ]);
+
+    const { data: conv12, error: conv12Err } = await actor1.client.rpc(
+      "get_or_create_direct_conversation",
+      { p_friend_id: actor2.id },
+    );
+    expect(conv12Err).toBeNull();
+    const { data: conv13, error: conv13Err } = await actor1.client.rpc(
+      "get_or_create_direct_conversation",
+      { p_friend_id: actor3.id },
+    );
+    expect(conv13Err).toBeNull();
+
+    // Mensagem original na conv12 e outra na conv13
+    const { data: msg12, error: msg12Err } = await actor1.client
+      .from("chat_messages")
+      .insert({
+        conversation_id: conv12,
+        sender_id: actor1.id,
+        message_type: "text",
+        content: "Mensagem original 12",
+      })
+      .select("*")
+      .single();
+    expect(msg12Err).toBeNull();
+
+    const { data: msg13, error: msg13Err } = await actor1.client
+      .from("chat_messages")
+      .insert({
+        conversation_id: conv13,
+        sender_id: actor1.id,
+        message_type: "text",
+        content: "Mensagem original 13",
+      })
+      .select("*")
+      .single();
+    expect(msg13Err).toBeNull();
+
+    // B1: responder mensagem da mesma conversa funciona
+    const { data: validReply, error: validReplyErr } = await actor2.client
+      .from("chat_messages")
+      .insert({
+        conversation_id: conv12,
+        sender_id: actor2.id,
+        message_type: "text",
+        content: "Resposta válida",
+        reply_to_message_id: msg12!.id,
+      })
+      .select("*")
+      .single();
+    expect(validReplyErr).toBeNull();
+    expect(validReply?.reply_to_message_id).toBe(msg12!.id);
+
+    // B1: responder mensagem de OUTRA conversa é rejeitado pelo banco
+    const { error: crossConvReplyErr } = await actor1.client
+      .from("chat_messages")
+      .insert({
+        conversation_id: conv12,
+        sender_id: actor1.id,
+        message_type: "text",
+        content: "Tentativa cross-conversation",
+        reply_to_message_id: msg13!.id,
+      });
+    expect(crossConvReplyErr).not.toBeNull();
+
+    // B2: UPDATE direto de conteúdo continua bloqueado
+    const { error: directUpdateErr } = await actor1.client
+      .from("chat_messages")
+      .update({ content: "Forjado via UPDATE" })
+      .eq("id", msg12!.id);
+    expect(directUpdateErr).not.toBeNull();
+
+    // B2: autor edita via RPC dentro da janela de 15 min -> sucesso + edited_at preenchido
+    const { data: editedRow, error: editOkErr } = await actor1.client.rpc(
+      "edit_chat_message",
+      { p_message_id: msg12!.id, p_content: "Mensagem editada com sucesso" },
+    );
+    expect(editOkErr).toBeNull();
+    expect(editedRow?.content).toBe("Mensagem editada com sucesso");
+    expect(editedRow?.edited_at).toBeTruthy();
+
+    // B2: outro usuário tentando editar mensagem alheia falha
+    const { error: foreignEditErr } = await actor2.client.rpc(
+      "edit_chat_message",
+      { p_message_id: msg12!.id, p_content: "Tentativa de terceiros" },
+    );
+    expect(foreignEditErr).not.toBeNull();
+
+    // B2: edição fora da janela de 15 minutos falha
+    const oldTimestamp = new Date(Date.now() - 20 * 60 * 1000).toISOString();
+    await admin
+      .from("chat_messages")
+      .update({ created_at: oldTimestamp })
+      .eq("id", msg13!.id);
+    const { error: expiredEditErr } = await actor1.client.rpc(
+      "edit_chat_message",
+      { p_message_id: msg13!.id, p_content: "Editado tarde demais" },
+    );
+    expect(expiredEditErr).not.toBeNull();
+
+    // B2: bloqueio bilateral impede edição
+    await actor2.client.from("user_blocks").insert({
+      blocker_id: actor2.id,
+      blocked_id: actor1.id,
+      reason: "Teste B2 bloqueio",
+    });
+    const { error: blockedEditErr } = await actor1.client.rpc(
+      "edit_chat_message",
+      { p_message_id: msg12!.id, p_content: "Editado após bloqueio" },
+    );
+    expect(blockedEditErr).not.toBeNull();
+
+    // B4: preferência send_read_receipts sincroniza em public_profiles
+    const { error: prefErr } = await actor3.client
+      .from("profiles")
+      .update({ send_read_receipts: false })
+      .eq("id", actor3.id);
+    expect(prefErr).toBeNull();
+    const { data: pubActor3 } = await actor1.client
+      .from("public_profiles")
+      .select("send_read_receipts")
+      .eq("id", actor3.id)
+      .single();
+    expect(pubActor3?.send_read_receipts).toBe(false);
+  });
+
+  it("enforces friends-only weekly XP ranking without PII and excludes blocked users (C2)", async () => {
+    const rankA = await createSignedInActor("rank_a");
+    const rankB = await createSignedInActor("rank_b");
+    const rankC = await createSignedInActor("rank_c");
+
+    // Anônimo não pode consultar ranking
+    const { error: anonErr } = await anon.rpc("get_friends_weekly_xp_ranking");
+    expect(anonErr).not.toBeNull();
+
+    // rankA e rankB tornam-se amigos aceitos; rankC não é amigo
+    const { data: reqRow, error: reqErr } = await rankA.client
+      .from("friendships")
+      .insert({
+        requester_id: rankA.id,
+        addressee_id: rankB.id,
+        status: "pending",
+      })
+      .select("id")
+      .single();
+    expect(reqErr).toBeNull();
+
+    const { error: accErr } = await rankB.client
+      .from("friendships")
+      .update({ status: "accepted" })
+      .eq("id", reqRow!.id);
+    expect(accErr).toBeNull();
+
+    // Registra submissões com XP na semana para os 3 usuários
+    const { data: firstLesson } = await admin
+      .from("lessons")
+      .select("id")
+      .eq("is_published", true)
+      .limit(1)
+      .single();
+    expect(firstLesson?.id).toBeTruthy();
+
+    await admin.from("exercise_submissions").insert([
+      {
+        user_id: rankA.id,
+        lesson_id: firstLesson!.id,
+        code: "ok",
+        passed: true,
+        passed_cases: 1,
+        total_cases: 1,
+        execution_ms: 5,
+        hint_level_used: 0,
+        xp_earned: 50,
+      },
+      {
+        user_id: rankB.id,
+        lesson_id: firstLesson!.id,
+        code: "ok",
+        passed: true,
+        passed_cases: 1,
+        total_cases: 1,
+        execution_ms: 5,
+        hint_level_used: 0,
+        xp_earned: 120,
+      },
+      {
+        user_id: rankC.id,
+        lesson_id: firstLesson!.id,
+        code: "ok",
+        passed: true,
+        passed_cases: 1,
+        total_cases: 1,
+        execution_ms: 5,
+        hint_level_used: 0,
+        xp_earned: 500,
+      },
+    ]);
+
+    const { data: beforeBlock, error: rankErr } = await rankA.client.rpc(
+      "get_friends_weekly_xp_ranking",
+    );
+    expect(rankErr).toBeNull();
+    expect(Array.isArray(beforeBlock)).toBe(true);
+
+    const idsBefore = (beforeBlock ?? []).map(
+      (row: { user_id: string }) => row.user_id,
+    );
+    expect(idsBefore).toEqual([rankB.id, rankA.id]);
+    expect(idsBefore).not.toContain(rankC.id);
+
+    // Nenhum campo privado/e-mail exposto
+    for (const row of beforeBlock ?? []) {
+      expect(row).not.toHaveProperty("email");
+      expect(row).not.toHaveProperty("role");
+    }
+
+    // rankB bloqueia rankA -> rankB deixa de aparecer no ranking de rankA
+    const { error: blockErr } = await rankB.client.from("user_blocks").insert({
+      blocker_id: rankB.id,
+      blocked_id: rankA.id,
+      reason: "Teste C2 bloqueio ranking",
+    });
+    expect(blockErr).toBeNull();
+
+    const { data: afterBlock, error: rankAfterErr } = await rankA.client.rpc(
+      "get_friends_weekly_xp_ranking",
+    );
+    expect(rankAfterErr).toBeNull();
+    const idsAfter = (afterBlock ?? []).map(
+      (row: { user_id: string }) => row.user_id,
+    );
+    expect(idsAfter).toEqual([rankA.id]);
+    expect(idsAfter).not.toContain(rankB.id);
+    expect(idsAfter).not.toContain(rankC.id);
+  });
+
+  it("isolates code_runner_rate_limits and consume_code_runner_rate_limit to service_role only", async () => {
+    const runnerUser = await createSignedInActor("runner_rl");
+
+    // anon e authenticated não podem ler nem escrever em code_runner_rate_limits
+    const { error: anonSelectErr } = await anon
+      .from("code_runner_rate_limits")
+      .select("user_id")
+      .limit(1);
+    expect(anonSelectErr).not.toBeNull();
+
+    const { error: authSelectErr } = await runnerUser.client
+      .from("code_runner_rate_limits")
+      .select("user_id")
+      .limit(1);
+    expect(authSelectErr).not.toBeNull();
+
+    const { error: authInsertErr } = await runnerUser.client
+      .from("code_runner_rate_limits")
+      .insert({ user_id: runnerUser.id, request_count: 0 });
+    expect(authInsertErr).not.toBeNull();
+
+    // anon e authenticated não podem invocar consume_code_runner_rate_limit
+    const { error: anonRpcErr } = await anon.rpc(
+      "consume_code_runner_rate_limit",
+      { p_user_id: runnerUser.id },
+    );
+    expect(anonRpcErr).not.toBeNull();
+
+    const { error: authRpcErr } = await runnerUser.client.rpc(
+      "consume_code_runner_rate_limit",
+      { p_user_id: runnerUser.id },
+    );
+    expect(authRpcErr).not.toBeNull();
+
+    // service_role (admin) consegue consumir e o cooldown bloqueia segunda chamada imediata
+    const { data: firstCall, error: firstErr } = await admin.rpc(
+      "consume_code_runner_rate_limit",
+      { p_user_id: runnerUser.id, p_max_requests: 10, p_window_seconds: 60, p_cooldown_seconds: 3 },
+    );
+    expect(firstErr).toBeNull();
+    expect(firstCall?.allowed).toBe(true);
+
+    const { data: secondCall, error: secondErr } = await admin.rpc(
+      "consume_code_runner_rate_limit",
+      { p_user_id: runnerUser.id, p_max_requests: 10, p_window_seconds: 60, p_cooldown_seconds: 3 },
+    );
+    expect(secondErr).toBeNull();
+    expect(secondCall?.allowed).toBe(false);
+    expect(secondCall?.retry_after_seconds).toBeGreaterThanOrEqual(1);
+  });
+
+  it("enforces RLS, RPCs, bilateral block, and private Realtime auth for project collaboration", async () => {
+    const owner = await createSignedInActor("collab_owner");
+    const friend = await createSignedInActor("collab_friend");
+    const stranger = await createSignedInActor("collab_stranger");
+
+    // Cria amizade aceita entre owner e friend (stranger não é amigo)
+    const { error: friendErr } = await admin.from("friendships").insert({
+      requester_id: owner.id,
+      addressee_id: friend.id,
+      status: "accepted",
+      accepted_at: new Date().toISOString(),
+    });
+    expect(friendErr).toBeNull();
+
+    // Owner cria projeto privado
+    const { data: project, error: projErr } = await owner.client
+      .from("sandbox_projects")
+      .insert({
+        user_id: owner.id,
+        title: "Projeto Pair Programming",
+        primary_language: "javascript",
+        runtime_target: "client_iframe",
+        source_code: "console.log('collab');",
+        visibility: "private",
+        version: 1,
+      })
+      .select("*")
+      .single();
+    expect(projErr).toBeNull();
+    expect(project).not.toBeNull();
+    const projectId = project!.id as string;
+
+    // 1. Escrita direta em sandbox_project_collaborators bloqueada
+    const { error: directInsertErr } = await owner.client
+      .from("sandbox_project_collaborators")
+      .insert({
+        project_id: projectId,
+        owner_id: owner.id,
+        collaborator_id: friend.id,
+        status: "accepted",
+      });
+    expect(directInsertErr).not.toBeNull();
+
+    // 2. Owner não pode convidar stranger (não-amigo)
+    const { error: strangerInviteErr } = await owner.client.rpc(
+      "invite_project_collaborator",
+      { p_project_id: projectId, p_friend_id: stranger.id },
+    );
+    expect(strangerInviteErr).not.toBeNull();
+
+    // 3. Owner convida friend -> sucesso (pending)
+    const { data: inviteRow, error: inviteErr } = await owner.client.rpc(
+      "invite_project_collaborator",
+      { p_project_id: projectId, p_friend_id: friend.id },
+    );
+    expect(inviteErr).toBeNull();
+    expect(inviteRow?.status).toBe("pending");
+
+    // Antes de aceitar, friend e stranger não podem colaborar nem ler projeto privado
+    const { data: canBefore } = await friend.client.rpc(
+      "can_collaborate_on_project",
+      { p_project_id: projectId },
+    );
+    expect(canBefore).toBe(false);
+
+    // 4. Friend aceita convite -> pode ler sandbox_projects e colaborar, mas NÃO pode dar UPDATE/DELETE
+    const { data: acceptedRow, error: acceptErr } = await friend.client.rpc(
+      "respond_project_collaborator_invite",
+      { p_project_id: projectId, p_accept: true },
+    );
+    expect(acceptErr).toBeNull();
+    expect(acceptedRow?.status).toBe("accepted");
+
+    const { data: canAfter } = await friend.client.rpc(
+      "can_collaborate_on_project",
+      { p_project_id: projectId },
+    );
+    expect(canAfter).toBe(true);
+
+    const { data: strangerCan } = await stranger.client.rpc(
+      "can_collaborate_on_project",
+      { p_project_id: projectId },
+    );
+    expect(strangerCan).toBe(false);
+
+    // Friend consegue ler projeto privado
+    const { data: readByFriend, error: readFriendErr } = await friend.client
+      .from("sandbox_projects")
+      .select("id, title")
+      .eq("id", projectId)
+      .maybeSingle();
+    expect(readFriendErr).toBeNull();
+    expect(readByFriend?.id).toBe(projectId);
+
+    // Stranger NÃO consegue ler projeto privado
+    const { data: readByStranger } = await stranger.client
+      .from("sandbox_projects")
+      .select("id")
+      .eq("id", projectId)
+      .maybeSingle();
+    expect(readByStranger).toBeNull();
+
+    // Friend NÃO consegue dar UPDATE em sandbox_projects
+    const { data: updateByFriend } = await friend.client
+      .from("sandbox_projects")
+      .update({ title: "Hackeado" })
+      .eq("id", projectId)
+      .select("id");
+    expect(updateByFriend ?? []).toHaveLength(0);
+
+    // 5. Canal Realtime privado `codit:collab:<projectId>` bloqueia stranger
+    const strangerChannel = stranger.client.channel(`codit:collab:${projectId}`, {
+      config: { private: true },
+    });
+    const strangerSubStatus = await new Promise<string>((resolve) => {
+      const timeout = setTimeout(() => resolve("TIMEOUT"), 4000);
+      strangerChannel.subscribe((status) => {
+        if (
+          status === "SUBSCRIBED" ||
+          status === "CHANNEL_ERROR" ||
+          status === "TIMED_OUT" ||
+          status === "CLOSED"
+        ) {
+          clearTimeout(timeout);
+          resolve(status);
+        }
+      });
+    });
+    await strangerChannel.unsubscribe();
+    expect(strangerSubStatus).not.toBe("SUBSCRIBED");
+
+    // 6. Bloqueio bilateral revoga colaboração automaticamente e corta acesso
+    const { error: blockErr } = await friend.client.from("user_blocks").insert({
+      blocker_id: friend.id,
+      blocked_id: owner.id,
+      reason: "Teste revogação collab",
+    });
+    expect(blockErr).toBeNull();
+
+    const { data: canAfterBlock } = await friend.client.rpc(
+      "can_collaborate_on_project",
+      { p_project_id: projectId },
+    );
+    expect(canAfterBlock).toBe(false);
+
+    const { data: readAfterBlock } = await friend.client
+      .from("sandbox_projects")
+      .select("id")
+      .eq("id", projectId)
+      .maybeSingle();
+    expect(readAfterBlock).toBeNull();
+  });
+
+  it("enforces RLS on lesson_reviews & daily_challenge_completions, SM-2 scheduling and single daily XP credit (Épico 4)", async () => {
+    const learnerA = await createSignedInActor("sr_a");
+    const learnerB = await createSignedInActor("sr_b");
+
+    // 1. Anônimo não acessa RPCs de revisão nem desafio diário
+    const { error: anonDailyErr } = await anon.rpc("get_daily_challenge");
+    expect(anonDailyErr).not.toBeNull();
+
+    const { data: publishedLesson } = await admin
+      .from("lessons")
+      .select("id, test_cases")
+      .eq("is_published", true)
+      .limit(1)
+      .single();
+    expect(publishedLesson?.id).toBeTruthy();
+
+    const lessonId = publishedLesson!.id;
+    const totalCases = Array.isArray(publishedLesson!.test_cases)
+      ? publishedLesson!.test_cases.length
+      : 0;
+
+    // 2. Escrita direta em lesson_reviews e daily_challenge_completions é bloqueada
+    const { error: directReviewInsertErr } = await learnerA.client
+      .from("lesson_reviews")
+      .insert({
+        user_id: learnerA.id,
+        lesson_id: lessonId,
+        next_review_at: new Date().toISOString(),
+      });
+    expect(directReviewInsertErr).not.toBeNull();
+
+    const { error: directDailyInsertErr } = await learnerA.client
+      .from("daily_challenge_completions")
+      .insert({
+        user_id: learnerA.id,
+        challenge_date: new Date().toISOString().slice(0, 10),
+        lesson_id: lessonId,
+        xp_bonus: 99,
+      });
+    expect(directDailyInsertErr).not.toBeNull();
+
+    // 3. Agendamento SM-2 com datas controladas: erro agenda antes, dica 3 conta como acerto fraco, acerto limpo agenda depois
+    const baseIso = "2026-12-03T12:00:00.000Z";
+    const { data: failReview, error: failErr } = await learnerA.client.rpc(
+      "schedule_lesson_review",
+      {
+        p_lesson_id: lessonId,
+        p_passed: false,
+        p_hint_level_used: 0,
+        p_reviewed_at: baseIso,
+      },
+    );
+    expect(failErr).toBeNull();
+    expect(failReview.last_quality).toBe(1);
+    expect(failReview.repetitions).toBe(0);
+    expect(Date.parse(failReview.next_review_at)).toBe(
+      Date.parse("2026-12-04T00:00:00.000Z"),
+    );
+
+    const { data: weakPassReview, error: weakErr } = await learnerA.client.rpc(
+      "schedule_lesson_review",
+      {
+        p_lesson_id: lessonId,
+        p_passed: true,
+        p_hint_level_used: 3,
+        p_reviewed_at: baseIso,
+      },
+    );
+    expect(weakErr).toBeNull();
+    expect(weakPassReview.last_quality).toBe(3);
+    expect(weakPassReview.interval_days).toBe(1);
+
+    const { data: cleanPassReview, error: cleanErr } = await learnerA.client.rpc(
+      "schedule_lesson_review",
+      {
+        p_lesson_id: lessonId,
+        p_passed: true,
+        p_hint_level_used: 0,
+        p_reviewed_at: baseIso,
+      },
+    );
+    expect(cleanErr).toBeNull();
+    expect(cleanPassReview.last_quality).toBe(5);
+    expect(Date.parse(cleanPassReview.next_review_at)).toBeGreaterThan(
+      Date.parse(weakPassReview.next_review_at),
+    );
+
+    // 4. Isolamento RLS: learnerB não vê revisões de learnerA
+    const { data: reviewsSeenByB } = await learnerB.client
+      .from("lesson_reviews")
+      .select("lesson_id")
+      .eq("user_id", learnerA.id);
+    expect(reviewsSeenByB ?? []).toHaveLength(0);
+
+    // 5. Desafio diário determinístico + crédito de XP limitado a 1x/dia
+    const { data: daily1, error: dailyErr1 } = await learnerA.client.rpc(
+      "get_daily_challenge",
+    );
+    expect(dailyErr1).toBeNull();
+    expect(daily1?.lesson?.id).toBeTruthy();
+
+    const dailyLessonId = daily1.lesson.id as string;
+    const dailyTotalCases = Array.isArray(daily1.lesson.test_cases)
+      ? daily1.lesson.test_cases.length
+      : totalCases;
+
+    const { data: firstClaim, error: claimErr1 } = await learnerA.client.rpc(
+      "complete_daily_challenge",
+      {
+        p_lesson_id: dailyLessonId,
+        p_code: "function solucaoValida() { return true; }",
+        p_passed: true,
+        p_passed_cases: dailyTotalCases,
+        p_total_cases: dailyTotalCases,
+        p_execution_ms: 15,
+        p_hint_level_used: 0,
+        p_failed_case_ids: [],
+      },
+    );
+    expect(claimErr1).toBeNull();
+    expect(firstClaim.already_claimed).toBe(false);
+    expect(firstClaim.xp_earned).toBe(25);
+    expect(firstClaim.current_streak).toBeGreaterThanOrEqual(1);
+    expect(firstClaim.badges).toContain("daily_challenger");
+
+    // 2ª chamada no mesmo dia NÃO pode creditar XP novamente
+    const { data: secondClaim, error: claimErr2 } = await learnerA.client.rpc(
+      "complete_daily_challenge",
+      {
+        p_lesson_id: dailyLessonId,
+        p_code: "function solucaoValida() { return true; }",
+        p_passed: true,
+        p_passed_cases: dailyTotalCases,
+        p_total_cases: dailyTotalCases,
+        p_execution_ms: 10,
+        p_hint_level_used: 0,
+        p_failed_case_ids: [],
+      },
+    );
+    expect(claimErr2).toBeNull();
+    expect(secondClaim.already_claimed).toBe(true);
+    expect(secondClaim.xp_earned).toBe(0);
+    expect(secondClaim.xp_total).toBe(firstClaim.xp_total);
+
+    // 6. learnerB não lê daily_challenge_completions de learnerA e não forja xp_total em profiles
+    const { data: dailySeenByB } = await learnerB.client
+      .from("daily_challenge_completions")
+      .select("lesson_id")
+      .eq("user_id", learnerA.id);
+    expect(dailySeenByB ?? []).toHaveLength(0);
+
+    const { error: xpForgeErr } = await learnerA.client
+      .from("profiles")
+      .update({ xp_total: 999999 })
+      .eq("id", learnerA.id);
+    expect(xpForgeErr).not.toBeNull();
+  });
+
+  it("enforces voice message RLS, chat-attachments Storage policies, 5 MB limit, bilateral block and delete own", async () => {
+    const sender = await createSignedInActor("voice_sender");
+    const friend = await createSignedInActor("voice_friend");
+    const outsider = await createSignedInActor("voice_outsider");
+
+    // Amizade aceita entre sender e friend
+    const { error: friendErr } = await admin.from("friendships").insert({
+      requester_id: sender.id,
+      addressee_id: friend.id,
+      status: "accepted",
+      accepted_at: new Date().toISOString(),
+    });
+    expect(friendErr).toBeNull();
+
+    const { data: convId, error: convErr } = await sender.client.rpc(
+      "get_or_create_direct_conversation",
+      { p_friend_id: friend.id },
+    );
+    expect(convErr).toBeNull();
+    expect(typeof convId).toBe("string");
+
+    const validPath = `${convId}/${sender.id}/voice-note-1.webm`;
+    const smallAudio = new Blob([new Uint8Array(1024)], { type: "audio/webm" });
+
+    // 1. Membro autorizado faz upload de áudio válido
+    const { error: uploadOkErr } = await sender.client.storage
+      .from("chat-attachments")
+      .upload(validPath, smallAudio, { contentType: "audio/webm" });
+    expect(uploadOkErr).toBeNull();
+
+    // 2. Upload acima de 5 MB é rejeitado pelo bucket/Storage
+    const oversizedPath = `${convId}/${sender.id}/too-big.webm`;
+    const oversizedAudio = new Blob([new Uint8Array(5 * 1024 * 1024 + 64)], {
+      type: "audio/webm",
+    });
+    const { error: uploadBigErr } = await sender.client.storage
+      .from("chat-attachments")
+      .upload(oversizedPath, oversizedAudio, { contentType: "audio/webm" });
+    expect(uploadBigErr).not.toBeNull();
+
+    // 3. Extensão/MIME não permitidos são rejeitados
+    const { error: uploadBadMimeErr } = await sender.client.storage
+      .from("chat-attachments")
+      .upload(
+        `${convId}/${sender.id}/evil.html`,
+        new Blob(["<script>alert(1)</script>"], { type: "text/html" }),
+        { contentType: "text/html" },
+      );
+    expect(uploadBadMimeErr).not.toBeNull();
+
+    // 4. Terceiro não-membro não pode subir nem gerar URL assinada do anexo
+    const { error: outsiderUploadErr } = await outsider.client.storage
+      .from("chat-attachments")
+      .upload(`${convId}/${outsider.id}/intruder.webm`, smallAudio, {
+        contentType: "audio/webm",
+      });
+    expect(outsiderUploadErr).not.toBeNull();
+
+    const { data: outsiderSigned, error: outsiderSignErr } =
+      await outsider.client.storage
+        .from("chat-attachments")
+        .createSignedUrl(validPath, 60);
+    expect(outsiderSignErr !== null || !outsiderSigned?.signedUrl).toBe(true);
+
+    // 5. Amigo membro consegue gerar URL assinada
+    const { data: friendSigned, error: friendSignErr } =
+      await friend.client.storage
+        .from("chat-attachments")
+        .createSignedUrl(validPath, 60);
+    expect(friendSignErr).toBeNull();
+    expect(friendSigned?.signedUrl).toBeTruthy();
+
+    // 6. Envio de mensagem message_type = 'audio' e soft-delete com remoção do Storage
+    const { data: audioMsg, error: msgInsertErr } = await sender.client
+      .from("chat_messages")
+      .insert({
+        conversation_id: convId,
+        sender_id: sender.id,
+        message_type: "audio",
+        content: "Mensagem de voz (0:04)",
+        metadata_json: {
+          storage_path: validPath,
+          mime_type: "audio/webm",
+          file_size: 1024,
+          duration_ms: 4000,
+          waveform: [20, 45, 70, 35],
+        },
+      })
+      .select("*")
+      .single();
+    expect(msgInsertErr).toBeNull();
+    expect(audioMsg?.message_type).toBe("audio");
+
+    // Amigo NÃO pode deletar arquivo de sender no Storage
+    const { data: friendDelData } = await friend.client.storage
+      .from("chat-attachments")
+      .remove([validPath]);
+    expect(friendDelData ?? []).toHaveLength(0);
+
+    // Autor faz soft-delete (redação automática) e remove seu próprio objeto no Storage
+    const { data: deletedMsg, error: softDelErr } = await sender.client
+      .from("chat_messages")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", audioMsg!.id)
+      .select("content, metadata_json, deleted_at")
+      .single();
+    expect(softDelErr).toBeNull();
+    expect(deletedMsg?.content).toBe("[Mensagem removida]");
+    expect(deletedMsg?.metadata_json).toEqual({});
+
+    const { data: ownDelData, error: ownDelErr } = await sender.client.storage
+      .from("chat-attachments")
+      .remove([validPath]);
+    expect(ownDelErr).toBeNull();
+    expect((ownDelData ?? []).length).toBeGreaterThanOrEqual(1);
+
+    // 7. Bloqueio bilateral impede novo upload no bucket para a DM
+    const { error: blockErr } = await friend.client
+      .from("user_blocks")
+      .insert({ blocker_id: friend.id, blocked_id: sender.id });
+    expect(blockErr).toBeNull();
+
+    const { error: blockedUploadErr } = await sender.client.storage
+      .from("chat-attachments")
+      .upload(`${convId}/${sender.id}/after-block.webm`, smallAudio, {
+        contentType: "audio/webm",
+      });
+    expect(blockedUploadErr).not.toBeNull();
+  });
+
+  it("enforces RLS and CHECK constraint on profiles.preferred_locale", async () => {
+    const owner = await createSignedInActor("i18n_owner");
+    const other = await createSignedInActor("i18n_other");
+
+    // Dono lê valor padrão 'system' e atualiza para 'en' e 'pt-BR'
+    const { data: initialRow, error: readErr } = await owner.client
+      .from("profiles")
+      .select("preferred_locale")
+      .eq("id", owner.id)
+      .single();
+    expect(readErr).toBeNull();
+    expect(initialRow?.preferred_locale).toBe("system");
+
+    const { error: updateEnErr } = await owner.client
+      .from("profiles")
+      .update({ preferred_locale: "en" })
+      .eq("id", owner.id);
+    expect(updateEnErr).toBeNull();
+
+    const { data: afterEn } = await owner.client
+      .from("profiles")
+      .select("preferred_locale")
+      .eq("id", owner.id)
+      .single();
+    expect(afterEn?.preferred_locale).toBe("en");
+
+    // Valor fora da allowlist é rejeitado pela constraint CHECK
+    const { error: invalidLocaleErr } = await owner.client
+      .from("profiles")
+      .update({ preferred_locale: "fr" })
+      .eq("id", owner.id);
+    expect(invalidLocaleErr).not.toBeNull();
+
+    // Outro usuário não consegue alterar preferred_locale do dono
+    await other.client
+      .from("profiles")
+      .update({ preferred_locale: "pt-BR" })
+      .eq("id", owner.id);
+
+    const { data: afterOtherAttempt } = await owner.client
+      .from("profiles")
+      .select("preferred_locale")
+      .eq("id", owner.id)
+      .single();
+    expect(afterOtherAttempt?.preferred_locale).toBe("en");
   });
 });

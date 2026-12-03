@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildProjectZipFileName,
   compileProjectFilesToSource,
+  exportProjectToZipBytes,
   extractFilesFromLegacySource,
+  importProjectFromEntries,
+  importProjectFromZipBytes,
+  MAX_SANDBOX_FILES_TOTAL_LENGTH,
   resolveProjectFiles,
+  SandboxFileImportError,
 } from "@/modules/sandbox/sandbox-files";
 
 describe("sandbox-files", () => {
@@ -53,5 +59,77 @@ describe("sandbox-files", () => {
     expect(compileProjectFilesToSource("javascript", legacyJs)).toBe(
       "console.log(42);",
     );
+  });
+
+  it("round-trips multi-file web project via zip export and reimport identically", () => {
+    const originalFiles = {
+      "index.html": "<section><h1>Olá Zip</h1></section>",
+      "styles.css": "h1 { color: #f59e0b; }",
+      "script.js": 'console.log("roundtrip");',
+    };
+    const originalSource = compileProjectFilesToSource(
+      "html_css_js",
+      originalFiles,
+    );
+
+    const zipBytes = exportProjectToZipBytes({
+      language: "html_css_js",
+      sourceCode: originalSource,
+      files: originalFiles,
+    });
+    const reimported = importProjectFromZipBytes(zipBytes, {
+      currentLanguage: "html_css_js",
+    });
+
+    expect(reimported.language).toBe("html_css_js");
+    expect(reimported.files).toEqual(originalFiles);
+    expect(reimported.sourceCode).toBe(originalSource);
+    expect(buildProjectZipFileName("Calculadora de IMC!")).toBe(
+      "calculadora-de-imc.zip",
+    );
+  });
+
+  it("round-trips python project via zip export and reimport identically", () => {
+    const pySource = 'def soma(a, b):\n    return a + b\n\nprint(soma(2, 3))\n';
+    const zipBytes = exportProjectToZipBytes({
+      language: "python",
+      sourceCode: pySource,
+    });
+    const reimported = importProjectFromZipBytes(zipBytes);
+
+    expect(reimported.language).toBe("python");
+    expect(reimported.files).toBeNull();
+    expect(reimported.sourceCode).toBe(pySource);
+  });
+
+  it("enforces file count, extension, mixing, and total size limits on import", () => {
+    expect(() =>
+      importProjectFromEntries([
+        { name: "a.html", content: "<p>1</p>" },
+        { name: "b.css", content: "p{}" },
+        { name: "c.js", content: "1;" },
+        { name: "d.js", content: "2;" },
+      ]),
+    ).toThrow(SandboxFileImportError);
+
+    expect(() =>
+      importProjectFromEntries([{ name: "notes.txt", content: "hello" }]),
+    ).toThrow(SandboxFileImportError);
+
+    expect(() =>
+      importProjectFromEntries([
+        { name: "main.py", content: "print(1)" },
+        { name: "index.html", content: "<p>x</p>" },
+      ]),
+    ).toThrow(SandboxFileImportError);
+
+    expect(() =>
+      importProjectFromEntries([
+        {
+          name: "main.py",
+          content: "a".repeat(MAX_SANDBOX_FILES_TOTAL_LENGTH + 1),
+        },
+      ]),
+    ).toThrow(SandboxFileImportError);
   });
 });

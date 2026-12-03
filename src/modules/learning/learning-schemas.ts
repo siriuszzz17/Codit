@@ -84,7 +84,45 @@ export const BADGE_CATALOG: Readonly<Record<string, BadgeMeta>> = {
     toneClass:
       "border-cyan-500/35 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
   },
+  daily_challenger: {
+    id: "daily_challenger",
+    label: "Desafio do Dia",
+    description: "Concluiu seu primeiro desafio diário no Codit.",
+    toneClass:
+      "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  },
+  daily_streak_7: {
+    id: "daily_streak_7",
+    label: "Ritmo 7 Dias",
+    description: "Manteve uma sequência de 7 dias seguidos praticando.",
+    toneClass:
+      "border-orange-500/35 bg-orange-500/10 text-orange-700 dark:text-orange-300",
+  },
+  memory_keeper: {
+    id: "memory_keeper",
+    label: "Memória de Aço",
+    description: "Acertou 5 revisões espaçadas nas trilhas.",
+    toneClass:
+      "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  },
 };
+
+export const scheduleLessonReviewInputSchema = z.object({
+  lessonId: z.string().uuid("Identificador de lição inválido."),
+  passed: z.boolean(),
+  hintLevelUsed: z.number().int().min(0).max(3).default(0),
+  reviewedAt: z.string().datetime().optional(),
+});
+
+export type ScheduleLessonReviewInput = z.infer<
+  typeof scheduleLessonReviewInputSchema
+>;
+
+export const completeDailyChallengeInputSchema = recordLessonAttemptInputSchema;
+
+export type CompleteDailyChallengeInput = z.infer<
+  typeof completeDailyChallengeInputSchema
+>;
 
 export function getBadgeMeta(badgeId: string): BadgeMeta {
   const known = BADGE_CATALOG[badgeId];

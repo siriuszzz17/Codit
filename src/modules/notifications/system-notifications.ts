@@ -8,6 +8,11 @@ import {
   ANDROID_HIGH_PRIORITY_CHANNEL_ID,
   hasActiveAndroidPushRegistration,
 } from "@/modules/notifications/push-notification-service";
+import { hasActiveWebPushRegistration } from "@/modules/notifications/web-push-service";
+import {
+  buildDailyReminderCopy,
+  computeNextDailyReminderDate,
+} from "@/modules/notifications/notification-service";
 
 export type SystemNotificationPermission =
   | "default"
@@ -205,7 +210,8 @@ export async function showSystemNotification(
 
     if (
       "Notification" in window &&
-      window.Notification.permission === "granted"
+      window.Notification.permission === "granted" &&
+      !hasActiveWebPushRegistration()
     ) {
       const notification = new window.Notification(title, {
         body: body ?? undefined,
@@ -230,4 +236,135 @@ export function isSafeNotificationHref(value: unknown): value is string {
     value.startsWith("/") &&
     !value.startsWith("//")
   );
+}
+
+export const DAILY_STUDY_REMINDER_NOTIFICATION_ID = 904201;
+
+let desktopReminderTimer: ReturnType<typeof setTimeout> | null = null;
+
+export interface DailyStudyReminderSyncOptions {
+  enabled: boolean;
+  time: string;
+  muteAll: boolean;
+  studiedToday: boolean;
+  currentStreak: number;
+  now?: Date;
+}
+
+export interface DailyStudyReminderSyncResult {
+  scheduledAt: Date | null;
+  cancelled: boolean;
+}
+
+export async function cancelDailyStudyReminder(): Promise<void> {
+  if (desktopReminderTimer !== null) {
+    clearTimeout(desktopReminderTimer);
+    desktopReminderTimer = null;
+  }
+
+  if (isCapacitorAndroid()) {
+    try {
+      const { LocalNotifications } = await import(
+        "@capacitor/local-notifications"
+      );
+      await LocalNotifications.cancel({
+        notifications: [{ id: DAILY_STUDY_REMINDER_NOTIFICATION_ID }],
+      });
+    } catch {
+      // Falha ao cancelar notificação local não interrompe o fluxo.
+    }
+  }
+}
+
+export async function syncDailyStudyReminder(
+  options: DailyStudyReminderSyncOptions,
+): Promise<DailyStudyReminderSyncResult> {
+  await cancelDailyStudyReminder();
+
+  if (typeof window === "undefined" || !options.enabled || options.muteAll) {
+    return { scheduledAt: null, cancelled: true };
+  }
+
+  const now = options.now ?? new Date();
+  const nextAt = computeNextDailyReminderDate(
+    options.time,
+    options.studiedToday,
+    now,
+  );
+  const { title, body } = buildDailyReminderCopy(options.currentStreak);
+
+  try {
+    if (isCapacitorAndroid()) {
+      const { LocalNotifications } = await import(
+        "@capacitor/local-notifications"
+      );
+      const permission = await LocalNotifications.checkPermissions();
+      if (permission.display !== "granted") {
+        return { scheduledAt: null, cancelled: false };
+      }
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: DAILY_STUDY_REMINDER_NOTIFICATION_ID,
+            title,
+            body,
+            channelId: ANDROID_HIGH_PRIORITY_CHANNEL_ID,
+            schedule: { at: nextAt },
+            smallIcon: "ic_stat_codit",
+            iconColor: "#8B6BFF",
+            extra: { linkHref: "/trilhas" },
+          },
+        ],
+      });
+      return { scheduledAt: nextAt, cancelled: false };
+    }
+
+    const delayMs = nextAt.getTime() - now.getTime();
+    if (delayMs > 0 && delayMs <= 48 * 60 * 60 * 1000) {
+      desktopReminderTimer = setTimeout(() => {
+        desktopReminderTimer = null;
+        void (async () => {
+          try {
+            if (isTauriDesktop()) {
+              const { isPermissionGranted, sendNotification } = await import(
+                "@tauri-apps/plugin-notification"
+              );
+              if (await isPermissionGranted()) {
+                sendNotification({
+                  title,
+                  body,
+                  extra: { linkHref: "/trilhas" },
+                });
+              }
+              return;
+            }
+            if (
+              "Notification" in window &&
+              window.Notification.permission === "granted"
+            ) {
+              const notification = new window.Notification(title, {
+                body,
+                icon: "/icons/icon-192x192.png",
+              });
+              notification.onclick = () => {
+                window.focus();
+                window.dispatchEvent(
+                  new CustomEvent("codit:native-navigate", {
+                    detail: { linkHref: "/trilhas" },
+                  }),
+                );
+                notification.close();
+              };
+            }
+          } catch {
+            // Falha silenciosa ao disparar lembrete local.
+          }
+        })();
+      }, delayMs);
+    }
+
+    return { scheduledAt: nextAt, cancelled: false };
+  } catch {
+    return { scheduledAt: null, cancelled: false };
+  }
 }

@@ -3,6 +3,7 @@ import type { SandboxLanguage } from "@/lib/supabase/database.types";
 export const SANDBOX_EXECUTION_TIMEOUT_MS = 4000;
 export const SANDBOX_MAX_CONSOLE_MESSAGES = 60;
 export const SANDBOX_MAX_CONSOLE_TEXT_LENGTH = 1000;
+export const SANDBOX_MAX_OUTPUT_BYTES = 16 * 1024;
 
 function escapeClosingTag(source: string, tagName: string): string {
   const pattern = new RegExp(`</(${tagName})`, "gi");
@@ -17,7 +18,10 @@ function buildConsoleBridgeScript(runId: string): string {
   var RUN_ID = ${serializedRunId};
   var MAX_TEXT = ${SANDBOX_MAX_CONSOLE_TEXT_LENGTH};
   var MAX_COUNT = ${SANDBOX_MAX_CONSOLE_MESSAGES};
+  var MAX_BYTES = ${SANDBOX_MAX_OUTPUT_BYTES};
   var sentCount = 0;
+  var sentBytes = 0;
+  var byteCapNotified = false;
   var readySent = false;
 
   function formatArg(value) {
@@ -61,6 +65,20 @@ function buildConsoleBridgeScript(runId: string): string {
     }
     var rawText = parts.join(" ");
     var truncated = rawText.length > MAX_TEXT ? rawText.slice(0, MAX_TEXT) + "..." : rawText;
+    if (sentBytes + truncated.length > MAX_BYTES) {
+      if (!byteCapNotified) {
+        byteCapNotified = true;
+        postToParent({
+          source: "codit-sandbox",
+          runId: RUN_ID,
+          type: "log",
+          level: "warn",
+          text: "Saída truncada no limite de 16 KB."
+        });
+      }
+      return;
+    }
+    sentBytes += truncated.length;
     postToParent({
       source: "codit-sandbox",
       runId: RUN_ID,
@@ -186,8 +204,13 @@ export function buildSandboxedPreviewDocument(
 </html>`;
   }
 
-  if (language === "javascript") {
+  if (language === "javascript" || language === "typescript") {
     const safeScript = escapeClosingTag(sourceCode, "script");
+    const isTs = language === "typescript";
+    const badgeLabel = isTs ? "TS" : "JS";
+    const badgeStyle = isTs
+      ? "background: rgba(49, 120, 198, 0.22); color: #93c5fd;"
+      : "background: rgba(247, 223, 30, 0.16); color: #fde047;";
     return `<!doctype html>
 <html lang="pt-BR">
   <head>
@@ -215,8 +238,7 @@ export function buildSandboxedPreviewDocument(
         display: inline-block;
         padding: 2px 8px;
         border-radius: 999px;
-        background: rgba(247, 223, 30, 0.16);
-        color: #fde047;
+        ${badgeStyle}
         font-weight: 700;
         margin-right: 8px;
       }
@@ -235,7 +257,7 @@ export function buildSandboxedPreviewDocument(
   </head>
   <body>
     <div class="banner">
-      <span class="badge">JS</span>
+      <span class="badge">${badgeLabel}</span>
       <span>Saída em tempo real no Sandbox Isolado Codit</span>
     </div>
     <pre id="codit-js-lines">Executando script...</pre>
@@ -243,7 +265,11 @@ export function buildSandboxedPreviewDocument(
       (function() {
         var box = document.getElementById("codit-js-lines");
         var lines = [];
+        var totalChars = 0;
+        var maxChars = ${SANDBOX_MAX_OUTPUT_BYTES};
+        var truncated = false;
         function appendLine(prefix, args) {
+          if (truncated) return;
           var parts = [];
           for (var i = 0; i < args.length; i += 1) {
             var v = args[i];
@@ -252,7 +278,14 @@ export function buildSandboxedPreviewDocument(
               try { parts.push(JSON.stringify(v)); } catch (_) { parts.push(String(v)); }
             }
           }
-          lines.push(prefix + parts.join(" "));
+          var line = prefix + parts.join(" ");
+          if (totalChars + line.length > maxChars) {
+            truncated = true;
+            lines.push("[aviso] Saída truncada no limite de 16 KB.");
+          } else {
+            totalChars += line.length + 1;
+            lines.push(line);
+          }
           if (box) box.textContent = lines.join("\\n");
         }
         var prevLog = console.log;
@@ -286,5 +319,274 @@ ${safeScript}
 </html>`;
   }
 
+  if (language === "react") {
+    const safeScript = escapeClosingTag(sourceCode, "script");
+    return `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    ${headPayload}
+    <style>
+      body {
+        margin: 0;
+        padding: 20px;
+        min-height: 100vh;
+        box-sizing: border-box;
+        background: #0f172a;
+        color: #f8fafc;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      #codit-react-root section,
+      #codit-react-root article,
+      #codit-react-root main {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 20px;
+        border-radius: 14px;
+        background: #1e293b;
+        border: 1px solid #334155;
+      }
+      #codit-react-root button {
+        margin-top: 10px;
+        padding: 8px 14px;
+        border: 0;
+        border-radius: 8px;
+        background: #0891b2;
+        color: #ffffff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #codit-react-root button:hover {
+        background: #0e7490;
+      }
+      #codit-react-root input, #codit-react-root textarea {
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #f8fafc;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="codit-react-root"></div>
+    <script>
+      (function() {
+        var Fragment = Symbol("Fragment");
+        var rootEl = document.getElementById("codit-react-root");
+        var rootComponent = null;
+        var hooks = [];
+        var hookIndex = 0;
+        var pendingEffects = [];
+        var cleanupFns = [];
+
+        function createElement(type, props) {
+          var children = [];
+          for (var i = 2; i < arguments.length; i += 1) {
+            var arg = arguments[i];
+            if (Array.isArray(arg)) {
+              for (var j = 0; j < arg.length; j += 1) children.push(arg[j]);
+            } else {
+              children.push(arg);
+            }
+          }
+          return { type: type, props: props || {}, children: children };
+        }
+
+        function useState(initialValue) {
+          var idx = hookIndex++;
+          if (!(idx in hooks)) {
+            hooks[idx] = typeof initialValue === "function" ? initialValue() : initialValue;
+          }
+          function setState(next) {
+            var resolved = typeof next === "function" ? next(hooks[idx]) : next;
+            if (!Object.is(resolved, hooks[idx])) {
+              hooks[idx] = resolved;
+              rerender();
+            }
+          }
+          return [hooks[idx], setState];
+        }
+
+        function useRef(initialValue) {
+          var idx = hookIndex++;
+          if (!(idx in hooks)) {
+            hooks[idx] = { current: initialValue };
+          }
+          return hooks[idx];
+        }
+
+        function depsChanged(prev, next) {
+          if (!prev || !next || prev.length !== next.length) return true;
+          for (var i = 0; i < prev.length; i += 1) {
+            if (!Object.is(prev[i], next[i])) return true;
+          }
+          return false;
+        }
+
+        function useMemo(factory, deps) {
+          var idx = hookIndex++;
+          var prev = hooks[idx];
+          if (!prev || depsChanged(prev.deps, deps)) {
+            var value = factory();
+            hooks[idx] = { value: value, deps: deps };
+            return value;
+          }
+          return prev.value;
+        }
+
+        function useCallback(fn, deps) {
+          return useMemo(function() { return fn; }, deps);
+        }
+
+        function useEffect(effect, deps) {
+          var idx = hookIndex++;
+          var prev = hooks[idx];
+          if (!prev || !deps || depsChanged(prev.deps, deps)) {
+            hooks[idx] = { deps: deps };
+            pendingEffects.push({ idx: idx, effect: effect });
+          }
+        }
+
+        function renderNode(vnode) {
+          if (vnode === null || vnode === undefined || typeof vnode === "boolean") {
+            return document.createTextNode("");
+          }
+          if (typeof vnode === "string" || typeof vnode === "number") {
+            return document.createTextNode(String(vnode));
+          }
+          if (Array.isArray(vnode)) {
+            var fragArr = document.createDocumentFragment();
+            for (var a = 0; a < vnode.length; a += 1) {
+              fragArr.appendChild(renderNode(vnode[a]));
+            }
+            return fragArr;
+          }
+          if (vnode.type === Fragment) {
+            var frag = document.createDocumentFragment();
+            for (var f = 0; f < vnode.children.length; f += 1) {
+              frag.appendChild(renderNode(vnode.children[f]));
+            }
+            return frag;
+          }
+          if (typeof vnode.type === "function") {
+            var nextProps = Object.assign({}, vnode.props, { children: vnode.children });
+            return renderNode(vnode.type(nextProps));
+          }
+          var el = document.createElement(vnode.type);
+          var props = vnode.props || {};
+          Object.keys(props).forEach(function(key) {
+            var val = props[key];
+            if (key === "children" || key === "key" || val === null || val === undefined) return;
+            if (key === "className") {
+              el.setAttribute("class", String(val));
+            } else if (key === "style" && typeof val === "object") {
+              Object.assign(el.style, val);
+            } else if (/^on[A-Z]/.test(key) && typeof val === "function") {
+              el.addEventListener(key.slice(2).toLowerCase(), val);
+            } else if (typeof val === "boolean") {
+              if (val) el.setAttribute(key, "");
+            } else {
+              el.setAttribute(key, String(val));
+            }
+          });
+          for (var c = 0; c < vnode.children.length; c += 1) {
+            el.appendChild(renderNode(vnode.children[c]));
+          }
+          return el;
+        }
+
+        function rerender() {
+          if (!rootComponent || !rootEl) return;
+          hookIndex = 0;
+          pendingEffects = [];
+          try {
+            var tree = rootComponent({});
+            rootEl.innerHTML = "";
+            rootEl.appendChild(renderNode(tree));
+            var effects = pendingEffects.slice();
+            for (var e = 0; e < effects.length; e += 1) {
+              var item = effects[e];
+              if (typeof cleanupFns[item.idx] === "function") {
+                try { cleanupFns[item.idx](); } catch (_) {}
+              }
+              var res = item.effect();
+              cleanupFns[item.idx] = typeof res === "function" ? res : null;
+            }
+          } catch (err) {
+            console.error(err && err.message ? err.message : String(err));
+          }
+        }
+
+        window.__CoditReact = {
+          Fragment: Fragment,
+          createElement: createElement,
+          useState: useState,
+          useEffect: useEffect,
+          useMemo: useMemo,
+          useCallback: useCallback,
+          useRef: useRef,
+          mount: function(Component) {
+            rootComponent = Component;
+            hooks = [];
+            cleanupFns = [];
+            rerender();
+          }
+        };
+      })();
+    </script>
+    <script>
+${safeScript}
+    </script>
+  </body>
+</html>`;
+  }
+
   return injectHeadPayload(sourceCode, headPayload);
+}
+
+export function buildSandboxTranspileErrorDocument(
+  languageLabel: string,
+  errorMessage: string,
+  runId: string,
+): string {
+  const bridgeScript = buildConsoleBridgeScript(runId);
+  const safeMsg = errorMessage
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  const serializedErr = JSON.stringify(errorMessage);
+
+  return `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    ${SANDBOX_CSP_META}
+    ${bridgeScript}
+    <style>
+      body {
+        margin: 0;
+        padding: 18px;
+        min-height: 100vh;
+        box-sizing: border-box;
+        background: #0b0a16;
+        color: #fca5a5;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+      }
+      .err-box {
+        border: 1px solid rgba(248, 113, 113, 0.4);
+        background: rgba(248, 113, 113, 0.08);
+        border-radius: 10px;
+        padding: 12px 14px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="err-box">Erro ao transpilar ${languageLabel}: ${safeMsg}</div>
+    <script>console.error(${serializedErr});</script>
+  </body>
+</html>`;
 }

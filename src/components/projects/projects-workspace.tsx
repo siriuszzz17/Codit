@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ProjectStudioModal,
   type ProjectStudioSubmitPayload,
@@ -10,7 +10,7 @@ import { ProjectsShowcasePanel } from "@/components/account/projects-showcase-pa
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { SkeletonList } from "@/components/ui/skeleton";
-import { emitProblemToast } from "@/lib/app-toast";
+import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
@@ -19,6 +19,13 @@ import type {
 } from "@/lib/supabase/database.types";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
+import type { SharedProjectListItem } from "@/modules/sandbox/collab/collab-schemas";
+import {
+  buildCollabProblemDetails,
+  listSharedWithMeProjects,
+  removeProjectCollaborator,
+  respondProjectCollaboratorInvite,
+} from "@/modules/sandbox/collab/collab-service";
 import {
   computeLanguageBreakdown,
   getLanguageMeta,
@@ -82,9 +89,63 @@ export function ProjectsWorkspace() {
     useState<SandboxLanguage>("html_css_js");
   const [editingProject, setEditingProject] =
     useState<SandboxProjectRow | null>(null);
+  const [sharedItems, setSharedItems] = useState<SharedProjectListItem[]>([]);
+  const [collabBusyId, setCollabBusyId] = useState<string | null>(null);
+  const [editingOwnerUsername, setEditingOwnerUsername] = useState<
+    string | null
+  >(null);
+  const [isEditingCollaboratorProject, setIsEditingCollaboratorProject] =
+    useState(false);
   const [savingStudio, setSavingStudio] = useState(false);
   const [studioError, setStudioError] = useState<string | null>(null);
   const [studioMessage, setStudioMessage] = useState<string | null>(null);
+  const handledProjectParamRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      (projects.length === 0 && sharedItems.length === 0)
+    ) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const requestedId = params.get("projeto");
+    if (!requestedId || handledProjectParamRef.current === requestedId) {
+      return;
+    }
+    const ownMatch = projects.find((item) => item.id === requestedId);
+    const sharedMatch = sharedItems.find(
+      (item) =>
+        item.membership.status === "accepted" &&
+        item.project?.id === requestedId,
+    );
+    const match = ownMatch ?? sharedMatch?.project ?? null;
+    if (!match) {
+      return;
+    }
+    handledProjectParamRef.current = requestedId;
+    const frame = window.requestAnimationFrame(() => {
+      setEditingProject(match);
+      setIsEditingCollaboratorProject(!ownMatch && Boolean(sharedMatch));
+      setEditingOwnerUsername(
+        !ownMatch ? (sharedMatch?.ownerProfile?.username ?? null) : null,
+      );
+      setStudioInitialLanguage(match.primary_language);
+      setStudioError(null);
+      setStudioMessage(null);
+      setStudioSessionKey((current) => current + 1);
+      setStudioOpen(true);
+    });
+
+    params.delete("projeto");
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [projects, sharedItems]);
 
   useEffect(() => {
     if (!userId) {
@@ -107,9 +168,13 @@ export function ProjectsWorkspace() {
       setLoadingProjects(true);
       setProjectsError(null);
       try {
-        const items = await listUserSandboxProjects(targetUserId, client);
+        const [items, shared] = await Promise.all([
+          listUserSandboxProjects(targetUserId, client),
+          listSharedWithMeProjects(targetUserId, client).catch(() => []),
+        ]);
         if (!cancelled) {
           setProjects(items);
+          setSharedItems(shared);
         }
       } catch (error) {
         if (!cancelled) {
@@ -142,8 +207,12 @@ export function ProjectsWorkspace() {
     setLoadingProjects(true);
     setProjectsError(null);
     try {
-      const items = await listUserSandboxProjects(targetUserId, client);
+      const [items, shared] = await Promise.all([
+        listUserSandboxProjects(targetUserId, client),
+        listSharedWithMeProjects(targetUserId, client).catch(() => []),
+      ]);
       setProjects(items);
+      setSharedItems(shared);
     } catch (error) {
       setProjectsError(
         error instanceof Error
@@ -157,6 +226,8 @@ export function ProjectsWorkspace() {
 
   function openNewProjectStudio(language: SandboxLanguage = "html_css_js") {
     setEditingProject(null);
+    setIsEditingCollaboratorProject(false);
+    setEditingOwnerUsername(null);
     setStudioInitialLanguage(language);
     setStudioError(null);
     setStudioMessage(null);
@@ -166,11 +237,91 @@ export function ProjectsWorkspace() {
 
   function openEditProjectStudio(project: SandboxProjectRow) {
     setEditingProject(project);
+    setIsEditingCollaboratorProject(false);
+    setEditingOwnerUsername(null);
     setStudioInitialLanguage(project.primary_language);
     setStudioError(null);
     setStudioMessage(null);
     setStudioSessionKey((current) => current + 1);
     setStudioOpen(true);
+  }
+
+  function openSharedProjectStudio(item: SharedProjectListItem) {
+    if (!item.project) {
+      return;
+    }
+    setEditingProject(item.project);
+    setIsEditingCollaboratorProject(true);
+    setEditingOwnerUsername(item.ownerProfile?.username ?? null);
+    setStudioInitialLanguage(item.project.primary_language);
+    setStudioError(null);
+    setStudioMessage(null);
+    setStudioSessionKey((current) => current + 1);
+    setStudioOpen(true);
+  }
+
+  async function handleRespondSharedInvite(
+    projectId: string,
+    accept: boolean,
+  ) {
+    if (!userId) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    setCollabBusyId(projectId);
+    try {
+      await respondProjectCollaboratorInvite(userId, projectId, accept, client);
+      emitAppToast({
+        tone: accept ? "success" : "info",
+        title: accept ? "Convite aceito" : "Convite recusado",
+        detail: accept
+          ? "O projeto agora aparece na sua lista de compartilhados."
+          : "Você recusou o convite de colaboração.",
+        durationMs: 2600,
+      });
+      await loadProjects(userId);
+    } catch (error) {
+      emitProblemToast(
+        buildCollabProblemDetails(error, "Não foi possível responder ao convite"),
+      );
+    } finally {
+      setCollabBusyId(null);
+    }
+  }
+
+  async function handleLeaveSharedProject(projectId: string) {
+    if (!userId) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    setCollabBusyId(projectId);
+    try {
+      await removeProjectCollaborator(userId, projectId, userId, client);
+      emitAppToast({
+        tone: "info",
+        title: "Você saiu do projeto",
+        detail: "A sessão colaborativa foi encerrada.",
+        durationMs: 2600,
+      });
+      if (editingProject?.id === projectId && isEditingCollaboratorProject) {
+        setStudioOpen(false);
+        setEditingProject(null);
+        setIsEditingCollaboratorProject(false);
+      }
+      await loadProjects(userId);
+    } catch (error) {
+      emitProblemToast(
+        buildCollabProblemDetails(error, "Não foi possível sair do projeto"),
+      );
+    } finally {
+      setCollabBusyId(null);
+    }
   }
 
   async function handleSaveStudioProject(payload: ProjectStudioSubmitPayload) {
@@ -755,10 +906,130 @@ export function ProjectsWorkspace() {
         onRefresh={() => loadProjects(userId)}
       />
 
+      {sharedItems.length > 0 ? (
+        <section
+          aria-label="Projetos compartilhados comigo"
+          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                Compartilhados comigo
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Convites de pair programming e projetos de amigos abertos para
+                edição em tempo real.
+              </p>
+            </div>
+            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+              {sharedItems.length}
+            </span>
+          </div>
+
+          <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {sharedItems.map((item) => {
+              const isPending = item.membership.status === "pending";
+              const isBusy = collabBusyId === item.membership.project_id;
+              const ownerLabel =
+                item.ownerProfile?.full_name?.trim() ||
+                (item.ownerProfile?.username
+                  ? `@${item.ownerProfile.username}`
+                  : "Amigo");
+              return (
+                <li
+                  key={item.membership.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      {item.project ? (
+                        <LanguageIcon
+                          language={item.project.primary_language}
+                          size={14}
+                        />
+                      ) : null}
+                      <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                        {item.project?.title ?? "Convite de projeto"}
+                      </p>
+                    </div>
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-muted)]">
+                      Dono: {ownerLabel}
+                      {isPending ? " · Convite pendente" : " · Colaborador"}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {isPending ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleRespondSharedInvite(
+                              item.membership.project_id,
+                              true,
+                            )
+                          }
+                          className="min-h-8 rounded-md bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+                        >
+                          Aceitar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleRespondSharedInvite(
+                              item.membership.project_id,
+                              false,
+                            )
+                          }
+                          className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--danger)] hover:text-[var(--danger)] disabled:opacity-50"
+                        >
+                          Recusar
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isBusy || !item.project}
+                          onClick={() => openSharedProjectStudio(item)}
+                          className="min-h-8 rounded-md bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+                        >
+                          Abrir no estúdio
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleLeaveSharedProject(
+                              item.membership.project_id,
+                            )
+                          }
+                          className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--danger)] hover:text-[var(--danger)] disabled:opacity-50"
+                        >
+                          Sair
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       {studioOpen ? (
         <ProjectStudioModal
           key={studioSessionKey}
           userId={userId}
+          currentUsername={profile?.username ?? "estudante"}
+          currentDisplayName={
+            profile?.full_name?.trim() || profile?.username || "Estudante"
+          }
+          isCollaboratorMode={isEditingCollaboratorProject}
+          ownerUsername={editingOwnerUsername}
           editingProject={editingProject}
           initialLanguage={studioInitialLanguage}
           isSaving={savingStudio}
@@ -767,8 +1038,21 @@ export function ProjectsWorkspace() {
           message={studioMessage}
           onClose={() => setStudioOpen(false)}
           onSubmit={handleSaveStudioProject}
-          onAutoSave={handleAutoSaveStudioProject}
-          onReloadProject={handleReloadEditingProject}
+          onAutoSave={
+            isEditingCollaboratorProject
+              ? undefined
+              : handleAutoSaveStudioProject
+          }
+          onReloadProject={
+            isEditingCollaboratorProject
+              ? undefined
+              : handleReloadEditingProject
+          }
+          onLeaveCollaboration={
+            isEditingCollaboratorProject && editingProject
+              ? () => handleLeaveSharedProject(editingProject.id)
+              : undefined
+          }
         />
       ) : null}
     </main>

@@ -1,3 +1,5 @@
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+
 export type NavIconKey =
   | "home"
   | "tracks"
@@ -11,6 +13,9 @@ export interface PrimaryNavItem {
   label: string;
   shortLabel: string;
   description: string;
+  labelKey: TranslationKey;
+  shortLabelKey: TranslationKey;
+  descriptionKey: TranslationKey;
   icon: NavIconKey;
 }
 
@@ -20,6 +25,9 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Início",
     shortLabel: "Início",
     description: "Visão geral do Codit",
+    labelKey: "nav.home",
+    shortLabelKey: "nav.homeShort",
+    descriptionKey: "nav.homeDesc",
     icon: "home",
   },
   {
@@ -27,6 +35,9 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Trilhas",
     shortLabel: "Trilhas",
     description: "Trilhas práticas com testes e Octopy",
+    labelKey: "nav.tracks",
+    shortLabelKey: "nav.tracksShort",
+    descriptionKey: "nav.tracksDesc",
     icon: "tracks",
   },
   {
@@ -34,6 +45,9 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Projetos",
     shortLabel: "Projetos",
     description: "Estúdio e Sandbox de código",
+    labelKey: "nav.projects",
+    shortLabelKey: "nav.projects",
+    descriptionKey: "nav.projectsDesc",
     icon: "projects",
   },
   {
@@ -41,6 +55,9 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Comunidade",
     shortLabel: "Comunidade",
     description: "Feed de projetos e busca por @",
+    labelKey: "nav.community",
+    shortLabelKey: "nav.community",
+    descriptionKey: "nav.communityDesc",
     icon: "community",
   },
   {
@@ -48,6 +65,9 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Mensagens",
     shortLabel: "Chat",
     description: "Mensagens entre amigos, grupos e voz",
+    labelKey: "nav.messages",
+    shortLabelKey: "nav.messagesShort",
+    descriptionKey: "nav.messagesDesc",
     icon: "messages",
   },
   {
@@ -55,6 +75,9 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Perfil",
     shortLabel: "Perfil",
     description: "Personalização e @usuário",
+    labelKey: "nav.profile",
+    shortLabelKey: "nav.profileShort",
+    descriptionKey: "nav.profileDesc",
     icon: "profile",
   },
 ];
@@ -65,6 +88,9 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Início",
     shortLabel: "Início",
     description: "Visão geral do Codit",
+    labelKey: "nav.home",
+    shortLabelKey: "nav.homeShort",
+    descriptionKey: "nav.homeDesc",
     icon: "home",
   },
   {
@@ -72,6 +98,9 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Trilhas",
     shortLabel: "Trilhas",
     description: "Trilhas práticas com testes e Octopy",
+    labelKey: "nav.tracks",
+    shortLabelKey: "nav.tracksShort",
+    descriptionKey: "nav.tracksDesc",
     icon: "tracks",
   },
   {
@@ -79,6 +108,9 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Projetos",
     shortLabel: "Estúdio",
     description: "Estúdio e Sandbox de código",
+    labelKey: "nav.projects",
+    shortLabelKey: "nav.projectsShort",
+    descriptionKey: "nav.projectsDesc",
     icon: "projects",
   },
   {
@@ -86,6 +118,9 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Comunidade",
     shortLabel: "Feed",
     description: "Feed de projetos e busca por @",
+    labelKey: "nav.community",
+    shortLabelKey: "nav.communityShort",
+    descriptionKey: "nav.communityDesc",
     icon: "community",
   },
   {
@@ -93,9 +128,30 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
     label: "Mensagens",
     shortLabel: "Chat",
     description: "Mensagens entre amigos, grupos e voz",
+    labelKey: "nav.messages",
+    shortLabelKey: "nav.messagesShort",
+    descriptionKey: "nav.messagesDesc",
     icon: "messages",
   },
 ];
+
+export function resolveRouteTitleKey(
+  pathname: string | null | undefined,
+): TranslationKey {
+  const normalizedPath = normalizePathname(pathname);
+  if (normalizedPath === "/") return "nav.route.home";
+  if (normalizedPath.startsWith("/trilhas/licao")) return "nav.route.lesson";
+  if (normalizedPath.startsWith("/trilhas")) return "nav.route.tracks";
+  if (normalizedPath.startsWith("/projetos")) return "nav.route.projects";
+  if (normalizedPath.startsWith("/comunidade/perfil")) return "nav.route.profile";
+  if (normalizedPath.startsWith("/comunidade")) return "nav.route.community";
+  if (normalizedPath.startsWith("/mensagens")) return "nav.route.messages";
+  if (normalizedPath.startsWith("/conta")) return "nav.route.profile";
+  if (normalizedPath.startsWith("/privacidade")) return "nav.route.privacy";
+  if (normalizedPath.startsWith("/auth")) return "nav.route.auth";
+  if (normalizedPath.startsWith("/offline")) return "nav.route.offline";
+  return "nav.route.home";
+}
 
 export function resolveRouteTitle(pathname: string | null | undefined): string {
   const normalizedPath = normalizePathname(pathname);
