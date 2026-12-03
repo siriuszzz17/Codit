@@ -375,6 +375,14 @@ export function AccountWorkspace() {
           octopyStatusText: activeDraft.octopyStatusText,
           octopyStatusEmoji: activeDraft.octopyStatusEmoji,
           octopyStatusGifUrl: activeDraft.octopyStatusGifUrl,
+          updateOctopyStatus: Boolean(
+            activeDraft.octopyStatusText ||
+              activeDraft.octopyStatusEmoji ||
+              activeDraft.octopyStatusGifUrl ||
+              resolvedCurrentProfile?.octopy_status_text ||
+              resolvedCurrentProfile?.octopy_status_emoji ||
+              resolvedCurrentProfile?.octopy_status_gif_url,
+          ),
           avatarUrl: activeDraft.avatarUrl.trim() || null,
           updateAvatarUrl: true,
           replacedMediaPaths: previousPaths,
