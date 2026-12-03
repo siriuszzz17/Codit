@@ -11,13 +11,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { dismissNativeNotificationTag } from "@/lib/codit-native-bridge";
 import {
-  consumeNativePendingNavigationHref,
-  dismissNativeNotificationTag,
-  type NativeReplyEventDetail,
-} from "@/lib/codit-native-bridge";
-import {
-  emitFriendshipsChanged,
   emitMessagesChanged,
   emitNotificationsChanged,
   subscribeFriendshipsChanged,
@@ -25,183 +20,69 @@ import {
   subscribeNotificationsChanged,
 } from "@/lib/social-events";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import type {
-  NotificationCategory,
-  NotificationRow,
-} from "@/lib/supabase/database.types";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
 import type { IncomingCallNotice } from "@/modules/messaging/messaging-schemas";
 import {
   listUserConversations,
   markConversationRead,
-  sendConversationMessage,
   type ConversationSummary,
 } from "@/modules/messaging/messaging-service";
 import {
-  createDefaultNotificationPreferences,
-  isConversationMuted as checkConversationMuted,
   messageNotifyPayloadSchema,
-  normalizeNotificationPreferences,
   shouldDeliverNotification,
-  type NotificationPreferenceCategoryKey,
-  type NotificationPreferences,
 } from "@/modules/notifications/notification-schemas";
 import {
   clearReadNotifications,
   deleteNotification,
-  fetchUserNotificationPrefs,
   listUserNotifications,
   markAllNotificationsRead,
   markNotificationRead,
-  persistUserNotificationPrefs,
   playNotificationChime,
-  readLocalNotificationPrefs,
   readLocalTransientAlerts,
-  writeLocalNotificationPrefs,
   writeLocalTransientAlerts,
   type EnrichedNotificationItem,
   type TransientNotificationItem,
 } from "@/modules/notifications/notification-service";
 import {
-  getSystemNotificationPermission,
-  isSafeNotificationHref,
-  requestSystemNotificationPermission,
-  shouldPromptForNativeNotificationPermission,
-  showSystemNotification,
-} from "@/modules/notifications/system-notifications";
-import {
-  ANDROID_HIGH_PRIORITY_CHANNEL_ID,
-  hasActiveAndroidPushRegistration,
-  persistAndroidPushToken,
-  unregisterCurrentAndroidPushDevice,
-} from "@/modules/notifications/push-notification-service";
+  buildConversationTitlesMap,
+  buildIncomingVoiceCallItem,
+  buildVisibleNotificationItems,
+} from "@/modules/notifications/provider/notifications-feed-helpers";
+import type {
+  ActiveNotificationToast,
+  BrowserNotificationPermission,
+  ChatMessageRowNotificationInput,
+  FeedNotificationItem,
+  NotificationActorSummary,
+  NotificationsContextValue,
+} from "@/modules/notifications/provider/notifications-types";
+import { useNotificationChannels } from "@/modules/notifications/provider/use-notification-channels";
+import { useNotificationPrefs } from "@/modules/notifications/provider/use-notification-prefs";
+import { useNotificationToasts } from "@/modules/notifications/provider/use-notification-toasts";
+import { showSystemNotification } from "@/modules/notifications/system-notifications";
 
-export type BrowserNotificationPermission =
-  | "default"
-  | "granted"
-  | "denied"
-  | "unsupported";
-
-export interface NotificationActorSummary {
-  id: string;
-  fullName: string;
-  username: string | null;
-  avatarUrl: string | null;
-}
-
-export interface FeedNotificationItem {
-  id: string;
-  category: NotificationCategory;
-  title: string;
-  body: string | null;
-  linkHref: string | null;
-  conversationId: string | null;
-  actor: NotificationActorSummary | null;
-  isUnread: boolean;
-  createdAt: string;
-  source: "database" | "unread_conversation" | "live_call";
-  dbNotificationId?: string;
-}
-
-export interface ActiveNotificationToast {
-  id: string;
-  category: NotificationCategory;
-  title: string;
-  body: string | null;
-  linkHref: string | null;
-  conversationId: string | null;
-  actor: NotificationActorSummary | null;
-  createdAt: string;
-}
-
-export interface ChatMessageRowNotificationInput {
-  id?: string | undefined;
-  conversation_id?: string | undefined;
-  sender_id?: string | undefined;
-  message_type?: string | undefined;
-  content?: string | undefined;
-  created_at?: string | undefined;
-}
-
-export interface NotificationsContextValue {
-  prefs: NotificationPreferences;
-  isLoading: boolean;
-  isSyncingPrefs: boolean;
-  migrationMissing: boolean;
-  permissionGrantMissing: boolean;
-  browserPermission: BrowserNotificationPermission;
-  dbNotifications: EnrichedNotificationItem[];
-  unreadConversations: ConversationSummary[];
-  conversationTitlesById: Record<string, string>;
-  voiceCallAlerts: TransientNotificationItem[];
-  visibleItems: FeedNotificationItem[];
-  unreadBadgeCount: number;
-  toasts: ActiveNotificationToast[];
-  updatePrefs: (patch: Partial<NotificationPreferences>) => void;
-  setCategoryEnabled: (
-    key: NotificationPreferenceCategoryKey,
-    enabled: boolean,
-  ) => void;
-  toggleMuteAll: () => void;
-  toggleConversationMute: (conversationId: string) => void;
-  isConversationMuted: (conversationId: string | null | undefined) => boolean;
-  resetPrefs: () => void;
-  requestBrowserPermission: () => Promise<BrowserNotificationPermission>;
-  refreshNotifications: () => Promise<void>;
-  markItemAsRead: (item: FeedNotificationItem) => Promise<void>;
-  markAllAsRead: () => Promise<void>;
-  removeNotificationItem: (item: FeedNotificationItem) => Promise<void>;
-  clearRead: () => Promise<void>;
-  dismissToast: (toastId: string) => void;
-  setActiveViewedConversationId: (conversationId: string | null) => void;
-  recordIncomingVoiceCall: (notice: IncomingCallNotice) => void;
-  notifyIncomingMessage: (payload: unknown) => void;
-  notifyIncomingMessageFromRow: (row: ChatMessageRowNotificationInput) => void;
-}
-
-const MAX_ACTIVE_TOASTS = 3;
-const TOAST_TTL_MS = 5500;
-const DEDUP_WINDOW_MS = 3500;
+export type {
+  ActiveNotificationToast,
+  BrowserNotificationPermission,
+  ChatMessageRowNotificationInput,
+  FeedNotificationItem,
+  NotificationActorSummary,
+  NotificationsContextValue,
+};
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(
   null,
 );
 
-function extractConversationIdFromLink(
-  linkHref: string | null | undefined,
-): string | null {
-  if (!linkHref) {
-    return null;
-  }
-  const match = linkHref.match(/[?&]c=([^&]+)/);
-  if (!match?.[1]) {
-    return null;
-  }
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return match[1];
-  }
-}
-
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { user, isLoading: isAuthLoading, isConfigured } = useAuth();
+  const { user, profile, isLoading: isAuthLoading, isConfigured } = useAuth();
   const isOnline = useIsOnline();
   const userId = user?.id ?? null;
 
-  const [prefs, setPrefs] = useState<NotificationPreferences>(() =>
-    createDefaultNotificationPreferences(),
-  );
-  const [hydratedScope, setHydratedScope] = useState<string | null>(null);
-  const currentAuthScope = isAuthLoading ? null : (userId ?? "guest");
-  const prefsHydrated =
-    currentAuthScope !== null && hydratedScope === currentAuthScope;
-  const [browserPermission, setBrowserPermission] =
-    useState<BrowserNotificationPermission>("default");
+  const [webPushResyncTick, setWebPushResyncTick] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
-  const [isSyncingPrefs, setIsSyncingPrefs] = useState(false);
   const [migrationMissing, setMigrationMissing] = useState(false);
   const [permissionGrantMissing, setPermissionGrantMissing] = useState(false);
 
@@ -212,24 +93,15 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [voiceCallAlerts, setVoiceCallAlerts] = useState<
     TransientNotificationItem[]
   >([]);
-  const [toasts, setToasts] = useState<ActiveNotificationToast[]>([]);
 
-  const prefsRef = useRef(prefs);
+  const { toasts, pushToast, dismissToast, clearToasts, shouldSkipDuplicateKey } =
+    useNotificationToasts();
+
   const routerRef = useRef(router);
   const userIdRef = useRef(userId);
   const conversationsRef = useRef(conversations);
   const refreshNotificationsRef = useRef<() => Promise<void>>(async () => {});
   const activeViewedConversationIdRef = useRef<string | null>(null);
-  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loadedPrefsUserIdRef = useRef<string | null>(null);
-  const dedupTimestampsRef = useRef<Map<string, number>>(new Map());
-  const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
-    new Map(),
-  );
-
-  useEffect(() => {
-    prefsRef.current = prefs;
-  }, [prefs]);
 
   useEffect(() => {
     routerRef.current = router;
@@ -243,193 +115,48 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     conversationsRef.current = conversations;
   }, [conversations]);
 
-  // Cria o canal Android de alta importância no boot e abre rotas ao tocar nos avisos.
-  useEffect(() => {
-    let disposed = false;
-    const cleanups: Array<() => void> = [];
-    const openHref = (href: unknown) => {
-      if (isSafeNotificationHref(href)) {
-        routerRef.current.push(href);
-      }
-    };
+  const handleGuestReset = useCallback(() => {
+    setDbNotifications([]);
+    setConversations([]);
+    setVoiceCallAlerts([]);
+    clearToasts();
+    setMigrationMissing(false);
+    setPermissionGrantMissing(false);
+  }, [clearToasts]);
 
-    const pendingLaunchHref = consumeNativePendingNavigationHref();
-    if (pendingLaunchHref) {
-      openHref(pendingLaunchHref);
-    }
-
-    const onNativeNavigate = (event: Event) => {
-      const detail = (event as CustomEvent<{ linkHref?: string }>).detail;
-      openHref(detail?.linkHref);
-    };
-    const onNativeReplySent = (event: Event) => {
-      const detail = (event as CustomEvent<NativeReplyEventDetail>).detail;
-      const convId = detail?.conversationId?.trim();
-      if (convId) {
-        dismissNativeNotificationTag(`conv:${convId}`);
-      }
-      emitMessagesChanged();
-      void refreshNotificationsRef.current();
-    };
-    const onNativeNotificationReply = (event: Event) => {
-      const detail = (event as CustomEvent<NativeReplyEventDetail>).detail;
-      const convId = detail?.conversationId?.trim();
-      const content = detail?.content?.trim();
-      const activeUserId = userIdRef.current;
-      const client = getSupabaseClient();
-      if (!convId || !content || !activeUserId || !client) {
-        return;
-      }
-      void sendConversationMessage(activeUserId, convId, content, client)
-        .then(async () => {
-          await markConversationRead(activeUserId, convId, client).catch(
-            () => false,
-          );
-          dismissNativeNotificationTag(`conv:${convId}`);
-          emitMessagesChanged();
-          void refreshNotificationsRef.current();
-        })
-        .catch(() => undefined);
-    };
-
-    window.addEventListener("codit:native-navigate", onNativeNavigate);
-    window.addEventListener("codit:native-reply-sent", onNativeReplySent);
-    window.addEventListener(
-      "codit:native-notification-reply",
-      onNativeNotificationReply,
-    );
-    cleanups.push(() => {
-      window.removeEventListener("codit:native-navigate", onNativeNavigate);
-      window.removeEventListener("codit:native-reply-sent", onNativeReplySent);
-      window.removeEventListener(
-        "codit:native-notification-reply",
-        onNativeNotificationReply,
-      );
-    });
-
-    void import("@tauri-apps/plugin-notification")
-      .then(({ onAction }) =>
-        onAction((event) => openHref(event.notification?.extra?.linkHref)),
-      )
-      .then((unlisten) => {
-        if (disposed) void unlisten.unregister();
-        else cleanups.push(() => void unlisten.unregister());
-      })
-      .catch(() => undefined);
-
-    void import("@capacitor/core")
-      .then(async ({ Capacitor }) => {
-        if (
-          !Capacitor.isNativePlatform() ||
-          Capacitor.getPlatform() !== "android"
-        ) {
-          return;
-        }
-        const [{ PushNotifications }, { LocalNotifications }] =
-          await Promise.all([
-            import("@capacitor/push-notifications"),
-            import("@capacitor/local-notifications"),
-          ]);
-
-        await PushNotifications.createChannel({
-          id: ANDROID_HIGH_PRIORITY_CHANNEL_ID,
-          name: "Mensagens e alertas urgentes",
-          description:
-            "Mensagens diretas, chamadas de voz e atividades sociais do Codit.",
-          importance: 4,
-          visibility: 1,
-          vibration: true,
-          lights: true,
-          lightColor: "#8B6BFF",
-        }).catch(() => undefined);
-
-        const [pushListener, localListener] = await Promise.all([
-          PushNotifications.addListener(
-            "pushNotificationActionPerformed",
-            (event) => openHref(event.notification.data?.linkHref),
-          ),
-          LocalNotifications.addListener(
-            "localNotificationActionPerformed",
-            (event) => openHref(event.notification.extra?.linkHref),
-          ),
-        ]);
-
-        if (disposed) {
-          await pushListener.remove();
-          await localListener.remove();
-        } else {
-          cleanups.push(() => void pushListener.remove());
-          cleanups.push(() => void localListener.remove());
-        }
-      })
-      .catch(() => undefined);
-
-    return () => {
-      disposed = true;
-      cleanups.forEach((cleanup) => cleanup());
-    };
+  const handleUserHydrateStart = useCallback((uid: string) => {
+    setVoiceCallAlerts(readLocalTransientAlerts(uid));
   }, []);
 
-  // Limpar timers no unmount.
-  useEffect(() => {
-    const timers = toastTimersRef.current;
-    return () => {
-      if (persistTimerRef.current !== null) {
-        clearTimeout(persistTimerRef.current);
-      }
-      for (const timer of timers.values()) {
-        clearTimeout(timer);
-      }
-      timers.clear();
-    };
+  const handleWebPushSubscriptionChanged = useCallback(() => {
+    setWebPushResyncTick((current) => current + 1);
   }, []);
 
-  const dismissToast = useCallback((toastId: string) => {
-    const existingTimer = toastTimersRef.current.get(toastId);
-    if (existingTimer !== undefined) {
-      clearTimeout(existingTimer);
-      toastTimersRef.current.delete(toastId);
-    }
-    setToasts((current) => current.filter((item) => item.id !== toastId));
-  }, []);
-
-  const pushToast = useCallback(
-    (toast: ActiveNotificationToast) => {
-      setToasts((current) => {
-        const filtered = current.filter((item) => item.id !== toast.id);
-        return [toast, ...filtered].slice(0, MAX_ACTIVE_TOASTS);
-      });
-
-      const oldTimer = toastTimersRef.current.get(toast.id);
-      if (oldTimer !== undefined) {
-        clearTimeout(oldTimer);
-      }
-      const nextTimer = setTimeout(() => {
-        toastTimersRef.current.delete(toast.id);
-        setToasts((current) => current.filter((item) => item.id !== toast.id));
-      }, TOAST_TTL_MS);
-      toastTimersRef.current.set(toast.id, nextTimer);
-    },
-    [],
-  );
-
-  const shouldSkipDuplicateKey = useCallback((key: string): boolean => {
-    const now = Date.now();
-    const map = dedupTimestampsRef.current;
-    const prev = map.get(key);
-    if (prev !== undefined && now - prev < DEDUP_WINDOW_MS) {
-      return true;
-    }
-    map.set(key, now);
-    if (map.size > 80) {
-      for (const [entryKey, ts] of map.entries()) {
-        if (now - ts > DEDUP_WINDOW_MS * 3) {
-          map.delete(entryKey);
-        }
-      }
-    }
-    return false;
-  }, []);
+  const {
+    prefs,
+    prefsRef,
+    isSyncingPrefs,
+    browserPermission,
+    webPushSupported,
+    webPushActive,
+    updatePrefs,
+    setCategoryEnabled,
+    toggleMuteAll,
+    toggleConversationMute,
+    isConversationMuted,
+    resetPrefs,
+    requestBrowserPermission,
+  } = useNotificationPrefs({
+    user,
+    profile,
+    userId,
+    isAuthLoading,
+    isConfigured,
+    isOnline,
+    webPushResyncTick,
+    onGuestReset: handleGuestReset,
+    onUserHydrateStart: handleUserHydrateStart,
+  });
 
   const setActiveViewedConversationId = useCallback(
     (conversationId: string | null) => {
@@ -440,340 +167,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
-
-  const schedulePrefsPersistence = useCallback(
-    (nextPrefs: NotificationPreferences) => {
-      writeLocalNotificationPrefs(nextPrefs, userId);
-
-      if (!userId || !isConfigured || !isOnline) {
-        return;
-      }
-
-      const client = getSupabaseClient();
-      if (!client) {
-        return;
-      }
-
-      if (persistTimerRef.current !== null) {
-        clearTimeout(persistTimerRef.current);
-      }
-
-      persistTimerRef.current = setTimeout(() => {
-        setIsSyncingPrefs(true);
-        void persistUserNotificationPrefs(userId, nextPrefs, client)
-          .catch(() => undefined)
-          .finally(() => {
-            setIsSyncingPrefs(false);
-          });
-      }, 450);
-    },
-    [isConfigured, isOnline, userId],
-  );
-
-  const updatePrefs = useCallback(
-    (patch: Partial<NotificationPreferences>) => {
-      setPrefs((current) => {
-        const next = normalizeNotificationPreferences({
-          ...current,
-          ...patch,
-          categories: {
-            ...current.categories,
-            ...(patch.categories ?? {}),
-          },
-        });
-        prefsRef.current = next;
-        schedulePrefsPersistence(next);
-        return next;
-      });
-    },
-    [schedulePrefsPersistence],
-  );
-
-  const setCategoryEnabled = useCallback(
-    (key: NotificationPreferenceCategoryKey, enabled: boolean) => {
-      setPrefs((current) => {
-        const next = normalizeNotificationPreferences({
-          ...current,
-          categories: {
-            ...current.categories,
-            [key]: enabled,
-          },
-        });
-        prefsRef.current = next;
-        schedulePrefsPersistence(next);
-        return next;
-      });
-    },
-    [schedulePrefsPersistence],
-  );
-
-  const toggleMuteAll = useCallback(() => {
-    setPrefs((current) => {
-      const next = normalizeNotificationPreferences({
-        ...current,
-        muteAll: !current.muteAll,
-      });
-      prefsRef.current = next;
-      schedulePrefsPersistence(next);
-      return next;
-    });
-  }, [schedulePrefsPersistence]);
-
-  const toggleConversationMute = useCallback(
-    (conversationId: string) => {
-      setPrefs((current) => {
-        const exists = current.mutedConversationIds.includes(conversationId);
-        const nextIds = exists
-          ? current.mutedConversationIds.filter((id) => id !== conversationId)
-          : [conversationId, ...current.mutedConversationIds];
-
-        const next = normalizeNotificationPreferences({
-          ...current,
-          mutedConversationIds: nextIds,
-        });
-        prefsRef.current = next;
-        schedulePrefsPersistence(next);
-        return next;
-      });
-    },
-    [schedulePrefsPersistence],
-  );
-
-  const isConversationMuted = useCallback(
-    (conversationId: string | null | undefined) => {
-      return checkConversationMuted(prefs, conversationId);
-    },
-    [prefs],
-  );
-
-  const resetPrefs = useCallback(() => {
-    const next = createDefaultNotificationPreferences();
-    prefsRef.current = next;
-    setPrefs(next);
-    schedulePrefsPersistence(next);
-  }, [schedulePrefsPersistence]);
-
-  const requestBrowserPermission = useCallback(async () => {
-    try {
-      const result = await requestSystemNotificationPermission();
-      setBrowserPermission(result);
-      if (result === "granted") {
-        updatePrefs({ browserPushEnabled: true });
-      } else {
-        updatePrefs({ browserPushEnabled: false });
-      }
-      return result;
-    } catch {
-      const current = await getSystemNotificationPermission();
-      setBrowserPermission(current);
-      return current;
-    }
-  }, [updatePrefs]);
-
-  // Pede a permissão nativa uma vez após hidratar preferências; no navegador, via botão.
-  useEffect(() => {
-    let cancelled = false;
-    let promptTimer: number | undefined;
-
-    const refreshPermission = async () => {
-      const permission = await getSystemNotificationPermission();
-      if (cancelled) return;
-      setBrowserPermission(permission);
-
-      if (!shouldPromptForNativeNotificationPermission() || !prefsHydrated) {
-        return;
-      }
-
-      try {
-        const permissionPromptKey = `codit:native-notification-prompted:v2:${userId ?? "guest"}`;
-        if (window.localStorage.getItem(permissionPromptKey) === "1") return;
-
-        if (permission === "granted") {
-          window.localStorage.setItem(permissionPromptKey, "1");
-          if (!prefsRef.current.browserPushEnabled) {
-            updatePrefs({ browserPushEnabled: true });
-          }
-          return;
-        }
-        if (permission !== "default") {
-          window.localStorage.setItem(permissionPromptKey, "1");
-          return;
-        }
-
-        promptTimer = window.setTimeout(() => {
-          try {
-            window.localStorage.setItem(permissionPromptKey, "1");
-          } catch {
-            // Segue com o prompt mesmo sem localStorage gravável.
-          }
-          void requestBrowserPermission();
-        }, 1200);
-      } catch {
-        // O estado da permissão segue disponível pelo painel de preferências.
-      }
-    };
-
-    void refreshPermission();
-    const refreshOnFocus = () => {
-      if (document.visibilityState === "visible") void refreshPermission();
-    };
-    window.addEventListener("focus", refreshOnFocus);
-    document.addEventListener("visibilitychange", refreshOnFocus);
-    return () => {
-      cancelled = true;
-      if (promptTimer !== undefined) window.clearTimeout(promptTimer);
-      window.removeEventListener("focus", refreshOnFocus);
-      document.removeEventListener("visibilitychange", refreshOnFocus);
-    };
-  }, [prefsHydrated, requestBrowserPermission, updatePrefs, userId]);
-
-  // Sincroniza o token FCM no servidor ou revoga quando o usuário desativa push.
-  useEffect(() => {
-    if (!userId || !isConfigured || !prefsHydrated) {
-      return;
-    }
-
-    const client = getSupabaseClient();
-    if (!client) {
-      return;
-    }
-
-    let disposed = false;
-    const cleanups: Array<() => void> = [];
-
-    const setup = async () => {
-      try {
-        const { Capacitor } = await import("@capacitor/core");
-        if (
-          !Capacitor.isNativePlatform() ||
-          Capacitor.getPlatform() !== "android"
-        ) {
-          return;
-        }
-
-        if (!prefs.browserPushEnabled) {
-          if (hasActiveAndroidPushRegistration()) {
-            await unregisterCurrentAndroidPushDevice(client);
-          }
-          return;
-        }
-
-        const { PushNotifications } = await import(
-          "@capacitor/push-notifications"
-        );
-        const registrationListener = await PushNotifications.addListener(
-          "registration",
-          (token) => {
-            void persistAndroidPushToken(userId, token.value, client);
-          },
-        );
-        const registrationErrorListener = await PushNotifications.addListener(
-          "registrationError",
-          () => undefined,
-        );
-
-        if (disposed) {
-          await registrationListener.remove();
-          await registrationErrorListener.remove();
-          return;
-        }
-        cleanups.push(() => void registrationListener.remove());
-        cleanups.push(() => void registrationErrorListener.remove());
-
-        const permission = await PushNotifications.checkPermissions();
-        if (permission.receive === "granted") {
-          await PushNotifications.register();
-        }
-      } catch {
-        // O app ainda funciona sem push enquanto Firebase não está configurado.
-      }
-    };
-
-    void setup();
-    return () => {
-      disposed = true;
-      cleanups.forEach((cleanup) => cleanup());
-    };
-  }, [
-    browserPermission,
-    isConfigured,
-    prefs.browserPushEnabled,
-    prefsHydrated,
-    userId,
-  ]);
-
-  // Carregar preferências e alertas locais quando o usuário autenticado muda.
-  useEffect(() => {
-    if (isAuthLoading) {
-      return;
-    }
-
-    if (!userId) {
-      loadedPrefsUserIdRef.current = null;
-      const guestLocal =
-        readLocalNotificationPrefs(null) ??
-        createDefaultNotificationPreferences();
-      void Promise.resolve().then(() => {
-        prefsRef.current = guestLocal;
-        setPrefs(guestLocal);
-        setDbNotifications([]);
-        setConversations([]);
-        setVoiceCallAlerts([]);
-        setToasts([]);
-        setMigrationMissing(false);
-        setPermissionGrantMissing(false);
-        setHydratedScope("guest");
-      });
-      return;
-    }
-
-    const localFirst = readLocalNotificationPrefs(userId);
-    const localCalls = readLocalTransientAlerts(userId);
-    void Promise.resolve().then(() => {
-      if (localFirst) {
-        prefsRef.current = localFirst;
-        setPrefs(localFirst);
-      }
-      setVoiceCallAlerts(localCalls);
-    });
-
-    if (!isConfigured || !user || loadedPrefsUserIdRef.current === userId) {
-      void Promise.resolve().then(() => setHydratedScope(userId));
-      return;
-    }
-
-    const client = getSupabaseClient();
-    if (!client) {
-      void Promise.resolve().then(() => setHydratedScope(userId));
-      return;
-    }
-
-    let cancelled = false;
-    let completed = false;
-    loadedPrefsUserIdRef.current = userId;
-
-    void fetchUserNotificationPrefs(user, client)
-      .then((remotePrefs) => {
-        if (!cancelled) {
-          prefsRef.current = remotePrefs;
-          setPrefs(remotePrefs);
-        }
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        completed = true;
-        if (!cancelled) {
-          setHydratedScope(userId);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-      if (!completed && loadedPrefsUserIdRef.current === userId) {
-        loadedPrefsUserIdRef.current = null;
-      }
-    };
-  }, [isAuthLoading, isConfigured, user, userId]);
 
   const refreshNotifications = useCallback(async () => {
     if (!userId || !isConfigured) {
@@ -843,114 +236,18 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     };
   }, [isAuthLoading, isConfigured, refreshNotifications, userId]);
 
-  // Canal dedicado `codit:notifications:{userId}` para eventos em tempo real de `public.notifications`.
-  useEffect(() => {
-    if (!userId || !isConfigured) {
-      return;
-    }
-
-    const client = getSupabaseClient();
-    if (!client) {
-      return;
-    }
-
-    const channel = client
-      .channel(`codit:notifications:${userId}`, {
-        config: { private: true },
-      })
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "notifications",
-          filter: `recipient_id=eq.${userId}`,
-        },
-        (payload) => {
-          void refreshNotifications();
-
-          if (payload.eventType === "DELETE") {
-            return;
-          }
-
-          const rawRow = payload.new as Partial<NotificationRow> | null;
-          if (!rawRow || !rawRow.id || !rawRow.category || !rawRow.title) {
-            return;
-          }
-
-          if (
-            rawRow.category === "friend_request" ||
-            rawRow.category === "friend_accepted"
-          ) {
-            emitFriendshipsChanged();
-          }
-
-          if (rawRow.read_at) {
-            return;
-          }
-
-          const createdMs = rawRow.created_at
-            ? Date.parse(rawRow.created_at)
-            : Date.now();
-          if (!Number.isNaN(createdMs) && Date.now() - createdMs > 25_000) {
-            return;
-          }
-
-          if (shouldSkipDuplicateKey(`db:${rawRow.id}:${rawRow.created_at ?? ""}`)) {
-            return;
-          }
-
-          const convId = extractConversationIdFromLink(rawRow.link_href);
-          const delivery = shouldDeliverNotification(
-            prefsRef.current,
-            rawRow.category,
-            { conversationId: convId },
-          );
-
-          if (delivery.allowToast) {
-            pushToast({
-              id: `db:${rawRow.id}`,
-              category: rawRow.category,
-              title: rawRow.title,
-              body: rawRow.body ?? null,
-              linkHref: rawRow.link_href ?? null,
-              conversationId: convId,
-              actor: null,
-              createdAt: rawRow.created_at ?? new Date().toISOString(),
-            });
-          }
-
-          if (delivery.allowSound) {
-            playNotificationChime();
-          }
-
-          if (delivery.allowBrowserPush) {
-            void showSystemNotification(
-              rawRow.title,
-              rawRow.body ?? null,
-              rawRow.link_href ?? null,
-              {
-                category: rawRow.category,
-                conversationId: convId,
-                tag: rawRow.entity_key ?? `notif:${rawRow.id}`,
-                actorId: rawRow.actor_id ?? null,
-              },
-            );
-          }
-        },
-      )
-      .subscribe();
-
-    return () => {
-      void client.removeChannel(channel);
-    };
-  }, [
-    isConfigured,
-    pushToast,
-    refreshNotifications,
-    shouldSkipDuplicateKey,
+  useNotificationChannels({
     userId,
-  ]);
+    isConfigured,
+    routerRef,
+    userIdRef,
+    prefsRef,
+    refreshNotificationsRef,
+    refreshNotifications,
+    pushToast,
+    shouldSkipDuplicateKey,
+    onWebPushSubscriptionChanged: handleWebPushSubscriptionChanged,
+  });
 
   const recordIncomingVoiceCall = useCallback(
     (notice: IncomingCallNotice) => {
@@ -968,25 +265,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const item: TransientNotificationItem = {
-        id: `call:${notice.conversationId}:${Date.parse(notice.sentAt) || Date.now()}`,
-        category: "voice_call",
-        title: notice.isGroup
-          ? `Ligação no grupo ${notice.conversationTitle}`
-          : `${notice.callerName} está chamando por voz`,
-        body: `Por @${notice.callerUsername} · voz e compartilhamento de tela`,
-        linkHref: `/mensagens?c=${encodeURIComponent(notice.conversationId)}`,
-        conversationId: notice.conversationId,
-        actor: {
-          id: notice.callerId,
-          fullName: notice.callerName,
-          username: notice.callerUsername,
-          avatarUrl: notice.callerAvatarUrl ?? null,
-        },
-        isUnread: true,
-        createdAt: notice.sentAt,
-        source: "live_call",
-      };
+      const item = buildIncomingVoiceCallItem(notice);
 
       setVoiceCallAlerts((current) => {
         const filtered = current.filter((entry) => entry.id !== item.id);
@@ -1009,7 +288,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [userId],
+    [prefsRef, userId],
   );
 
   const handleIncomingMessageInternal = useCallback(
@@ -1121,7 +400,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [pushToast, shouldSkipDuplicateKey, userId],
+    [prefsRef, pushToast, shouldSkipDuplicateKey, userId],
   );
 
   const notifyIncomingMessage = useCallback(
@@ -1169,111 +448,21 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     [conversations],
   );
 
-  const conversationTitlesById = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const item of conversations) {
-      map[item.conversation.id] = item.displayTitle;
-    }
-    return map;
-  }, [conversations]);
+  const conversationTitlesById = useMemo(
+    () => buildConversationTitlesMap(conversations),
+    [conversations],
+  );
 
-  const visibleItems = useMemo<FeedNotificationItem[]>(() => {
-    const merged: FeedNotificationItem[] = [];
-
-    for (const entry of dbNotifications) {
-      const convId = extractConversationIdFromLink(entry.notification.link_href);
-      const delivery = shouldDeliverNotification(
+  const visibleItems = useMemo<FeedNotificationItem[]>(
+    () =>
+      buildVisibleNotificationItems({
         prefs,
-        entry.notification.category,
-        { conversationId: convId },
-      );
-      if (!delivery.allowFeed) {
-        continue;
-      }
-
-      merged.push({
-        id: `db:${entry.notification.id}`,
-        category: entry.notification.category,
-        title: entry.notification.title,
-        body: entry.notification.body,
-        linkHref: entry.notification.link_href,
-        conversationId: convId,
-        actor: entry.actor
-          ? {
-              id: entry.actor.id,
-              fullName: entry.actor.full_name,
-              username: entry.actor.username,
-              avatarUrl: entry.actor.avatar_url,
-            }
-          : null,
-        isUnread: entry.notification.read_at === null,
-        createdAt: entry.notification.created_at,
-        source: "database",
-        dbNotificationId: entry.notification.id,
-      });
-    }
-
-    for (const summary of unreadConversations) {
-      const delivery = shouldDeliverNotification(prefs, "message", {
-        conversationId: summary.conversation.id,
-      });
-      if (!delivery.allowFeed) {
-        continue;
-      }
-
-      const peer = summary.directPeer;
-      merged.push({
-        id: `conv:${summary.conversation.id}`,
-        category: "message",
-        title:
-          summary.unreadCount > 1
-            ? `${summary.unreadCount} mensagens não lidas em ${summary.displayTitle}`
-            : `Nova mensagem em ${summary.displayTitle}`,
-        body:
-          summary.conversation.last_message_preview ||
-          "Toque para abrir a conversa.",
-        linkHref: `/mensagens?c=${encodeURIComponent(summary.conversation.id)}`,
-        conversationId: summary.conversation.id,
-        actor: peer
-          ? {
-              id: peer.id,
-              fullName: peer.full_name,
-              username: peer.username,
-              avatarUrl: peer.avatar_url,
-            }
-          : null,
-        isUnread: true,
-        createdAt:
-          summary.conversation.last_message_at ??
-          summary.conversation.updated_at,
-        source: "unread_conversation",
-      });
-    }
-
-    for (const alert of voiceCallAlerts) {
-      const delivery = shouldDeliverNotification(prefs, alert.category, {
-        conversationId: alert.conversationId,
-      });
-      if (!delivery.allowFeed) {
-        continue;
-      }
-      merged.push({
-        id: alert.id,
-        category: alert.category,
-        title: alert.title,
-        body: alert.body,
-        linkHref: alert.linkHref,
-        conversationId: alert.conversationId,
-        actor: alert.actor,
-        isUnread: alert.isUnread,
-        createdAt: alert.createdAt,
-        source: "live_call",
-      });
-    }
-
-    merged.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-    return merged;
-  }, [dbNotifications, prefs, unreadConversations, voiceCallAlerts]);
+        dbNotifications,
+        unreadConversations,
+        voiceCallAlerts,
+      }),
+    [dbNotifications, prefs, unreadConversations, voiceCallAlerts],
+  );
 
   const unreadBadgeCount = useMemo(
     () => visibleItems.filter((item) => item.isUnread).length,
@@ -1315,7 +504,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         setDbNotifications((current) =>
           current.map((entry) =>
             entry.notification.id === item.dbNotificationId
-              ? { ...entry, notification: { ...entry.notification, read_at: readAt } }
+              ? {
+                  ...entry,
+                  notification: { ...entry.notification, read_at: readAt },
+                }
               : entry,
           ),
         );
@@ -1426,6 +618,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       migrationMissing,
       permissionGrantMissing,
       browserPermission,
+      webPushSupported,
+      webPushActive,
       dbNotifications,
       unreadConversations,
       conversationTitlesById,
@@ -1482,6 +676,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       updatePrefs,
       visibleItems,
       voiceCallAlerts,
+      webPushActive,
+      webPushSupported,
     ],
   );
 
@@ -1496,7 +692,7 @@ export function useNotifications(): NotificationsContextValue {
   const context = useContext(NotificationsContext);
   if (!context) {
     throw new Error(
-      "useNotifications deve ser utilizado dentro de <NotificationsProvider>.",
+      "useNotifications precisa ser usado dentro de NotificationsProvider.",
     );
   }
   return context;
