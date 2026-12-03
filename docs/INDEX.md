@@ -42,7 +42,7 @@ TCC-Codit/
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx, globals.css, page.tsx, not-found.tsx, offline/page.tsx
-│   │   ├── api/v1/health/route.ts               # Health check estático (v0.1.26)
+│   │   ├── api/v1/health/route.ts               # Health check estático (v0.1.27)
 │   │   ├── auth/{page,callback/page,native-callback/page}.tsx
 │   │   ├── trilhas/{page,licao/page}.tsx        # Catálogo JS/Python, Markdown sanitizado, Assistente IA Octopy e analytics
 │   │   ├── projetos/page.tsx                    # Estúdio Multi-Arquivo CodeMirror 6 (15 linguagens) + Sandbox Web & Pyodide
@@ -54,10 +54,10 @@ TCC-Codit/
 │   │   ├── auth/, profiles/, theme/
 │   │   ├── learning/      # learning-{schemas,service,analytics-service}.ts, assert-runner.ts, pyodide-runner.ts, lesson-markdown.ts, lesson-ai-tutor-service.ts
 │   │   ├── sandbox/       # sandbox-project-service.ts, sandbox-files.ts, prettier-formatter.ts, language-catalog.ts, sandbox-runner.ts, pyodide-runner.ts
-│   │   ├── social/        # social-{schemas,service}.ts (amizades, likes, comments, blocks, reports)
-│   │   ├── messaging/     # messaging-{schemas,service}.ts, voice-call-{manager,provider}, webrtc-media.ts
-│   │   └── notifications/ # notifications-provider.tsx, notification-{service,schemas}.ts, push/system
-│   ├── components/        # account/, auth/, brand/, home/, layout/, learning/, messaging/, native/, notifications/, observability/, onboarding/, projects/, pwa/, sandbox/, social/, telemetry/, ui/
+│   │   ├── social/        # social-{schemas,types,service,profiles-service,friendships-service,projects-service,moderation-service}.ts
+│   │   ├── messaging/     # messaging-{schemas,service}.ts, voice-call-{manager,provider}, voice-call/*, webrtc-media.ts
+│   │   └── notifications/ # notifications-provider.tsx, provider/*, notification-{service,schemas}.ts, push/system
+│   ├── components/        # account/project-studio/*, auth/, brand/, home/, layout/, learning/, messaging/workspace/*, native/, notifications/, observability/, onboarding/, projects/, pwa/, sandbox/, social/, telemetry/, ui/
 │   ├── hooks/             # use-dialog-a11y.ts (pilha de modais, focus trap, Escape)
 │   └── lib/               # app-toast.ts, app-updater.ts, codit-native-bridge.ts, desktop-updater.ts, env.ts, error-observability.ts, logger.ts, native-oauth.ts, navigation.ts, problem-details.ts, problem-response.ts, social-events.ts, use-is-online.ts, supabase/*, telemetry/error-reporter.ts
 ├── supabase/
@@ -77,11 +77,11 @@ TCC-Codit/
 
 | Nota | O que documenta | Quando um agente deve ler |
 | :--- | :--- | :--- |
-| [[STATE]] | Status real (`0.1.26`), entregas das fases integradas, pendências remotas e próximos passos. | **Sempre no início** de qualquer tarefa. |
+| [[STATE]] | Status real (`0.1.27`), entregas das fases integradas, pendências remotas e próximos passos. | **Sempre no início** de qualquer tarefa. |
 | [[Arquitetura]] | Padrões arquiteturais, ciclo de vida, Realtime privado, Pyodide Worker, CI, `.env` e `DEC-XXX`. | Ao planejar features, alterar build/CSP ou integrar novos módulos. |
 | [[Backend]] | `/api/v1/health`, Edge Functions `send-push` e `lesson-ai-tutor`, Realtime broadcasts do banco, Storage `chat-attachments` e RPCs. | Ao alterar Edge Functions, triggers, Storage ou contratos de backend. |
 | [[Frontend]] | 14 rotas App Router, providers, componentes (`learning`, `messaging`, `sandbox`, `ui`, `a11y`), caches e armadilhas CSS. | Ao criar/editar páginas, modais, estados React ou navegação. |
-| [[Capacitor-Android]] | `capacitor.config.ts`, `build.gradle` (`versionCode 27`), `window.CoditNative`, permissões e diferenças WebView. | Ao mexer no Android nativo, push/chamadas mobile ou gerar `Codit-mobile.apk`. |
+| [[Capacitor-Android]] | `capacitor.config.ts`, `build.gradle` (`versionCode 28`), `window.CoditNative`, permissões e diferenças WebView. | Ao mexer no Android nativo, push/chamadas mobile ou gerar `Codit-mobile.apk`. |
 | [[Auth-Seguranca]] | OAuth PKCE Web/Tauri/Android, `NativeSessionStore`, RLS, canais privados, moderação, LGPD e CSP. | Ao alterar login, permissões, políticas RLS, privacidade ou headers/CSP. |
 | [[Banco-Dados]] | 21 migrações SQL, schema das 21 tabelas, bucket `chat-attachments`, triggers, RLS e RPCs. | Antes de escrever queries, criar migrações ou atualizar `database.types.ts`. |
 | [[Fluxos-Criticos]] | Sequências ponta a ponta: Auth, Trilhas/Pyodide/XP, Chat Rico + Push + `RemoteInput`, WebRTC, LGPD e Telemetria. | Ao depurar fluxos multi-camada. |

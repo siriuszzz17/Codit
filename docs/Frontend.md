@@ -5,7 +5,7 @@
 | Rota | Arquivo | Função |
 | :--- | :--- | :--- |
 | `/` | `src/app/page.tsx` | Landing inicial + `HeroWorkbench` + atalhos para Trilhas, Projetos, Comunidade e Mensagens. |
-| `/trilhas` | `src/app/trilhas/page.tsx` | Catálogo de trilhas JS/Python, progresso, XP/streak/badges, `FirstStepsCard`, resumo analítico e botão *Ver funil por lição* (`TracksOverview` + `LearningAnalyticsDrawer`). |
+| `/trilhas` | `src/app/trilhas/page.tsx` | Catálogo de trilhas JS/Python, progresso, XP/streak/badges, `FirstStepsCard`, fila "Revisar hoje", Desafio diário (`QuickPracticeModal` com runners JS/Pyodide), resumo analítico e botão *Ver funil por lição* (`TracksOverview` + `LearningAnalyticsDrawer` com taxa de retenção). |
 | `/trilhas/licao` | `src/app/trilhas/licao/page.tsx` | Ambiente interativo de lição por `?slug=<lessonSlug>` (`LessonWorkbench` em `<Suspense>`), enunciado em Markdown sanitizado (`LessonMarkdownBlocks` + seções Objetivo/Assinatura/Regras), `LessonAiAssistant` (máx. 3 interações/lição), `failed_case_ids` e runner JS/Pyodide unificado (watchdog 5s). |
 | `/projetos` | `src/app/projetos/page.tsx` | Estúdio Multi-Arquivo de 15 linguagens (`ProjectsWorkspace`, `ProjectStudioModal`, `SandboxCodeEditor` CodeMirror 6, abas `index.html`/`styles.css`/`script.js`, Prettier `Shift+Alt+F`, auto-save 1.5s, histórico de versões) com `SandboxPreview` (`iframe` com handshake `ping`/`ready` + Python em Pyodide Worker). |
 | `/comunidade` | `src/app/comunidade/page.tsx` | Busca `@` e feed de projetos (`CommunityHub`). |
@@ -22,11 +22,12 @@
 
 ## 2. Componentes, Hooks & A11y
 
-- **Navegação Primária (`src/lib/navigation.ts`, `TopNavbar`):** 6 itens (`Início`, `Trilhas`, `Projetos`, `Comunidade`, `Mensagens`, `Perfil`) + `FriendshipsDrawer`, `AppearanceNavbarControl` e `NotificationsNavbarControl`.
+- **Navegação Primária (`src/lib/navigation.ts`, `TopNavbar`):** 6 itens (`Início`, `Trilhas`, `Projetos`, `Comunidade`, `Mensagens`, `Perfil`) + `CommandPalette` (`Ctrl+K`, busca `@`, projetos recentes e modal de atalhos `?`/`Ctrl+/`) + `FriendshipsDrawer`, `AppearanceNavbarControl` e `NotificationsNavbarControl`.
 - **Acessibilidade de Modais (`src/hooks/use-dialog-a11y.ts`):** gerencia pilha global `activeDialogStack` (focus trap com `Tab`/`Shift+Tab`, restauração de foco e fechamento por `Escape` apenas no diálogo do topo).
 - **UI & Feedback (`src/components/ui/`, `src/lib/app-toast.ts`):** `EmptyStateCard`, `SkeletonList` e sistema de toasts de erro/sucesso (`emitAppToast`, `emitProblemToast`) renderizados em `NotificationToastViewport`.
-- **Chat Rico (`src/components/messaging/`):** `CodeMessageBlock` (syntax/copy), `ChatImageAttachment` (signed URLs do bucket `chat-attachments`), `CallStagePanel` e `GlobalCallOverlay`.
-- **Observabilidade Global (`src/app/layout.tsx`):** `TelemetryErrorObserver` (`src/lib/telemetry/error-reporter.ts` → `client_error_logs`) e `ObservabilityErrorObserver` (`src/lib/error-observability.ts` → `error_events`).
+- **Chat Rico (`src/components/messaging/`):** `MessagesWorkspace` + `workspace/{conversation-list-sidebar,conversation-search-bar,message-thread-panel,message-composer,new-direct-modal,messages-formatters,use-conversation-realtime}`, `CodeMessageBlock`, `ChatImageAttachment`, `ChatFileAttachment`, `ChatAudioAttachment`, `VoiceNoteRecorder`, `CallStagePanel` e `GlobalCallOverlay`.
+- **Estúdio & Providers Modularizados:** `ProjectStudioModal` dividido em `account/project-studio/{types,editor-settings-bar,versions-drawer,metadata-bar,editor-pane}`; `VoiceCallProvider`/`VoiceCallSessionManager` em `modules/messaging/voice-call/*`; `NotificationsProvider` em `modules/notifications/provider/*`; `social-service.ts` como fachada de `social-{types,profiles,friendships,projects,moderation}-service.ts`.
+- **Observabilidade Global (`src/app/layout.tsx`):** `TelemetryErrorObserver` (`src/components/telemetry/telemetry-error-observer.tsx` → `src/lib/telemetry/error-reporter.ts` → `client_error_logs`, telemetria zero-PII + `ProblemDetails`, throttle 5/sessão, apenas autenticados) e `ObservabilityErrorObserver` (`src/components/observability/observability-error-observer.tsx` → `src/lib/error-observability.ts` → `error_events`, eventos estruturados com stack trace, dedup 10s, anônimos e autenticados).
 
 ---
 
