@@ -6,44 +6,58 @@ import {
   useMemo,
   useRef,
   useState,
+  type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { OctopyBadge } from "@/components/brand/octopy-badge";
-import { LanguageIcon } from "@/components/sandbox/language-icon";
+import { ProjectStudioEditorPane } from "@/components/account/project-studio/project-studio-editor-pane";
+import { ProjectStudioEditorSettingsBar } from "@/components/account/project-studio/project-studio-editor-settings-bar";
+import { ProjectStudioMetadataBar } from "@/components/account/project-studio/project-studio-metadata-bar";
 import {
-  mapSandboxLanguageToEditor,
-  SandboxCodeEditor,
-} from "@/components/sandbox/sandbox-code-editor";
-import { SandboxPreview } from "@/components/sandbox/sandbox-preview";
+  AUTO_SAVE_DEBOUNCE_MS,
+  canFormatStudioLanguage,
+  normalizeProjectTag,
+  type AutoSaveStatus,
+  type ProjectStudioModalProps,
+  type ProjectStudioSubmitPayload,
+} from "@/components/account/project-studio/project-studio-types";
+import { ProjectStudioVersionsDrawer } from "@/components/account/project-studio/project-studio-versions-drawer";
+import { CollabPresenceBar } from "@/components/sandbox/collab-presence-bar";
+import { LanguageIcon } from "@/components/sandbox/language-icon";
+import { ProjectCollaboratorsModal } from "@/components/sandbox/project-collaborators-modal";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
   SandboxLanguage,
-  SandboxProjectFilesJson,
-  SandboxProjectRow,
   SandboxProjectVersionRow,
   SandboxVisibility,
 } from "@/lib/supabase/database.types";
+import type { ProjectCollaboratorWithProfile } from "@/modules/sandbox/collab/collab-schemas";
+import { listProjectCollaborators } from "@/modules/sandbox/collab/collab-service";
+import { useProjectCollaboration } from "@/modules/sandbox/collab/use-project-collaboration";
 import {
   getLanguageMeta,
   isStarterCodeSample,
   LANGUAGE_CATALOG,
-  ORDERED_SANDBOX_LANGUAGES,
 } from "@/modules/sandbox/language-catalog";
 import {
   formatCodeWithPrettier,
   type PrettierTargetLanguage,
 } from "@/modules/sandbox/prettier-formatter";
+import { computeProjectVersionDiff } from "@/modules/sandbox/sandbox-diff";
 import {
+  buildProjectZipFileName,
   compileProjectFilesToSource,
+  exportProjectToZipBytes,
   getDefaultActiveTab,
   getStarterFilesForLanguage,
+  importProjectFromLocalFiles,
   isMultiFileWebLanguage,
   resolveProjectFiles,
   SANDBOX_FILE_TABS,
+  SandboxFileImportError,
   type SandboxFileKey,
   type SandboxProjectFiles,
 } from "@/modules/sandbox/sandbox-files";
@@ -52,75 +66,17 @@ import {
   listSandboxProjectVersions,
   SandboxProjectConflictError,
 } from "@/modules/sandbox/sandbox-project-service";
+import { DEFAULT_EDITOR_PREFS } from "@/modules/theme/appearance-catalog";
+import { useAppearanceOptional } from "@/modules/theme/appearance-provider";
 
-export interface ProjectStudioSubmitPayload {
-  title: string;
-  description: string;
-  primaryLanguage: SandboxLanguage;
-  visibility: SandboxVisibility;
-  sourceCode: string;
-  files?: SandboxProjectFilesJson | null;
-  isPinned: boolean;
-  tags: string[];
-  repositoryUrl: string;
-  liveUrl: string;
-}
-
-type AutoSaveStatus = "idle" | "dirty" | "saving" | "saved" | "conflict" | "error";
-
-interface ProjectStudioModalProps {
-  userId?: string | null;
-  editingProject: SandboxProjectRow | null;
-  initialLanguage?: SandboxLanguage;
-  isSaving: boolean;
-  isOnline: boolean;
-  error: string | null;
-  message: string | null;
-  onClose: () => void;
-  onSubmit: (payload: ProjectStudioSubmitPayload) => Promise<void>;
-  onAutoSave?: (
-    payload: ProjectStudioSubmitPayload,
-    summary?: string,
-  ) => Promise<SandboxProjectRow>;
-  onReloadProject?: () => Promise<SandboxProjectRow | null>;
-}
-
-const VISIBILITY_OPTIONS: ReadonlyArray<{
-  id: SandboxVisibility;
-  label: string;
-  hint: string;
-}> = [
-  { id: "private", label: "Privado", hint: "Visível apenas para você" },
-  {
-    id: "friends",
-    label: "Somente amigos",
-    hint: "Visível na Comunidade apenas para amigos aceitos",
-  },
-  { id: "unlisted", label: "Não listado", hint: "Acesso apenas por link" },
-  {
-    id: "public_portfolio",
-    label: "Portfólio público",
-    hint: "Destaque no seu portfólio e na Comunidade",
-  },
-];
-
-const AUTO_SAVE_DEBOUNCE_MS = 1500;
-
-function formatVersionTimestamp(isoDate: string): string {
-  try {
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(isoDate));
-  } catch {
-    return isoDate;
-  }
-}
+export type { ProjectStudioSubmitPayload };
 
 export function ProjectStudioModal({
   userId = null,
+  currentUsername = "estudante",
+  currentDisplayName = "Estudante",
+  isCollaboratorMode = false,
+  ownerUsername = null,
   editingProject,
   initialLanguage = "html_css_js",
   isSaving,
@@ -131,6 +87,7 @@ export function ProjectStudioModal({
   onSubmit,
   onAutoSave,
   onReloadProject,
+  onLeaveCollaboration,
 }: ProjectStudioModalProps) {
   const startingLanguage = editingProject?.primary_language ?? initialLanguage;
   const startingCode =
@@ -182,7 +139,6 @@ export function ProjectStudioModal({
   const [runTrigger, setRunTrigger] = useState(0);
   const [isFormatting, setIsFormatting] = useState(false);
 
-  // Auto-save & Histórico de versões
   const [autoSaveStatus, setAutoSaveStatus] = useState<AutoSaveStatus>(
     editingProject ? "saved" : "idle",
   );
@@ -192,10 +148,118 @@ export function ProjectStudioModal({
   const [restoringVersionId, setRestoringVersionId] = useState<string | null>(
     null,
   );
+  const [comparingSnapshot, setComparingSnapshot] =
+    useState<SandboxProjectVersionRow | null>(null);
+  const [diffFileIndex, setDiffFileIndex] = useState(0);
+  const [editorSettingsOpen, setEditorSettingsOpen] = useState(false);
+  const [collabModalOpen, setCollabModalOpen] = useState(false);
+  const [collaborators, setCollaborators] = useState<
+    ProjectCollaboratorWithProfile[]
+  >([]);
+
+  const appearance = useAppearanceOptional();
+  const editorPrefs = appearance?.editorPrefs ?? DEFAULT_EDITOR_PREFS;
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const isMultiFile = isMultiFileWebLanguage(language);
   const meta = getLanguageMeta(language);
+  const isOwner = !isCollaboratorMode;
+
+  useEffect(() => {
+    if (!editingProject || !userId || !isOwner) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    let cancelled = false;
+    void listProjectCollaborators(editingProject.id, client)
+      .then((items) => {
+        if (!cancelled) {
+          setCollaborators(items);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [editingProject, isOwner, userId]);
+
+  const hasAcceptedCollaborator = useMemo(
+    () => collaborators.some((item) => item.membership.status === "accepted"),
+    [collaborators],
+  );
+
+  const collabInitialFiles = useMemo<Record<string, string>>((): Record<string, string> => {
+    if (isMultiFile) {
+      return {
+        "file:index.html": files["index.html"],
+        "file:styles.css": files["styles.css"],
+        "file:script.js": files["script.js"],
+      };
+    }
+    return {
+      "file:main": sourceCode,
+    };
+  }, [files, isMultiFile, sourceCode]);
+
+  const handleCollabDocSync = useCallback(
+    (snapshot: Record<string, string>) => {
+      if (isMultiFile) {
+        setFiles({
+          "index.html": snapshot["file:index.html"] ?? "",
+          "styles.css": snapshot["file:styles.css"] ?? "",
+          "script.js": snapshot["file:script.js"] ?? "",
+        });
+      } else {
+        setSourceCode(snapshot["file:main"] ?? "");
+      }
+    },
+    [isMultiFile],
+  );
+
+  const handleCollabRevoked = useCallback(() => {
+    emitAppToast({
+      tone: "warning",
+      title: "Acesso à colaboração encerrado",
+      detail: "Você foi removido deste projeto pelo dono.",
+      durationMs: 4000,
+    });
+    onClose();
+  }, [onClose]);
+
+  const handleCollabLimitWarning = useCallback((detail: string) => {
+    emitProblemToast(
+      createProblemDetails({
+        type: "https://codit.app/problems/collab-limit",
+        title: "Limite da sessão colaborativa",
+        status: 429,
+        detail,
+      }),
+    );
+  }, []);
+
+  const collab = useProjectCollaboration({
+    enabled: Boolean(
+      editingProject &&
+        userId &&
+        isOnline &&
+        (isCollaboratorMode || hasAcceptedCollaborator),
+    ),
+    projectId: editingProject?.id ?? null,
+    userId,
+    username: currentUsername,
+    displayName: currentDisplayName,
+    isOwner,
+    isMultiFile,
+    activeTab: isMultiFile ? activeTab : meta.fileName,
+    initialFiles: collabInitialFiles,
+    onRemoteOrLocalDocSync: handleCollabDocSync,
+    onRevoked: handleCollabRevoked,
+    onLimitWarning: handleCollabLimitWarning,
+  });
 
   const effectiveSourceCode = useMemo(() => {
     if (isMultiFile) {
@@ -248,21 +312,23 @@ export function ProjectStudioModal({
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
     return () => {
       document.body.style.overflow = previousOverflow;
     };
   }, []);
 
-  // Auto-save com debounce de 1.5s para projetos já persistidos
+  // Auto-save com debounce de 1.5s para projetos já persistidos (somente dono)
   useEffect(() => {
-    if (!editingProject || !onAutoSave || !isOnline || isSaving) {
+    if (
+      isCollaboratorMode ||
+      !editingProject ||
+      !onAutoSave ||
+      !isOnline ||
+      isSaving
+    ) {
       return;
     }
-    if (!title.trim()) {
-      return;
-    }
-    if (autoSaveStatus === "conflict") {
+    if (!title.trim() || autoSaveStatus === "conflict") {
       return;
     }
     if (payloadSignature === lastSavedSignatureRef.current) {
@@ -280,16 +346,15 @@ export function ProjectStudioModal({
       const snapshotSignature = payloadSignature;
 
       void onAutoSave(currentPayload, "Auto-save")
-        .then(() => {
+        .then((savedProject) => {
           lastSavedSignatureRef.current = snapshotSignature;
           setAutoSaveStatus("saved");
+          collab.notifyOwnerSaved(savedProject.version);
         })
         .catch((err: unknown) => {
-          const problem = buildSandboxProblemDetails(
-            err,
-            "Falha no auto-save do projeto",
+          emitProblemToast(
+            buildSandboxProblemDetails(err, "Falha no auto-save do projeto"),
           );
-          emitProblemToast(problem);
           if (err instanceof SandboxProjectConflictError) {
             setAutoSaveStatus("conflict");
           } else {
@@ -306,8 +371,10 @@ export function ProjectStudioModal({
     };
   }, [
     autoSaveStatus,
+    collab,
     currentPayload,
     editingProject,
+    isCollaboratorMode,
     isOnline,
     isSaving,
     onAutoSave,
@@ -349,9 +416,132 @@ export function ProjectStudioModal({
       const next = !current;
       if (next) {
         void loadVersionHistory();
+      } else {
+        setComparingSnapshot(null);
       }
       return next;
     });
+  }
+
+  const versionDiffFiles = useMemo(() => {
+    if (!comparingSnapshot) {
+      return [];
+    }
+    return computeProjectVersionDiff(
+      {
+        language,
+        sourceCode: effectiveSourceCode,
+        files: isMultiFile ? files : null,
+      },
+      comparingSnapshot,
+    );
+  }, [comparingSnapshot, effectiveSourceCode, files, isMultiFile, language]);
+
+  function handleOpenVersionDiff(snapshot: SandboxProjectVersionRow) {
+    const diffs = computeProjectVersionDiff(
+      {
+        language,
+        sourceCode: effectiveSourceCode,
+        files: isMultiFile ? files : null,
+      },
+      snapshot,
+    );
+    const firstChangedIdx = diffs.findIndex((item) => item.hasChanges);
+    setComparingSnapshot(snapshot);
+    setDiffFileIndex(firstChangedIdx >= 0 ? firstChangedIdx : 0);
+  }
+
+  function handleExportProjectZip() {
+    try {
+      const bytes = exportProjectToZipBytes({
+        language,
+        sourceCode: effectiveSourceCode,
+        files: isMultiFile ? files : null,
+      });
+      const blob = new Blob([bytes as BlobPart], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      const fileName = buildProjectZipFileName(
+        title.trim() || editingProject?.title || meta.label,
+      );
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      emitAppToast({
+        tone: "success",
+        title: "Projeto exportado",
+        detail: `Arquivo ${fileName} baixado com sucesso.`,
+        durationMs: 2500,
+      });
+    } catch (err) {
+      emitProblemToast(
+        createProblemDetails({
+          type: "https://codit.app/problems/sandbox-export-error",
+          title: "Não foi possível exportar o projeto",
+          status: 500,
+          detail:
+            err instanceof Error
+              ? err.message
+              : "Tente novamente em instantes.",
+        }),
+      );
+    }
+  }
+
+  async function handleImportFilesChange(
+    event: ChangeEvent<HTMLInputElement>,
+  ) {
+    const selected = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (selected.length === 0) {
+      return;
+    }
+
+    try {
+      const imported = await importProjectFromLocalFiles(selected, {
+        currentLanguage: language,
+        currentFiles: isMultiFile ? files : null,
+      });
+
+      setLanguage(imported.language);
+      if (imported.files) {
+        setFiles(imported.files);
+        const firstImportedTab = SANDBOX_FILE_TABS.find((tab) =>
+          imported.importedFileNames.some((name) =>
+            name.toLowerCase().endsWith(tab.key.slice(tab.key.lastIndexOf("."))),
+          ),
+        );
+        setActiveTab(
+          firstImportedTab?.key ?? getDefaultActiveTab(imported.language),
+        );
+      }
+      setSourceCode(imported.sourceCode);
+      setRunTrigger((current) => current + 1);
+
+      emitAppToast({
+        tone: "success",
+        title: "Arquivos importados",
+        detail: `${imported.importedFileNames.join(", ")} carregado(s) no estúdio.`,
+        durationMs: 3000,
+      });
+    } catch (err) {
+      const detail =
+        err instanceof SandboxFileImportError
+          ? err.message
+          : "Não foi possível ler os arquivos selecionados.";
+      emitProblemToast(
+        createProblemDetails({
+          type: "https://codit.app/problems/sandbox-import-error",
+          title: "Falha ao importar arquivos",
+          status: 422,
+          detail,
+        }),
+      );
+    }
   }
 
   function handleSelectLanguage(nextLanguage: SandboxLanguage) {
@@ -409,18 +599,10 @@ export function ProjectStudioModal({
     setRunTrigger((current) => current + 1);
   }, []);
 
-  const canFormatCurrentEditor = useMemo(() => {
-    if (isMultiFile) {
-      return true;
-    }
-    return (
-      language === "javascript" ||
-      language === "nodejs" ||
-      language === "html" ||
-      language === "css" ||
-      language === "html_css_js"
-    );
-  }, [isMultiFile, language]);
+  const canFormatCurrentEditor = useMemo(
+    () => canFormatStudioLanguage(language, isMultiFile),
+    [isMultiFile, language],
+  );
 
   const handleFormatCurrentCode = useCallback(async () => {
     if (!canFormatCurrentEditor || isFormatting) {
@@ -443,7 +625,12 @@ export function ProjectStudioModal({
     setIsFormatting(true);
     try {
       const formatted = await formatCodeWithPrettier(rawCode, targetLang);
-      if (isMultiFile) {
+      if (collab.isActive) {
+        collab.replaceFileText(
+          isMultiFile ? `file:${activeTab}` : "file:main",
+          formatted,
+        );
+      } else if (isMultiFile) {
         updateFileContent(activeTab, formatted);
       } else {
         setSourceCode(formatted);
@@ -474,6 +661,7 @@ export function ProjectStudioModal({
   }, [
     activeTab,
     canFormatCurrentEditor,
+    collab,
     files,
     isFormatting,
     isMultiFile,
@@ -526,13 +714,12 @@ export function ProjectStudioModal({
         title: `Versão v${snapshot.version} restaurada`,
         detail: "O código anterior foi restaurado e salvo como nova versão.",
       });
+      setComparingSnapshot(null);
       setHistoryOpen(false);
     } catch (err) {
-      const problem = buildSandboxProblemDetails(
-        err,
-        "Não foi possível restaurar a versão",
+      emitProblemToast(
+        buildSandboxProblemDetails(err, "Não foi possível restaurar a versão"),
       );
-      emitProblemToast(problem);
       if (err instanceof SandboxProjectConflictError) {
         setAutoSaveStatus("conflict");
       }
@@ -551,7 +738,11 @@ export function ProjectStudioModal({
     }
     const nextIsMulti = isMultiFileWebLanguage(fresh.primary_language);
     const nextFiles = nextIsMulti
-      ? resolveProjectFiles(fresh.primary_language, fresh.source_code, fresh.files ?? null)
+      ? resolveProjectFiles(
+          fresh.primary_language,
+          fresh.source_code,
+          fresh.files ?? null,
+        )
       : files;
     const nextSource = nextIsMulti
       ? compileProjectFilesToSource(fresh.primary_language, nextFiles)
@@ -593,14 +784,8 @@ export function ProjectStudioModal({
   }
 
   function addTag(rawTag: string) {
-    const cleaned = rawTag.replace(/^#+/, "").trim();
-    if (!cleaned || cleaned.length > 24 || tags.length >= 6) {
-      return;
-    }
-    const duplicate = tags.some(
-      (item) => item.toLowerCase() === cleaned.toLowerCase(),
-    );
-    if (duplicate) {
+    const cleaned = normalizeProjectTag(rawTag, tags);
+    if (!cleaned) {
       setTagInput("");
       return;
     }
@@ -646,7 +831,6 @@ export function ProjectStudioModal({
         ref={dialogRef}
         className="relative flex h-dvh w-full max-w-6xl flex-col overflow-hidden rounded-none border-0 bg-[var(--bg-surface)] shadow-sm sm:h-[92dvh] sm:rounded-lg sm:border sm:border-[var(--border-subtle)]"
       >
-        {/* Barra superior do IDE */}
         <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-2 pt-[calc(0.5rem+var(--codit-safe-top))] pl-[calc(0.75rem+var(--codit-safe-left))] pr-[calc(0.75rem+var(--codit-safe-right))] sm:px-4 sm:py-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <LanguageIcon language={language} size={20} />
@@ -656,9 +840,7 @@ export function ProjectStudioModal({
                   id="studio-modal-title"
                   className="font-display truncate text-sm font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-base"
                 >
-                  {editingProject
-                    ? editingProject.title
-                    : "Novo mini-projeto"}
+                  {editingProject ? editingProject.title : "Novo mini-projeto"}
                 </h2>
                 {editingProject ? (
                   <span
@@ -694,8 +876,77 @@ export function ProjectStudioModal({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            {editingProject && autoSaveStatus === "conflict" && onReloadProject ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+            <input
+              ref={importInputRef}
+              type="file"
+              multiple
+              accept=".zip,.html,.css,.js,.py"
+              aria-label="Importar arquivos locais do projeto"
+              onChange={(event) => void handleImportFilesChange(event)}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              title="Importar arquivos (.html, .css, .js, .py ou .zip)"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+            >
+              Importar
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportProjectZip}
+              title="Baixar projeto como arquivo .zip"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+            >
+              Exportar .zip
+            </button>
+
+            {appearance ? (
+              <button
+                type="button"
+                onClick={() => setEditorSettingsOpen((current) => !current)}
+                aria-expanded={editorSettingsOpen}
+                title="Configurações do editor (fonte, tab, quebra de linha e números)"
+                className={`inline-flex min-h-8 items-center justify-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                  editorSettingsOpen
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                }`}
+              >
+                Editor
+              </button>
+            ) : null}
+
+            {editingProject && userId ? (
+              <CollabPresenceBar
+                isOwner={isOwner}
+                isCollabActive={collab.isActive}
+                status={collab.status}
+                peers={collab.peers}
+                ownerOnline={collab.ownerOnline}
+                collaboratorCount={collaborators.length}
+                lastOwnerSavedVersion={
+                  collab.lastOwnerSavedVersion ?? editingProject.version
+                }
+                onOpenManageModal={
+                  isOwner ? () => setCollabModalOpen(true) : undefined
+                }
+                onLeaveCollaboration={
+                  isCollaboratorMode && onLeaveCollaboration
+                    ? () => void onLeaveCollaboration()
+                    : undefined
+                }
+              />
+            ) : null}
+
+            {editingProject &&
+            isOwner &&
+            autoSaveStatus === "conflict" &&
+            onReloadProject ? (
               <button
                 type="button"
                 onClick={() => void handleResolveConflictReload()}
@@ -703,7 +954,7 @@ export function ProjectStudioModal({
               >
                 Recarregar v+
               </button>
-            ) : editingProject && userId ? (
+            ) : editingProject && isOwner && userId ? (
               <button
                 type="button"
                 onClick={handleToggleHistory}
@@ -728,555 +979,102 @@ export function ProjectStudioModal({
           </div>
         </header>
 
-        {/* Drawer de Histórico de Versões */}
-        {historyOpen && editingProject ? (
-          <aside
-            aria-label="Histórico de versões do projeto"
-            className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="font-mono text-xs font-medium text-[var(--text-primary)]">
-                  Histórico de versões
-                </h3>
-                <p className="text-[11px] text-[var(--text-secondary)]">
-                  Restaure uma versão anterior sem perder o histórico atual.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void loadVersionHistory()}
-                  disabled={loadingVersions}
-                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
-                >
-                  {loadingVersions ? "Atualizando..." : "Atualizar"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHistoryOpen(false)}
-                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                >
-                  Ocultar
-                </button>
-              </div>
-            </div>
+        {editorSettingsOpen && appearance ? (
+          <ProjectStudioEditorSettingsBar
+            editorPrefs={editorPrefs}
+            onUpdateEditorPrefs={appearance.updateEditorPrefs}
+            onClose={() => setEditorSettingsOpen(false)}
+          />
+        ) : null}
 
-            <div className="mt-2.5 max-h-40 overflow-y-auto">
-              {loadingVersions ? (
-                <p className="py-2 text-xs text-[var(--text-secondary)]">
-                  Carregando snapshots salvos...
-                </p>
-              ) : versions.length === 0 ? (
-                <p className="py-2 text-xs text-[var(--text-secondary)]">
-                  Nenhum snapshot anterior registrado ainda. Cada salvamento ou
-                  auto-save grava uma versão aqui.
-                </p>
-              ) : (
-                <ul className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-                  {versions.map((snapshot) => {
-                    const isCurrent = snapshot.version === editingProject.version;
-                    return (
-                      <li
-                        key={snapshot.id}
-                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-semibold text-[var(--text-primary)]">
-                              v{snapshot.version}
-                            </span>
-                            {isCurrent ? (
-                              <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent-primary)]">
-                                atual
-                              </span>
-                            ) : null}
-                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                              {formatVersionTimestamp(snapshot.created_at)}
-                            </span>
-                          </div>
-                          <p className="truncate text-[11px] text-[var(--text-secondary)]">
-                            {snapshot.summary || snapshot.title} ·{" "}
-                            <span className="font-mono">
-                              {snapshot.source_code.length.toLocaleString("pt-BR")}{" "}
-                              chars
-                            </span>
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={
-                            isCurrent ||
-                            restoringVersionId === snapshot.id ||
-                            isSaving
-                          }
-                          onClick={() => void handleRestoreVersion(snapshot)}
-                          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {restoringVersionId === snapshot.id
-                            ? "Restaurando..."
-                            : "Restaurar"}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </aside>
+        {historyOpen && editingProject ? (
+          <ProjectStudioVersionsDrawer
+            editingProject={editingProject}
+            versions={versions}
+            loadingVersions={loadingVersions}
+            restoringVersionId={restoringVersionId}
+            comparingSnapshot={comparingSnapshot}
+            versionDiffFiles={versionDiffFiles}
+            diffFileIndex={diffFileIndex}
+            isSaving={isSaving}
+            onRefresh={() => void loadVersionHistory()}
+            onClose={() => {
+              setComparingSnapshot(null);
+              setHistoryOpen(false);
+            }}
+            onCancelCompare={() => setComparingSnapshot(null)}
+            onSelectDiffFileIndex={setDiffFileIndex}
+            onOpenVersionDiff={handleOpenVersionDiff}
+            onRestoreVersion={(snapshot) => void handleRestoreVersion(snapshot)}
+          />
         ) : null}
 
         <form
           onSubmit={(event) => void handleFormSubmit(event)}
           className="flex min-h-0 flex-1 flex-col"
         >
-          {/* Faixa compacta de configuração do projeto */}
-          <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 sm:px-4">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_170px_160px_auto] sm:items-center">
-              <input
-                id="codit-studio-title"
-                aria-label="Título do projeto"
-                type="text"
-                required
-                maxLength={120}
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Título do projeto (ex.: Calculadora de IMC)"
-                className="min-h-9 w-full min-w-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
-              />
+          <ProjectStudioMetadataBar
+            title={title}
+            description={description}
+            language={language}
+            visibility={visibility}
+            isPinned={isPinned}
+            tags={tags}
+            tagInput={tagInput}
+            repositoryUrl={repositoryUrl}
+            liveUrl={liveUrl}
+            isOwner={isOwner}
+            isCollaboratorMode={isCollaboratorMode}
+            ownerUsername={ownerUsername}
+            showOptionalDetails={showOptionalDetails}
+            confirmTemplateSwap={confirmTemplateSwap}
+            metaFileName={meta.fileName}
+            onTitleChange={setTitle}
+            onDescriptionChange={setDescription}
+            onSelectLanguage={handleSelectLanguage}
+            onVisibilityChange={setVisibility}
+            onToggleOptionalDetails={() =>
+              setShowOptionalDetails((current) => !current)
+            }
+            onTagInputChange={setTagInput}
+            onTagKeyDown={handleTagKeyDown}
+            onAddTag={addTag}
+            onRemoveTag={(tag) =>
+              setTags((current) => current.filter((item) => item !== tag))
+            }
+            onRepositoryUrlChange={setRepositoryUrl}
+            onLiveUrlChange={setLiveUrl}
+            onPinnedChange={setIsPinned}
+            onRequestTemplate={handleRequestTemplate}
+            onApplyTemplate={applyLanguageTemplate}
+            onCancelTemplateSwap={() => setConfirmTemplateSwap(false)}
+          />
 
-              <select
-                id="codit-studio-language"
-                aria-label="Linguagem do projeto"
-                value={language}
-                onChange={(event) =>
-                  handleSelectLanguage(event.target.value as SandboxLanguage)
-                }
-                className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
-              >
-                {ORDERED_SANDBOX_LANGUAGES.map((langId) => {
-                  const item = LANGUAGE_CATALOG[langId];
-                  return (
-                    <option key={langId} value={langId}>
-                      {item.label} ({item.fileName})
-                    </option>
-                  );
-                })}
-              </select>
-
-              <select
-                id="codit-studio-visibility"
-                aria-label="Visibilidade do projeto"
-                value={visibility}
-                onChange={(event) =>
-                  setVisibility(event.target.value as SandboxVisibility)
-                }
-                className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
-              >
-                {VISIBILITY_OPTIONS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="button"
-                onClick={() => setShowOptionalDetails((current) => !current)}
-                aria-expanded={showOptionalDetails}
-                className={`inline-flex min-h-9 items-center justify-center rounded-md border px-3 py-1.5 font-mono text-xs transition-colors ${
-                  showOptionalDetails
-                    ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {showOptionalDetails ? "Ocultar detalhes" : "Detalhes"}
-              </button>
-            </div>
-
-            {showOptionalDetails ? (
-              <div className="mt-2.5 space-y-3 border-t border-[var(--border-subtle)] pt-2.5">
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="codit-studio-description"
-                      className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
-                    >
-                      Descrição curta
-                    </label>
-                    <input
-                      id="codit-studio-description"
-                      type="text"
-                      maxLength={500}
-                      value={description}
-                      onChange={(event) => setDescription(event.target.value)}
-                      placeholder="O que este projeto faz e o que você praticou?"
-                      className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="codit-studio-tag-input"
-                      className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
-                    >
-                      Tags ({tags.length}/6)
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        id="codit-studio-tag-input"
-                        type="text"
-                        maxLength={24}
-                        value={tagInput}
-                        onChange={(event) => setTagInput(event.target.value)}
-                        onKeyDown={handleTagKeyDown}
-                        placeholder="ex.: frontend, algoritmo"
-                        className="min-h-9 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        disabled={!tagInput.trim() || tags.length >= 6}
-                        onClick={() => addTag(tagInput)}
-                        className="min-h-9 shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-50"
-                      >
-                        + Tag
-                      </button>
-                    </div>
-                    {tags.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)]"
-                          >
-                            <span>#{tag}</span>
-                            <button
-                              type="button"
-                              aria-label={`Remover tag ${tag}`}
-                              onClick={() =>
-                                setTags((current) =>
-                                  current.filter((item) => item !== tag),
-                                )
-                              }
-                              className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="codit-studio-repo"
-                      className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
-                    >
-                      Repositório GitHub
-                    </label>
-                    <input
-                      id="codit-studio-repo"
-                      type="url"
-                      maxLength={300}
-                      value={repositoryUrl}
-                      onChange={(event) => setRepositoryUrl(event.target.value)}
-                      placeholder="https://github.com/usuario/projeto"
-                      className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="codit-studio-live"
-                      className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
-                    >
-                      Demo / deploy
-                    </label>
-                    <input
-                      id="codit-studio-live"
-                      type="url"
-                      maxLength={300}
-                      value={liveUrl}
-                      onChange={(event) => setLiveUrl(event.target.value)}
-                      placeholder="https://meu-projeto.vercel.app"
-                      className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
-                    <input
-                      type="checkbox"
-                      checked={isPinned}
-                      onChange={(event) => setIsPinned(event.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent-primary)]"
-                    />
-                    <span>Fixar projeto no topo da lista</span>
-                  </label>
-
-                  {confirmTemplateSwap ? (
-                    <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                      <span className="text-[var(--accent-primary)]">
-                        Substituir código pelo modelo?
-                      </span>
-                      <button
-                        type="button"
-                        onClick={applyLanguageTemplate}
-                        className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-semibold text-[var(--accent-primary)]"
-                      >
-                        Sim
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmTemplateSwap(false)}
-                        className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[var(--text-secondary)]"
-                      >
-                        Não
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleRequestTemplate}
-                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                    >
-                      Restaurar modelo ({meta.fileName})
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Área IDE principal: Editor (--bg-code) + Preview isolado lado a lado (abas no mobile) */}
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-canvas)]">
-            {/* Abas Mobile (< lg) */}
-            <div
-              role="tablist"
-              aria-label="Alternar entre editor e preview"
-              className="grid h-9 shrink-0 grid-cols-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] lg:hidden"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mobilePane === "editor"}
-                onClick={() => setMobilePane("editor")}
-                className={`flex items-center justify-center border-b-2 px-2 font-mono text-xs transition-colors ${
-                  mobilePane === "editor"
-                    ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)]"
-                    : "border-transparent text-[var(--text-secondary)]"
-                }`}
-              >
-                <span className="truncate">
-                  {isMultiFile ? activeTab : meta.fileName}
-                </span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mobilePane === "preview"}
-                onClick={() => setMobilePane("preview")}
-                className={`flex items-center justify-center border-b-2 px-2 font-mono text-xs transition-colors ${
-                  mobilePane === "preview"
-                    ? "border-[var(--accent-primary)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)]"
-                    : "border-transparent text-[var(--text-secondary)]"
-                }`}
-              >
-                {meta.supportsLivePreview ? "Preview" : "Saída"}
-              </button>
-            </div>
-
-            {/* Split IDE */}
-            <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2 lg:divide-x lg:divide-[var(--border-subtle)]">
-              {/* Coluna Editor */}
-              <div
-                className={`min-h-0 min-w-0 flex-col bg-[var(--bg-code)] ${
-                  mobilePane === "editor" ? "flex" : "hidden lg:flex"
-                }`}
-              >
-                {/* Barra de arquivos h-9 */}
-                <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2">
-                  {isMultiFile ? (
-                    <div
-                      role="tablist"
-                      aria-label="Arquivos do projeto"
-                      className="codit-no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto"
-                    >
-                      {SANDBOX_FILE_TABS.map((tab) => {
-                        const selected = activeTab === tab.key;
-                        const hasContent = files[tab.key].trim().length > 0;
-                        return (
-                          <button
-                            key={tab.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={selected}
-                            onClick={() => setActiveTab(tab.key)}
-                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs tracking-tight transition-colors ${
-                              selected
-                                ? "bg-[var(--bg-code)] font-medium text-[var(--text-primary)]"
-                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                            }`}
-                          >
-                            <span>{tab.label}</span>
-                            {hasContent ? (
-                              <span
-                                aria-hidden="true"
-                                className="h-1.5 w-1.5 rounded-full bg-[var(--octopy-accent)]"
-                              />
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                      <span className="ml-1 hidden shrink-0 font-mono text-[11px] text-[var(--text-muted)] sm:inline">
-                        {lineCount}L
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex min-w-0 items-center gap-2 px-1">
-                      <LanguageIcon language={language} size={14} />
-                      <span className="truncate font-mono text-xs font-medium tracking-tight text-[var(--text-primary)]">
-                        {meta.fileName}
-                      </span>
-                      <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
-                        {lineCount}L
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {canFormatCurrentEditor ? (
-                      <button
-                        type="button"
-                        title="Formatar código (Shift+Alt+F)"
-                        disabled={isFormatting}
-                        onClick={() => void handleFormatCurrentCode()}
-                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-50"
-                      >
-                        {isFormatting ? "..." : "Formatar"}
-                      </button>
-                    ) : null}
-
-                    {meta.supportsLivePreview ? (
-                      <button
-                        type="button"
-                        title="Executar preview agora (Ctrl+Enter)"
-                        onClick={handleRunPreviewNow}
-                        className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
-                      >
-                        Executar
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-
-                {/* Instâncias isoladas do CodeMirror 6 por aba preservam histórico local (undo/redo) */}
-                {isMultiFile ? (
-                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
-                    {SANDBOX_FILE_TABS.map((tab) => (
-                      <div
-                        key={tab.key}
-                        role="tabpanel"
-                        aria-label={tab.label}
-                        className={
-                          activeTab === tab.key
-                            ? "flex min-h-0 flex-1 flex-col"
-                            : "hidden"
-                        }
-                      >
-                        <SandboxCodeEditor
-                          value={files[tab.key]}
-                          language={tab.editorLanguage}
-                          ariaLabel={`Editor de código ${tab.label}`}
-                          minHeight="0px"
-                          onChange={(nextVal) =>
-                            updateFileContent(tab.key, nextVal)
-                          }
-                          onRunShortcut={handleRunPreviewNow}
-                          onFormatShortcut={() => void handleFormatCurrentCode()}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
-                    <SandboxCodeEditor
-                      value={sourceCode}
-                      language={mapSandboxLanguageToEditor(language)}
-                      ariaLabel={`Código-fonte em ${meta.label}`}
-                      minHeight="0px"
-                      onChange={setSourceCode}
-                      onRunShortcut={handleRunPreviewNow}
-                      onFormatShortcut={
-                        canFormatCurrentEditor
-                          ? () => void handleFormatCurrentCode()
-                          : undefined
-                      }
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Coluna Preview */}
-              <div
-                className={`min-h-0 min-w-0 flex-col ${
-                  mobilePane === "preview" ? "flex" : "hidden lg:flex"
-                }`}
-              >
-                <SandboxPreview
-                  embedded
-                  language={language}
-                  sourceCode={effectiveSourceCode}
-                  projectTitle={title}
-                  runTrigger={runTrigger}
-                  isVisible={mobilePane === "preview" || true}
-                />
-              </div>
-            </div>
-
-            {/* Barra inferior discreta e recolhível do tutor Octopy (nunca flutuante) */}
-            <aside
-              aria-label="Dock do tutor Octopy no estúdio"
-              className="shrink-0 border-t border-[var(--border-subtle)] border-l-2 border-l-[var(--octopy-accent)] bg-[var(--bg-surface)]"
-            >
-              <div className="flex h-9 items-center justify-between gap-2 px-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  <OctopyBadge
-                    size={20}
-                    variant="coding"
-                    className="shrink-0 rounded-md"
-                  />
-                  <span className="shrink-0 font-mono text-[11px] font-medium text-[var(--octopy-accent)]">
-                    Octopy
-                  </span>
-                  <span className="truncate text-xs text-[var(--text-secondary)]">
-                    {octopyDockOpen
-                      ? "Atalhos e orientação do estúdio"
-                      : octopyStudioTip}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setOctopyDockOpen((current) => !current)}
-                  aria-expanded={octopyDockOpen}
-                  className="shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-                >
-                  {octopyDockOpen ? "Recolher" : "Dicas"}
-                </button>
-              </div>
-              {octopyDockOpen ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-                  <p className="min-w-0 flex-1">{octopyStudioTip}</p>
-                  <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
-                    Ctrl+Enter executa · Shift+Alt+F formata
-                  </span>
-                </div>
-              ) : null}
-            </aside>
-          </div>
+          <ProjectStudioEditorPane
+            title={title}
+            language={language}
+            meta={meta}
+            isMultiFile={isMultiFile}
+            files={files}
+            activeTab={activeTab}
+            sourceCode={sourceCode}
+            effectiveSourceCode={effectiveSourceCode}
+            lineCount={lineCount}
+            mobilePane={mobilePane}
+            canFormatCurrentEditor={canFormatCurrentEditor}
+            isFormatting={isFormatting}
+            runTrigger={runTrigger}
+            octopyDockOpen={octopyDockOpen}
+            octopyStudioTip={octopyStudioTip}
+            collabBindings={collab.bindings}
+            onSelectMobilePane={setMobilePane}
+            onSelectTab={setActiveTab}
+            onUpdateFileContent={updateFileContent}
+            onSourceCodeChange={setSourceCode}
+            onFormatCode={() => void handleFormatCurrentCode()}
+            onRunPreview={handleRunPreviewNow}
+            onToggleOctopyDock={() => setOctopyDockOpen((current) => !current)}
+          />
 
           {error ? (
             <p
@@ -1296,10 +1094,11 @@ export function ProjectStudioModal({
             </p>
           ) : null}
 
-          {/* Rodapé fixo com ação de salvar */}
           <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pb-[calc(0.625rem+var(--codit-safe-bottom))] pl-[calc(0.75rem+var(--codit-safe-left))] pr-[calc(0.75rem+var(--codit-safe-right))] sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <p className="font-mono text-[11px] text-[var(--text-muted)]">
-              máx. 200k chars · isolado por user_id
+              {isCollaboratorMode
+                ? "Sessão colaborativa · somente o dono persiste no banco"
+                : "máx. 200k chars · isolado por user_id"}
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
               <button
@@ -1309,20 +1108,36 @@ export function ProjectStudioModal({
               >
                 Fechar
               </button>
-              <button
-                type="submit"
-                disabled={isSaving || !isOnline}
-                className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isSaving
-                  ? "Salvando..."
-                  : editingProject
-                    ? `Atualizar (v${editingProject.version})`
-                    : "Salvar projeto"}
-              </button>
+              {isOwner ? (
+                <button
+                  type="submit"
+                  disabled={isSaving || !isOnline}
+                  className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSaving
+                    ? "Salvando..."
+                    : editingProject
+                      ? `Atualizar (v${editingProject.version})`
+                      : "Salvar projeto"}
+                </button>
+              ) : null}
             </div>
           </div>
         </form>
+
+        {editingProject && isOwner && userId ? (
+          <ProjectCollaboratorsModal
+            open={collabModalOpen}
+            ownerId={userId}
+            projectId={editingProject.id}
+            projectTitle={title || editingProject.title}
+            onClose={() => setCollabModalOpen(false)}
+            onCollaboratorsChanged={setCollaborators}
+            onCollaboratorRevoked={(targetUserId) =>
+              collab.notifyCollaboratorRevoked(targetUserId)
+            }
+          />
+        ) : null}
       </div>
     </div>
   );
