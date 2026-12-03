@@ -59,5 +59,8 @@
 - **`20261203000007_add_spaced_repetition_and_daily_challenge.sql`:** cria `public.lesson_reviews` e `public.daily_challenge_completions` (RLS estrita ao dono, escrita apenas via RPC `SECURITY DEFINER`), RPCs `schedule_lesson_review`, `get_daily_challenge`, `complete_daily_challenge`, integra agendamento SM-2 em `record_lesson_attempt` e adiciona `retention_rate` / `due_reviews_count` em `get_learning_retention_analytics`.
 
 - **`20261203000009_add_profile_preferred_locale.sql`:** adiciona `profiles.preferred_locale TEXT NOT NULL DEFAULT 'system'` com `CHECK (preferred_locale IN ('system', 'pt-BR', 'en'))`, protegido pela RLS existente de `public.profiles`.
+- **`20261204000001_add_privacy_consents.sql`:** cria `public.privacy_consents` (histórico imutável, RLS `SELECT` próprio, `UNIQUE (user_id, document_type, document_version)`), RPC `record_privacy_consent` (`codit.profile_rpc`), backfill legado, atualização de `handle_new_user`, `export_my_account_data` e `delete_my_account`.
+
+- **Épico 2 (`20261204000002_add_profile_media_and_customization.sql`):** bucket público-leitura `profile-media` (PNG/JPEG/WebP, máx. 2 MB avatar / 3 MB banner e fundo, escrita restrita à pasta `<auth.uid()>/`), colunas `avatar_path`, `banner_path`, `background_path`, `background_preset`, `background_opacity` (`0..1`) e `profile_font` (10 fontes) em `profiles` + `public_profiles` protegidas em `prevent_profile_role_escalation`, RPC `SECURITY DEFINER` `update_profile_customization`, sincronização em `sync_public_profile()`, inclusão em `export_my_account_data()` e limpeza de arquivos em `delete_my_account()`.
 
 [[INDEX]] · [[Backend]] · [[Auth-Seguranca]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[STATE]]

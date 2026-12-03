@@ -45,4 +45,84 @@ test.describe("Estúdio de Projetos", () => {
       await cleanupUsersByIds(admin, createdIds);
     }
   });
+
+  test("executa JavaScript, SQL e Python no Estúdio sob a CSP de produção", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const admin = createServiceRoleClient();
+    const user = makeUniqueUser("sandbox");
+    const createdIds: string[] = [];
+    const cspErrors: string[] = [];
+
+    page.on("console", (msg) => {
+      if (
+        msg.type() === "error" &&
+        /Content Security Policy|Refused to execute|Refused to load/i.test(
+          msg.text(),
+        )
+      ) {
+        cspErrors.push(msg.text());
+      }
+    });
+
+    async function replaceStudioEditorCode(code: string) {
+      const editor = page.locator(".cm-content").first();
+      await expect(editor).toBeVisible({ timeout: 10_000 });
+      await editor.click();
+      await page.keyboard.press("Control+A");
+      await page.keyboard.press("Backspace");
+      await page.keyboard.insertText(code);
+    }
+
+    try {
+      await signUpViaUi(page, user);
+      const userId = await findUserIdByEmail(admin, user.email);
+      if (userId) createdIds.push(userId);
+
+      const response = await page.goto("/projetos");
+      expect(response?.headers()["content-security-policy"]).toContain(
+        "script-src",
+      );
+
+      await page.getByRole("button", { name: "Novo projeto" }).first().click();
+
+      const langSelect = page.locator("#codit-studio-language");
+      await expect(langSelect).toBeVisible();
+
+      // 1. JavaScript (iframe isolado)
+      await langSelect.selectOption("javascript");
+      await replaceStudioEditorCode('console.log("oi");');
+      await page.getByRole("button", { name: "Executar", exact: true }).first().click();
+      await expect(page.getByText("oi", { exact: true }).first()).toBeVisible({
+        timeout: 10_000,
+      });
+      await expect(
+        page.getByText("Execução encerrada pelo watchdog"),
+      ).toHaveCount(0);
+
+      // 2. SQL (SQLite WASM em Worker + iframe isolado)
+      await langSelect.selectOption("sql");
+      await replaceStudioEditorCode("SELECT 1 AS ok;");
+      await page.getByRole("button", { name: "Executar SQL" }).click();
+      await expect(
+        page.getByRole("columnheader", { name: "ok" }),
+      ).toBeVisible({ timeout: 20_000 });
+      await expect(
+        page.getByRole("cell", { name: "1", exact: true }),
+      ).toBeVisible({ timeout: 10_000 });
+
+      // 3. Python (Pyodide WASM em Worker + iframe isolado)
+      await langSelect.selectOption("python");
+      await replaceStudioEditorCode('print("oi")');
+      await page.getByRole("button", { name: "Executar Python" }).click();
+      await expect(page.locator("pre").filter({ hasText: /^oi\s*$/ })).toBeVisible({
+        timeout: 45_000,
+      });
+
+      expect(cspErrors).toEqual([]);
+    } finally {
+      await cleanupUsersByIds(admin, createdIds);
+    }
+  });
 });

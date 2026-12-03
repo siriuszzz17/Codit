@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { LANGUAGE_CATALOG } from "@/modules/sandbox/language-catalog";
 import {
   capSqlTables,
   runSqlCode,
+  SQL_BOOTSTRAP_ERROR_MESSAGE,
   SQL_MAX_OUTPUT_BYTES,
   SQL_SANDBOX_SOURCE,
   type SqlWorkerLike,
@@ -94,14 +97,23 @@ describe("sql-runner (SQLite WASM Worker)", () => {
     expect(result.executionMs).toBe(12);
   });
 
-  it("encerra Worker com terminate() quando watchdog de timeout dispara", async () => {
+  it("encerra Worker com terminate() quando watchdog de timeout dispara durante execução", async () => {
     vi.useFakeTimers();
     try {
       const workerRef: { current: FakeSqlWorker | null } = { current: null };
       const promise = runSqlCode("WITH RECURSIVE x(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM x) SELECT * FROM x;", {
         timeoutMs: 100,
         workerFactory: () => {
-          workerRef.current = new FakeSqlWorker();
+          workerRef.current = new FakeSqlWorker((msg, worker) => {
+            const payload = msg as { runId: string };
+            worker.emitMessage({
+              type: "progress",
+              runId: payload.runId,
+              stage: "running",
+              percent: 80,
+              label: "Executando consulta SQL...",
+            });
+          });
           return workerRef.current;
         },
       });
@@ -115,6 +127,79 @@ describe("sql-runner (SQLite WASM Worker)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("separa orçamento de inicialização do timeout de execução SQL", async () => {
+    vi.useFakeTimers();
+    try {
+      const workerRef: { current: FakeSqlWorker | null } = { current: null };
+      const promise = runSqlCode("SELECT 1;", {
+        timeoutMs: 100,
+        bootstrapTimeoutMs: 500,
+        workerFactory: () => {
+          workerRef.current = new FakeSqlWorker();
+          return workerRef.current;
+        },
+      });
+
+      // Passa mais que timeoutMs (100ms), mas ainda dentro do bootstrapTimeoutMs (500ms)
+      await vi.advanceTimersByTimeAsync(250);
+      expect(workerRef.current?.terminated).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(250);
+      const result = await promise;
+
+      expect(workerRef.current?.terminated).toBe(true);
+      expect(result.timedOut).toBe(false);
+      expect(result.bootstrapError).toBe(true);
+      expect(result.runtimeError).toBe(SQL_BOOTSTRAP_ERROR_MESSAGE);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("garante que todas as CSPs permitem blob: em script-src e Tauri não injeta nonce em script-src", () => {
+    const root = process.cwd();
+    const vercel = JSON.parse(readFileSync(path.join(root, "vercel.json"), "utf8")) as {
+      headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+    };
+    const vercelCsp =
+      vercel.headers
+        .find((h) => h.source === "/(.*)")
+        ?.headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+    expect(vercelCsp).toMatch(/script-src[^;]*blob:/);
+
+    const nextConfig = readFileSync(path.join(root, "next.config.ts"), "utf8");
+    expect(nextConfig).toMatch(/script-src[^`]*blob:/);
+
+    const tauriConf = JSON.parse(
+      readFileSync(path.join(root, "src-tauri", "tauri.conf.json"), "utf8"),
+    ) as {
+      app: {
+        security: {
+          csp: string;
+          devCsp: string;
+          dangerousDisableAssetCspModification?: boolean | string[];
+        };
+      };
+    };
+    expect(tauriConf.app.security.csp).toMatch(/script-src[^;]*blob:/);
+    expect(tauriConf.app.security.devCsp).toMatch(/script-src[^;]*blob:/);
+    expect(tauriConf.app.security.dangerousDisableAssetCspModification).toEqual(
+      expect.arrayContaining(["script-src", "style-src"]),
+    );
+
+    const androidMain = readFileSync(
+      path.join(root, "android", "app", "src", "main", "java", "com", "codit", "app", "MainActivity.java"),
+      "utf8",
+    );
+    expect(androidMain).toMatch(/script-src[^;]*blob:/);
+
+    const sqlRunnerSrc = readFileSync(
+      path.join(root, "src", "modules", "sandbox", "sql-runner.ts"),
+      "utf8",
+    );
+    expect(sqlRunnerSrc).toMatch(/bridgeCsp[\s\S]*script-src[^;]*blob:/);
   });
 
   it("trunca resultados tabulares no limite de 16 KB", () => {

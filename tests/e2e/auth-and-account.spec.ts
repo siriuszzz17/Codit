@@ -39,12 +39,21 @@ test.describe("Autenticação, exportação LGPD e exclusão de conta", () => {
       try {
         await signInViaUi(loginPage, user.email, user.password);
 
-        // 3. Exportação LGPD JSON em /conta
+        // 3. Exportação LGPD JSON em /conta + histórico de consentimentos (sem banner antigo)
         await loginPage.goto("/conta");
         await expect(
           loginPage.getByRole("heading", {
             name: "Privacidade, Moderação e Dados (LGPD)",
           }),
+        ).toBeVisible();
+        await expect(
+          loginPage.getByTestId("privacy-consent-dialog"),
+        ).toHaveCount(0);
+        await expect(
+          loginPage.getByText("Confirme o aceite da Política de Privacidade"),
+        ).toHaveCount(0);
+        await expect(
+          loginPage.getByTestId("privacy-consent-history"),
         ).toBeVisible();
 
         const [download] = await Promise.all([
@@ -62,6 +71,8 @@ test.describe("Autenticação, exportação LGPD e exclusão de conta", () => {
           const parsed = JSON.parse(rawJson) as Record<string, unknown>;
           expect(parsed).toBeTruthy();
           expect(rawJson).toContain(user.username);
+          expect(Array.isArray(parsed.privacy_consents)).toBe(true);
+          expect((parsed.privacy_consents as unknown[]).length).toBe(1);
         }
 
         await expect(
@@ -90,6 +101,82 @@ test.describe("Autenticação, exportação LGPD e exclusão de conta", () => {
       } finally {
         await loginContext.close();
       }
+    } finally {
+      await context.close();
+      await cleanupUsersByIds(admin, createdIds);
+    }
+  });
+
+  test("exige aceite único em diálogo para conta sem consentimento e em atualização de versão sem bloquear /privacidade", async ({
+    browser,
+  }) => {
+    const admin = createServiceRoleClient();
+    const user = makeUniqueUser("consent");
+    const createdIds: string[] = [];
+
+    const { data: created, error: createErr } =
+      await admin.auth.admin.createUser({
+        email: user.email,
+        password: user.password,
+        email_confirm: true,
+        user_metadata: {
+          full_name: user.fullName,
+          username: user.username,
+        },
+      });
+    expect(createErr).toBeNull();
+    expect(created.user?.id).toBeTruthy();
+    const userId = created.user!.id;
+    createdIds.push(userId);
+
+    const context = await browser.newContext({ locale: "pt-BR" });
+    const page = await context.newPage();
+
+    try {
+      await signInViaUi(page, user.email, user.password);
+
+      // 1. Diálogo obrigatório aparece para usuário sem aceite prévio
+      const dialog = page.getByTestId("privacy-consent-dialog");
+      await expect(dialog).toBeVisible();
+
+      // 2. /privacidade não é bloqueada
+      await dialog
+        .getByRole("link", { name: "Ler Política de Privacidade" })
+        .click();
+      await expect(page).toHaveURL(/\/privacidade/);
+      await expect(page.getByTestId("privacy-consent-dialog")).toHaveCount(0);
+
+      // 3. Ao voltar para /conta, diálogo aparece; ao aceitar, grava 1 registro e não volta no reload
+      await page.goto("/conta");
+      await expect(dialog).toBeVisible();
+      await dialog
+        .getByRole("button", { name: "Aceitar e continuar" })
+        .click();
+      await expect(dialog).toHaveCount(0);
+
+      await page.reload();
+      await expect(page.getByTestId("privacy-consent-dialog")).toHaveCount(0);
+      await expect(page.getByTestId("privacy-consent-history")).toBeVisible();
+
+      const { data: rowsAfterFirst } = await admin
+        .from("privacy_consents")
+        .select("id, document_version")
+        .eq("user_id", userId);
+      expect(rowsAfterFirst?.length).toBe(1);
+
+      // 4. Simula versão anterior no perfil para validar reaceite único
+      await admin
+        .from("profiles")
+        .update({ privacy_version: "2025-01" })
+        .eq("id", userId);
+
+      await page.reload();
+      await expect(page.getByTestId("privacy-consent-dialog")).toBeVisible();
+      await page
+        .getByTestId("privacy-consent-dialog")
+        .getByRole("button", { name: "Aceitar e continuar" })
+        .click();
+      await expect(page.getByTestId("privacy-consent-dialog")).toHaveCount(0);
     } finally {
       await context.close();
       await cleanupUsersByIds(admin, createdIds);

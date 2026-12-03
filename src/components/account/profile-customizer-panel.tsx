@@ -2,27 +2,20 @@
 
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { AppearanceInlinePanel } from "@/components/layout/appearance-menu";
+import { ProfileStyleSections } from "@/components/account/profile-style-sections";
 import { NotificationPreferencesPanel } from "@/components/notifications/notification-preferences-panel";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import type {
   OctopyCompanionMood,
   ProfileAccentTheme,
   ProfileAvatarFrame,
+  ProfileBackgroundPreset,
   ProfileBannerPreset,
+  ProfileFontId,
 } from "@/lib/supabase/database.types";
 import {
-  CURATED_AVATAR_PRESETS,
   findLanguageForSkill,
-  OCTOPY_COMPANION_IDS,
-  OCTOPY_COMPANION_OPTIONS,
-  PROFILE_ACCENT_IDS,
-  PROFILE_ACCENT_THEMES,
-  PROFILE_AVATAR_FRAME_IDS,
-  PROFILE_AVATAR_FRAMES,
-  PROFILE_BANNER_IDS,
-  PROFILE_BANNERS,
   SUGGESTED_PROFILE_SKILLS,
 } from "@/modules/profiles/profile-themes";
 import {
@@ -40,6 +33,12 @@ export interface ProfileDraftState {
   linkedinUrl: string;
   websiteUrl: string;
   avatarUrl: string;
+  avatarPath: string | null;
+  bannerPath: string | null;
+  backgroundPath: string | null;
+  backgroundPreset: ProfileBackgroundPreset;
+  backgroundOpacity: number;
+  profileFont: ProfileFontId;
   bannerPreset: ProfileBannerPreset;
   accentTheme: ProfileAccentTheme;
   avatarFrame: ProfileAvatarFrame;
@@ -59,6 +58,7 @@ interface ProfileCustomizerPanelProps {
   error: string | null;
   message: string | null;
   onChangeDraft: (updater: (current: ProfileDraftState) => ProfileDraftState) => void;
+  onUploadedTempPath?: (path: string) => void;
   onDiscard: () => void;
   onSave: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
@@ -114,6 +114,7 @@ export function ProfileCustomizerPanel({
   error,
   message,
   onChangeDraft,
+  onUploadedTempPath,
   onDiscard,
   onSave,
 }: ProfileCustomizerPanelProps) {
@@ -485,283 +486,15 @@ export function ProfileCustomizerPanel({
           </div>
         </div>
       ) : activeTab === "style" ? (
-        <div className="space-y-6">
-          <div className="space-y-2.5">
-            <h3 className="text-sm font-bold text-foreground">
-              Capa do perfil
-            </h3>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {PROFILE_BANNER_IDS.map((bannerId) => {
-                const banner = PROFILE_BANNERS[bannerId];
-                const selected = draft.bannerPreset === bannerId;
-                return (
-                  <button
-                    key={bannerId}
-                    type="button"
-                    onClick={() =>
-                      onChangeDraft((current) => ({
-                        ...current,
-                        bannerPreset: bannerId,
-                      }))
-                    }
-                    className={`group overflow-hidden rounded-lg border text-left transition-all ${
-                      selected
-                        ? "border-accent ring-2 ring-accent/35"
-                        : "border-border hover:border-accent/60"
-                    }`}
-                  >
-                    <div
-                      className={`relative h-14 w-full ${banner.gradientClass}`}
-                    >
-                      <div
-                        aria-hidden="true"
-                        className={`absolute inset-0 opacity-80 ${banner.patternClass}`}
-                      />
-                      {selected ? (
-                        <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">
-                          Ativa
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="bg-surface-muted/40 px-3 py-2">
-                      <p className="text-xs font-bold text-foreground">
-                        {banner.label}
-                      </p>
-                      <p className="text-[11px] text-muted">
-                        {banner.description}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div className="space-y-2.5">
-              <h3 className="text-sm font-bold text-foreground">
-                Cor de destaque
-              </h3>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {PROFILE_ACCENT_IDS.map((themeId) => {
-                  const theme = PROFILE_ACCENT_THEMES[themeId];
-                  const selected = draft.accentTheme === themeId;
-                  return (
-                    <button
-                      key={themeId}
-                      type="button"
-                      onClick={() =>
-                        onChangeDraft((current) => ({
-                          ...current,
-                          accentTheme: themeId,
-                        }))
-                      }
-                      className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-all ${
-                        selected
-                          ? "border-accent bg-accent-soft/40 text-foreground ring-2 ring-accent/30"
-                          : "border-border bg-surface-muted/40 text-muted hover:border-accent/60 hover:text-foreground"
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="h-4 w-4 shrink-0 rounded-full border border-white/30 "
-                        style={{ backgroundColor: theme.swatchHex }}
-                      />
-                      <span className="truncate">{theme.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              <h3 className="text-sm font-bold text-foreground">
-                Moldura do avatar
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {PROFILE_AVATAR_FRAME_IDS.map((frameId) => {
-                  const frame = PROFILE_AVATAR_FRAMES[frameId];
-                  const selected = draft.avatarFrame === frameId;
-                  return (
-                    <button
-                      key={frameId}
-                      type="button"
-                      onClick={() =>
-                        onChangeDraft((current) => ({
-                          ...current,
-                          avatarFrame: frameId,
-                        }))
-                      }
-                      className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
-                        selected
-                          ? "border-accent bg-accent text-accent-foreground"
-                          : "border-border bg-surface-muted/50 text-foreground hover:border-accent/60"
-                      }`}
-                    >
-                      {frame.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            <h3 className="text-sm font-bold text-foreground">
-              Humor do companheiro Octopy
-            </h3>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {OCTOPY_COMPANION_IDS.map((moodId) => {
-                const mood = OCTOPY_COMPANION_OPTIONS[moodId];
-                const selected = draft.octopyCompanion === moodId;
-                return (
-                  <button
-                    key={moodId}
-                    type="button"
-                    onClick={() =>
-                      onChangeDraft((current) => ({
-                        ...current,
-                        octopyCompanion: moodId,
-                      }))
-                    }
-                    className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-all ${
-                      selected
-                        ? "border-accent bg-accent-soft/45 ring-2 ring-accent/30"
-                        : "border-border bg-surface-muted/40 hover:border-accent/60"
-                    }`}
-                  >
-                    <OctopyBadge
-                      size={36}
-                      variant={moodId}
-                      className="shrink-0 rounded-xl"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-foreground">
-                        {mood.label}
-                      </p>
-                      <p className="truncate text-[11px] text-muted">
-                        {mood.tagline}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-3 border-t border-border pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-bold text-foreground">
-                  Foto ou avatar
-                </h3>
-                <p className="text-xs text-muted">
-                  Escolha um avatar pixel-art do Octopy, importe do
-                  GitHub/Google ou informe uma URL HTTPS.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {googleAvatarUrl ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChangeDraft((current) => ({
-                        ...current,
-                        avatarUrl: googleAvatarUrl,
-                      }))
-                    }
-                    className="rounded-xl border border-border bg-surface-muted px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
-                  >
-                    Usar foto do Google
-                  </button>
-                ) : null}
-
-                {trimmedGithub ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChangeDraft((current) => ({
-                        ...current,
-                        avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(trimmedGithub)}`,
-                      }))
-                    }
-                    className="rounded-xl border border-border bg-surface-muted px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
-                  >
-                    Usar foto do GitHub
-                  </button>
-                ) : null}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeDraft((current) => ({
-                      ...current,
-                      avatarUrl: "",
-                    }))
-                  }
-                  className="rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-foreground"
-                >
-                  Usar iniciais
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {CURATED_AVATAR_PRESETS.map((preset) => {
-                const selected = draft.avatarUrl === preset.src;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() =>
-                      onChangeDraft((current) => ({
-                        ...current,
-                        avatarUrl: preset.src,
-                      }))
-                    }
-                    className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-all ${
-                      selected
-                        ? "border-accent bg-accent-soft/45 ring-2 ring-accent/30"
-                        : "border-border bg-surface-muted/40 hover:border-accent/60"
-                    }`}
-                  >
-                    <OctopyBadge
-                      size={36}
-                      variant={preset.variant}
-                      className="shrink-0 rounded-xl"
-                    />
-                    <span className="text-xs font-semibold text-foreground">
-                      {preset.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="codit-profile-avatar-url"
-                className="block text-xs font-semibold text-foreground"
-              >
-                URL personalizada da imagem (opcional)
-              </label>
-              <input
-                id="codit-profile-avatar-url"
-                type="text"
-                value={draft.avatarUrl}
-                onChange={(event) =>
-                  onChangeDraft((current) => ({
-                    ...current,
-                    avatarUrl: event.target.value,
-                  }))
-                }
-                placeholder="https://... ou selecione um avatar acima"
-                className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-accent focus:outline-none"
-              />
-            </div>
-          </div>
-        </div>
+        <ProfileStyleSections
+          userId={user.id}
+          draft={draft}
+          googleAvatarUrl={googleAvatarUrl}
+          trimmedGithub={trimmedGithub}
+          isOnline={isOnline}
+          onChangeDraft={onChangeDraft}
+          onUploadedTempPath={onUploadedTempPath}
+        />
       ) : activeTab === "skills" ? (
         <div className="space-y-4">
           <div>

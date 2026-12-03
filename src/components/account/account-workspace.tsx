@@ -17,8 +17,111 @@ import type {
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { DEFAULT_PROFILE_CUSTOMIZATION } from "@/modules/profiles/profile-themes";
+import {
+  removeProfileMediaPaths,
+  saveProfileCustomization,
+} from "@/modules/profiles/profile-media-service";
 import { updateProfile } from "@/modules/profiles/profile-service";
 import { listUserSandboxProjects } from "@/modules/sandbox/sandbox-project-service";
+
+export function AccountSignOutSection({
+  onSignOut,
+}: {
+  onSignOut: () => Promise<void>;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  async function handleConfirmSignOut() {
+    setIsSigningOut(true);
+    setSignOutError(null);
+    try {
+      await onSignOut();
+    } catch (error) {
+      setSignOutError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível encerrar sua sessão. Tente novamente.",
+      );
+      setIsSigningOut(false);
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby="account-sign-out-heading"
+      className="codit-panel flex flex-col gap-3 px-4 py-5 sm:px-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <h2
+            id="account-sign-out-heading"
+            className="text-xs font-semibold text-foreground sm:text-sm"
+          >
+            Sessão neste dispositivo
+          </h2>
+          <p className="text-xs text-muted">
+            Encerre sua sessão neste aparelho. Você poderá entrar novamente
+            quando quiser.
+          </p>
+        </div>
+
+        {!confirming ? (
+          <button
+            type="button"
+            onClick={() => {
+              setSignOutError(null);
+              setConfirming(true);
+            }}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-500 transition-colors hover:border-rose-500 hover:bg-rose-500/15"
+          >
+            Sair da conta
+          </button>
+        ) : null}
+      </div>
+
+      {confirming ? (
+        <div
+          role="group"
+          aria-label="Confirmar saída da conta"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/5 px-3.5 py-3"
+        >
+          <p className="text-xs font-medium text-foreground">
+            Deseja sair da sua conta neste dispositivo?
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isSigningOut}
+              onClick={() => {
+                setConfirming(false);
+                setSignOutError(null);
+              }}
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={isSigningOut}
+              onClick={() => void handleConfirmSignOut()}
+              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSigningOut ? "Saindo..." : "Confirmar saída"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {signOutError ? (
+        <p role="alert" className="text-xs font-medium text-rose-500">
+          {signOutError}
+        </p>
+      ) : null}
+    </section>
+  );
+}
 
 export function AccountWorkspace() {
   const isOnline = useIsOnline();
@@ -35,6 +138,7 @@ export function AccountWorkspace() {
 
   const [profileDraftOverride, setProfileDraftOverride] =
     useState<ProfileDraftState | null>(null);
+  const [tempUploadedPaths, setTempUploadedPaths] = useState<string[]>([]);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -55,6 +159,21 @@ export function AccountWorkspace() {
       linkedinUrl: profile?.linkedin_url ?? "",
       websiteUrl: profile?.website_url ?? "",
       avatarUrl: profile?.avatar_url ?? "",
+      avatarPath: profile?.avatar_path ?? null,
+      bannerPath: profile?.banner_path ?? null,
+      backgroundPath: profile?.background_path ?? null,
+      backgroundPreset:
+        profile?.background_preset ??
+        DEFAULT_PROFILE_CUSTOMIZATION.background_preset ??
+        "none",
+      backgroundOpacity:
+        profile?.background_opacity ??
+        DEFAULT_PROFILE_CUSTOMIZATION.background_opacity ??
+        0.25,
+      profileFont:
+        profile?.profile_font ??
+        DEFAULT_PROFILE_CUSTOMIZATION.profile_font ??
+        "default",
       bannerPreset:
         profile?.banner_preset ?? DEFAULT_PROFILE_CUSTOMIZATION.banner_preset,
       accentTheme:
@@ -84,6 +203,12 @@ export function AccountWorkspace() {
       username: baseProfileDraft.username,
       username_changed_at: null,
       avatar_url: baseProfileDraft.avatarUrl || null,
+      avatar_path: null,
+      banner_path: null,
+      background_path: null,
+      background_preset: "none",
+      background_opacity: 0.25,
+      profile_font: "default",
       role: "student",
       bio: null,
       github_username: null,
@@ -117,6 +242,12 @@ export function AccountWorkspace() {
       linkedin_url: activeDraft.linkedinUrl.trim() || null,
       website_url: activeDraft.websiteUrl.trim() || null,
       avatar_url: activeDraft.avatarUrl.trim() || null,
+      avatar_path: activeDraft.avatarPath,
+      banner_path: activeDraft.bannerPath,
+      background_path: activeDraft.backgroundPath,
+      background_preset: activeDraft.backgroundPreset,
+      background_opacity: activeDraft.backgroundOpacity,
+      profile_font: activeDraft.profileFont,
       banner_preset: activeDraft.bannerPreset,
       accent_theme: activeDraft.accentTheme,
       avatar_frame: activeDraft.avatarFrame,
@@ -214,7 +345,36 @@ export function AccountWorkspace() {
           currentProfile: resolvedCurrentProfile,
         },
       );
+
+      const previousPaths = [
+        resolvedCurrentProfile?.avatar_path,
+        resolvedCurrentProfile?.banner_path,
+        resolvedCurrentProfile?.background_path,
+        ...tempUploadedPaths,
+      ];
+
+      await saveProfileCustomization(
+        userId,
+        {
+          avatarPath: activeDraft.avatarPath,
+          bannerPath: activeDraft.bannerPath,
+          backgroundPath: activeDraft.backgroundPath,
+          backgroundPreset: activeDraft.backgroundPreset,
+          backgroundOpacity: activeDraft.backgroundOpacity,
+          profileFont: activeDraft.profileFont,
+          bannerPreset: activeDraft.bannerPreset,
+          accentTheme: activeDraft.accentTheme,
+          avatarFrame: activeDraft.avatarFrame,
+          octopyCompanion: activeDraft.octopyCompanion,
+          avatarUrl: activeDraft.avatarUrl.trim() || null,
+          updateAvatarUrl: true,
+          replacedMediaPaths: previousPaths,
+        },
+        client,
+      );
+
       await refreshProfile();
+      setTempUploadedPaths([]);
       setProfileDraftOverride(null);
       setProfileMessage("Personalizações salvas com sucesso no seu perfil!");
     } catch (error) {
@@ -331,7 +491,15 @@ export function AccountWorkspace() {
         error={profileError}
         message={profileMessage}
         onChangeDraft={handleChangeDraft}
+        onUploadedTempPath={(uploadedPath) =>
+          setTempUploadedPaths((current) => [...current, uploadedPath])
+        }
         onDiscard={() => {
+          const client = getSupabaseClient();
+          if (client && tempUploadedPaths.length > 0) {
+            void removeProfileMediaPaths(user.id, tempUploadedPaths, client);
+          }
+          setTempUploadedPaths([]);
           setProfileDraftOverride(null);
           setProfileError(null);
           setProfileMessage(null);
@@ -346,6 +514,8 @@ export function AccountWorkspace() {
         onRefreshProfile={refreshProfile}
         onSignOut={signOut}
       />
+
+      <AccountSignOutSection onSignOut={signOut} />
     </main>
   );
 }

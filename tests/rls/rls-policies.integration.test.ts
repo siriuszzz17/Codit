@@ -1458,4 +1458,256 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
       .single();
     expect(afterOtherAttempt?.preferred_locale).toBe("en");
   });
+
+  it("enforces immutability, owner isolation, idempotency, export, and deletion on privacy_consents", async () => {
+    const alice = await createSignedInActor("consent_alice");
+    const bob = await createSignedInActor("consent_bob");
+
+    // 1. Alice registra consentimento via RPC e atualiza profiles
+    const { data: firstConsent, error: firstErr } = await alice.client.rpc(
+      "record_privacy_consent",
+      {
+        p_version: "2026-11",
+        p_channel: "google_oauth",
+        p_document_type: "privacy_and_terms",
+        p_app_version: "0.1.28",
+      },
+    );
+    expect(firstErr).toBeNull();
+    expect(firstConsent?.user_id).toBe(alice.id);
+    expect(firstConsent?.document_version).toBe("2026-11");
+    expect(firstConsent?.channel).toBe("google_oauth");
+
+    // 2. Segunda chamada com mesma versão é idempotente (mantém exatamente 1 registro)
+    const { data: dupConsent, error: dupErr } = await alice.client.rpc(
+      "record_privacy_consent",
+      {
+        p_version: "2026-11",
+        p_channel: "reacceptance",
+        p_document_type: "privacy_and_terms",
+        p_app_version: "0.1.28",
+      },
+    );
+    expect(dupErr).toBeNull();
+    expect(dupConsent?.id).toBe(firstConsent?.id);
+
+    const { data: aliceRows } = await alice.client
+      .from("privacy_consents")
+      .select("*")
+      .eq("user_id", alice.id);
+    expect(aliceRows?.length).toBe(1);
+
+    // 3. profiles.terms_accepted_at e privacy_version foram atualizados
+    const { data: aliceProfile } = await alice.client
+      .from("profiles")
+      .select("terms_accepted_at, privacy_version")
+      .eq("id", alice.id)
+      .single();
+    expect(aliceProfile?.terms_accepted_at).toBeTruthy();
+    expect(aliceProfile?.privacy_version).toBe("2026-11");
+
+    // 4. Bob não consegue ler registros de Alice
+    const { data: bobReadAlice } = await bob.client
+      .from("privacy_consents")
+      .select("*")
+      .eq("user_id", alice.id);
+    expect(bobReadAlice ?? []).toHaveLength(0);
+
+    // 5. Inserção, edição e exclusão diretas na tabela são bloqueadas
+    const { error: directInsertSelfErr } = await alice.client
+      .from("privacy_consents")
+      .insert({
+        user_id: alice.id,
+        document_version: "2027-01",
+        channel: "reacceptance",
+      });
+    expect(directInsertSelfErr).not.toBeNull();
+
+    const { error: directInsertOtherErr } = await bob.client
+      .from("privacy_consents")
+      .insert({
+        user_id: alice.id,
+        document_version: "2027-02",
+        channel: "reacceptance",
+      });
+    expect(directInsertOtherErr).not.toBeNull();
+
+    const { error: directUpdateErr } = await alice.client
+      .from("privacy_consents")
+      .update({ document_version: "9999-99" } as never)
+      .eq("id", firstConsent!.id);
+    expect(directUpdateErr).not.toBeNull();
+
+    const { error: directDeleteErr } = await alice.client
+      .from("privacy_consents")
+      .delete()
+      .eq("id", firstConsent!.id);
+    expect(directDeleteErr).not.toBeNull();
+
+    // 6. Exportação LGPD inclui privacy_consents
+    const { data: exported, error: exportErr } = await alice.client.rpc(
+      "export_my_account_data",
+    );
+    expect(exportErr).toBeNull();
+    const exportedConsents = (exported as { privacy_consents?: unknown[] })
+      ?.privacy_consents;
+    expect(Array.isArray(exportedConsents)).toBe(true);
+    expect(exportedConsents?.length).toBe(1);
+
+    // 7. Nova versão gera 2º registro e atualiza profiles.privacy_version
+    const { data: secondConsent, error: secondErr } = await alice.client.rpc(
+      "record_privacy_consent",
+      {
+        p_version: "2027-01",
+        p_channel: "reacceptance",
+        p_document_type: "privacy_and_terms",
+        p_app_version: "0.1.28",
+      },
+    );
+    expect(secondErr).toBeNull();
+    expect(secondConsent?.document_version).toBe("2027-01");
+
+    const { data: aliceAfterUpdate } = await alice.client
+      .from("privacy_consents")
+      .select("id")
+      .eq("user_id", alice.id);
+    expect(aliceAfterUpdate?.length).toBe(2);
+  });
+
+  it("enforces profile-media storage RLS, update_profile_customization RPC, direct-update lock, public sync, and delete_my_account cleanup", async () => {
+    const owner = await createSignedInActor("pmedia_owner");
+    const intruder = await createSignedInActor("pmedia_intruder");
+
+    const tinyPng = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+      0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00,
+      0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
+      0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49,
+      0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ]);
+
+    const ownAvatarPath = `${owner.id}/avatar-rls1.png`;
+    const ownBannerPath = `${owner.id}/banner-rls1.png`;
+
+    // 1. Upload válido na própria pasta funciona
+    const { error: uploadOkErr } = await owner.client.storage
+      .from("profile-media")
+      .upload(ownAvatarPath, tinyPng, { contentType: "image/png" });
+    expect(uploadOkErr).toBeNull();
+
+    const { error: bannerOkErr } = await owner.client.storage
+      .from("profile-media")
+      .upload(ownBannerPath, tinyPng, { contentType: "image/png" });
+    expect(bannerOkErr).toBeNull();
+
+    // 2. Upload de SVG é rejeitado pelo bucket/política
+    const { error: svgErr } = await owner.client.storage
+      .from("profile-media")
+      .upload(
+        `${owner.id}/avatar-bad.svg`,
+        new TextEncoder().encode("<svg/>"),
+        { contentType: "image/svg+xml" },
+      );
+    expect(svgErr).not.toBeNull();
+
+    // 3. Outro usuário NÃO pode gravar na pasta do owner
+    const { error: foreignUploadErr } = await intruder.client.storage
+      .from("profile-media")
+      .upload(`${owner.id}/avatar-hack.png`, tinyPng, {
+        contentType: "image/png",
+      });
+    expect(foreignUploadErr).not.toBeNull();
+
+    // 4. UPDATE direto nos novos campos de personalização é bloqueado pelo trigger
+    const { error: directUpdateErr } = await owner.client
+      .from("profiles")
+      .update({ profile_font: "lora" } as never)
+      .eq("id", owner.id);
+    expect(directUpdateErr).not.toBeNull();
+
+    // 5. RPC rejeita caminho de outra pasta, fonte fora da lista e opacidade fora de 0..1
+    const { error: rpcForeignPathErr } = await owner.client.rpc(
+      "update_profile_customization",
+      {
+        p_avatar_path: `${intruder.id}/avatar-stolen.png`,
+        p_background_opacity: 0.3,
+        p_profile_font: "lora",
+      },
+    );
+    expect(rpcForeignPathErr).not.toBeNull();
+
+    const { error: rpcBadFontErr } = await owner.client.rpc(
+      "update_profile_customization",
+      {
+        p_avatar_path: ownAvatarPath,
+        p_background_opacity: 0.3,
+        p_profile_font: "comic_sans" as never,
+      },
+    );
+    expect(rpcBadFontErr).not.toBeNull();
+
+    const { error: rpcBadOpacityErr } = await owner.client.rpc(
+      "update_profile_customization",
+      {
+        p_avatar_path: ownAvatarPath,
+        p_background_opacity: 1.5,
+        p_profile_font: "lora",
+      },
+    );
+    expect(rpcBadOpacityErr).not.toBeNull();
+
+    // 6. RPC válida salva e sincroniza com public_profiles e export_my_account_data
+    const { data: updatedProfile, error: rpcOkErr } = await owner.client.rpc(
+      "update_profile_customization",
+      {
+        p_avatar_path: ownAvatarPath,
+        p_banner_path: ownBannerPath,
+        p_background_path: null,
+        p_background_preset: "blueprint_grid",
+        p_background_opacity: 0.65,
+        p_profile_font: "space_grotesk",
+      },
+    );
+    expect(rpcOkErr).toBeNull();
+    expect(updatedProfile?.avatar_path).toBe(ownAvatarPath);
+    expect(updatedProfile?.banner_path).toBe(ownBannerPath);
+    expect(updatedProfile?.profile_font).toBe("space_grotesk");
+
+    const { data: pubRow } = await intruder.client
+      .from("public_profiles")
+      .select("avatar_path, banner_path, background_preset, background_opacity, profile_font")
+      .eq("id", owner.id)
+      .single();
+    expect(pubRow?.avatar_path).toBe(ownAvatarPath);
+    expect(pubRow?.banner_path).toBe(ownBannerPath);
+    expect(pubRow?.background_preset).toBe("blueprint_grid");
+    expect(Number(pubRow?.background_opacity)).toBeCloseTo(0.65);
+    expect(pubRow?.profile_font).toBe("space_grotesk");
+
+    const { data: exported, error: exportErr } = await owner.client.rpc(
+      "export_my_account_data",
+    );
+    expect(exportErr).toBeNull();
+    const exportedMedia = (exported as { profile_media?: Record<string, unknown> })
+      ?.profile_media;
+    expect(exportedMedia?.avatar_path).toBe(ownAvatarPath);
+    expect(exportedMedia?.profile_font).toBe("space_grotesk");
+
+    // 7. Excluir conta remove os arquivos do bucket profile-media
+    const { data: ownerProf } = await admin
+      .from("profiles")
+      .select("username")
+      .eq("id", owner.id)
+      .single();
+    const { error: deleteErr } = await owner.client.rpc("delete_my_account", {
+      p_confirm_username: ownerProf!.username,
+    });
+    expect(deleteErr).toBeNull();
+
+    const { data: remainingFiles } = await admin.storage
+      .from("profile-media")
+      .list(owner.id);
+    expect(remainingFiles ?? []).toHaveLength(0);
+  });
 });

@@ -369,12 +369,32 @@ export function readMetadataEditorPrefs(
   return normalizeEditorPrefs(candidate);
 }
 
+function readUserScopedLocalEditorPrefs(userId: string): EditorPrefs | null {
+  if (typeof window === "undefined" || !window.localStorage) {
+    return null;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(getEditorStorageKey(userId));
+    if (!raw) {
+      return null;
+    }
+    return normalizeEditorPrefs(JSON.parse(raw) as unknown);
+  } catch {
+    return null;
+  }
+}
+
 export function resolveUserEditorPrefs(
   user: Pick<User, "id" | "user_metadata">,
 ): EditorPrefs {
-  const localPrefs = readLocalEditorPrefs(user.id);
+  const userLocalPrefs = readUserScopedLocalEditorPrefs(user.id);
   const metadataPrefs = readMetadataEditorPrefs(user);
-  const resolved = metadataPrefs ?? localPrefs ?? { ...DEFAULT_EDITOR_PREFS };
+  const fallbackLocalPrefs = readLocalEditorPrefs(null);
+  const resolved =
+    userLocalPrefs ??
+    metadataPrefs ??
+    fallbackLocalPrefs ?? { ...DEFAULT_EDITOR_PREFS };
   writeLocalEditorPrefs(resolved, user.id);
   return resolved;
 }

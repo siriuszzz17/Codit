@@ -5,6 +5,8 @@ export const SQL_SANDBOX_SOURCE = "codit-sql-sandbox";
 /** Watchdog de 5s com worker.terminate() para consultas SQL pesadas/recursivas. */
 export const SQL_EXECUTION_TIMEOUT_MS = 5000;
 export const SQL_BOOTSTRAP_TIMEOUT_MS = 20000;
+export const SQL_BOOTSTRAP_ERROR_MESSAGE =
+  "Não foi possível iniciar o ambiente SQLite. Verifique sua conexão.";
 /** Limite máximo de saída tabular serializada (16 KB). */
 export const SQL_MAX_OUTPUT_BYTES = 16 * 1024;
 export const SQL_MAX_ROWS_PER_TABLE = 200;
@@ -42,6 +44,7 @@ export interface SqlExecResult {
   truncated: boolean;
   executionMs: number;
   timedOut: boolean;
+  bootstrapError?: boolean | undefined;
   runtimeError: string | null;
 }
 
@@ -60,6 +63,7 @@ export interface SqlWorkerLike {
 
 export interface RunSqlOptions {
   timeoutMs?: number;
+  bootstrapTimeoutMs?: number;
   onProgress?: (progress: SqlLoadProgress) => void;
   workerFactory?: () => SqlWorkerLike;
 }
@@ -136,7 +140,7 @@ function createSandboxedIframeSqlWorker(): SqlWorkerLike {
 
   // Origem opaca + connect-src 'none': Worker SQLite 100% air-gapped da rede e da sessão.
   const bridgeCsp =
-    "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none';";
+    "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none';";
 
   iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="${bridgeCsp}" /></head><body><script>
 (function(){
@@ -384,6 +388,8 @@ export async function runSqlCode(
 ): Promise<SqlExecResult> {
   const runId = createSqlRunId();
   const timeoutMs = options?.timeoutMs ?? SQL_EXECUTION_TIMEOUT_MS;
+  const bootstrapTimeoutMs =
+    options?.bootstrapTimeoutMs ?? SQL_BOOTSTRAP_TIMEOUT_MS;
 
   if (
     !options?.workerFactory &&
@@ -396,6 +402,7 @@ export async function runSqlCode(
       truncated: false,
       executionMs: 0,
       timedOut: false,
+      bootstrapError: true,
       runtimeError: "Web Worker indisponível neste ambiente.",
     };
   }
@@ -405,6 +412,7 @@ export async function runSqlCode(
       options?.workerFactory,
     );
     let settled = false;
+    let executionStarted = false;
     let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
 
     const cleanup = () => {
@@ -416,7 +424,7 @@ export async function runSqlCode(
       worker.removeEventListener("error", handleError);
     };
 
-    const armWatchdog = (ms: number) => {
+    const armWatchdog = (ms: number, phase: "bootstrap" | "execution") => {
       if (watchdogTimer !== null) {
         clearTimeout(watchdogTimer);
       }
@@ -425,6 +433,21 @@ export async function runSqlCode(
         settled = true;
         cleanup();
         terminateSqlWorker(worker, isShared);
+        if (phase === "bootstrap") {
+          const message = SQL_BOOTSTRAP_ERROR_MESSAGE;
+          options?.onProgress?.({ stage: "error", percent: 0, label: message });
+          resolve({
+            runId,
+            tables: [],
+            rowsModified: 0,
+            truncated: false,
+            executionMs: 0,
+            timedOut: false,
+            bootstrapError: true,
+            runtimeError: message,
+          });
+          return;
+        }
         const message = `Tempo limite excedido (${Math.round(timeoutMs / 1000)}s). Worker SQL encerrado.`;
         options?.onProgress?.({ stage: "error", percent: 0, label: message });
         resolve({
@@ -452,9 +475,10 @@ export async function runSqlCode(
           label: typeof data.label === "string" ? data.label : "",
         });
         if (stage === "initializing") {
-          armWatchdog(SQL_BOOTSTRAP_TIMEOUT_MS);
+          armWatchdog(bootstrapTimeoutMs, "bootstrap");
         } else if (stage === "running") {
-          armWatchdog(timeoutMs);
+          executionStarted = true;
+          armWatchdog(timeoutMs, "execution");
         }
         return;
       }
@@ -466,6 +490,10 @@ export async function runSqlCode(
       settled = true;
       cleanup();
       const capped = capSqlTables(data.tables);
+      const runtimeError =
+        typeof data.runtimeError === "string" && data.runtimeError.trim()
+          ? data.runtimeError.trim()
+          : null;
 
       resolve({
         runId,
@@ -482,10 +510,8 @@ export async function runSqlCode(
             ? Math.max(0, Math.round(data.executionMs))
             : 0,
         timedOut: false,
-        runtimeError:
-          typeof data.runtimeError === "string" && data.runtimeError.trim()
-            ? data.runtimeError.trim()
-            : null,
+        bootstrapError: !executionStarted && runtimeError !== null,
+        runtimeError,
       });
     };
 
@@ -495,7 +521,11 @@ export async function runSqlCode(
       cleanup();
       terminateSqlWorker(worker, isShared);
       const errEvent = event as ErrorEvent;
-      const message = errEvent.message || "Erro no Web Worker SQL.";
+      const message =
+        errEvent.message ||
+        (executionStarted
+          ? "Erro no Web Worker SQL."
+          : SQL_BOOTSTRAP_ERROR_MESSAGE);
       options?.onProgress?.({ stage: "error", percent: 0, label: message });
       resolve({
         runId,
@@ -504,13 +534,14 @@ export async function runSqlCode(
         truncated: false,
         executionMs: 0,
         timedOut: false,
+        bootstrapError: !executionStarted,
         runtimeError: message,
       });
     };
 
     worker.addEventListener("message", handleMessage);
     worker.addEventListener("error", handleError);
-    armWatchdog(timeoutMs);
+    armWatchdog(bootstrapTimeoutMs, "bootstrap");
 
     worker.postMessage({
       type: "exec",

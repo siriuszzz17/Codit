@@ -15,10 +15,10 @@
 - **RLS + Anti-Enumeração (`20261126000001`, `20261126000002`):** todas as 19 tabelas usam RLS; `are_users_friends()` e `is_active_chat_member()` negam consultas de terceiros não participantes; `chat_conversation_members` bloqueia `UPDATE` direto de tabelas (permitido apenas via RPCs `SECURITY DEFINER` com `SET search_path = public`).
 - **Canais Realtime Privados:** `realtime.messages` exige autenticação e participação verificada (`codit_realtime_messages_*`); clientes conectam exclusivamente com `{ config: { private: true } }`.
 - **Moderação & Bloqueio Bilateral (`20261126000006`):** `public.user_blocks` desfaz amizade imediatamente e bloqueia novas solicitações, DMs, mensagens, broadcasts e visualização de projetos em ambos os sentidos; `public.moderation_reports` registra denúncias de usuários, projetos e mensagens.
-- **Conformidade LGPD (`/privacidade`, `PrivacyDataPanel`):**
-  - `accept_privacy_terms(p_version)` registra consentimento versionado.
-  - `export_my_account_data()` gera pacote JSON portável de todos os dados do titular.
-  - `delete_my_account(p_confirm_username)` exige confirmação exata do `@username` e apaga conta/dados em cascata (`auth.users` + `profiles` + anexos/tokens).
+- **Conformidade LGPD (`/privacidade`, `PrivacyConsentGate`, `PrivacyDataPanel`):**
+  - `public.privacy_consents` (imutável, sem IP/PII extra) + RPC `record_privacy_consent(p_version, p_channel, p_document_type, p_app_version)` registram consentimentos versionados e atualizam `profiles` via `codit.profile_rpc`.
+  - `PrivacyConsentGate` exige aceite único na entrada (Google OAuth, nativo ou nova versão) sem bloquear `/privacidade` nem `delete_my_account`.
+  - `export_my_account_data()` inclui `privacy_consents` no JSON portável; `delete_my_account(p_confirm_username)` remove conta, dados e `privacy_consents` em cascata (Art. 18, VI).
 
 ---
 
@@ -26,7 +26,7 @@
 
 - **Execução Web (`iframe`):** `sandbox="allow-scripts"` sem `allow-same-origin` + CSP meta `default-src 'none'` + watchdog `4s`.
 - **Execução Python (`Pyodide WASM`):** Web Worker isolado (`worker.terminate()` imediato em timeout), sem acesso ao DOM ou `localStorage`.
-- **CSP (`next.config.ts` & `src-tauri/tauri.conf.json`):** restringe scripts/conexões externas a `*.supabase.co`, `cdn.jsdelivr.net` (Pyodide) e GitHub Releases (OTA), bloqueando `object-src` e `frame-ancestors`.
+- **CSP (`vercel.json`, `next.config.ts`, `src-tauri/tauri.conf.json`, `MainActivity.java`):** restringe scripts/conexões externas a `*.supabase.co`, `cdn.jsdelivr.net` (Pyodide) e GitHub Releases (OTA), libera `https://*.googleusercontent.com` em `img-src` (e nas allowlists de avatar `profile-service.ts` e `NotificationAvatarLoader.java`), libera `blob:` em `script-src`/`worker-src` para `sql.js` WASM e desabilita a injeção automática de nonce/hash do Tauri em `script-src`/`style-src` (`dangerousDisableAssetCspModification`) para não invalidar `'unsafe-inline'` nos `<iframe sandbox="allow-scripts" srcdoc>`.
 - **Telemetria Zero-PII:** `error-reporter.ts` e `logger.ts` mascaram tokens, e-mails e chaves antes de persistir em `client_error_logs` / `error_events`.
 
 ## 4. Navegação

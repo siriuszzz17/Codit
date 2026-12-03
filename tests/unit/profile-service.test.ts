@@ -3,6 +3,7 @@ import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import type { ProfileRow } from "@/lib/supabase/database.types";
 import {
   ensureProfile,
+  getProfileByUserId,
   ProfileServiceError,
   ProfileValidationError,
   updateProfile,
@@ -508,5 +509,44 @@ describe("profile-service", () => {
     expect(result.accent_theme).toBe("emerald");
     expect(result.skills).toEqual(["React", "Go"]);
     expect(result.show_email).toBe(true);
+  });
+
+  it("preserves LGPD consent fields and extended profile metadata in normalizeProfileRow", async () => {
+    const rowWithLgpd = {
+      id: "user-lgpd",
+      email: "lgpd@codit.dev",
+      full_name: "Aluno LGPD",
+      username: "aluno_lgpd",
+      username_changed_at: null,
+      avatar_url: null,
+      role: "student" as const,
+      bio: null,
+      github_username: null,
+      terms_accepted_at: "2026-12-03T15:30:00.000Z",
+      privacy_version: "2026-11",
+      send_read_receipts: false,
+      preferred_locale: "en" as const,
+      xp_total: 120,
+      current_streak: 4,
+      created_at: "2026-12-01T12:00:00.000Z",
+      updated_at: "2026-12-03T15:30:00.000Z",
+    };
+
+    const maybeSingle = vi
+      .fn()
+      .mockResolvedValue({ data: rowWithLgpd, error: null, status: 200 });
+    const eq = vi.fn().mockReturnValue({ maybeSingle });
+    const select = vi.fn().mockReturnValue({ eq });
+    const mockClient = {
+      from: vi.fn().mockReturnValue({ select }),
+    } as unknown as CoditSupabaseClient;
+
+    const profile = await getProfileByUserId("user-lgpd", mockClient);
+    expect(profile?.terms_accepted_at).toBe("2026-12-03T15:30:00.000Z");
+    expect(profile?.privacy_version).toBe("2026-11");
+    expect(profile?.send_read_receipts).toBe(false);
+    expect(profile?.preferred_locale).toBe("en");
+    expect(profile?.xp_total).toBe(120);
+    expect(profile?.current_streak).toBe(4);
   });
 });

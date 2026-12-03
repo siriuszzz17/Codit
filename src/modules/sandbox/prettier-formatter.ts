@@ -1,9 +1,15 @@
 export type PrettierTargetLanguage = "html" | "css" | "javascript";
 
+export interface FormatCodeOptions {
+  tabWidth?: number;
+}
+
 export async function formatCodeWithPrettier(
   code: string,
   language: PrettierTargetLanguage,
+  options?: FormatCodeOptions,
 ): Promise<string> {
+  const tabWidth = options?.tabWidth === 4 ? 4 : 2;
   const prettierModule = await import("prettier/standalone");
   const prettier = prettierModule.default ?? prettierModule;
 
@@ -24,7 +30,7 @@ export async function formatCodeWithPrettier(
         babelPluginModule.default ?? babelPluginModule,
         estreePluginModule.default ?? estreePluginModule,
       ],
-      tabWidth: 2,
+      tabWidth,
       printWidth: 90,
       singleQuote: false,
     });
@@ -35,7 +41,7 @@ export async function formatCodeWithPrettier(
     return prettier.format(code, {
       parser: "css",
       plugins: [postcssPluginModule.default ?? postcssPluginModule],
-      tabWidth: 2,
+      tabWidth,
       printWidth: 90,
     });
   }
@@ -51,7 +57,7 @@ export async function formatCodeWithPrettier(
       babelPluginModule.default ?? babelPluginModule,
       estreePluginModule.default ?? estreePluginModule,
     ],
-    tabWidth: 2,
+    tabWidth,
     printWidth: 90,
     semi: true,
     singleQuote: false,

@@ -1,10 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import type { FormEvent, KeyboardEvent, RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import { VoiceNoteRecorder } from "@/components/messaging/voice-note-recorder";
 import { QUICK_EMOJIS } from "@/components/messaging/workspace/messages-formatters";
 import { SANDBOX_LANGUAGE_LABELS } from "@/components/social/social-labels";
+import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import type { SandboxProjectRow } from "@/lib/supabase/database.types";
 import {
   MAX_CODE_MESSAGE_LENGTH,
@@ -103,8 +111,77 @@ export function MessageComposer({
   onImageFileSelected,
   onAttachmentFileSelected,
 }: MessageComposerProps) {
+  const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
+  const attachmentTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const attachmentMenuRef = useRef<HTMLDivElement | null>(null);
+  const isUploadingAttachment =
+    uploadingImage || uploadingFile || uploadingAudio;
+
+  useDialogA11y({
+    open: attachmentMenuOpen,
+    containerRef: attachmentMenuRef,
+    onClose: () => setAttachmentMenuOpen(false),
+  });
+
+  useEffect(() => {
+    if (!attachmentMenuOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (!target) {
+        return;
+      }
+      if (
+        attachmentMenuRef.current?.contains(target) ||
+        attachmentTriggerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setAttachmentMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [attachmentMenuOpen]);
+
+  function handleAttachmentMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const container = attachmentMenuRef.current;
+    if (!container) {
+      return;
+    }
+    const items = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(
+        '[role="menuitem"]:not([disabled])',
+      ),
+    );
+    if (items.length === 0) {
+      return;
+    }
+    const currentIndex = items.findIndex(
+      (item) => item === document.activeElement,
+    );
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(currentIndex + 1) % items.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(currentIndex - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  }
+
   return (
-    <footer className="border-t border-border bg-surface px-3 py-2.5 sm:px-4 sm:py-3">
+    <footer className="shrink-0 border-t border-border bg-surface px-2.5 py-2 sm:px-4 sm:py-2.5">
       {!selectedSummary.canSendMessages ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-4 py-2.5 text-xs text-foreground">
           <p>
@@ -296,205 +373,288 @@ export function MessageComposer({
             }
           />
 
-          <form
-            onSubmit={onSendMessage}
-            className="flex items-end gap-1.5 rounded-lg border border-border bg-surface-muted/65 px-2.5 py-1.5 focus-within:border-accent"
-          >
-            <button
-              type="button"
-              onClick={onToggleEmojiTray}
-              aria-label="Inserir emoji"
-              title="Emojis rápidos"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-foreground"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+          <div className="relative">
+            {attachmentMenuOpen ? (
+              <div
+                ref={attachmentMenuRef}
+                id="codit-composer-attachments-menu"
+                role="menu"
+                aria-label="Opções de anexo"
+                onKeyDown={handleAttachmentMenuKeyDown}
+                className="absolute bottom-full left-0 z-30 mb-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-surface p-1.5 shadow-lg"
               >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-                <line x1="9" x2="9.01" y1="9" y2="9" />
-                <line x1="15" x2="15.01" y1="9" y2="9" />
-              </svg>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleCodeComposer}
-              aria-label="Enviar bloco de código"
-              title="Bloco de código"
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold transition-colors ${
-                codeComposerOpen
-                  ? "bg-accent-soft text-accent-strong"
-                  : "text-muted hover:bg-surface hover:text-foreground"
-              }`}
-            >
-              {"</>"}
-            </button>
-
-            <button
-              type="button"
-              disabled={!isOnline || uploadingImage}
-              onClick={() => imageInputRef.current?.click()}
-              aria-label="Anexar imagem"
-              title="Enviar imagem (até 5 MB)"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-foreground disabled:opacity-50"
-            >
-              {uploadingImage ? (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-border border-t-accent" />
-              ) : (
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAttachmentMenuOpen(false);
+                    onToggleEmojiTray();
+                  }}
+                  className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    showEmojiTray
+                      ? "bg-accent-soft text-accent-strong"
+                      : "text-foreground hover:bg-surface-muted"
+                  }`}
                 >
-                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                  <circle cx="9" cy="9" r="2" />
-                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                </svg>
-              )}
-            </button>
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="shrink-0 text-muted"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                    <line x1="9" x2="9.01" y1="9" y2="9" />
+                    <line x1="15" x2="15.01" y1="9" y2="9" />
+                  </svg>
+                  <span>Emojis rápidos</span>
+                </button>
 
-            <button
-              type="button"
-              disabled={!isOnline || uploadingFile}
-              onClick={() => fileInputRef.current?.click()}
-              aria-label="Anexar arquivo"
-              title="Anexar arquivo (TXT, MD, PDF, ZIP, JSON, CSV até 5 MB)"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-foreground disabled:opacity-50"
-            >
-              {uploadingFile ? (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-border border-t-accent" />
-              ) : (
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAttachmentMenuOpen(false);
+                    onToggleCodeComposer();
+                  }}
+                  className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    codeComposerOpen
+                      ? "bg-accent-soft text-accent-strong"
+                      : "text-foreground hover:bg-surface-muted"
+                  }`}
                 >
-                  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                </svg>
-              )}
-            </button>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex w-[17px] shrink-0 items-center justify-center font-mono text-[11px] font-bold text-muted"
+                  >
+                    {"</>"}
+                  </span>
+                  <span>Bloco de código</span>
+                </button>
 
-            <button
-              type="button"
-              disabled={!isOnline || uploadingAudio}
-              onClick={onToggleVoiceRecorder}
-              aria-label={
-                voiceRecorderOpen
-                  ? "Fechar gravador de áudio"
-                  : "Gravar mensagem de voz"
-              }
-              title="Gravar mensagem de voz (até 2 min)"
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
-                voiceRecorderOpen
-                  ? "bg-accent-soft text-accent-strong"
-                  : "text-muted hover:bg-surface hover:text-foreground"
-              }`}
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!isOnline || uploadingImage}
+                  onClick={() => {
+                    imageInputRef.current?.click();
+                    setAttachmentMenuOpen(false);
+                  }}
+                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted disabled:opacity-50"
+                >
+                  {uploadingImage ? (
+                    <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-border border-t-accent" />
+                  ) : (
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="shrink-0 text-muted"
+                    >
+                      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                      <circle cx="9" cy="9" r="2" />
+                      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                    </svg>
+                  )}
+                  <span>{uploadingImage ? "Enviando imagem..." : "Imagem"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!isOnline || uploadingFile}
+                  onClick={() => {
+                    fileInputRef.current?.click();
+                    setAttachmentMenuOpen(false);
+                  }}
+                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted disabled:opacity-50"
+                >
+                  {uploadingFile ? (
+                    <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-border border-t-accent" />
+                  ) : (
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="shrink-0 text-muted"
+                    >
+                      <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                    </svg>
+                  )}
+                  <span>{uploadingFile ? "Enviando arquivo..." : "Arquivo"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!isOnline || uploadingAudio}
+                  onClick={() => {
+                    setAttachmentMenuOpen(false);
+                    onToggleVoiceRecorder();
+                  }}
+                  className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors disabled:opacity-50 ${
+                    voiceRecorderOpen
+                      ? "bg-accent-soft text-accent-strong"
+                      : "text-foreground hover:bg-surface-muted"
+                  }`}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="shrink-0 text-muted"
+                  >
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" x2="12" y1="19" y2="22" />
+                  </svg>
+                  <span>
+                    {voiceRecorderOpen
+                      ? "Fechar gravador de voz"
+                      : "Mensagem de voz"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAttachmentMenuOpen(false);
+                    onOpenProjectPicker();
+                  }}
+                  className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    projectPickerOpen
+                      ? "bg-accent-soft text-accent-strong"
+                      : "text-foreground hover:bg-surface-muted"
+                  }`}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="shrink-0 text-muted"
+                  >
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                    <path d="m3.3 7 8.7 5 8.7-5" />
+                    <path d="M12 22V12" />
+                  </svg>
+                  <span>Compartilhar projeto</span>
+                </button>
+              </div>
+            ) : null}
+
+            <form
+              onSubmit={onSendMessage}
+              className="flex items-end gap-1.5 rounded-lg border border-border bg-surface-muted/65 px-2 py-1.5 focus-within:border-accent"
             >
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                <line x1="12" x2="12" y1="19" y2="22" />
-              </svg>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenProjectPicker}
-              aria-label="Compartilhar mini-projeto"
-              title="Compartilhar mini-projeto do Sandbox"
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
-                projectPickerOpen
-                  ? "bg-accent-soft text-accent-strong"
-                  : "text-muted hover:bg-surface hover:text-foreground"
-              }`}
-            >
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                <path d="m3.3 7 8.7 5 8.7-5" />
-                <path d="M12 22V12" />
-              </svg>
-            </button>
-
-            <label htmlFor="codit-message-composer" className="sr-only">
-              Escrever mensagem
-            </label>
-            <textarea
-              ref={composerRef}
-              id="codit-message-composer"
-              rows={1}
-              maxLength={MAX_MESSAGE_LENGTH}
-              value={messageInput}
-              onChange={(event) => onMessageInputChange(event.target.value)}
-              onKeyDown={onComposerKeyDown}
-              disabled={!isOnline || sendingMessage}
-              placeholder={
-                isOnline ? "Mensagem..." : "Sem conexão com a internet..."
-              }
-              className="max-h-28 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-2 text-base text-foreground placeholder:text-muted focus:outline-none sm:text-sm"
-            />
-
-            {messageInput.trim() ? (
               <button
-                type="submit"
-                disabled={!isOnline || sendingMessage}
-                className="inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-accent px-4 text-xs font-bold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-              >
-                {sendingMessage ? "..." : "Enviar"}
-              </button>
-            ) : (
-              <button
+                ref={attachmentTriggerRef}
                 type="button"
-                disabled={!isOnline || sendingMessage}
-                onClick={onSendQuickHeart}
-                title="Enviar curtida rápida"
-                aria-label="Enviar coração"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base transition-transform hover:scale-110 hover:bg-surface disabled:opacity-55"
+                onClick={() => setAttachmentMenuOpen((prev) => !prev)}
+                aria-label="Abrir menu de anexos"
+                aria-haspopup="menu"
+                aria-expanded={attachmentMenuOpen}
+                aria-controls="codit-composer-attachments-menu"
+                title="Anexar código, imagem, arquivo, voz ou projeto"
+                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+                  attachmentMenuOpen
+                    ? "bg-accent-soft text-accent-strong"
+                    : "text-muted hover:bg-surface hover:text-foreground"
+                }`}
               >
-                ❤️
+                {isUploadingAttachment ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-accent" />
+                ) : (
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className={`transition-transform duration-150 ${
+                      attachmentMenuOpen ? "rotate-45" : ""
+                    }`}
+                  >
+                    <path d="M12 5v14" />
+                    <path d="M5 12h14" />
+                  </svg>
+                )}
               </button>
-            )}
-          </form>
+
+              <label htmlFor="codit-message-composer" className="sr-only">
+                Escrever mensagem
+              </label>
+              <textarea
+                ref={composerRef}
+                id="codit-message-composer"
+                rows={1}
+                maxLength={MAX_MESSAGE_LENGTH}
+                value={messageInput}
+                onChange={(event) => onMessageInputChange(event.target.value)}
+                onKeyDown={onComposerKeyDown}
+                disabled={!isOnline || sendingMessage}
+                placeholder={
+                  isOnline ? "Mensagem..." : "Sem conexão com a internet..."
+                }
+                className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base text-foreground placeholder:text-muted focus:outline-none sm:text-sm"
+              />
+
+              {messageInput.trim() ? (
+                <button
+                  type="submit"
+                  disabled={!isOnline || sendingMessage}
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-accent px-4 text-xs font-bold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+                >
+                  {sendingMessage ? "..." : "Enviar"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!isOnline || sendingMessage}
+                  onClick={onSendQuickHeart}
+                  title="Enviar curtida rápida"
+                  aria-label="Enviar coração"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base transition-transform hover:scale-110 hover:bg-surface disabled:opacity-55"
+                >
+                  ❤️
+                </button>
+              )}
+            </form>
+          </div>
         </div>
       )}
     </footer>

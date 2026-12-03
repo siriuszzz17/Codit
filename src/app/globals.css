@@ -75,6 +75,8 @@
     env(safe-area-inset-left, 0px),
     var(--safe-area-inset-left, 0px)
   );
+  --codit-mobile-topbar-height: calc(3rem + 1px + var(--codit-safe-top));
+  --codit-mobile-bottombar-height: calc(3.5rem + 1px + var(--codit-safe-bottom));
 }
 
 /* Modo Claro (DESIGN.md Seção 2 — [data-theme="light"] + [data-color-mode="light"]) */
@@ -658,12 +660,23 @@ textarea {
 }
 
 .codit-mobile-nav-clearance {
-  padding-bottom: calc(3.75rem + var(--codit-safe-bottom));
+  padding-bottom: var(--codit-mobile-bottombar-height);
+}
+
+.codit-messages-viewport {
+  height: calc(
+    100dvh - var(--codit-mobile-topbar-height) -
+      var(--codit-mobile-bottombar-height)
+  );
 }
 
 @media (min-width: 1024px) {
   .codit-mobile-nav-clearance {
     padding-bottom: var(--codit-safe-bottom);
+  }
+
+  .codit-messages-viewport {
+    height: calc(100dvh - var(--codit-safe-bottom));
   }
 }
 
@@ -709,4 +722,84 @@ textarea {
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* ============================================================================
+   Self-hosted curated profile fonts (OFL, font-display: swap)
+   Applied exclusively inside .codit-profile-font-scope (never app-wide).
+   ============================================================================ */
+@font-face {
+  font-family: "Codit Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Outfit";
+  src: url("/fonts/outfit.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Space Grotesk";
+  src: url("/fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Lora";
+  src: url("/fonts/lora.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Merriweather";
+  src: url("/fonts/merriweather.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Merriweather";
+  src: url("/fonts/merriweather-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Fira Code";
+  src: url("/fonts/fira-code.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Caveat";
+  src: url("/fonts/caveat.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Patrick Hand";
+  src: url("/fonts/patrick-hand.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.codit-profile-font-scope {
+  font-family: var(--profile-font-family, inherit);
 }

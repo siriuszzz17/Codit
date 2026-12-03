@@ -57,10 +57,10 @@ public class MainActivity extends BridgeActivity {
     private static final String INTERNAL_INTENT_SECRET = UUID.randomUUID().toString();
     private static final String ANDROID_WEBVIEW_CSP =
         "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.4/full/; " +
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/pyodide/v0.27.4/full/; " +
         "worker-src 'self' blob:; " +
         "style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://avatars.githubusercontent.com; " +
+        "img-src 'self' data: blob: https://*.supabase.co https://*.googleusercontent.com https://avatars.githubusercontent.com; " +
         "font-src 'self' data:; " +
         "media-src 'self' blob:; " +
         "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net/pyodide/v0.27.4/full/ https://api.github.com https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com; " +

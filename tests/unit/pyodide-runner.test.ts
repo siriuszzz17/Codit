@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LESSON_RUNNER_SOURCE } from "@/modules/learning/assert-runner";
 import {
+  PYODIDE_BOOTSTRAP_ERROR_MESSAGE,
   PYODIDE_EXECUTION_TIMEOUT_MS,
   PYODIDE_MAX_OUTPUT_BYTES,
   PYODIDE_SANDBOX_SOURCE,
@@ -196,5 +197,96 @@ describe("pyodide-runner (Web Worker + watchdog 5s RN-202)", () => {
     expect(new TextEncoder().encode(out.text).byteLength).toBeLessThanOrEqual(
       16 * 1024,
     );
+  });
+
+  it("does not time out at 5s while Python environment is still bootstrapping", async () => {
+    vi.useFakeTimers();
+    let workerRef: FakeWorker | null = null;
+    let capturedRunId = "";
+
+    const promise = runPythonCode('print("oi")', {
+      timeoutMs: 5000,
+      bootstrapTimeoutMs: 20000,
+      workerFactory: () => {
+        workerRef = new FakeWorker((msg) => {
+          capturedRunId = String(msg.runId);
+        });
+        return workerRef;
+      },
+    });
+
+    // Passam 10s (> 5s de execução) antes mesmo de o worker responder
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(workerRef!.terminated).toBe(false);
+
+    workerRef!.emitMessage({
+      type: "progress",
+      runId: capturedRunId,
+      stage: "running",
+      percent: 100,
+      label: "Executando código Python...",
+    });
+    workerRef!.emitMessage({
+      source: PYODIDE_SANDBOX_SOURCE,
+      runId: capturedRunId,
+      stdout: "oi\n",
+      stderr: "",
+      truncated: false,
+      executionMs: 15,
+      runtimeError: null,
+    });
+
+    const result = await promise;
+    expect(result.timedOut).toBe(false);
+    expect(result.bootstrapError).toBe(false);
+    expect(result.stdout).toBe("oi\n");
+  });
+
+  it("returns dedicated bootstrapError when Python initialization times out", async () => {
+    vi.useFakeTimers();
+    let workerRef: FakeWorker | null = null;
+
+    const promise = runPythonCode('print("oi")', {
+      timeoutMs: 5000,
+      bootstrapTimeoutMs: 12000,
+      workerFactory: () => {
+        workerRef = new FakeWorker();
+        return workerRef;
+      },
+    });
+
+    await vi.advanceTimersByTimeAsync(12000);
+    const result = await promise;
+
+    expect(workerRef!.terminated).toBe(true);
+    expect(result.timedOut).toBe(false);
+    expect(result.bootstrapError).toBe(true);
+    expect(result.runtimeError).toBe(PYODIDE_BOOTSTRAP_ERROR_MESSAGE);
+  });
+
+  it("returns dedicated bootstrap message when lesson assertions bootstrap times out", async () => {
+    vi.useFakeTimers();
+    let workerRef: FakeWorker | null = null;
+
+    const promise = runPythonLessonAssertions(
+      "x = 1",
+      [{ id: "c1", label: "x == 1", expression: "x", expected: 1 }],
+      {
+        timeoutMs: 5000,
+        bootstrapTimeoutMs: 10000,
+        workerFactory: () => {
+          workerRef = new FakeWorker();
+          return workerRef;
+        },
+      },
+    );
+
+    await vi.advanceTimersByTimeAsync(10000);
+    const summary = await promise;
+
+    expect(workerRef!.terminated).toBe(true);
+    expect(summary.timedOut).toBe(false);
+    expect(summary.passed).toBe(false);
+    expect(summary.runtimeError).toBe(PYODIDE_BOOTSTRAP_ERROR_MESSAGE);
   });
 });

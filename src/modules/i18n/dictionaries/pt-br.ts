@@ -235,6 +235,111 @@ export const PT_BR_DICTIONARY = {
   "practice.runAndCheck": "Executar e validar",
   "practice.completeSuccess": "Excelente! Prática concluída com sucesso.",
   "practice.close": "Fechar prática",
+
+  // Consentimento LGPD & Histórico
+  "privacyConsent.dialogTitleFirst":
+    "Confirme a Política de Privacidade e os Termos",
+  "privacyConsent.dialogTitleUpdate":
+    "Atualizamos nossa Política de Privacidade",
+  "privacyConsent.dialogDescriptionFirst":
+    "Para continuar usando o Codit, confirme que você leu e concorda com a Política de Privacidade e os Termos de Uso (v.{{version}}).",
+  "privacyConsent.dialogDescriptionUpdate":
+    "Publicamos a versão {{version}} da Política de Privacidade e dos Termos de Uso. Confirme seu aceite para continuar usando o Codit.",
+  "privacyConsent.readPolicy": "Ler Política de Privacidade",
+  "privacyConsent.acceptButton": "Aceitar e continuar",
+  "privacyConsent.accepting": "Registrando aceite...",
+  "privacyConsent.signOutButton": "Sair da conta",
+  "privacyConsent.deleteAccountLink": "Excluir minha conta",
+  "privacyConsent.offlineError":
+    "Conecte-se à internet para registrar seu consentimento.",
+  "privacyConsent.genericError":
+    "Não foi possível registrar seu consentimento agora.",
+  "privacyConsent.deleteTitle": "Excluir conta permanentemente",
+  "privacyConsent.deleteDescription":
+    "Você pode excluir sua conta mesmo sem aceitar os termos. Esta ação é irreversível e remove definitivamente seu perfil, projetos, progresso e registros.",
+  "privacyConsent.deleteConfirmLabel": "Digite @{{username}} para confirmar",
+  "privacyConsent.deleteConfirmButton": "Confirmar exclusão",
+  "privacyConsent.deleting": "Excluindo...",
+  "privacyConsent.deleteBack": "Voltar ao aceite",
+  "privacyConsent.deleteError": "Não foi possível excluir sua conta.",
+  "privacyConsent.historyTitle": "Histórico de aceites (LGPD)",
+  "privacyConsent.historyLoading": "Carregando histórico de aceites...",
+  "privacyConsent.historyEmpty":
+    "Nenhum registro de consentimento encontrado para esta conta.",
+  "privacyConsent.historyVersion": "Versão {{version}}",
+  "privacyConsent.doc.privacy_and_terms": "Política de Privacidade e Termos",
+  "privacyConsent.doc.privacy": "Política de Privacidade",
+  "privacyConsent.doc.terms": "Termos de Uso",
+  "privacyConsent.channel.email_signup": "Cadastro por e-mail",
+  "privacyConsent.channel.google_oauth": "Login com Google",
+  "privacyConsent.channel.reacceptance": "Reaceite de versão",
+  "privacyConsent.channel.native_app": "App nativo",
+  "privacyConsent.channel.legacy_migration": "Registro anterior",
+
+  // Personalização completa do perfil (Épico 2)
+  "profileCustom.section.photo": "Foto",
+  "profileCustom.section.banner": "Banner",
+  "profileCustom.section.background": "Fundo",
+  "profileCustom.section.font": "Fonte",
+  "profileCustom.section.theme": "Tema",
+  "profileCustom.photo.title": "Foto de perfil",
+  "profileCustom.photo.hint":
+    "Envie PNG, JPEG ou WebP (máx. 2 MB), recorte em círculo ou escolha um avatar do Octopy.",
+  "profileCustom.photo.upload": "Enviar foto",
+  "profileCustom.photo.uploading": "Enviando foto...",
+  "profileCustom.photo.remove": "Remover foto",
+  "profileCustom.photo.useGoogle": "Usar foto do Google",
+  "profileCustom.photo.useGithub": "Usar foto do GitHub",
+  "profileCustom.photo.useInitials": "Usar iniciais",
+  "profileCustom.photo.presetsLabel": "Avatares Octopy",
+  "profileCustom.banner.title": "Banner do perfil",
+  "profileCustom.banner.hint":
+    "Envie uma imagem panorâmica 3:1 (PNG, JPEG ou WebP, máx. 3 MB) ou escolha um banner pronto.",
+  "profileCustom.banner.upload": "Enviar banner (3:1)",
+  "profileCustom.banner.uploading": "Enviando banner...",
+  "profileCustom.banner.remove": "Remover imagem do banner",
+  "profileCustom.banner.customActive": "Banner personalizado ativo",
+  "profileCustom.banner.presetsLabel": "Banners prontos",
+  "profileCustom.background.title": "Fundo do perfil",
+  "profileCustom.background.hint":
+    "Escolha um papel de parede pronto ou envie uma imagem (máx. 3 MB) e ajuste a opacidade com contraste garantido.",
+  "profileCustom.background.upload": "Enviar imagem de fundo",
+  "profileCustom.background.uploading": "Enviando fundo...",
+  "profileCustom.background.remove": "Remover imagem de fundo",
+  "profileCustom.background.opacityLabel": "Opacidade do fundo",
+  "profileCustom.background.contrastNote":
+    "Uma camada de contraste mantém o texto sempre legível sobre o fundo.",
+  "profileCustom.background.presetsLabel": "Papéis de parede prontos",
+  "profileCustom.background.presetNone": "Sem fundo",
+  "profileCustom.font.title": "Fonte do perfil",
+  "profileCustom.font.hint":
+    "Aplicada somente ao seu cartão de perfil (nome, bio e seções). A interface do aplicativo permanece intacta.",
+  "profileCustom.font.category.sans": "Sans",
+  "profileCustom.font.category.serif": "Serifada",
+  "profileCustom.font.category.mono": "Mono",
+  "profileCustom.font.category.handwriting": "Manuscrita",
+  "profileCustom.theme.accentTitle": "Cor de destaque",
+  "profileCustom.theme.frameTitle": "Moldura do avatar",
+  "profileCustom.theme.companionTitle": "Humor do companheiro Octopy",
+  "profileCustom.crop.titleAvatar": "Recortar foto de perfil",
+  "profileCustom.crop.titleBanner": "Recortar banner do perfil (3:1)",
+  "profileCustom.crop.subtitle":
+    "Ajuste o zoom e a posição antes de enviar. Os metadados EXIF são removidos automaticamente.",
+  "profileCustom.crop.zoom": "Zoom",
+  "profileCustom.crop.posX": "Posição horizontal",
+  "profileCustom.crop.posY": "Posição vertical",
+  "profileCustom.crop.apply": "Aplicar e enviar",
+  "profileCustom.crop.processing": "Processando...",
+  "profileCustom.save": "Salvar alterações",
+  "profileCustom.discard": "Descartar",
+  "profileCustom.unsaved": "Alterações não salvas",
+  "profileCustom.savedToast": "Personalização do perfil salva.",
+  "profileCustom.offlineUploadError":
+    "Conecte-se à internet para enviar imagens do perfil.",
+  "profileCustom.blockedNotice":
+    "Mídia personalizada oculta devido a bloqueio entre contas.",
+  "profileCustom.reportMediaHint":
+    "Inclui foto de perfil, banner, imagem de fundo, bio e links.",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

@@ -77,9 +77,94 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
         timeout: 20_000,
       });
 
-      // 5. Usuário A bloqueia Usuário B pela barra da conversa
+      // 4.1. Valida layout de Mensagens (D1, D2, D3) em 360px (mobile) e 1280px (desktop)
+      for (const viewport of [
+        { width: 360, height: 780, isMobile: true },
+        { width: 1280, height: 800, isMobile: false },
+      ]) {
+        await pageA.setViewportSize({
+          width: viewport.width,
+          height: viewport.height,
+        });
+
+        const plusBtn = pageA.getByRole("button", {
+          name: "Abrir menu de anexos",
+        });
+        await expect(plusBtn).toBeVisible();
+        await plusBtn.click();
+        const attachMenu = pageA.getByRole("menu", { name: "Opções de anexo" });
+        await expect(attachMenu).toBeVisible();
+        const menuBox = await attachMenu.boundingBox();
+        const composerBox = await composer.boundingBox();
+        expect(menuBox).not.toBeNull();
+        expect(composerBox).not.toBeNull();
+        expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(
+          composerBox!.y + 2,
+        );
+        await pageA.keyboard.press("Escape");
+        await expect(attachMenu).toBeHidden();
+
+        const layoutMetrics = await pageA.evaluate((isMobile) => {
+          const docOverflow =
+            document.documentElement.scrollWidth - window.innerWidth;
+          const threadHeader = document.querySelector("section header");
+          const composerFooter = document.querySelector("section footer");
+          const topBar = document.querySelector("body > div > header");
+          const bottomNav = document.querySelector(
+            'nav[aria-label="Navegação mobile"], nav[aria-label="Mobile navigation"]',
+          );
+          const headerButtons = threadHeader
+            ? Array.from(threadHeader.querySelectorAll("button"))
+                .filter((el) => el.getBoundingClientRect().width > 0)
+                .map((el) => {
+                  const r = el.getBoundingClientRect();
+                  return {
+                    left: r.left,
+                    right: r.right,
+                    height: r.height,
+                  };
+                })
+            : [];
+          const headerRect = threadHeader?.getBoundingClientRect() ?? null;
+          const footerRect = composerFooter?.getBoundingClientRect() ?? null;
+          const topBarRect =
+            isMobile && topBar ? topBar.getBoundingClientRect() : null;
+          const bottomNavRect =
+            isMobile && bottomNav ? bottomNav.getBoundingClientRect() : null;
+
+          return {
+            docOverflow,
+            headerButtons,
+            headerTop: headerRect?.top ?? 0,
+            topBarBottom: topBarRect?.bottom ?? 0,
+            footerBottom: footerRect?.bottom ?? 0,
+            bottomAnchor: bottomNavRect ? bottomNavRect.top : window.innerHeight,
+          };
+        }, viewport.isMobile);
+
+        expect(layoutMetrics.docOverflow).toBeLessThanOrEqual(1);
+        expect(layoutMetrics.headerTop).toBeGreaterThanOrEqual(
+          layoutMetrics.topBarBottom - 1,
+        );
+        expect(
+          Math.abs(layoutMetrics.bottomAnchor - layoutMetrics.footerBottom),
+        ).toBeLessThanOrEqual(3);
+        for (let i = 0; i < layoutMetrics.headerButtons.length; i += 1) {
+          const cur = layoutMetrics.headerButtons[i]!;
+          expect(cur.height).toBeGreaterThanOrEqual(43);
+          const next = layoutMetrics.headerButtons[i + 1];
+          if (next) {
+            expect(cur.right).toBeLessThanOrEqual(next.left + 1);
+          }
+        }
+      }
+
+      // 5. Usuário A bloqueia Usuário B pelo menu de opções da conversa
       await pageA
-        .getByRole("button", { name: "Denunciar ou bloquear usuário" })
+        .getByRole("button", { name: "Mais opções da conversa" })
+        .click();
+      await pageA
+        .getByRole("menuitem", { name: "Denunciar ou bloquear usuário" })
         .click();
 
       const reportDialog = pageA.getByRole("dialog");

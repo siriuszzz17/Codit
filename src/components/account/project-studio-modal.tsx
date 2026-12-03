@@ -624,7 +624,9 @@ export function ProjectStudioModal({
 
     setIsFormatting(true);
     try {
-      const formatted = await formatCodeWithPrettier(rawCode, targetLang);
+      const formatted = await formatCodeWithPrettier(rawCode, targetLang, {
+        tabWidth: editorPrefs.tabSize,
+      });
       if (collab.isActive) {
         collab.replaceFileText(
           isMultiFile ? `file:${activeTab}` : "file:main",
@@ -662,6 +664,7 @@ export function ProjectStudioModal({
     activeTab,
     canFormatCurrentEditor,
     collab,
+    editorPrefs.tabSize,
     files,
     isFormatting,
     isMultiFile,

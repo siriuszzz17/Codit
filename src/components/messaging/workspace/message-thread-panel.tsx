@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import type { FormEvent, RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import { CallStagePanel } from "@/components/messaging/call-stage-panel";
 import { ChatAudioAttachment } from "@/components/messaging/chat-audio-attachment";
 import { ChatFileAttachment } from "@/components/messaging/chat-file-attachment";
@@ -17,6 +24,7 @@ import {
 import { SANDBOX_LANGUAGE_LABELS } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { SkeletonList } from "@/components/ui/skeleton";
+import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import type {
   ChatReactionEmoji,
   ModerationTargetType,
@@ -153,16 +161,83 @@ export function MessageThreadPanel({
   onToggleReaction,
   onDeleteMessage,
 }: MessageThreadPanelProps) {
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const headerMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const headerMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y({
+    open: headerMenuOpen,
+    containerRef: headerMenuRef,
+    onClose: () => setHeaderMenuOpen(false),
+  });
+
+  useEffect(() => {
+    if (!headerMenuOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (!target) {
+        return;
+      }
+      if (
+        headerMenuRef.current?.contains(target) ||
+        headerMenuTriggerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setHeaderMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [headerMenuOpen]);
+
+  function handleHeaderMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const container = headerMenuRef.current;
+    if (!container) {
+      return;
+    }
+    const items = Array.from(
+      container.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not([disabled])',
+      ),
+    );
+    if (items.length === 0) {
+      return;
+    }
+    const currentIndex = items.findIndex(
+      (item) => item === document.activeElement,
+    );
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(currentIndex + 1) % items.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(currentIndex - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  }
+
   return (
     <>
       {/* Topbar da conversa */}
-      <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2.5 py-2 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"
             onClick={onBackToList}
             aria-label="Voltar para conversas"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-surface-muted md:hidden"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-surface-muted md:hidden"
           >
             <svg
               width="20"
@@ -180,7 +255,7 @@ export function MessageThreadPanel({
           </button>
 
           {selectedSummary.conversation.kind === "group" ? (
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-accent-soft text-xs font-extrabold text-accent-strong">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-accent-soft text-xs font-extrabold text-accent-strong sm:h-10 sm:w-10">
               G{selectedSummary.activeMemberCount}
             </span>
           ) : (
@@ -192,11 +267,11 @@ export function MessageThreadPanel({
               username={selectedSummary.directPeer?.username}
               avatarUrl={selectedSummary.directPeer?.avatar_url}
               size="sm"
-              className="rounded-full"
+              className="shrink-0 rounded-full"
             />
           )}
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-bold text-foreground sm:text-base">
               {selectedSummary.displayTitle}
             </h2>
@@ -216,95 +291,12 @@ export function MessageThreadPanel({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onToggleSearch}
-            title="Buscar mensagens nesta conversa"
-            aria-label="Buscar mensagens nesta conversa"
-            className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border px-2.5 text-xs font-semibold transition-colors ${
-              searchOpen
-                ? "border-accent bg-accent-soft text-accent-strong"
-                : "border-border bg-surface-muted text-muted hover:border-accent hover:text-foreground"
-            }`}
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-          </button>
-
-          {hasNotifications ? (
-            <button
-              type="button"
-              onClick={onToggleConversationMute}
-              title={
-                isConversationMuted
-                  ? "Reativar notificações desta conversa"
-                  : "Silenciar notificações desta conversa"
-              }
-              aria-label={
-                isConversationMuted
-                  ? "Reativar notificações desta conversa"
-                  : "Silenciar notificações desta conversa"
-              }
-              className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border px-2.5 text-xs font-semibold transition-colors ${
-                isConversationMuted
-                  ? "border-[var(--accent-primary)]/50 bg-[var(--accent-soft)] text-foreground"
-                  : "border-border bg-surface-muted text-muted hover:border-accent hover:text-foreground"
-              }`}
-            >
-              {isConversationMuted ? (
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
-                  <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
-                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                  <line x1="2" x2="22" y1="2" y2="22" />
-                </svg>
-              ) : (
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                </svg>
-              )}
-            </button>
-          ) : null}
-
+        <div className="flex shrink-0 items-center gap-1">
           {activeCallInSelected ? (
             <button
               type="button"
               onClick={() => void onLeaveVoiceCall()}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-3 py-1.5 text-xs font-semibold text-[var(--bg-canvas)] hover:opacity-90"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-3 py-1.5 text-xs font-semibold text-[var(--bg-canvas)] hover:opacity-90"
             >
               Sair da chamada
             </button>
@@ -319,11 +311,12 @@ export function MessageThreadPanel({
                 }
                 onClick={() => onJoinVoiceCall()}
                 title="Iniciar chamada de voz"
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-3 py-1.5 text-xs font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
+                aria-label="Iniciar chamada de voz"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-2.5 py-1.5 text-xs font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
               >
                 <svg
-                  width="14"
-                  height="14"
+                  width="15"
+                  height="15"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -334,7 +327,9 @@ export function MessageThreadPanel({
                 >
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                 </svg>
-                <span>{isJoiningCall ? "Conectando..." : "Voz"}</span>
+                <span className="hidden sm:inline">
+                  {isJoiningCall ? "Conectando..." : "Voz"}
+                </span>
               </button>
 
               <button
@@ -347,11 +342,11 @@ export function MessageThreadPanel({
                 onClick={() => onJoinVoiceCall({ withVideo: true })}
                 title="Iniciar chamada de vídeo"
                 aria-label="Iniciar chamada de vídeo"
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-55"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
               >
                 <svg
-                  width="14"
-                  height="14"
+                  width="15"
+                  height="15"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -368,44 +363,234 @@ export function MessageThreadPanel({
             </>
           )}
 
-          {selectedSummary.conversation.kind === "group" ? (
+          <div className="relative">
             <button
+              ref={headerMenuTriggerRef}
               type="button"
-              onClick={onOpenMembersModal}
-              aria-label="Gerenciar membros do grupo"
-              className="inline-flex min-h-9 items-center justify-center rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent"
+              onClick={() => setHeaderMenuOpen((prev) => !prev)}
+              aria-label="Mais opções da conversa"
+              aria-haspopup="menu"
+              aria-expanded={headerMenuOpen}
+              aria-controls="codit-thread-header-menu"
+              title="Mais opções da conversa"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border transition-colors ${
+                headerMenuOpen
+                  ? "border-accent bg-accent-soft text-accent-strong"
+                  : "border-border bg-surface-muted text-foreground hover:border-accent"
+              }`}
             >
-              Membros ({selectedSummary.activeMemberCount}/{MAX_GROUP_MEMBERS})
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="5" r="1.25" fill="currentColor" />
+                <circle cx="12" cy="12" r="1.25" fill="currentColor" />
+                <circle cx="12" cy="19" r="1.25" fill="currentColor" />
+              </svg>
             </button>
-          ) : selectedSummary.directPeer ? (
-            <>
-              <Link
-                href={`/comunidade/perfil?u=${encodeURIComponent(selectedSummary.directPeer.username)}`}
-                className="inline-flex min-h-9 items-center justify-center rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent"
+
+            {headerMenuOpen ? (
+              <div
+                ref={headerMenuRef}
+                id="codit-thread-header-menu"
+                role="menu"
+                aria-label="Opções da conversa"
+                onKeyDown={handleHeaderMenuKeyDown}
+                className="absolute right-0 top-full z-30 mt-1.5 w-56 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-surface p-1.5 shadow-lg"
               >
-                Perfil
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!selectedSummary.directPeer) {
-                    return;
-                  }
-                  onOpenReport({
-                    targetType: "user",
-                    targetId: selectedSummary.directPeer.id,
-                    targetLabel: `${selectedSummary.directPeer.full_name} (@${selectedSummary.directPeer.username})`,
-                    blockUserId: selectedSummary.directPeer.id,
-                  });
-                }}
-                title="Denunciar ou bloquear usuário"
-                aria-label="Denunciar ou bloquear usuário"
-                className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--status-error)]/30 bg-[var(--status-error)]/10 px-2.5 py-1.5 text-xs font-semibold text-[var(--status-error)] hover:bg-[var(--status-error)]/20"
-              >
-                Moderar
-              </button>
-            </>
-          ) : null}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHeaderMenuOpen(false);
+                    onToggleSearch();
+                  }}
+                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    searchOpen
+                      ? "bg-accent-soft text-accent-strong"
+                      : "text-foreground hover:bg-surface-muted"
+                  }`}
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="shrink-0 text-muted"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <span>
+                    {searchOpen ? "Fechar busca" : "Buscar na conversa"}
+                  </span>
+                </button>
+
+                {hasNotifications ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setHeaderMenuOpen(false);
+                      onToggleConversationMute();
+                    }}
+                    className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+                  >
+                    {isConversationMuted ? (
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="shrink-0 text-muted"
+                      >
+                        <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
+                        <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
+                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                        <line x1="2" x2="22" y1="2" y2="22" />
+                      </svg>
+                    ) : (
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="shrink-0 text-muted"
+                      >
+                        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                      </svg>
+                    )}
+                    <span>
+                      {isConversationMuted
+                        ? "Reativar notificações"
+                        : "Silenciar notificações"}
+                    </span>
+                  </button>
+                ) : null}
+
+                {selectedSummary.conversation.kind === "group" ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setHeaderMenuOpen(false);
+                      onOpenMembersModal();
+                    }}
+                    aria-label="Gerenciar membros do grupo"
+                    className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+                  >
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="shrink-0 text-muted"
+                    >
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    <span>
+                      Membros ({selectedSummary.activeMemberCount}/
+                      {MAX_GROUP_MEMBERS})
+                    </span>
+                  </button>
+                ) : selectedSummary.directPeer ? (
+                  <>
+                    <Link
+                      role="menuitem"
+                      href={`/comunidade/perfil?u=${encodeURIComponent(selectedSummary.directPeer.username)}`}
+                      onClick={() => setHeaderMenuOpen(false)}
+                      className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+                    >
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="shrink-0 text-muted"
+                      >
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M20 21a8 8 0 0 0-16 0" />
+                      </svg>
+                      <span>Ver perfil</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHeaderMenuOpen(false);
+                        if (!selectedSummary.directPeer) {
+                          return;
+                        }
+                        onOpenReport({
+                          targetType: "user",
+                          targetId: selectedSummary.directPeer.id,
+                          targetLabel: `${selectedSummary.directPeer.full_name} (@${selectedSummary.directPeer.username})`,
+                          blockUserId: selectedSummary.directPeer.id,
+                        });
+                      }}
+                      aria-label="Denunciar ou bloquear usuário"
+                      className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/10"
+                    >
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="shrink-0"
+                      >
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                        <path d="M12 8v4" />
+                        <path d="M12 16h.01" />
+                      </svg>
+                      <span>Moderar</span>
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
       </header>
 

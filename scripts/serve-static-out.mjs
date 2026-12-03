@@ -1,8 +1,11 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+const __scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_VERCEL_CONFIG_PATH = path.resolve(__scriptDir, "..", "vercel.json");
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -105,8 +108,90 @@ export function resolveStaticFilePath(rootDir, rawPathname) {
   return { status: 404, filePath: null };
 }
 
-export function createStaticServer(rootDir) {
+/**
+ * Lê as regras de cabeçalhos de segurança diretamente do `vercel.json`
+ * para que o servidor estático de E2E aplique a mesma CSP de produção sem duplicação.
+ */
+export function loadVercelHeaderRules(vercelConfigPath = DEFAULT_VERCEL_CONFIG_PATH) {
+  if (!existsSync(vercelConfigPath)) {
+    return [];
+  }
+  const raw = readFileSync(vercelConfigPath, "utf8");
+  const parsed = JSON.parse(raw);
+  if (!parsed || !Array.isArray(parsed.headers)) {
+    return [];
+  }
+  return parsed.headers
+    .filter(
+      (entry) =>
+        entry &&
+        typeof entry.source === "string" &&
+        Array.isArray(entry.headers),
+    )
+    .map((entry) => ({
+      source: entry.source,
+      regex: new RegExp(`^${entry.source}$`),
+      headers: entry.headers.filter(
+        (h) => h && typeof h.key === "string" && typeof h.value === "string",
+      ),
+    }));
+}
+
+function adaptCspForLocalHttp(cspValue) {
+  const directives = cspValue
+    .split(";")
+    .map((d) => d.trim())
+    .filter((d) => d && d.toLowerCase() !== "upgrade-insecure-requests");
+
+  return directives
+    .map((directive) => {
+      if (directive.startsWith("connect-src ")) {
+        return `${directive} http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321`;
+      }
+      if (directive.startsWith("img-src ")) {
+        return `${directive} http://127.0.0.1:54321 http://localhost:54321`;
+      }
+      if (directive.startsWith("media-src ")) {
+        return `${directive} http://127.0.0.1:54321 http://localhost:54321`;
+      }
+      return directive;
+    })
+    .join("; ");
+}
+
+/** @returns {Record<string, string>} */
+export function resolveVercelHeadersForPath(
+  pathname,
+  rules,
+  options = { isLocalHttp: true },
+) {
+  /** @type {Record<string, string>} */
+  const result = {};
+  for (const rule of rules) {
+    if (!rule.regex.test(pathname)) {
+      continue;
+    }
+    for (const { key, value } of rule.headers) {
+      const lowerKey = key.toLowerCase();
+      if (options.isLocalHttp && lowerKey === "strict-transport-security") {
+        continue;
+      }
+      if (options.isLocalHttp && lowerKey === "content-security-policy") {
+        result[key] = adaptCspForLocalHttp(value);
+      } else {
+        result[key] = value;
+      }
+    }
+  }
+  return result;
+}
+
+export function createStaticServer(rootDir, options = {}) {
   const resolvedRoot = path.resolve(rootDir);
+  const vercelHeaderRules = loadVercelHeaderRules(
+    options.vercelConfigPath ?? DEFAULT_VERCEL_CONFIG_PATH,
+  );
+  const isLocalHttp = options.isLocalHttp ?? true;
 
   return http.createServer(async (req, res) => {
     const method = (req.method || "GET").toUpperCase();
@@ -137,11 +222,17 @@ export function createStaticServer(rootDir) {
 
     try {
       const content = await readFile(resolved.filePath);
+      const securityHeaders = resolveVercelHeadersForPath(
+        pathname,
+        vercelHeaderRules,
+        { isLocalHttp },
+      );
       res.writeHead(resolved.status, {
-        "Content-Type": getMimeType(resolved.filePath),
-        "Content-Length": String(content.byteLength),
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
+        ...securityHeaders,
+        "Content-Type": getMimeType(resolved.filePath),
+        "Content-Length": String(content.byteLength),
       });
       if (method === "HEAD") {
         res.end();

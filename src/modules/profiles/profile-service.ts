@@ -14,8 +14,13 @@ import {
 } from "@/lib/supabase/errors";
 import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
 import {
+  clampBackgroundOpacity,
+  getProfileFontMeta,
+} from "@/modules/profiles/profile-fonts";
+import {
   DEFAULT_PROFILE_CUSTOMIZATION,
   isAllowedAvatarPath,
+  isAllowedProfileBackgroundPreset,
   OCTOPY_COMPANION_IDS,
   PROFILE_ACCENT_IDS,
   PROFILE_AVATAR_FRAME_IDS,
@@ -39,10 +44,7 @@ function emptyStringToNull(value: unknown): unknown {
   return value;
 }
 
-const TRUSTED_AVATAR_HOSTS = new Set([
-  "lh3.googleusercontent.com",
-  "avatars.githubusercontent.com",
-]);
+const TRUSTED_AVATAR_HOSTS = new Set(["avatars.githubusercontent.com"]);
 
 function isSafeHttpUrl(rawUrl: string): boolean {
   try {
@@ -62,6 +64,8 @@ function isTrustedAvatarHttpsUrl(rawUrl: string): boolean {
     const host = parsed.hostname.toLowerCase();
     return (
       TRUSTED_AVATAR_HOSTS.has(host) ||
+      (host.endsWith(".googleusercontent.com") &&
+        host.length > ".googleusercontent.com".length) ||
       (host.endsWith(".supabase.co") && host.length > ".supabase.co".length)
     );
   } catch {
@@ -270,7 +274,28 @@ type RawProfileDbRow = Pick<
   | "created_at"
   | "updated_at"
 > &
-  Partial<Pick<ProfileRow, "username" | "username_changed_at">> &
+  Partial<
+    Pick<
+      ProfileRow,
+      | "username"
+      | "username_changed_at"
+      | "color_mode"
+      | "app_theme"
+      | "wallpaper_preset"
+      | "wallpaper_intensity"
+      | "preferred_locale"
+      | "notification_prefs"
+      | "xp_total"
+      | "current_streak"
+      | "last_activity_date"
+      | "badges"
+      | "onboarding_completed_at"
+      | "terms_accepted_at"
+      | "privacy_version"
+      | "last_seen_at"
+      | "send_read_receipts"
+    >
+  > &
   Partial<ProfileCustomizationFields>;
 
 function readLocalProfilePrefs(
@@ -345,6 +370,51 @@ export function normalizeProfileRow(
         ? raw.username_changed_at
         : null,
     avatar_url: raw.avatar_url,
+    ...(raw.avatar_path !== undefined
+      ? {
+          avatar_path:
+            typeof raw.avatar_path === "string" && raw.avatar_path.trim() !== ""
+              ? raw.avatar_path.trim()
+              : null,
+        }
+      : {}),
+    ...(raw.banner_path !== undefined
+      ? {
+          banner_path:
+            typeof raw.banner_path === "string" && raw.banner_path.trim() !== ""
+              ? raw.banner_path.trim()
+              : null,
+        }
+      : {}),
+    ...(raw.background_path !== undefined
+      ? {
+          background_path:
+            typeof raw.background_path === "string" &&
+            raw.background_path.trim() !== ""
+              ? raw.background_path.trim()
+              : null,
+        }
+      : {}),
+    ...(raw.background_preset !== undefined
+      ? {
+          background_preset: isAllowedProfileBackgroundPreset(
+            raw.background_preset,
+          )
+            ? raw.background_preset
+            : "none",
+        }
+      : {}),
+    ...(raw.background_opacity !== undefined
+      ? {
+          background_opacity: clampBackgroundOpacity(
+            raw.background_opacity,
+            0.25,
+          ),
+        }
+      : {}),
+    ...(raw.profile_font !== undefined
+      ? { profile_font: getProfileFontMeta(raw.profile_font).id }
+      : {}),
     role: raw.role,
     bio: raw.bio,
     github_username: raw.github_username,
@@ -390,6 +460,43 @@ export function normalizeProfileRow(
       raw.show_email !== undefined
         ? raw.show_email
         : (fallback?.show_email ?? DEFAULT_PROFILE_CUSTOMIZATION.show_email),
+    ...(raw.color_mode !== undefined ? { color_mode: raw.color_mode } : {}),
+    ...(raw.app_theme !== undefined ? { app_theme: raw.app_theme } : {}),
+    ...(raw.wallpaper_preset !== undefined
+      ? { wallpaper_preset: raw.wallpaper_preset }
+      : {}),
+    ...(raw.wallpaper_intensity !== undefined
+      ? { wallpaper_intensity: raw.wallpaper_intensity }
+      : {}),
+    ...(raw.preferred_locale !== undefined
+      ? { preferred_locale: raw.preferred_locale }
+      : {}),
+    ...(raw.notification_prefs !== undefined
+      ? { notification_prefs: raw.notification_prefs }
+      : {}),
+    ...(raw.xp_total !== undefined ? { xp_total: raw.xp_total } : {}),
+    ...(raw.current_streak !== undefined
+      ? { current_streak: raw.current_streak }
+      : {}),
+    ...(raw.last_activity_date !== undefined
+      ? { last_activity_date: raw.last_activity_date }
+      : {}),
+    ...(raw.badges !== undefined ? { badges: raw.badges } : {}),
+    ...(raw.onboarding_completed_at !== undefined
+      ? { onboarding_completed_at: raw.onboarding_completed_at }
+      : {}),
+    ...(raw.terms_accepted_at !== undefined
+      ? { terms_accepted_at: raw.terms_accepted_at }
+      : {}),
+    ...(raw.privacy_version !== undefined
+      ? { privacy_version: raw.privacy_version }
+      : {}),
+    ...(raw.last_seen_at !== undefined
+      ? { last_seen_at: raw.last_seen_at }
+      : {}),
+    ...(raw.send_read_receipts !== undefined
+      ? { send_read_receipts: raw.send_read_receipts }
+      : {}),
     created_at: raw.created_at,
     updated_at: raw.updated_at,
   };

@@ -4,7 +4,9 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   getMimeType,
+  loadVercelHeaderRules,
   resolveStaticFilePath,
+  resolveVercelHeadersForPath,
 } from "../../scripts/serve-static-out.mjs";
 
 describe("serve-static-out", () => {
@@ -86,5 +88,29 @@ describe("serve-static-out", () => {
       "application/manifest+json; charset=utf-8",
     );
     expect(getMimeType("unknown.bin")).toBe("application/octet-stream");
+  });
+
+  it("aplica cabeçalhos de segurança e CSP diretamente do vercel.json", () => {
+    const rules = loadVercelHeaderRules(path.join(process.cwd(), "vercel.json"));
+    expect(rules.length).toBeGreaterThan(0);
+
+    const pageHeaders = resolveVercelHeadersForPath("/projetos", rules, {
+      isLocalHttp: true,
+    });
+    expect(pageHeaders["X-Frame-Options"]).toBe("DENY");
+    expect(pageHeaders["Content-Security-Policy"]).toContain("script-src");
+    expect(pageHeaders["Content-Security-Policy"]).toContain("blob:");
+    expect(pageHeaders["Content-Security-Policy"]).not.toContain(
+      "upgrade-insecure-requests",
+    );
+    expect(pageHeaders["Strict-Transport-Security"]).toBeUndefined();
+
+    const swHeaders = resolveVercelHeadersForPath("/sw.js", rules, {
+      isLocalHttp: true,
+    });
+    expect(swHeaders["Service-Worker-Allowed"]).toBe("/");
+    expect(swHeaders["Content-Security-Policy"]).toBe(
+      "default-src 'self'; script-src 'self'",
+    );
   });
 });

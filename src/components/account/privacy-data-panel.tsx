@@ -6,14 +6,46 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
-import type { ProfileRow } from "@/lib/supabase/database.types";
-import { CURRENT_PRIVACY_VERSION } from "@/modules/auth/auth-schemas";
+import type {
+  PrivacyConsentChannel,
+  PrivacyConsentDocumentType,
+  PrivacyConsentRow,
+  ProfileRow,
+} from "@/lib/supabase/database.types";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { updateSendReadReceiptsPreference } from "@/modules/messaging/messaging-service";
+import { listMyPrivacyConsents } from "@/modules/privacy/privacy-consent-service";
 import {
   listBlockedUsers,
   unblockUser,
   type BlockedUserItem,
 } from "@/modules/social/social-service";
+
+function getConsentDocKey(docType: PrivacyConsentDocumentType) {
+  switch (docType) {
+    case "privacy":
+      return "privacyConsent.doc.privacy" as const;
+    case "terms":
+      return "privacyConsent.doc.terms" as const;
+    default:
+      return "privacyConsent.doc.privacy_and_terms" as const;
+  }
+}
+
+function getConsentChannelKey(channel: PrivacyConsentChannel) {
+  switch (channel) {
+    case "email_signup":
+      return "privacyConsent.channel.email_signup" as const;
+    case "google_oauth":
+      return "privacyConsent.channel.google_oauth" as const;
+    case "native_app":
+      return "privacyConsent.channel.native_app" as const;
+    case "legacy_migration":
+      return "privacyConsent.channel.legacy_migration" as const;
+    default:
+      return "privacyConsent.channel.reacceptance" as const;
+  }
+}
 
 export interface PrivacyDataPanelProps {
   userId: string;
@@ -31,7 +63,9 @@ export function PrivacyDataPanel({
   onSignOut,
 }: PrivacyDataPanelProps) {
   const router = useRouter();
-  const [acceptingTerms, setAcceptingTerms] = useState(false);
+  const { locale, t } = useI18n();
+  const [consents, setConsents] = useState<PrivacyConsentRow[]>([]);
+  const [loadingConsents, setLoadingConsents] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState<BlockedUserItem[]>([]);
   const [unblockingId, setUnblockingId] = useState<string | null>(null);
@@ -76,10 +110,23 @@ export function PrivacyDataPanel({
         // Silencia se migration de user_blocks ainda não foi aplicada.
       });
 
+    void listMyPrivacyConsents(userId, client)
+      .then((list) => {
+        if (!cancelled) {
+          setConsents(list);
+          setLoadingConsents(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadingConsents(false);
+        }
+      });
+
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, profile.terms_accepted_at, profile.privacy_version]);
 
   async function handleToggleReadReceipts(nextValue: boolean) {
     if (!isOnline) {
@@ -112,39 +159,6 @@ export function PrivacyDataPanel({
       );
     } finally {
       setSavingReadReceipts(false);
-    }
-  }
-
-  async function handleAcceptTerms() {
-    if (!isOnline) {
-      setError("Conecte-se à internet para registrar seu aceite.");
-      return;
-    }
-    const client = getSupabaseClient();
-    if (!client) {
-      setError("Cliente Supabase não configurado.");
-      return;
-    }
-    setAcceptingTerms(true);
-    setError(null);
-    setFeedback(null);
-    try {
-      const { error: rpcError } = await client.rpc("accept_privacy_terms", {
-        p_version: CURRENT_PRIVACY_VERSION,
-      });
-      if (rpcError) {
-        throw new Error(rpcError.message);
-      }
-      await onRefreshProfile();
-      setFeedback("Aceite da Política de Privacidade registrado com sucesso.");
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível registrar o aceite dos termos.",
-      );
-    } finally {
-      setAcceptingTerms(false);
     }
   }
 
@@ -284,44 +298,68 @@ export function PrivacyDataPanel({
         </Link>
       </div>
 
-      {!profile.terms_accepted_at ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/45 bg-amber-500/10 p-4 text-xs text-foreground"
-        >
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-semibold">
-              Confirme o aceite da Política de Privacidade (v.
-              {CURRENT_PRIVACY_VERSION})
-            </p>
-            <p className="text-muted">
-              Registre seu consentimento de primeiro acesso conforme a LGPD.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={acceptingTerms || !isOnline}
-            onClick={() => void handleAcceptTerms()}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl bg-accent px-4 py-1.5 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-60"
+      <div className="space-y-2 rounded-2xl border border-border bg-surface-muted/40 p-4">
+        <h3 className="text-xs font-bold text-foreground">
+          {t("privacyConsent.historyTitle")}
+        </h3>
+        {loadingConsents ? (
+          <p className="text-xs text-muted">
+            {t("privacyConsent.historyLoading")}
+          </p>
+        ) : consents.length > 0 ? (
+          <ul
+            data-testid="privacy-consent-history"
+            className="divide-y divide-border/70"
           >
-            {acceptingTerms ? "Registrando..." : "Aceitar termos"}
-          </button>
-        </div>
-      ) : (
-        <p className="text-xs text-muted">
-          Termos aceitos em{" "}
-          <strong className="text-foreground">
-            {new Intl.DateTimeFormat("pt-BR", {
-              dateStyle: "short",
-              timeStyle: "short",
-            }).format(Date.parse(profile.terms_accepted_at))}
-          </strong>{" "}
-          · Versão{" "}
-          <code className="font-mono text-foreground">
-            {profile.privacy_version ?? CURRENT_PRIVACY_VERSION}
-          </code>
-        </p>
-      )}
+            {consents.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-semibold text-foreground">
+                    {t(getConsentDocKey(item.document_type))}{" "}
+                    <code className="font-mono text-[11px] text-accent-strong">
+                      {t("privacyConsent.historyVersion", {
+                        version: item.document_version,
+                      })}
+                    </code>
+                  </p>
+                  <p className="text-[11px] text-muted">
+                    {t(getConsentChannelKey(item.channel))}
+                  </p>
+                </div>
+                <time
+                  dateTime={item.accepted_at}
+                  className="shrink-0 font-mono text-[11px] text-muted"
+                >
+                  {new Intl.DateTimeFormat(locale, {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  }).format(Date.parse(item.accepted_at))}
+                </time>
+              </li>
+            ))}
+          </ul>
+        ) : profile.terms_accepted_at ? (
+          <p className="text-xs text-muted">
+            {t("privacyConsent.historyVersion", {
+              version: profile.privacy_version ?? "2026-11",
+            })}{" "}
+            ·{" "}
+            <strong className="text-foreground">
+              {new Intl.DateTimeFormat(locale, {
+                dateStyle: "short",
+                timeStyle: "short",
+              }).format(Date.parse(profile.terms_accepted_at))}
+            </strong>
+          </p>
+        ) : (
+          <p className="text-xs text-muted">
+            {t("privacyConsent.historyEmpty")}
+          </p>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface-muted/40 p-4">
         <div className="min-w-0 flex-1 space-y-0.5">

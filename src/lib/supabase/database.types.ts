@@ -55,6 +55,20 @@ export type OctopyCompanionMood =
   | "headphones"
   | "happy";
 
+export type ProfileBackgroundPreset = "none" | WallpaperPresetId;
+
+export type ProfileFontId =
+  | "default"
+  | "inter"
+  | "outfit"
+  | "space_grotesk"
+  | "lora"
+  | "merriweather"
+  | "jetbrains_mono"
+  | "fira_code"
+  | "caveat"
+  | "patrick_hand";
+
 export type SandboxLanguage =
   | "html_css_js"
   | "html"
@@ -118,6 +132,38 @@ export type ModerationReportStatus =
   | "resolved"
   | "dismissed";
 
+export type PrivacyConsentDocumentType =
+  | "privacy_and_terms"
+  | "privacy"
+  | "terms";
+
+export type PrivacyConsentChannel =
+  | "email_signup"
+  | "google_oauth"
+  | "reacceptance"
+  | "native_app"
+  | "legacy_migration";
+
+export type PrivacyConsentRow = {
+  id: string;
+  user_id: string;
+  document_type: PrivacyConsentDocumentType;
+  document_version: string;
+  channel: PrivacyConsentChannel;
+  app_version: string;
+  accepted_at: string;
+};
+
+export type PrivacyConsentInsert = {
+  id?: string;
+  user_id: string;
+  document_type?: PrivacyConsentDocumentType;
+  document_version: string;
+  channel: PrivacyConsentChannel;
+  app_version?: string;
+  accepted_at?: string;
+};
+
 export type ChatMessageMetadataJson = {
   language?: string;
   filename?: string;
@@ -170,6 +216,12 @@ export type ProfileRow = {
   username: string;
   username_changed_at: string | null;
   avatar_url: string | null;
+  avatar_path?: string | null;
+  banner_path?: string | null;
+  background_path?: string | null;
+  background_preset?: ProfileBackgroundPreset;
+  background_opacity?: number;
+  profile_font?: ProfileFontId;
   role: ProfileRole;
   bio: string | null;
   github_username: string | null;
@@ -209,6 +261,12 @@ export type ProfileInsert = {
   username?: string;
   username_changed_at?: string | null;
   avatar_url?: string | null;
+  avatar_path?: string | null;
+  banner_path?: string | null;
+  background_path?: string | null;
+  background_preset?: ProfileBackgroundPreset;
+  background_opacity?: number;
+  profile_font?: ProfileFontId;
   role?: ProfileRole;
   bio?: string | null;
   github_username?: string | null;
@@ -246,6 +304,12 @@ export type ProfileUpdate = {
   full_name?: string;
   username?: string;
   avatar_url?: string | null;
+  avatar_path?: string | null;
+  banner_path?: string | null;
+  background_path?: string | null;
+  background_preset?: ProfileBackgroundPreset;
+  background_opacity?: number;
+  profile_font?: ProfileFontId;
   role?: ProfileRole;
   bio?: string | null;
   github_username?: string | null;
@@ -282,6 +346,12 @@ export type PublicProfileRow = {
   username: string;
   full_name: string;
   avatar_url: string | null;
+  avatar_path?: string | null;
+  banner_path?: string | null;
+  background_path?: string | null;
+  background_preset?: ProfileBackgroundPreset;
+  background_opacity?: number;
+  profile_font?: ProfileFontId;
   bio: string | null;
   github_username: string | null;
   headline: string | null;
@@ -1698,6 +1768,20 @@ export type Database = {
           },
         ];
       };
+      privacy_consents: {
+        Row: PrivacyConsentRow;
+        Insert: PrivacyConsentInsert;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "fk_privacy_consents_user_id";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -1906,6 +1990,32 @@ export type Database = {
           p_reply_to_message_id: string | null;
         };
         Returns: boolean;
+      };
+      record_privacy_consent: {
+        Args: {
+          p_version?: string;
+          p_channel?: Exclude<PrivacyConsentChannel, "legacy_migration">;
+          p_document_type?: PrivacyConsentDocumentType;
+          p_app_version?: string;
+        };
+        Returns: PrivacyConsentRow;
+      };
+      update_profile_customization: {
+        Args: {
+          p_avatar_path?: string | null;
+          p_banner_path?: string | null;
+          p_background_path?: string | null;
+          p_background_preset?: ProfileBackgroundPreset;
+          p_background_opacity?: number;
+          p_profile_font?: ProfileFontId;
+          p_banner_preset?: ProfileBannerPreset | null;
+          p_accent_theme?: ProfileAccentTheme | null;
+          p_avatar_frame?: ProfileAvatarFrame | null;
+          p_octopy_companion?: OctopyCompanionMood | null;
+          p_avatar_url?: string | null;
+          p_update_avatar_url?: boolean;
+        };
+        Returns: ProfileRow;
       };
       accept_privacy_terms: {
         Args: {

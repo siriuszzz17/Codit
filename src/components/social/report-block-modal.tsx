@@ -8,6 +8,7 @@ import type {
   ModerationReportReason,
   ModerationTargetType,
 } from "@/lib/supabase/database.types";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   blockUser,
   submitModerationReport,
@@ -51,6 +52,7 @@ export function ReportBlockModal({
   onClose,
   onBlockedChange,
 }: ReportBlockModalProps) {
+  const { t } = useI18n();
   const [reason, setReason] = useState<ModerationReportReason>("harassment");
   const [details, setDetails] = useState("");
   const [submittingReport, setSubmittingReport] = useState(false);
@@ -183,6 +185,11 @@ export function ReportBlockModal({
               {targetTitle}
             </h2>
             <p className="truncate text-xs text-muted">{targetLabel}</p>
+            {targetType === "user" ? (
+              <p className="mt-0.5 text-[11px] text-muted">
+                {t("profileCustom.reportMediaHint")}
+              </p>
+            ) : null}
           </div>
           <button
             type="button"

@@ -225,7 +225,7 @@ public final class NotificationAvatarLoader {
             }
             String lower = host.toLowerCase(Locale.US);
             boolean trustedHost =
-                "lh3.googleusercontent.com".equals(lower) ||
+                (lower.endsWith(".googleusercontent.com") && lower.length() > ".googleusercontent.com".length()) ||
                 "avatars.githubusercontent.com".equals(lower) ||
                 (lower.endsWith(".supabase.co") && lower.length() > ".supabase.co".length());
             if (!trustedHost) {

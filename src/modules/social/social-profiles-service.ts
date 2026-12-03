@@ -1,6 +1,7 @@
 import { requireSupabaseClient, type CoditSupabaseClient } from "@/lib/supabase/client";
 import type { FriendshipRow, PublicProfileRow } from "@/lib/supabase/database.types";
 import { resolveRelationStatus } from "@/modules/social/social-friendships-service";
+import { checkUsersBlocked } from "@/modules/social/social-moderation-service";
 import { listVisibleProjectsByAuthor } from "@/modules/social/social-projects-service";
 import {
   coditUsernameSchema,
@@ -221,11 +222,15 @@ export async function getPublicProfileBundle(
           status: 200,
         });
 
-  const [friendshipsResult, friendCount, projects] = await Promise.all([
-    friendshipsPromise,
-    getProfileFriendCount(profile.id, client),
-    listVisibleProjectsByAuthor(profile.id, viewerId, client),
-  ]);
+  const [friendshipsResult, friendCount, projects, isBlocked] =
+    await Promise.all([
+      friendshipsPromise,
+      getProfileFriendCount(profile.id, client),
+      listVisibleProjectsByAuthor(profile.id, viewerId, client),
+      viewerId && viewerId !== profile.id
+        ? checkUsersBlocked(viewerId, profile.id, client)
+        : Promise.resolve(false),
+    ]);
 
   if (friendshipsResult.error) {
     throw toSocialServiceError(friendshipsResult.error, {
@@ -241,11 +246,24 @@ export async function getPublicProfileBundle(
     friendshipsResult.data ?? [],
   );
 
+  // Blocked users must not see custom uploaded media of the profile that blocked them.
+  const sanitizedProfile: PublicProfileRow = isBlocked
+    ? {
+        ...profile,
+        avatar_url: null,
+        avatar_path: null,
+        banner_path: null,
+        background_path: null,
+        background_preset: "none",
+      }
+    : profile;
+
   return {
-    profile,
+    profile: sanitizedProfile,
     relation,
     friendCount,
-    projects,
+    projects: isBlocked ? [] : projects,
     hasPublicCustomizationColumns,
+    isBlocked,
   };
 }

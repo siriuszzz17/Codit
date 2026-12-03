@@ -10,6 +10,7 @@ import {
   isRemoteRuntimeTarget,
 } from "@/modules/sandbox/language-catalog";
 import {
+  PYODIDE_BOOTSTRAP_ERROR_MESSAGE,
   PYODIDE_EXECUTION_TIMEOUT_MS,
   resetPyodideWorker,
   runPythonCode,
@@ -31,6 +32,7 @@ import {
 import {
   resetSqlWorker,
   runSqlCode,
+  SQL_BOOTSTRAP_ERROR_MESSAGE,
   SQL_EXECUTION_TIMEOUT_MS,
   SQL_SAMPLE_TABLES,
   type SqlExecResult,
@@ -122,7 +124,11 @@ export function SandboxPreview({
   } | null>(null);
   const [logs, setLogs] = useState<ConsoleEntry[]>([]);
   const [readyRunId, setReadyRunId] = useState<string | null>(null);
-  const [timedOutRunId, setTimedOutRunId] = useState<string | null>(null);
+  const [timedOutRun, setTimedOutRun] = useState<{
+    runId: string;
+    reason: "execution" | "handshake";
+  } | null>(null);
+  const iframeLoadedRunIdRef = useRef<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const isPythonPyodide = meta.defaultRuntimeTarget === "client_pyodide";
@@ -268,7 +274,8 @@ export function SandboxPreview({
         lastExecutedRef.current = { language, sourceCode };
         setLogs([]);
         setReadyRunId(null);
-        setTimedOutRunId(null);
+        setTimedOutRun(null);
+        iframeLoadedRunIdRef.current = null;
         setExecutedPayload({ language, sourceCode });
         setRunCounter((current) => current + 1);
         return;
@@ -323,7 +330,8 @@ export function SandboxPreview({
       lastExecutedRef.current = { language, sourceCode };
       setLogs([]);
       setReadyRunId(null);
-      setTimedOutRunId(null);
+      setTimedOutRun(null);
+      iframeLoadedRunIdRef.current = null;
       setExecutedPayload({ language, sourceCode });
       setRunCounter((current) => current + 1);
     }, delayMs);
@@ -334,7 +342,8 @@ export function SandboxPreview({
   }, [language, meta.supportsLivePreview, sourceCode]);
 
   const activeRunId = `codit-run-${runCounter}`;
-  const isTimedOut = timedOutRunId === activeRunId;
+  const isTimedOut = timedOutRun?.runId === activeRunId;
+  const timeoutReason = isTimedOut ? timedOutRun.reason : null;
   const isReady = readyRunId === activeRunId;
   const needsAsyncTranspile =
     meta.supportsLivePreview &&
@@ -421,7 +430,11 @@ export function SandboxPreview({
     const timeoutId = isVisible
       ? window.setTimeout(() => {
           if (!gotReady) {
-            setTimedOutRunId(activeRunId);
+            const reason =
+              iframeLoadedRunIdRef.current === activeRunId
+                ? "handshake"
+                : "execution";
+            setTimedOutRun({ runId: activeRunId, reason });
           }
         }, SANDBOX_EXECUTION_TIMEOUT_MS)
       : null;
@@ -479,7 +492,7 @@ export function SandboxPreview({
   }, [activeRunId, isVisible, meta.supportsLivePreview]);
 
   function handleIframeLoad() {
-    setReadyRunId(activeRunId);
+    iframeLoadedRunIdRef.current = activeRunId;
     try {
       iframeRef.current?.contentWindow?.postMessage(
         {
@@ -498,7 +511,8 @@ export function SandboxPreview({
     lastExecutedRef.current = { language, sourceCode };
     setLogs([]);
     setReadyRunId(null);
-    setTimedOutRunId(null);
+    setTimedOutRun(null);
+    iframeLoadedRunIdRef.current = null;
     setExecutedPayload({ language, sourceCode });
     setRunCounter((current) => current + 1);
   }
@@ -579,6 +593,29 @@ export function SandboxPreview({
                 no Worker dedicado e capturar stdout/stderr (máx. 16 KB, timeout
                 5s).
               </p>
+            </div>
+          ) : pythonResult.bootstrapError ? (
+            <div
+              role="alert"
+              className="space-y-2 rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--text-primary)]"
+            >
+              <p className="font-sans text-xs font-semibold text-[var(--status-error)]">
+                {PYODIDE_BOOTSTRAP_ERROR_MESSAGE}
+              </p>
+              {pythonResult.runtimeError &&
+              pythonResult.runtimeError !== PYODIDE_BOOTSTRAP_ERROR_MESSAGE ? (
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  {pythonResult.runtimeError}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void handleRunPython()}
+                disabled={pythonRunning}
+                className="rounded-md bg-[var(--accent-primary)] px-3 py-1 font-sans text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+              >
+                Tentar de novo
+              </button>
             </div>
           ) : pythonResult.timedOut ? (
             <div
@@ -743,6 +780,29 @@ export function SandboxPreview({
                 </code>
                 ).
               </p>
+            </div>
+          ) : sqlResult.bootstrapError ? (
+            <div
+              role="alert"
+              className="space-y-2 rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--text-primary)]"
+            >
+              <p className="font-sans text-xs font-semibold text-[var(--status-error)]">
+                {SQL_BOOTSTRAP_ERROR_MESSAGE}
+              </p>
+              {sqlResult.runtimeError &&
+              sqlResult.runtimeError !== SQL_BOOTSTRAP_ERROR_MESSAGE ? (
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  {sqlResult.runtimeError}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void handleRunSql()}
+                disabled={sqlRunning}
+                className="rounded-md bg-[var(--accent-primary)] px-3 py-1 font-sans text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+              >
+                Tentar de novo
+              </button>
             </div>
           ) : sqlResult.timedOut ? (
             <div
@@ -1103,7 +1163,9 @@ export function SandboxPreview({
           />
           <span className="truncate font-mono text-xs tracking-tight text-[var(--text-primary)]">
             {isTimedOut
-              ? "watchdog 4s (tempo limite)"
+              ? timeoutReason === "handshake"
+                ? "sandbox não respondeu"
+                : "watchdog 4s (tempo limite)"
               : isReady
                 ? getRuntimeLabel(language)
                 : "executando..."}
@@ -1130,21 +1192,46 @@ export function SandboxPreview({
 
       <div className="relative min-h-[220px] flex-1 bg-white">
         {isTimedOut ? (
-          <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-3 bg-[var(--bg-code)] p-5 text-center text-[var(--text-primary)]">
-            <p className="font-mono text-xs font-semibold text-[var(--accent-primary)]">
-              Execução encerrada pelo watchdog de segurança (4s)
-            </p>
-            <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
-              Verifique se há algum loop infinito no seu código e clique em
-              &ldquo;Reiniciar sandbox&rdquo;.
-            </p>
-            <button
-              type="button"
-              onClick={handleRerun}
-              className="rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
-            >
-              Reiniciar sandbox
-            </button>
+          <div
+            role="alert"
+            className="flex h-full min-h-[220px] flex-col items-center justify-center gap-3 bg-[var(--bg-code)] p-5 text-center text-[var(--text-primary)]"
+          >
+            {timeoutReason === "handshake" ? (
+              <>
+                <p className="font-mono text-xs font-semibold text-[var(--status-error)]">
+                  O ambiente de preview não respondeu ao handshake
+                </p>
+                <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
+                  O iframe carregou, mas não confirmou a inicialização. Verifique
+                  se algum bloqueio de segurança ou extensão está interferindo e
+                  tente novamente.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleRerun}
+                  className="rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+                >
+                  Tentar de novo
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="font-mono text-xs font-semibold text-[var(--accent-primary)]">
+                  Execução encerrada pelo watchdog de segurança (4s)
+                </p>
+                <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Verifique se há algum loop infinito no seu código e clique em
+                  &ldquo;Reiniciar sandbox&rdquo;.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleRerun}
+                  className="rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+                >
+                  Reiniciar sandbox
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <iframe

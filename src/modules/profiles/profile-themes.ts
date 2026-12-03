@@ -2,7 +2,9 @@ import type {
   OctopyCompanionMood,
   ProfileAccentTheme,
   ProfileAvatarFrame,
+  ProfileBackgroundPreset,
   ProfileBannerPreset,
+  ProfileFontId,
   SandboxLanguage,
 } from "@/lib/supabase/database.types";
 
@@ -345,6 +347,27 @@ export const SUGGESTED_PROFILE_SKILLS: readonly SuggestedSkillItem[] = [
   { label: "Tailwind CSS" },
 ] as const;
 
+export const PROFILE_BACKGROUND_PRESET_IDS: readonly ProfileBackgroundPreset[] = [
+  "none",
+  "original",
+  "blueprint_grid",
+  "circuit_traces",
+  "topographic_flow",
+  "constellation_nodes",
+  "isometric_matrix",
+  "aurora_mesh",
+  "minimal_paper",
+] as const;
+
+export function isAllowedProfileBackgroundPreset(
+  value: unknown,
+): value is ProfileBackgroundPreset {
+  return (
+    typeof value === "string" &&
+    (PROFILE_BACKGROUND_PRESET_IDS as readonly string[]).includes(value)
+  );
+}
+
 export interface ProfileCustomizationFields {
   headline: string | null;
   location: string | null;
@@ -356,6 +379,12 @@ export interface ProfileCustomizationFields {
   octopy_companion: OctopyCompanionMood;
   skills: string[];
   show_email: boolean;
+  avatar_path?: string | null;
+  banner_path?: string | null;
+  background_path?: string | null;
+  background_preset?: ProfileBackgroundPreset;
+  background_opacity?: number;
+  profile_font?: ProfileFontId;
 }
 
 export const DEFAULT_PROFILE_CUSTOMIZATION: ProfileCustomizationFields = {
@@ -369,6 +398,12 @@ export const DEFAULT_PROFILE_CUSTOMIZATION: ProfileCustomizationFields = {
   octopy_companion: "coding",
   skills: [],
   show_email: false,
+  avatar_path: null,
+  banner_path: null,
+  background_path: null,
+  background_preset: "none",
+  background_opacity: 0.25,
+  profile_font: "default",
 };
 
 export function isAllowedAvatarPath(rawUrl: string): boolean {

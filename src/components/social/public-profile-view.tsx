@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -9,10 +8,9 @@ import { LanguageBadge, LanguageIcon } from "@/components/sandbox/language-icon"
 import { FriendshipActionButton } from "@/components/social/friendship-action-button";
 import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
+import { UserAvatar } from "@/components/social/user-avatar";
 import {
   formatDatePtBr,
-  getInitials,
-  isSafeHttpUrl,
   SANDBOX_VISIBILITY_LABELS,
 } from "@/components/social/social-labels";
 import {
@@ -22,14 +20,21 @@ import {
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import {
+  clampBackgroundOpacity,
+  computeProfileContentScrimOpacity,
+  getProfileFontMeta,
+} from "@/modules/profiles/profile-fonts";
+import { resolveProfileMediaUrl } from "@/modules/profiles/profile-media-service";
 import {
   findLanguageForSkill,
   getAccentThemeMeta,
   getAvatarFrameMeta,
   getBannerMeta,
   getOctopyCompanionMeta,
-  isAllowedAvatarPath,
 } from "@/modules/profiles/profile-themes";
+import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
 import {
   computeLanguageBreakdown,
   getLanguageMeta,
@@ -76,6 +81,7 @@ export function PublicProfileView() {
   const targetKey = `${usernameParam ?? ""}::${userIdParam ?? ""}`;
 
   const isOnline = useIsOnline();
+  const { t } = useI18n();
   const {
     user,
     profile: ownProfile,
@@ -90,7 +96,10 @@ export function PublicProfileView() {
   const [migrationMissing, setMigrationMissing] = useState(false);
   const [permissionGrantMissing, setPermissionGrantMissing] = useState(false);
   const [copiedHandle, setCopiedHandle] = useState(false);
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const [failedBannerUrl, setFailedBannerUrl] = useState<string | null>(null);
+  const [failedBackgroundUrl, setFailedBackgroundUrl] = useState<string | null>(
+    null,
+  );
   const [selectedProject, setSelectedProject] =
     useState<CommunityProjectCard | null>(null);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -266,18 +275,37 @@ export function PublicProfileView() {
   const companion = displayProfile
     ? getOctopyCompanionMeta(displayProfile.octopy_companion)
     : null;
+  const profileFont = displayProfile
+    ? getProfileFontMeta(displayProfile.profile_font)
+    : null;
 
   const breakdown = bundle
     ? computeLanguageBreakdown(bundle.projects.map((item) => item.project))
     : [];
 
-  const isPixelAvatar =
-    Boolean(displayProfile?.avatar_url) &&
-    isAllowedAvatarPath(displayProfile?.avatar_url ?? "");
-  const showAvatarImage =
-    Boolean(displayProfile?.avatar_url) &&
-    (isSafeHttpUrl(displayProfile?.avatar_url) || isPixelAvatar) &&
-    failedAvatarUrl !== displayProfile?.avatar_url;
+  const customBannerUrl = resolveProfileMediaUrl(displayProfile?.banner_path);
+  const showCustomBanner =
+    Boolean(customBannerUrl) && failedBannerUrl !== customBannerUrl;
+  const customBackgroundUrl = resolveProfileMediaUrl(
+    displayProfile?.background_path,
+  );
+  const showCustomBackground =
+    Boolean(customBackgroundUrl) && failedBackgroundUrl !== customBackgroundUrl;
+  const backgroundPreset =
+    !showCustomBackground &&
+    displayProfile?.background_preset &&
+    displayProfile.background_preset !== "none"
+      ? getWallpaperPresetMeta(displayProfile.background_preset)
+      : null;
+  const hasActiveBackground = Boolean(showCustomBackground || backgroundPreset);
+  const backgroundOpacity = clampBackgroundOpacity(
+    displayProfile?.background_opacity,
+    0.25,
+  );
+  const contentScrimOpacity = computeProfileContentScrimOpacity(
+    backgroundOpacity,
+    hasActiveBackground,
+  );
 
   const githubUrl = displayProfile?.github_username
     ? `https://github.com/${encodeURIComponent(displayProfile.github_username)}`
@@ -463,26 +491,72 @@ export function PublicProfileView() {
             </div>
           ) : null}
 
+          {bundle.isBlocked ? (
+            <div
+              role="status"
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs text-[var(--text-secondary)]"
+            >
+              {t("profileCustom.blockedNotice")}
+            </div>
+          ) : null}
+
           {/* Perfil público */}
           <section
             aria-labelledby="public-profile-title"
-            style={accentTheme.cssVars as CSSProperties}
-            className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+            style={
+              {
+                ...accentTheme.cssVars,
+                "--profile-font-family":
+                  profileFont?.fontFamily ?? "inherit",
+              } as CSSProperties
+            }
+            className="codit-profile-font-scope relative overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
           >
-            {/* Faixa superior sólida sem gradientes */}
-            <div className="relative h-24 w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] sm:h-28">
+            {/* Fundo personalizável com opacidade controlada */}
+            {showCustomBackground && customBackgroundUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={customBackgroundUrl}
+                alt=""
+                aria-hidden="true"
+                onError={() => setFailedBackgroundUrl(customBackgroundUrl)}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                style={{ opacity: backgroundOpacity }}
+              />
+            ) : backgroundPreset ? (
               <div
                 aria-hidden="true"
-                className={`absolute inset-0 opacity-60 ${banner.patternClass}`}
+                className={`pointer-events-none absolute inset-0 ${backgroundPreset.previewClass}`}
+                style={{ opacity: backgroundOpacity }}
               />
+            ) : null}
+
+            {/* Faixa superior (banner customizado 3:1 ou preset) */}
+            <div
+              className={`relative h-28 w-full overflow-hidden border-b border-[var(--border-subtle)] sm:h-36 ${banner.gradientClass}`}
+            >
+              {showCustomBanner && customBannerUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={customBannerUrl}
+                  alt=""
+                  onError={() => setFailedBannerUrl(customBannerUrl)}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className={`absolute inset-0 opacity-60 ${banner.patternClass}`}
+                />
+              )}
               <div className="relative flex h-full items-start justify-between gap-2 p-4">
-                <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)]">
+                <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] backdrop-blur-xs">
                   <span>{banner.label}</span>
                   <span aria-hidden="true">·</span>
                   <span>{accentTheme.label}</span>
                 </div>
 
-                <div className="hidden items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 sm:inline-flex">
+                <div className="hidden items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2.5 py-1 backdrop-blur-xs sm:inline-flex">
                   <OctopyBadge
                     size={22}
                     variant={displayProfile.octopy_companion}
@@ -497,42 +571,30 @@ export function PublicProfileView() {
               </div>
             </div>
 
-            {/* Corpo principal */}
-            <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+            {/* Corpo principal com scrim de contraste garantido */}
+            <div
+              className="relative px-4 pb-5 sm:px-6 sm:pb-6"
+              style={
+                hasActiveBackground
+                  ? {
+                      backgroundColor: `color-mix(in srgb, var(--bg-surface) ${Math.round(contentScrimOpacity * 100)}%, transparent)`,
+                    }
+                  : undefined
+              }
+            >
               <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-wrap items-end gap-4">
                   <div
-                    className={`relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] ${avatarFrame.wrapperClass}`}
+                    className={`relative flex shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] ${avatarFrame.wrapperClass}`}
                   >
-                    {showAvatarImage && displayProfile.avatar_url ? (
-                      <Image
-                        src={displayProfile.avatar_url}
-                        alt={`Avatar de ${displayProfile.full_name || "Estudante Codit"}`}
-                        width={80}
-                        height={80}
-                        unoptimized
-                        onError={() =>
-                          setFailedAvatarUrl(displayProfile.avatar_url)
-                        }
-                        className={`h-full w-full rounded-full ${
-                          isPixelAvatar
-                            ? "bg-[var(--bg-code)] object-contain p-1.5"
-                            : "object-cover"
-                        }`}
-                        style={
-                          isPixelAvatar
-                            ? { imageRendering: "pixelated" }
-                            : undefined
-                        }
-                      />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center rounded-full bg-[var(--bg-elevated)] font-mono text-lg font-semibold text-[var(--text-primary)]">
-                        {getInitials(
-                          displayProfile.full_name,
-                          displayProfile.username,
-                        )}
-                      </span>
-                    )}
+                    <UserAvatar
+                      name={displayProfile.full_name || "Estudante Codit"}
+                      username={displayProfile.username}
+                      avatarUrl={displayProfile.avatar_url}
+                      avatarPath={displayProfile.avatar_path}
+                      size="xl"
+                      className="rounded-full border-0"
+                    />
                   </div>
 
                   <div className="pb-1 pt-2 sm:pt-12">

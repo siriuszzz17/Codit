@@ -1,19 +1,25 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
+import { UserAvatar } from "@/components/social/user-avatar";
 import type { ProfileRow, SandboxProjectRow } from "@/lib/supabase/database.types";
+import {
+  clampBackgroundOpacity,
+  computeProfileContentScrimOpacity,
+  getProfileFontMeta,
+} from "@/modules/profiles/profile-fonts";
+import { resolveProfileMediaUrl } from "@/modules/profiles/profile-media-service";
 import {
   findLanguageForSkill,
   getAccentThemeMeta,
   getAvatarFrameMeta,
   getBannerMeta,
   getOctopyCompanionMeta,
-  isAllowedAvatarPath,
 } from "@/modules/profiles/profile-themes";
+import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
 import { computeLanguageBreakdown } from "@/modules/sandbox/language-catalog";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 
@@ -22,15 +28,6 @@ interface ProfileHeroCardProps {
   userEmail: string;
   projects: readonly SandboxProjectRow[];
   isEditingPreview?: boolean;
-}
-
-function getInitials(name: string | undefined, email: string | undefined): string {
-  const source = (name || email || "C").trim();
-  const parts = source.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
 }
 
 function formatMemberSince(isoDate: string): string {
@@ -65,19 +62,40 @@ export function ProfileHeroCard({
   projects,
   isEditingPreview = false,
 }: ProfileHeroCardProps) {
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const [failedBannerUrl, setFailedBannerUrl] = useState<string | null>(null);
+  const [failedBackgroundUrl, setFailedBackgroundUrl] = useState<string | null>(
+    null,
+  );
 
   const banner = getBannerMeta(profile.banner_preset);
   const accentTheme = getAccentThemeMeta(profile.accent_theme);
   const avatarFrame = getAvatarFrameMeta(profile.avatar_frame);
   const companion = getOctopyCompanionMeta(profile.octopy_companion);
+  const profileFont = getProfileFontMeta(profile.profile_font);
   const breakdown = computeLanguageBreakdown(projects);
 
-  const showAvatarImage =
-    Boolean(profile.avatar_url) && failedAvatarUrl !== profile.avatar_url;
-  const isPixelAvatar =
-    Boolean(profile.avatar_url) &&
-    isAllowedAvatarPath(profile.avatar_url ?? "");
+  const customBannerUrl = resolveProfileMediaUrl(profile.banner_path);
+  const showCustomBanner =
+    Boolean(customBannerUrl) && failedBannerUrl !== customBannerUrl;
+
+  const customBackgroundUrl = resolveProfileMediaUrl(profile.background_path);
+  const showCustomBackground =
+    Boolean(customBackgroundUrl) && failedBackgroundUrl !== customBackgroundUrl;
+  const backgroundPreset =
+    !showCustomBackground &&
+    profile.background_preset &&
+    profile.background_preset !== "none"
+      ? getWallpaperPresetMeta(profile.background_preset)
+      : null;
+  const hasActiveBackground = Boolean(showCustomBackground || backgroundPreset);
+  const backgroundOpacity = clampBackgroundOpacity(
+    profile.background_opacity,
+    0.25,
+  );
+  const contentScrimOpacity = computeProfileContentScrimOpacity(
+    backgroundOpacity,
+    hasActiveBackground,
+  );
 
   const githubUrl = profile.github_username
     ? `https://github.com/${encodeURIComponent(profile.github_username)}`
@@ -93,20 +111,54 @@ export function ProfileHeroCard({
   const currentStreak = profile.current_streak ?? 0;
   const badges = profile.badges ?? [];
 
+  const cardStyle = {
+    ...accentTheme.cssVars,
+    "--profile-font-family": profileFont.fontFamily,
+  } as CSSProperties;
+
   return (
     <section
       aria-labelledby="profile-section-title"
-      style={accentTheme.cssVars as CSSProperties}
-      className="overflow-hidden rounded-lg border border-border bg-surface"
+      style={cardStyle}
+      className="codit-profile-font-scope relative overflow-hidden rounded-lg border border-border bg-surface"
     >
-      {/* Banner personalizável */}
+      {/* Fundo personalizável com opacidade controlada */}
+      {showCustomBackground && customBackgroundUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={customBackgroundUrl}
+          alt=""
+          aria-hidden="true"
+          onError={() => setFailedBackgroundUrl(customBackgroundUrl)}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: backgroundOpacity }}
+        />
+      ) : backgroundPreset ? (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 ${backgroundPreset.previewClass}`}
+          style={{ opacity: backgroundOpacity }}
+        />
+      ) : null}
+
+      {/* Banner personalizável (imagem 3:1 ou preset) */}
       <div
         className={`relative h-32 w-full overflow-hidden sm:h-40 ${banner.gradientClass}`}
       >
-        <div
-          aria-hidden="true"
-          className={`absolute inset-0 opacity-80 ${banner.patternClass}`}
-        />
+        {showCustomBanner && customBannerUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={customBannerUrl}
+            alt=""
+            onError={() => setFailedBannerUrl(customBannerUrl)}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className={`absolute inset-0 opacity-80 ${banner.patternClass}`}
+          />
+        )}
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-[var(--bg-canvas)]/35"
@@ -157,37 +209,30 @@ export function ProfileHeroCard({
         </div>
       </div>
 
-      {/* Corpo principal */}
-      <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+      {/* Corpo principal com scrim de contraste garantido sobre o fundo */}
+      <div
+        className="relative px-4 pb-5 sm:px-6 sm:pb-6"
+        style={
+          hasActiveBackground
+            ? {
+                backgroundColor: `color-mix(in srgb, var(--bg-surface) ${Math.round(contentScrimOpacity * 100)}%, transparent)`,
+              }
+            : undefined
+        }
+      >
         <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 sm:-mt-12">
           <div className="flex flex-wrap items-end gap-4">
             <div
-              className={`relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted sm:h-24 sm:w-24 ${avatarFrame.wrapperClass}`}
+              className={`relative flex shrink-0 items-center justify-center rounded-2xl bg-surface-muted ${avatarFrame.wrapperClass}`}
             >
-              {showAvatarImage && profile.avatar_url ? (
-                <Image
-                  src={profile.avatar_url}
-                  alt={`Avatar de ${profile.full_name || "Estudante Codit"}`}
-                  width={96}
-                  height={96}
-                  unoptimized
-                  onError={() => setFailedAvatarUrl(profile.avatar_url)}
-                  className={`h-full w-full rounded-[20px] ${
-                    isPixelAvatar
-                      ? "bg-[var(--bg-code)] object-contain p-1.5"
-                      : "object-cover"
-                  }`}
-                  style={
-                    isPixelAvatar ? { imageRendering: "pixelated" } : undefined
-                  }
-                />
-              ) : (
-                <span
-                  className={`flex h-full w-full items-center justify-center rounded-[20px] text-xl font-bold sm:text-2xl ${accentTheme.softBgClass} ${accentTheme.textClass}`}
-                >
-                  {getInitials(profile.full_name, userEmail)}
-                </span>
-              )}
+              <UserAvatar
+                name={profile.full_name || "Estudante Codit"}
+                username={profile.username || userEmail}
+                avatarUrl={profile.avatar_url}
+                avatarPath={profile.avatar_path}
+                size="xl"
+                className="border-0"
+              />
             </div>
 
             <div className="min-w-0 pb-1 pt-2 sm:pt-12">

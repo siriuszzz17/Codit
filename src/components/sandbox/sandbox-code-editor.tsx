@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { css } from "@codemirror/lang-css";
 import { html } from "@codemirror/lang-html";
@@ -16,8 +16,37 @@ import { tags } from "@lezer/highlight";
 import { yCollab } from "y-codemirror.next";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";
 import type { SandboxCollabEditorBinding } from "@/modules/sandbox/collab/use-project-collaboration";
-import { DEFAULT_EDITOR_PREFS } from "@/modules/theme/appearance-catalog";
+import {
+  DEFAULT_EDITOR_PREFS,
+  type EditorPrefs,
+} from "@/modules/theme/appearance-catalog";
 import { useAppearanceOptional } from "@/modules/theme/appearance-provider";
+
+export interface EditorPreferenceConfig {
+  fontSizePx: string;
+  wrapperStyle: CSSProperties;
+  tabSize: number;
+  indentString: string;
+  lineWrapping: boolean;
+  lineNumbers: boolean;
+}
+
+export function buildEditorPreferenceConfig(
+  editorPrefs: EditorPrefs,
+): EditorPreferenceConfig {
+  const fontSizePx = `${editorPrefs.fontSize}px`;
+  return {
+    fontSizePx,
+    wrapperStyle: {
+      "--codit-editor-font-size": fontSizePx,
+      fontSize: fontSizePx,
+    } as CSSProperties,
+    tabSize: editorPrefs.tabSize,
+    indentString: " ".repeat(editorPrefs.tabSize),
+    lineWrapping: editorPrefs.lineWrapping,
+    lineNumbers: editorPrefs.lineNumbers,
+  };
+}
 
 export type CodeEditorLanguage =
   | "html"
@@ -53,17 +82,19 @@ const coditEditorTheme = EditorView.theme({
     backgroundColor: "var(--bg-code)",
     color: "#ECEEF2",
     fontFamily: "var(--font-mono)",
-    fontSize: "12.5px",
+    fontSize: "var(--codit-editor-font-size, 13px)",
     lineHeight: "1.6",
     height: "100%",
   },
   ".cm-scroller": {
     overflow: "auto",
     fontFamily: "var(--font-mono)",
+    fontSize: "var(--codit-editor-font-size, 13px)",
   },
   ".cm-content": {
     caretColor: "var(--accent-primary)",
     padding: "10px 0",
+    fontSize: "var(--codit-editor-font-size, 13px)",
   },
   ".cm-line": {
     padding: "0 12px",
@@ -183,7 +214,41 @@ export function SandboxCodeEditor({
 }: SandboxCodeEditorProps) {
   const appearance = useAppearanceOptional();
   const editorPrefs = appearance?.editorPrefs ?? DEFAULT_EDITOR_PREFS;
+  const prefConfig = useMemo(
+    () => buildEditorPreferenceConfig(editorPrefs),
+    [editorPrefs],
+  );
   const isCollab = Boolean(collabBinding);
+
+  const basicSetupConfig = useMemo(
+    () => ({
+      lineNumbers: prefConfig.lineNumbers,
+      highlightActiveLineGutter: prefConfig.lineNumbers,
+      highlightSpecialChars: true,
+      history: !isCollab,
+      foldGutter: prefConfig.lineNumbers,
+      drawSelection: true,
+      dropCursor: true,
+      allowMultipleSelections: true,
+      indentOnInput: true,
+      bracketMatching: true,
+      closeBrackets: true,
+      autocompletion: true,
+      rectangularSelection: true,
+      crosshairCursor: false,
+      highlightActiveLine: true,
+      highlightSelectionMatches: true,
+      closeBracketsKeymap: true,
+      defaultKeymap: true,
+      searchKeymap: true,
+      historyKeymap: !isCollab,
+      foldKeymap: true,
+      completionKeymap: true,
+      lintKeymap: false,
+      tabSize: prefConfig.tabSize,
+    }),
+    [isCollab, prefConfig.lineNumbers, prefConfig.tabSize],
+  );
 
   const extensions = useMemo<Extension[]>(() => {
     const langExt: Extension[] = [];
@@ -222,7 +287,16 @@ export function SandboxCodeEditor({
 
     const fontSizeTheme = EditorView.theme({
       "&": {
-        fontSize: `${editorPrefs.fontSize}px`,
+        fontSize: prefConfig.fontSizePx,
+      },
+      ".cm-scroller": {
+        fontSize: prefConfig.fontSizePx,
+      },
+      ".cm-content": {
+        fontSize: prefConfig.fontSizePx,
+      },
+      ".cm-gutters": {
+        fontSize: prefConfig.fontSizePx,
       },
     });
 
@@ -231,8 +305,8 @@ export function SandboxCodeEditor({
       coditEditorTheme,
       fontSizeTheme,
       syntaxHighlighting(coditHighlightStyle),
-      EditorState.tabSize.of(editorPrefs.tabSize),
-      indentUnit.of(" ".repeat(editorPrefs.tabSize)),
+      Prec.high(EditorState.tabSize.of(prefConfig.tabSize)),
+      Prec.high(indentUnit.of(prefConfig.indentString)),
       EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
       shortcutsExt,
     ];
@@ -245,7 +319,7 @@ export function SandboxCodeEditor({
       );
     }
 
-    if (editorPrefs.lineWrapping) {
+    if (prefConfig.lineWrapping) {
       baseExtensions.push(EditorView.lineWrapping);
     }
 
@@ -253,12 +327,13 @@ export function SandboxCodeEditor({
   }, [
     ariaLabel,
     collabBinding,
-    editorPrefs.fontSize,
-    editorPrefs.lineWrapping,
-    editorPrefs.tabSize,
     language,
     onFormatShortcut,
     onRunShortcut,
+    prefConfig.fontSizePx,
+    prefConfig.indentString,
+    prefConfig.lineWrapping,
+    prefConfig.tabSize,
   ]);
 
   const initialCollabValue = useMemo(
@@ -267,7 +342,12 @@ export function SandboxCodeEditor({
   );
 
   return (
-    <div className="codit-cm-wrapper flex-1 overflow-hidden bg-[var(--bg-code)] font-mono">
+    <div
+      className="codit-cm-wrapper flex-1 overflow-hidden bg-[var(--bg-code)] font-mono"
+      style={prefConfig.wrapperStyle}
+      data-editor-font-size={editorPrefs.fontSize}
+      data-editor-tab-size={editorPrefs.tabSize}
+    >
       <CodeMirror
         key={isCollab ? "collab" : "local"}
         value={isCollab ? initialCollabValue : value}
@@ -277,32 +357,7 @@ export function SandboxCodeEditor({
         readOnly={readOnly}
         extensions={extensions}
         onChange={isCollab ? undefined : onChange}
-        basicSetup={{
-          lineNumbers: editorPrefs.lineNumbers,
-          highlightActiveLineGutter: editorPrefs.lineNumbers,
-          highlightSpecialChars: true,
-          history: !isCollab,
-          foldGutter: editorPrefs.lineNumbers,
-          drawSelection: true,
-          dropCursor: true,
-          allowMultipleSelections: true,
-          indentOnInput: true,
-          bracketMatching: true,
-          closeBrackets: true,
-          autocompletion: true,
-          rectangularSelection: true,
-          crosshairCursor: false,
-          highlightActiveLine: true,
-          highlightSelectionMatches: true,
-          closeBracketsKeymap: true,
-          defaultKeymap: true,
-          searchKeymap: true,
-          historyKeymap: !isCollab,
-          foldKeymap: true,
-          completionKeymap: true,
-          lintKeymap: false,
-          tabSize: editorPrefs.tabSize,
-        }}
+        basicSetup={basicSetupConfig}
       />
     </div>
   );

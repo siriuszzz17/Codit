@@ -6,20 +6,50 @@ import {
   getInitials,
   isSafeHttpUrl,
 } from "@/components/social/social-labels";
+import { reportClientError } from "@/lib/telemetry/error-reporter";
+import { resolveProfileMediaUrl } from "@/modules/profiles/profile-media-service";
 import { isAllowedAvatarPath } from "@/modules/profiles/profile-themes";
 
-type AvatarSize = "sm" | "md" | "lg";
+export function extractSafeAvatarOrigin(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.origin;
+    }
+    return `${parsed.protocol}//[non-http]`;
+  } catch {
+    return rawUrl.startsWith("/") ? "relative-asset" : "invalid-url";
+  }
+}
+
+export function reportAvatarLoadFailure(avatarUrl: string): void {
+  const origin = extractSafeAvatarOrigin(avatarUrl);
+  void reportClientError(
+    new Error(`Falha ao carregar imagem de avatar (${origin}).`),
+    {
+      source: "manual",
+      metadata: {
+        kind: "avatar_load_failed",
+        origin,
+      },
+    },
+  );
+}
+
+type AvatarSize = "sm" | "md" | "lg" | "xl";
 
 const SIZE_CLASSES: Record<AvatarSize, { box: string; px: number; text: string }> = {
   sm: { box: "h-9 w-9 rounded-xl", px: 36, text: "text-xs" },
   md: { box: "h-12 w-12 rounded-2xl", px: 48, text: "text-sm" },
   lg: { box: "h-16 w-16 rounded-2xl", px: 64, text: "text-lg" },
+  xl: { box: "h-20 w-20 rounded-2xl sm:h-24 sm:w-24", px: 96, text: "text-xl sm:text-2xl" },
 };
 
 export interface UserAvatarProps {
   name: string;
   username?: string | null;
   avatarUrl?: string | null;
+  avatarPath?: string | null;
   size?: AvatarSize;
   className?: string;
 }
@@ -28,30 +58,43 @@ export function UserAvatar({
   name,
   username,
   avatarUrl,
+  avatarPath,
   size = "md",
   className = "",
 }: UserAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const spec = SIZE_CLASSES[size];
+
+  const resolvedStorageUrl = avatarPath
+    ? resolveProfileMediaUrl(avatarPath)
+    : null;
+  const effectiveSrc = resolvedStorageUrl ?? avatarUrl ?? null;
+
   const isPixelAvatar =
-    Boolean(avatarUrl) && isAllowedAvatarPath(avatarUrl ?? "");
+    !resolvedStorageUrl &&
+    Boolean(effectiveSrc) &&
+    isAllowedAvatarPath(effectiveSrc ?? "");
+  const isBlobPreview = Boolean(effectiveSrc?.startsWith("blob:"));
   const hasValidImage =
-    Boolean(avatarUrl) &&
-    (isSafeHttpUrl(avatarUrl) || isPixelAvatar) &&
-    failedUrl !== avatarUrl;
+    Boolean(effectiveSrc) &&
+    (isSafeHttpUrl(effectiveSrc) || isPixelAvatar || isBlobPreview) &&
+    failedUrl !== effectiveSrc;
 
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-border bg-accent-soft font-bold text-accent-strong ${spec.box} ${spec.text} ${className}`.trim()}
     >
-      {hasValidImage && avatarUrl ? (
+      {hasValidImage && effectiveSrc ? (
         <Image
-          src={avatarUrl}
+          src={effectiveSrc}
           alt={`Avatar de ${name}`}
           width={spec.px}
           height={spec.px}
           unoptimized
-          onError={() => setFailedUrl(avatarUrl)}
+          onError={() => {
+            setFailedUrl(effectiveSrc);
+            reportAvatarLoadFailure(effectiveSrc);
+          }}
           className={`h-full w-full ${
             isPixelAvatar
               ? "bg-[#141124] object-contain p-0.5"

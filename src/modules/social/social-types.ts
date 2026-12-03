@@ -13,11 +13,16 @@ import {
   mapSupabaseDatabaseError,
 } from "@/lib/supabase/errors";
 import {
+  clampBackgroundOpacity,
+  getProfileFontMeta,
+} from "@/modules/profiles/profile-fonts";
+import {
   DEFAULT_PROFILE_CUSTOMIZATION,
   getAccentThemeMeta,
   getAvatarFrameMeta,
   getBannerMeta,
   getOctopyCompanionMeta,
+  isAllowedProfileBackgroundPreset,
 } from "@/modules/profiles/profile-themes";
 import { uuidSchema } from "@/modules/social/social-schemas";
 
@@ -78,6 +83,7 @@ export interface PublicProfileBundle {
   friendCount: number | null;
   projects: CommunityProjectCard[];
   hasPublicCustomizationColumns: boolean;
+  isBlocked?: boolean;
 }
 
 export interface BlockedUserItem {
@@ -99,6 +105,12 @@ export type RawPublicProfileDbRow = Pick<
   Partial<
     Pick<
       PublicProfileRow,
+      | "avatar_path"
+      | "banner_path"
+      | "background_path"
+      | "background_preset"
+      | "background_opacity"
+      | "profile_font"
       | "headline"
       | "location"
       | "website_url"
@@ -139,6 +151,24 @@ export function normalizePublicProfileRow(
     username: raw.username,
     full_name: raw.full_name,
     avatar_url: raw.avatar_url ?? null,
+    avatar_path:
+      typeof raw.avatar_path === "string" && raw.avatar_path.trim() !== ""
+        ? raw.avatar_path.trim()
+        : null,
+    banner_path:
+      typeof raw.banner_path === "string" && raw.banner_path.trim() !== ""
+        ? raw.banner_path.trim()
+        : null,
+    background_path:
+      typeof raw.background_path === "string" &&
+      raw.background_path.trim() !== ""
+        ? raw.background_path.trim()
+        : null,
+    background_preset: isAllowedProfileBackgroundPreset(raw.background_preset)
+      ? raw.background_preset
+      : "none",
+    background_opacity: clampBackgroundOpacity(raw.background_opacity, 0.25),
+    profile_font: getProfileFontMeta(raw.profile_font).id,
     bio: raw.bio ?? null,
     github_username: raw.github_username ?? null,
     headline: raw.headline ?? DEFAULT_PROFILE_CUSTOMIZATION.headline,
@@ -167,6 +197,12 @@ export function mergeSelfPublicProfileFallback(
   ownProfile: Pick<
     ProfileRow,
     | "id"
+    | "avatar_path"
+    | "banner_path"
+    | "background_path"
+    | "background_preset"
+    | "background_opacity"
+    | "profile_font"
     | "headline"
     | "location"
     | "website_url"
@@ -198,15 +234,30 @@ export function mergeSelfPublicProfileFallback(
         : (publicProfile.badges ?? []),
   };
 
+  const mergedMedia = {
+    avatar_path: publicProfile.avatar_path ?? ownProfile.avatar_path ?? null,
+    banner_path: publicProfile.banner_path ?? ownProfile.banner_path ?? null,
+    background_path:
+      publicProfile.background_path ?? ownProfile.background_path ?? null,
+    background_preset:
+      publicProfile.background_preset ?? ownProfile.background_preset ?? "none",
+    background_opacity:
+      publicProfile.background_opacity ?? ownProfile.background_opacity ?? 0.25,
+    profile_font:
+      publicProfile.profile_font ?? ownProfile.profile_font ?? "default",
+  };
+
   if (hasPublicCustomizationColumns) {
     return {
       ...publicProfile,
+      ...mergedMedia,
       ...mergedGamification,
     };
   }
 
   return {
     ...publicProfile,
+    ...mergedMedia,
     headline: ownProfile.headline,
     location: ownProfile.location,
     website_url: ownProfile.website_url,

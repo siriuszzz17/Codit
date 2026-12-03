@@ -13,6 +13,8 @@ export const PYODIDE_SANDBOX_SOURCE = "codit-pyodide-sandbox";
 export const PYODIDE_EXECUTION_TIMEOUT_MS = 5000;
 /** Orçamento de download/boot inicial do WASM antes do código começar a rodar. */
 export const PYODIDE_BOOTSTRAP_TIMEOUT_MS = 45000;
+export const PYODIDE_BOOTSTRAP_ERROR_MESSAGE =
+  "Não foi possível iniciar o ambiente Python. Verifique sua conexão.";
 /** Limite máximo de captura de stdout/stderr por execução (16 KB). */
 export const PYODIDE_MAX_OUTPUT_BYTES = 16 * 1024;
 
@@ -37,6 +39,7 @@ export interface PyodideExecResult {
   truncated: boolean;
   executionMs: number;
   timedOut: boolean;
+  bootstrapError?: boolean | undefined;
   runtimeError: string | null;
 }
 
@@ -55,6 +58,7 @@ export interface PyodideWorkerLike {
 
 export interface RunPythonOptions {
   timeoutMs?: number | undefined;
+  bootstrapTimeoutMs?: number | undefined;
   cdnBase?: string | undefined;
   onProgress?: ((progress: PyodideLoadProgress) => void) | undefined;
   workerFactory?: (() => PyodideWorkerLike) | undefined;
@@ -271,6 +275,8 @@ export async function runPythonCode(
 ): Promise<PyodideExecResult> {
   const runId = createPyodideRunId();
   const timeoutMs = options?.timeoutMs ?? PYODIDE_EXECUTION_TIMEOUT_MS;
+  const bootstrapTimeoutMs =
+    options?.bootstrapTimeoutMs ?? PYODIDE_BOOTSTRAP_TIMEOUT_MS;
 
   if (!options?.workerFactory && (typeof window === "undefined" || typeof Worker === "undefined")) {
     return {
@@ -280,6 +286,7 @@ export async function runPythonCode(
       truncated: false,
       executionMs: 0,
       timedOut: false,
+      bootstrapError: true,
       runtimeError: "Web Worker indisponível neste ambiente.",
     };
   }
@@ -287,6 +294,7 @@ export async function runPythonCode(
   return new Promise((resolve) => {
     const { worker, isShared } = getOrCreateSharedWorker(options?.workerFactory);
     let settled = false;
+    let executionStarted = false;
     let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
 
     const cleanup = () => {
@@ -298,7 +306,7 @@ export async function runPythonCode(
       worker.removeEventListener("error", handleError);
     };
 
-    const armWatchdog = (ms: number) => {
+    const armWatchdog = (ms: number, phase: "bootstrap" | "execution") => {
       if (watchdogTimer !== null) {
         clearTimeout(watchdogTimer);
       }
@@ -307,6 +315,21 @@ export async function runPythonCode(
         settled = true;
         cleanup();
         terminateWorkerInstance(worker, isShared);
+        if (phase === "bootstrap") {
+          const message = PYODIDE_BOOTSTRAP_ERROR_MESSAGE;
+          options?.onProgress?.({ stage: "error", percent: 0, label: message });
+          resolve({
+            runId,
+            stdout: "",
+            stderr: message,
+            truncated: false,
+            executionMs: 0,
+            timedOut: false,
+            bootstrapError: true,
+            runtimeError: message,
+          });
+          return;
+        }
         const message = `Tempo limite excedido (${Math.round(timeoutMs / 1000)}s). Worker Python encerrado (RN-202).`;
         options?.onProgress?.({ stage: "error", percent: 0, label: message });
         resolve({
@@ -334,9 +357,10 @@ export async function runPythonCode(
           label: typeof data.label === "string" ? data.label : "",
         });
         if (stage === "downloading" || stage === "initializing") {
-          armWatchdog(PYODIDE_BOOTSTRAP_TIMEOUT_MS);
+          armWatchdog(bootstrapTimeoutMs, "bootstrap");
         } else if (stage === "running") {
-          armWatchdog(timeoutMs);
+          executionStarted = true;
+          armWatchdog(timeoutMs, "execution");
         }
         return;
       }
@@ -366,6 +390,10 @@ export async function runPythonCode(
             ? Math.max(0, Math.round(data.executionMs))
             : 0,
         timedOut: false,
+        bootstrapError:
+          !executionStarted &&
+          typeof data.runtimeError === "string" &&
+          data.runtimeError.trim().length > 0,
         runtimeError:
           typeof data.runtimeError === "string" && data.runtimeError.trim()
             ? data.runtimeError
@@ -379,7 +407,11 @@ export async function runPythonCode(
       cleanup();
       terminateWorkerInstance(worker, isShared);
       const errEvent = event as ErrorEvent;
-      const message = errEvent.message || "Erro no Web Worker do Pyodide.";
+      const message =
+        errEvent.message ||
+        (executionStarted
+          ? "Erro no Web Worker do Pyodide."
+          : PYODIDE_BOOTSTRAP_ERROR_MESSAGE);
       options?.onProgress?.({ stage: "error", percent: 0, label: message });
       resolve({
         runId,
@@ -388,13 +420,14 @@ export async function runPythonCode(
         truncated: false,
         executionMs: 0,
         timedOut: false,
+        bootstrapError: !executionStarted,
         runtimeError: message,
       });
     };
 
     worker.addEventListener("message", handleMessage);
     worker.addEventListener("error", handleError);
-    armWatchdog(timeoutMs);
+    armWatchdog(bootstrapTimeoutMs, "bootstrap");
 
     worker.postMessage({
       type: "exec",
@@ -416,6 +449,8 @@ export async function runPythonLessonAssertions(
 ): Promise<AssertRunSummary> {
   const runId = createPyodideRunId();
   const timeoutMs = options?.timeoutMs ?? PYODIDE_EXECUTION_TIMEOUT_MS;
+  const bootstrapTimeoutMs =
+    options?.bootstrapTimeoutMs ?? PYODIDE_BOOTSTRAP_TIMEOUT_MS;
 
   if (!options?.workerFactory && (typeof window === "undefined" || typeof Worker === "undefined")) {
     return buildTimeoutSummary(runId, testCases, timeoutMs);
@@ -424,6 +459,7 @@ export async function runPythonLessonAssertions(
   return new Promise((resolve) => {
     const { worker, isShared } = getOrCreateSharedWorker(options?.workerFactory);
     let settled = false;
+    let executionStarted = false;
     let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
 
     const cleanup = () => {
@@ -435,7 +471,7 @@ export async function runPythonLessonAssertions(
       worker.removeEventListener("error", handleError);
     };
 
-    const armWatchdog = (ms: number) => {
+    const armWatchdog = (ms: number, phase: "bootstrap" | "execution") => {
       if (watchdogTimer !== null) {
         clearTimeout(watchdogTimer);
       }
@@ -444,6 +480,30 @@ export async function runPythonLessonAssertions(
         settled = true;
         cleanup();
         terminateWorkerInstance(worker, isShared);
+        if (phase === "bootstrap") {
+          const message = PYODIDE_BOOTSTRAP_ERROR_MESSAGE;
+          options?.onProgress?.({ stage: "error", percent: 0, label: message });
+          resolve({
+            runId,
+            passed: false,
+            passedCount: 0,
+            totalCount: testCases.length,
+            executionMs: 0,
+            timedOut: false,
+            runtimeError: message,
+            consoleLines: [],
+            results: testCases.map((tc) => ({
+              id: tc.id,
+              label: tc.label,
+              expression: tc.expression,
+              passed: false,
+              expectedFormatted: JSON.stringify(tc.expected),
+              actualFormatted: "erro",
+              errorMessage: message,
+            })),
+          });
+          return;
+        }
         options?.onProgress?.({
           stage: "error",
           percent: 0,
@@ -466,9 +526,10 @@ export async function runPythonLessonAssertions(
           label: typeof data.label === "string" ? data.label : "",
         });
         if (stage === "downloading" || stage === "initializing") {
-          armWatchdog(PYODIDE_BOOTSTRAP_TIMEOUT_MS);
+          armWatchdog(bootstrapTimeoutMs, "bootstrap");
         } else if (stage === "running") {
-          armWatchdog(timeoutMs);
+          executionStarted = true;
+          armWatchdog(timeoutMs, "execution");
         }
         return;
       }
@@ -490,7 +551,11 @@ export async function runPythonLessonAssertions(
       cleanup();
       terminateWorkerInstance(worker, isShared);
       const errEvent = event as ErrorEvent;
-      const message = errEvent.message || "Erro no Web Worker do Pyodide.";
+      const message =
+        errEvent.message ||
+        (executionStarted
+          ? "Erro no Web Worker do Pyodide."
+          : PYODIDE_BOOTSTRAP_ERROR_MESSAGE);
       options?.onProgress?.({ stage: "error", percent: 0, label: message });
       resolve({
         runId,
@@ -515,7 +580,7 @@ export async function runPythonLessonAssertions(
 
     worker.addEventListener("message", handleMessage);
     worker.addEventListener("error", handleError);
-    armWatchdog(timeoutMs);
+    armWatchdog(bootstrapTimeoutMs, "bootstrap");
 
     worker.postMessage({
       type: "run",

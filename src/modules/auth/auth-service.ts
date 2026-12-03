@@ -1,4 +1,5 @@
 import type { Session, User } from "@supabase/supabase-js";
+import { CURRENT_APP_VERSION } from "@/lib/app-updater";
 import {
   cancelDesktopOAuth,
   getAuthPlatform,
@@ -24,6 +25,7 @@ import {
   type LoginInput,
   type SignUpInput,
 } from "@/modules/auth/auth-schemas";
+import { recordPrivacyConsent } from "@/modules/privacy/privacy-consent-service";
 
 export const EMAIL_RESEND_COOLDOWN_SECONDS = 60;
 export const EMAIL_RESEND_MAX_ATTEMPTS = 3;
@@ -256,6 +258,7 @@ export async function signUpWithEmail(
           ? {
               terms_accepted: "true",
               privacy_version: CURRENT_PRIVACY_VERSION,
+              app_version: CURRENT_APP_VERSION,
             }
           : {}),
       },
@@ -264,6 +267,26 @@ export async function signUpWithEmail(
 
   if (error) {
     throw toAuthServiceError(error, "signUpWithEmail");
+  }
+
+  // Registra consentimento auditável via RPC logo após criação com sessão imediata
+  // (idempotente via UNIQUE no banco caso handle_new_user também tenha inserido).
+  if (
+    data.session &&
+    data.user &&
+    parsed.data.acceptedTerms &&
+    typeof client.rpc === "function"
+  ) {
+    await recordPrivacyConsent(
+      {
+        version: CURRENT_PRIVACY_VERSION,
+        channel: "email_signup",
+        appVersion: CURRENT_APP_VERSION,
+      },
+      client,
+    ).catch(() => {
+      // Fallback: handle_new_user já persiste o consentimento do cadastro por e-mail.
+    });
   }
 
   // GoTrue retorna `identities: []` quando o e-mail já existe (login anterior ou Google)

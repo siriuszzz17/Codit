@@ -1,0 +1,111 @@
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  extractSafeAvatarOrigin,
+  reportAvatarLoadFailure,
+} from "@/components/social/user-avatar";
+import {
+  resetErrorReporterStateForTests,
+  setErrorReporterTransportForTests,
+  type SanitizedErrorPayload,
+} from "@/lib/telemetry/error-reporter";
+import { updateProfileSchema } from "@/modules/profiles/profile-service";
+
+function readRepoFile(relativePath: string): string {
+  return fs.readFileSync(path.resolve(process.cwd(), relativePath), "utf8");
+}
+
+function extractImgSrc(csp: string): string {
+  const match = csp.match(/img-src\s+([^;]+)/i);
+  return match?.[1] ?? "";
+}
+
+afterEach(() => {
+  resetErrorReporterStateForTests();
+});
+
+describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => {
+  it("libera https://*.googleusercontent.com em img-src no vercel.json, next.config.ts, tauri.conf.json (csp/devCsp) e MainActivity.java", () => {
+    const vercel = JSON.parse(readRepoFile("vercel.json")) as {
+      headers: Array<{
+        source: string;
+        headers: Array<{ key: string; value: string }>;
+      }>;
+    };
+    const rootRule = vercel.headers.find((h) => h.source === "/(.*)");
+    const vercelCsp =
+      rootRule?.headers.find((h) => h.key === "Content-Security-Policy")
+        ?.value ?? "";
+    expect(extractImgSrc(vercelCsp)).toContain("https://*.googleusercontent.com");
+    expect(extractImgSrc(vercelCsp)).not.toContain("lh3.googleusercontent.com");
+
+    const nextConfigSource = readRepoFile("next.config.ts");
+    expect(nextConfigSource).toContain("https://*.googleusercontent.com");
+    expect(nextConfigSource).not.toContain("lh3.googleusercontent.com");
+
+    const tauriConf = JSON.parse(
+      readRepoFile("src-tauri/tauri.conf.json"),
+    ) as {
+      app: { security: { csp: string; devCsp: string } };
+    };
+    expect(extractImgSrc(tauriConf.app.security.csp)).toContain(
+      "https://*.googleusercontent.com",
+    );
+    expect(extractImgSrc(tauriConf.app.security.csp)).not.toContain(
+      "lh3.googleusercontent.com",
+    );
+    expect(extractImgSrc(tauriConf.app.security.devCsp)).toContain(
+      "https://*.googleusercontent.com",
+    );
+    expect(extractImgSrc(tauriConf.app.security.devCsp)).not.toContain(
+      "lh3.googleusercontent.com",
+    );
+
+    const mainActivitySource = readRepoFile(
+      "android/app/src/main/java/com/codit/app/MainActivity.java",
+    );
+    expect(mainActivitySource).toContain("https://*.googleusercontent.com");
+    expect(mainActivitySource).not.toContain("lh3.googleusercontent.com");
+
+    const notifAvatarSource = readRepoFile(
+      "android/app/src/main/java/com/codit/app/NotificationAvatarLoader.java",
+    );
+    expect(notifAvatarSource).toContain(".googleusercontent.com");
+    expect(notifAvatarSource).not.toContain("lh3.googleusercontent.com");
+  });
+
+  it("aceita URLs de subdomínios *.googleusercontent.com (lh4, lh5, lh6) na validação de avatar do perfil", () => {
+    const parsed = updateProfileSchema.safeParse({
+      fullName: "Aluno Google",
+      avatarUrl: "https://lh5.googleusercontent.com/a/ACg8ocSamplePhoto=s96-c",
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("registra na telemetria apenas a origem do endereço que falhou, sem vazar path, query ou PII", async () => {
+    const captured: SanitizedErrorPayload[] = [];
+    setErrorReporterTransportForTests((payload) => {
+      captured.push(payload);
+    });
+
+    const sensitiveUrl =
+      "https://lh6.googleusercontent.com/a/user-secret-id-123?token=abc&email=user@example.com";
+
+    expect(extractSafeAvatarOrigin(sensitiveUrl)).toBe(
+      "https://lh6.googleusercontent.com",
+    );
+
+    reportAvatarLoadFailure(sensitiveUrl);
+    await Promise.resolve();
+
+    expect(captured).toHaveLength(1);
+    expect(captured[0]?.metadata).toEqual({
+      kind: "avatar_load_failed",
+      origin: "https://lh6.googleusercontent.com",
+    });
+    expect(captured[0]?.message).toContain("https://lh6.googleusercontent.com");
+    expect(captured[0]?.message).not.toContain("user-secret-id-123");
+    expect(captured[0]?.message).not.toContain("user@example.com");
+  });
+});
