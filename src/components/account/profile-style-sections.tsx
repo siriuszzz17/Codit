@@ -121,7 +121,7 @@ export function ProfileStyleSections({
 
     setUploadingSlot(slot);
     try {
-      const { path, publicUrl } = await uploadProfileMedia(
+      const { path } = await uploadProfileMedia(
         userId,
         slot,
         processed,
@@ -134,7 +134,7 @@ export function ProfileStyleSections({
           return {
             ...current,
             avatarPath: path,
-            avatarUrl: publicUrl ?? current.avatarUrl,
+            avatarUrl: "",
           };
         }
         if (slot === "banner") {

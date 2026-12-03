@@ -73,6 +73,7 @@ test.describe("Estúdio de Projetos", () => {
       await page.keyboard.press("Control+A");
       await page.keyboard.press("Backspace");
       await page.keyboard.insertText(code);
+      await expect(editor).toHaveText(code);
     }
 
     try {

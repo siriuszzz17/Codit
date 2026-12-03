@@ -338,7 +338,7 @@ export function AccountWorkspace() {
           githubUsername: activeDraft.githubUsername.replace(/^@+/, ""),
           linkedinUrl: activeDraft.linkedinUrl,
           websiteUrl: activeDraft.websiteUrl,
-          avatarUrl: activeDraft.avatarUrl,
+          avatarUrl: activeDraft.avatarPath ? "" : activeDraft.avatarUrl,
           bannerPreset: activeDraft.bannerPreset,
           accentTheme: activeDraft.accentTheme,
           avatarFrame: activeDraft.avatarFrame,
@@ -377,13 +377,15 @@ export function AccountWorkspace() {
           octopyStatusGifUrl: activeDraft.octopyStatusGifUrl,
           updateOctopyStatus: Boolean(
             activeDraft.octopyStatusText ||
-              activeDraft.octopyStatusEmoji ||
-              activeDraft.octopyStatusGifUrl ||
-              resolvedCurrentProfile?.octopy_status_text ||
-              resolvedCurrentProfile?.octopy_status_emoji ||
-              resolvedCurrentProfile?.octopy_status_gif_url,
+            activeDraft.octopyStatusEmoji ||
+            activeDraft.octopyStatusGifUrl ||
+            resolvedCurrentProfile?.octopy_status_text ||
+            resolvedCurrentProfile?.octopy_status_emoji ||
+            resolvedCurrentProfile?.octopy_status_gif_url,
           ),
-          avatarUrl: activeDraft.avatarUrl.trim() || null,
+          avatarUrl: activeDraft.avatarPath
+            ? null
+            : activeDraft.avatarUrl.trim() || null,
           updateAvatarUrl: true,
           replacedMediaPaths: previousPaths,
         },
