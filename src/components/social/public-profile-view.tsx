@@ -571,13 +571,13 @@ export function PublicProfileView() {
               </div>
             </div>
 
-            {/* Corpo principal com scrim de contraste garantido */}
+            {/* Corpo com transição suave sobre o fundo personalizado */}
             <div
               className="relative px-4 pb-5 sm:px-6 sm:pb-6"
               style={
                 hasActiveBackground
                   ? {
-                      backgroundColor: `color-mix(in srgb, var(--bg-surface) ${Math.round(contentScrimOpacity * 100)}%, transparent)`,
+                      backgroundImage: `linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg-surface) ${Math.round(contentScrimOpacity * 100)}%, transparent) 180px)`,
                     }
                   : undefined
               }
