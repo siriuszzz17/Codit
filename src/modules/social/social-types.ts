@@ -1,0 +1,295 @@
+import type {
+  FriendshipRow,
+  ProfileRow,
+  ProjectCommentRow,
+  PublicProfileRow,
+  SandboxProjectRow,
+  UserBlockRow,
+} from "@/lib/supabase/database.types";
+import {
+  extractSupabaseErrorMeta,
+  isMissingDatabaseSchemaError,
+  isTablePrivilegeError,
+  mapSupabaseDatabaseError,
+} from "@/lib/supabase/errors";
+import {
+  DEFAULT_PROFILE_CUSTOMIZATION,
+  getAccentThemeMeta,
+  getAvatarFrameMeta,
+  getBannerMeta,
+  getOctopyCompanionMeta,
+} from "@/modules/profiles/profile-themes";
+import { uuidSchema } from "@/modules/social/social-schemas";
+
+export type FriendshipRelationStatus =
+  | "self"
+  | "none"
+  | "friends"
+  | "outgoing_pending"
+  | "incoming_pending";
+
+export interface SocialRelationSummary {
+  status: FriendshipRelationStatus;
+  friendshipId: string | null;
+}
+
+export interface FriendshipListItem {
+  friendship: FriendshipRow;
+  profile: PublicProfileRow;
+}
+
+export interface UserFriendshipsBundle {
+  raw: FriendshipRow[];
+  friends: FriendshipListItem[];
+  incomingRequests: FriendshipListItem[];
+  outgoingRequests: FriendshipListItem[];
+}
+
+export interface CommunityProjectCard {
+  project: SandboxProjectRow;
+  author: PublicProfileRow | null;
+  likesCount: number;
+  commentsCount: number;
+  likedByViewer: boolean;
+}
+
+export type CommunityFeedSort = "recent" | "most_liked";
+
+export interface CommunityFeedCursor {
+  updatedAt: string;
+  id: string;
+  likesCount: number;
+}
+
+export interface CommunityProjectsPage {
+  items: CommunityProjectCard[];
+  nextCursor: CommunityFeedCursor | null;
+  hasMore: boolean;
+}
+
+export interface ProjectCommentWithAuthor {
+  comment: ProjectCommentRow;
+  author: PublicProfileRow | null;
+}
+
+export interface PublicProfileBundle {
+  profile: PublicProfileRow;
+  relation: SocialRelationSummary;
+  friendCount: number | null;
+  projects: CommunityProjectCard[];
+  hasPublicCustomizationColumns: boolean;
+}
+
+export interface BlockedUserItem {
+  block: UserBlockRow;
+  profile: PublicProfileRow | null;
+}
+
+export type RawPublicProfileDbRow = Pick<
+  PublicProfileRow,
+  | "id"
+  | "username"
+  | "full_name"
+  | "avatar_url"
+  | "bio"
+  | "github_username"
+  | "created_at"
+  | "updated_at"
+> &
+  Partial<
+    Pick<
+      PublicProfileRow,
+      | "headline"
+      | "location"
+      | "website_url"
+      | "linkedin_url"
+      | "banner_preset"
+      | "accent_theme"
+      | "avatar_frame"
+      | "octopy_companion"
+      | "skills"
+      | "xp_total"
+      | "current_streak"
+      | "badges"
+    >
+  >;
+
+export function hasPublicCustomizationSchema(
+  raw: RawPublicProfileDbRow,
+): boolean {
+  return (
+    raw.banner_preset !== undefined &&
+    raw.accent_theme !== undefined &&
+    raw.skills !== undefined
+  );
+}
+
+export function normalizePublicProfileRow(
+  raw: RawPublicProfileDbRow,
+): PublicProfileRow {
+  const skills = Array.isArray(raw.skills)
+    ? raw.skills.filter(
+        (item): item is string =>
+          typeof item === "string" && item.trim().length > 0,
+      )
+    : [...DEFAULT_PROFILE_CUSTOMIZATION.skills];
+
+  return {
+    id: raw.id,
+    username: raw.username,
+    full_name: raw.full_name,
+    avatar_url: raw.avatar_url ?? null,
+    bio: raw.bio ?? null,
+    github_username: raw.github_username ?? null,
+    headline: raw.headline ?? DEFAULT_PROFILE_CUSTOMIZATION.headline,
+    location: raw.location ?? DEFAULT_PROFILE_CUSTOMIZATION.location,
+    website_url: raw.website_url ?? DEFAULT_PROFILE_CUSTOMIZATION.website_url,
+    linkedin_url:
+      raw.linkedin_url ?? DEFAULT_PROFILE_CUSTOMIZATION.linkedin_url,
+    banner_preset: getBannerMeta(raw.banner_preset).id,
+    accent_theme: getAccentThemeMeta(raw.accent_theme).id,
+    avatar_frame: getAvatarFrameMeta(raw.avatar_frame).id,
+    octopy_companion: getOctopyCompanionMeta(raw.octopy_companion).id,
+    skills,
+    xp_total: typeof raw.xp_total === "number" ? raw.xp_total : 0,
+    current_streak:
+      typeof raw.current_streak === "number" ? raw.current_streak : 0,
+    badges: Array.isArray(raw.badges)
+      ? raw.badges.filter((item): item is string => typeof item === "string")
+      : [],
+    created_at: raw.created_at,
+    updated_at: raw.updated_at,
+  };
+}
+
+export function mergeSelfPublicProfileFallback(
+  publicProfile: PublicProfileRow,
+  ownProfile: Pick<
+    ProfileRow,
+    | "id"
+    | "headline"
+    | "location"
+    | "website_url"
+    | "linkedin_url"
+    | "banner_preset"
+    | "accent_theme"
+    | "avatar_frame"
+    | "octopy_companion"
+    | "skills"
+    | "xp_total"
+    | "current_streak"
+    | "badges"
+  > | null,
+  hasPublicCustomizationColumns: boolean,
+): PublicProfileRow {
+  if (!ownProfile || ownProfile.id !== publicProfile.id) {
+    return publicProfile;
+  }
+
+  const mergedGamification = {
+    xp_total: Math.max(publicProfile.xp_total ?? 0, ownProfile.xp_total ?? 0),
+    current_streak: Math.max(
+      publicProfile.current_streak ?? 0,
+      ownProfile.current_streak ?? 0,
+    ),
+    badges:
+      (ownProfile.badges?.length ?? 0) >= (publicProfile.badges?.length ?? 0)
+        ? (ownProfile.badges ?? [])
+        : (publicProfile.badges ?? []),
+  };
+
+  if (hasPublicCustomizationColumns) {
+    return {
+      ...publicProfile,
+      ...mergedGamification,
+    };
+  }
+
+  return {
+    ...publicProfile,
+    headline: ownProfile.headline,
+    location: ownProfile.location,
+    website_url: ownProfile.website_url,
+    linkedin_url: ownProfile.linkedin_url,
+    banner_preset: ownProfile.banner_preset,
+    accent_theme: ownProfile.accent_theme,
+    avatar_frame: ownProfile.avatar_frame,
+    octopy_companion: ownProfile.octopy_companion,
+    skills: ownProfile.skills,
+    ...mergedGamification,
+  };
+}
+
+export interface SocialServiceErrorDetails {
+  isMigrationMissing?: boolean | undefined;
+  isPermissionGrantMissing?: boolean | undefined;
+  code?: string | undefined;
+  status?: number | null | undefined;
+}
+
+export class SocialValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SocialValidationError";
+  }
+}
+
+export class SocialServiceError extends Error {
+  readonly isMigrationMissing: boolean;
+  readonly isPermissionGrantMissing: boolean;
+  readonly code?: string | undefined;
+  readonly status?: number | null | undefined;
+
+  constructor(
+    message: string,
+    isMigrationMissingOrDetails: boolean | SocialServiceErrorDetails = false,
+  ) {
+    super(message);
+    this.name = "SocialServiceError";
+    if (typeof isMigrationMissingOrDetails === "boolean") {
+      this.isMigrationMissing = isMigrationMissingOrDetails;
+      this.isPermissionGrantMissing = false;
+      this.status = null;
+    } else {
+      this.isMigrationMissing = Boolean(
+        isMigrationMissingOrDetails.isMigrationMissing,
+      );
+      this.isPermissionGrantMissing = Boolean(
+        isMigrationMissingOrDetails.isPermissionGrantMissing,
+      );
+      this.code = isMigrationMissingOrDetails.code;
+      this.status = isMigrationMissingOrDetails.status ?? null;
+    }
+  }
+}
+
+export function toSocialServiceError(
+  error: unknown,
+  context?: { status?: number | null; table?: string; operation?: string },
+): SocialServiceError {
+  const meta = extractSupabaseErrorMeta(error, context);
+  return new SocialServiceError(
+    mapSupabaseDatabaseError(error, {
+      status: meta.status,
+      table: context?.table,
+      operation: context?.operation,
+    }),
+    {
+      isMigrationMissing: isMissingDatabaseSchemaError(error),
+      isPermissionGrantMissing: isTablePrivilegeError(error),
+      code: meta.code || undefined,
+      status: meta.status,
+    },
+  );
+}
+
+export function assertValidUuid(
+  value: string,
+  fieldLabel = "Identificador",
+): string {
+  const parsed = uuidSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new SocialValidationError(`${fieldLabel} inválido.`);
+  }
+  return parsed.data;
+}
