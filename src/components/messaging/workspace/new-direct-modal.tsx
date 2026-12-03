@@ -1,0 +1,150 @@
+"use client";
+
+import { useRef } from "react";
+import { UserAvatar } from "@/components/social/user-avatar";
+import { useDialogA11y } from "@/hooks/use-dialog-a11y";
+import { emitOpenFriendshipsDrawer } from "@/lib/social-events";
+import type { FriendshipListItem } from "@/modules/social/social-service";
+
+interface NewDirectModalProps {
+  isOpen: boolean;
+  friends: FriendshipListItem[];
+  filteredDirectFriends: FriendshipListItem[];
+  newDirectSearch: string;
+  creatingDirect: boolean;
+  isOnline: boolean;
+  onClose: () => void;
+  onSearchChange: (value: string) => void;
+  onStartDirectConversation: (friendId: string) => void;
+}
+
+export function NewDirectModal({
+  isOpen,
+  friends,
+  filteredDirectFriends,
+  newDirectSearch,
+  creatingDirect,
+  isOnline,
+  onClose,
+  onSearchChange,
+  onStartDirectConversation,
+}: NewDirectModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y({
+    open: isOpen,
+    containerRef: dialogRef,
+    onClose,
+  });
+
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="codit-new-direct-title"
+      className="codit-safe-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs"
+    >
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-0"
+      />
+
+      <div
+        ref={dialogRef}
+        className="relative z-10 flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-border bg-surface-elevated "
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+          <div>
+            <h2
+              id="codit-new-direct-title"
+              className="text-base font-bold text-foreground"
+            >
+              Nova mensagem
+            </h2>
+            <p className="text-xs text-muted">
+              Somente amigos aceitos podem trocar mensagens diretas.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-9 items-center justify-center rounded-full border border-border bg-surface-muted px-3 text-xs font-semibold text-foreground"
+          >
+            Fechar
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-3 overflow-y-auto p-5">
+          {friends.length === 0 ? (
+            <div className="space-y-3 rounded-lg border border-dashed border-border bg-surface-muted/35 p-5 text-center">
+              <p className="text-sm font-semibold text-foreground">
+                Você ainda não possui amigos aceitos.
+              </p>
+              <p className="text-xs text-muted">
+                Adicione pessoas por <code className="font-mono">@usuário</code>{" "}
+                para liberar mensagens e chamadas de voz.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  emitOpenFriendshipsDrawer("find");
+                }}
+                className="inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90"
+              >
+                Buscar pessoas por @
+              </button>
+            </div>
+          ) : (
+            <>
+              <input
+                type="search"
+                value={newDirectSearch}
+                onChange={(event) => onSearchChange(event.target.value)}
+                placeholder="Filtrar amigos por @usuário ou nome..."
+                aria-label="Filtrar amigos"
+                className="min-h-9 w-full rounded-full border border-border bg-background px-3.5 py-1.5 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+              />
+              <ul className="space-y-2">
+                {filteredDirectFriends.map(({ profile: friend }) => (
+                  <li key={friend.id}>
+                    <button
+                      type="button"
+                      disabled={creatingDirect || !isOnline}
+                      onClick={() => onStartDirectConversation(friend.id)}
+                      className="flex w-full items-center gap-3 rounded-lg border border-border bg-surface-muted/35 p-2.5 text-left transition-colors hover:border-accent disabled:opacity-60"
+                    >
+                      <UserAvatar
+                        name={friend.full_name}
+                        username={friend.username}
+                        avatarUrl={friend.avatar_url}
+                        size="sm"
+                        className="rounded-full"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-foreground">
+                          {friend.full_name}
+                        </p>
+                        <p className="truncate font-mono text-xs text-accent-strong">
+                          @{friend.username}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold text-accent-strong">
+                        Conversar
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

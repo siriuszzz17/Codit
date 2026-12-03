@@ -1,0 +1,400 @@
+"use client";
+
+import { UserAvatar } from "@/components/social/user-avatar";
+import { EmptyStateCard } from "@/components/ui/empty-state-card";
+import { emitOpenFriendshipsDrawer } from "@/lib/social-events";
+import { MAX_GROUP_MEMBERS } from "@/modules/messaging/messaging-schemas";
+import type { ConversationSummary } from "@/modules/messaging/messaging-service";
+import type { FriendshipListItem } from "@/modules/social/social-service";
+import {
+  formatInboxTimestamp,
+  getFirstName,
+  type InboxFilter,
+} from "@/components/messaging/workspace/messages-formatters";
+
+interface ConversationListSidebarProps {
+  username: string | null;
+  totalUnreadCount: number;
+  friends: FriendshipListItem[];
+  filteredConversations: ConversationSummary[];
+  selectedId: string | null;
+  activeCallConversationId: string | null;
+  mobileView: "list" | "thread";
+  hasSelectedSummary: boolean;
+  conversationFilter: string;
+  inboxFilter: InboxFilter;
+  creatingDirect: boolean;
+  isOnline: boolean;
+  isConversationMuted: (conversationId: string) => boolean;
+  onConversationFilterChange: (value: string) => void;
+  onInboxFilterChange: (filter: InboxFilter) => void;
+  onOpenCreateGroup: () => void;
+  onOpenNewDirect: () => void;
+  onStartDirectConversation: (friendId: string) => void;
+  onSelectConversation: (conversationId: string) => void;
+}
+
+export function ConversationListSidebar({
+  username,
+  totalUnreadCount,
+  friends,
+  filteredConversations,
+  selectedId,
+  activeCallConversationId,
+  mobileView,
+  hasSelectedSummary,
+  conversationFilter,
+  inboxFilter,
+  creatingDirect,
+  isOnline,
+  isConversationMuted,
+  onConversationFilterChange,
+  onInboxFilterChange,
+  onOpenCreateGroup,
+  onOpenNewDirect,
+  onStartDirectConversation,
+  onSelectConversation,
+}: ConversationListSidebarProps) {
+  return (
+    <aside
+      className={`flex min-h-0 flex-1 flex-col border-border md:border-r ${
+        mobileView === "thread" && hasSelectedSummary ? "hidden md:flex" : "flex"
+      }`}
+    >
+      {/* Topo do Inbox */}
+      <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="truncate text-base font-extrabold tracking-tight text-foreground sm:text-lg">
+            {username ? `@${username}` : "Mensagens"}
+          </h1>
+          {totalUnreadCount > 0 ? (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-foreground">
+              {totalUnreadCount > 99 ? "99+" : totalUnreadCount}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => emitOpenFriendshipsDrawer("friends")}
+            title="Gerenciar amigos"
+            className="inline-flex h-9 items-center justify-center rounded-full border border-border bg-surface-muted/70 px-3 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+          >
+            Amigos ({friends.length})
+          </button>
+          <button
+            type="button"
+            onClick={onOpenCreateGroup}
+            title={`Criar grupo (até ${MAX_GROUP_MEMBERS} pessoas)`}
+            aria-label="Criar grupo"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-muted/70 text-foreground transition-colors hover:border-accent hover:text-accent-strong"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <line x1="19" x2="19" y1="8" y2="14" />
+              <line x1="22" x2="16" y1="11" y2="11" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenNewDirect}
+            title="Nova conversa com amigo"
+            aria-label="Nova conversa"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-foreground transition-opacity hover:opacity-90"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      {/* Busca estilo pill */}
+      <div className="px-4 py-1.5">
+        <div className="relative flex items-center">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 text-muted"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            value={conversationFilter}
+            onChange={(event) => onConversationFilterChange(event.target.value)}
+            placeholder="Pesquisar conversas ou @amigos..."
+            aria-label="Pesquisar conversas"
+            className="min-h-9 w-full rounded-full border border-border/80 bg-surface-muted/65 py-1.5 pl-9 pr-3.5 text-sm text-foreground placeholder:text-muted focus:border-accent focus:bg-background focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Faixa horizontal: iniciar conversa em 1 toque */}
+      <div className="border-b border-border/70 px-4 py-2.5">
+        {friends.length === 0 ? (
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-muted/60 px-3 py-2">
+            <p className="text-[11px] text-muted">
+              Adicione amigos por <code className="font-mono">@</code> para
+              conversar aqui.
+            </p>
+            <button
+              type="button"
+              onClick={() => emitOpenFriendshipsDrawer("find")}
+              className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground hover:opacity-90"
+            >
+              Buscar @
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-start gap-3 overflow-x-auto pb-0.5 codit-no-scrollbar">
+            <button
+              type="button"
+              onClick={onOpenCreateGroup}
+              className="flex w-14 shrink-0 flex-col items-center gap-1 text-center"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-accent/60 bg-accent-soft/50 text-sm font-bold text-accent-strong transition-transform hover:scale-105">
+                +G
+              </span>
+              <span className="w-full truncate text-[11px] font-medium text-muted">
+                Grupo
+              </span>
+            </button>
+
+            {friends.map(({ profile: friend }) => (
+              <button
+                key={friend.id}
+                type="button"
+                disabled={creatingDirect || !isOnline}
+                onClick={() => onStartDirectConversation(friend.id)}
+                className="flex w-14 shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60"
+              >
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full p-0.5 ring-2 ring-accent/40 transition-transform hover:scale-105">
+                  <UserAvatar
+                    name={friend.full_name}
+                    username={friend.username}
+                    avatarUrl={friend.avatar_url}
+                    size="md"
+                    className="rounded-full"
+                  />
+                </span>
+                <span className="w-full truncate text-[11px] font-medium text-foreground">
+                  {getFirstName(friend.full_name, friend.username)}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Abas de filtro (Tudo / Não lidas / Grupos) */}
+      <div className="flex items-center gap-1.5 border-b border-border/60 px-4 py-2">
+        {(
+          [
+            { id: "all", label: "Tudo" },
+            {
+              id: "unread",
+              label:
+                totalUnreadCount > 0
+                  ? `Não lidas (${totalUnreadCount})`
+                  : "Não lidas",
+            },
+            { id: "groups", label: "Grupos" },
+          ] as const
+        ).map((tab) => {
+          const active = inboxFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onInboxFilterChange(tab.id)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                active
+                  ? "bg-foreground text-background"
+                  : "bg-surface-muted/70 text-muted hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Lista de conversas */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+        {filteredConversations.length === 0 ? (
+          <div className="m-2">
+            <EmptyStateCard
+              compact
+              title={
+                inboxFilter === "unread"
+                  ? "Nenhuma mensagem não lida"
+                  : inboxFilter === "groups"
+                    ? "Você ainda não está em nenhum grupo"
+                    : "Sua caixa de entrada está vazia"
+              }
+              description={`Toque em um amigo acima ou crie um grupo com até ${MAX_GROUP_MEMBERS} pessoas.`}
+              action={{
+                label: "Nova mensagem",
+                onClick: onOpenNewDirect,
+              }}
+            />
+          </div>
+        ) : (
+          <ul className="space-y-1">
+            {filteredConversations.map((item) => {
+              const isSelected = item.conversation.id === selectedId;
+              const isCallHere =
+                activeCallConversationId === item.conversation.id;
+              const peer = item.directPeer;
+              const hasUnread = item.unreadCount > 0;
+              const isMutedConv = isConversationMuted(item.conversation.id);
+
+              return (
+                <li key={item.conversation.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectConversation(item.conversation.id)}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                      isSelected
+                        ? "bg-accent-soft/65"
+                        : "hover:bg-surface-muted/60"
+                    }`}
+                  >
+                    <div className="relative shrink-0">
+                      {item.conversation.kind === "group" ? (
+                        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-border bg-[var(--bg-elevated)] text-sm font-extrabold text-accent-strong">
+                          G{item.activeMemberCount}
+                        </span>
+                      ) : (
+                        <UserAvatar
+                          name={peer?.full_name ?? item.displayTitle}
+                          username={peer?.username}
+                          avatarUrl={peer?.avatar_url}
+                          size="md"
+                          className="rounded-full"
+                        />
+                      )}
+                      {isCallHere ? (
+                        <span
+                          aria-label="Chamada de voz ativa"
+                          className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-surface bg-[var(--status-success)]"
+                        />
+                      ) : null}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p
+                          className={`flex items-center gap-1.5 truncate text-sm ${
+                            hasUnread
+                              ? "font-extrabold text-foreground"
+                              : "font-semibold text-foreground"
+                          }`}
+                        >
+                          <span className="truncate">{item.displayTitle}</span>
+                          {isMutedConv ? (
+                            <span
+                              aria-label="Conversa silenciada"
+                              title="Notificações silenciadas"
+                              className="inline-flex shrink-0 text-muted"
+                            >
+                              <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
+                                <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
+                                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                                <line x1="2" x2="22" y1="2" y2="22" />
+                              </svg>
+                            </span>
+                          ) : null}
+                        </p>
+                        <span
+                          className={`shrink-0 text-[11px] ${
+                            hasUnread
+                              ? "font-bold text-accent-strong"
+                              : "text-muted"
+                          }`}
+                        >
+                          {formatInboxTimestamp(
+                            item.conversation.last_message_at ??
+                              item.conversation.updated_at,
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="mt-0.5 flex items-center justify-between gap-2">
+                        <p
+                          className={`truncate text-xs ${
+                            hasUnread
+                              ? "font-semibold text-foreground"
+                              : "text-muted"
+                          }`}
+                        >
+                          {isCallHere
+                            ? "Chamada de voz em andamento..."
+                            : item.conversation.last_message_preview ||
+                              (item.conversation.kind === "group"
+                                ? `${item.activeMemberCount}/${MAX_GROUP_MEMBERS} participantes`
+                                : peer
+                                  ? `@${peer.username} · toque para conversar`
+                                  : "Conversa direta")}
+                        </p>
+
+                        {hasUnread ? (
+                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] font-bold text-accent-foreground">
+                            {item.unreadCount > 9 ? "9+" : item.unreadCount}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </aside>
+  );
+}

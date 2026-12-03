@@ -1,0 +1,169 @@
+import type { ConversationSummary } from "@/modules/messaging/messaging-service";
+
+export type InboxFilter = "all" | "unread" | "groups";
+
+export const QUICK_EMOJIS = [
+  "❤️",
+  "🔥",
+  "👏",
+  "😂",
+  "🚀",
+  "👀",
+  "💜",
+  "✅",
+] as const;
+
+export const MESSAGE_PAGE_SIZE = 50;
+
+export function formatShortTime(iso: string | null | undefined): string {
+  if (!iso) {
+    return "";
+  }
+  const timestamp = Date.parse(iso);
+  if (Number.isNaN(timestamp)) {
+    return "";
+  }
+  return new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(timestamp);
+}
+
+export function formatInboxTimestamp(iso: string | null | undefined): string {
+  if (!iso) {
+    return "";
+  }
+  const timestamp = Date.parse(iso);
+  if (Number.isNaN(timestamp)) {
+    return "";
+  }
+
+  const now = new Date();
+  const target = new Date(timestamp);
+  const diffMs = now.getTime() - timestamp;
+
+  if (diffMs >= 0 && diffMs < 60_000) {
+    return "agora";
+  }
+
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+  const startOfTarget = new Date(
+    target.getFullYear(),
+    target.getMonth(),
+    target.getDate(),
+  ).getTime();
+
+  if (startOfTarget === startOfToday) {
+    return formatShortTime(iso);
+  }
+  if (startOfToday - startOfTarget === 86_400_000) {
+    return "ontem";
+  }
+
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+  }).format(target);
+}
+
+export function formatDateSeparatorLabel(iso: string): string {
+  const timestamp = Date.parse(iso);
+  if (Number.isNaN(timestamp)) {
+    return "";
+  }
+
+  const now = new Date();
+  const target = new Date(timestamp);
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+  const startOfTarget = new Date(
+    target.getFullYear(),
+    target.getMonth(),
+    target.getDate(),
+  ).getTime();
+
+  if (startOfTarget === startOfToday) {
+    return "Hoje";
+  }
+  if (startOfToday - startOfTarget === 86_400_000) {
+    return "Ontem";
+  }
+
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "short",
+    year: target.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  }).format(target);
+}
+
+export function getDayKey(iso: string): string {
+  const timestamp = Date.parse(iso);
+  if (Number.isNaN(timestamp)) {
+    return "";
+  }
+  const date = new Date(timestamp);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+export function getFirstName(
+  fullName: string | null | undefined,
+  username?: string,
+): string {
+  const cleaned = fullName?.trim();
+  if (cleaned) {
+    return cleaned.split(/\s+/)[0] ?? cleaned;
+  }
+  return username ? `@${username}` : "Amigo";
+}
+
+export function formatLastSeenLabel(
+  iso: string | null | undefined,
+): string | null {
+  if (!iso) {
+    return null;
+  }
+  const timestamp = Date.parse(iso);
+  if (Number.isNaN(timestamp)) {
+    return null;
+  }
+  const diffMs = Date.now() - timestamp;
+  if (diffMs < 120_000) {
+    return "Ativo agora";
+  }
+  return `Visto por último ${formatInboxTimestamp(iso)}`;
+}
+
+export function filterConversationsList(
+  conversations: ReadonlyArray<ConversationSummary>,
+  inboxFilter: InboxFilter,
+  conversationFilter: string,
+): ConversationSummary[] {
+  const query = conversationFilter.trim().toLowerCase().replace(/^@+/, "");
+
+  return conversations.filter((item) => {
+    if (inboxFilter === "unread" && item.unreadCount === 0) {
+      return false;
+    }
+    if (inboxFilter === "groups" && item.conversation.kind !== "group") {
+      return false;
+    }
+    if (!query) {
+      return true;
+    }
+    if (item.displayTitle.toLowerCase().includes(query)) {
+      return true;
+    }
+    return item.members.some(
+      ({ profile: memberProfile }) =>
+        memberProfile.username.toLowerCase().includes(query) ||
+        memberProfile.full_name.toLowerCase().includes(query),
+    );
+  });
+}
