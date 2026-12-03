@@ -1,13 +1,13 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
 ## 1. Status de Build, CI & Versão
-- **Versão atual:** `0.1.29` (web, Tauri, instalador e Android; `versionCode 30`).
-- **Artefatos publicados:** `Codit_0.1.29_x64-setup.exe` + `.sig`, `Codit-mobile.apk` (`versionCode 30`) e `latest.json` no GitHub Releases (`siriuszzz17/Codit`).
+- **Versão atual:** `0.1.30` (web, Tauri, instalador e Android; `versionCode 31`).
+- **Artefatos publicados:** `Codit_0.1.30_x64-setup.exe` + `.sig`, `Codit-mobile.apk` (`versionCode 31`) e `latest.json` no GitHub Releases (`siriuszzz17/Codit`).
 - **Qualidade & CI (`.github/workflows/ci.yml`):** `npm run typecheck`, `npm run lint`, `npm run test:coverage`, `installer/` (`cargo test` + Vitest), `npm run build` (`out/`), Playwright E2E, `android-check`, `tauri-check` e job `rls-integration` (`supabase start` + `npm run test:rls`).
 
 ---
 
-## 2. Funcionalidades Implementadas e Integradas na `master` (`v0.1.29`)
+## 2. Funcionalidades Implementadas e Integradas na `master` (`v0.1.30`)
 
 - **Chamadas WebRTC resilientes & TURN temporário (`v0.1.27`):**
   - Fila de sinais WebRTC recebidos antes do `presence`, watchdog de renegociação automática quando a conexão não sobe, confirmação de envio de sinais e `hangup` ao sair, exibição do estado real da conexão de áudio e servidores TURN temporários via Edge Function, com testes unitários dedicados.
