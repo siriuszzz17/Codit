@@ -67,7 +67,7 @@ test.describe("Estúdio de Projetos", () => {
     });
 
     async function replaceStudioEditorCode(code: string) {
-      const editor = page.locator(".cm-content").first();
+      const editor = page.locator(".cm-content:visible").first();
       await expect(editor).toBeVisible({ timeout: 10_000 });
       await editor.click();
       await page.keyboard.press("Control+A");
@@ -93,7 +93,10 @@ test.describe("Estúdio de Projetos", () => {
       // 1. JavaScript (iframe isolado)
       await langSelect.selectOption("javascript");
       await replaceStudioEditorCode('console.log("oi");');
-      await page.getByRole("button", { name: "Executar", exact: true }).first().click();
+      await page
+        .getByRole("button", { name: "Executar", exact: true })
+        .first()
+        .click();
       await expect(page.getByText("oi", { exact: true }).first()).toBeVisible({
         timeout: 10_000,
       });
@@ -105,9 +108,9 @@ test.describe("Estúdio de Projetos", () => {
       await langSelect.selectOption("sql");
       await replaceStudioEditorCode("SELECT 1 AS ok;");
       await page.getByRole("button", { name: "Executar SQL" }).click();
-      await expect(
-        page.getByRole("columnheader", { name: "ok" }),
-      ).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("columnheader", { name: "ok" })).toBeVisible({
+        timeout: 20_000,
+      });
       await expect(
         page.getByRole("cell", { name: "1", exact: true }),
       ).toBeVisible({ timeout: 10_000 });
@@ -116,7 +119,9 @@ test.describe("Estúdio de Projetos", () => {
       await langSelect.selectOption("python");
       await replaceStudioEditorCode('print("oi")');
       await page.getByRole("button", { name: "Executar Python" }).click();
-      await expect(page.locator("pre").filter({ hasText: /^oi\s*$/ })).toBeVisible({
+      await expect(
+        page.locator("pre").filter({ hasText: /^oi\s*$/ }),
+      ).toBeVisible({
         timeout: 45_000,
       });
 

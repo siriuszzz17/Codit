@@ -294,21 +294,36 @@ export async function saveProfileCustomization(
     );
   }
 
-  const { error: statusError } = await client.rpc("update_profile_status", {
-    p_status_text: input.octopyStatusText?.trim() || null,
-    p_status_emoji: input.octopyStatusEmoji?.trim() || null,
-    p_status_gif_url: gifUrl || null,
-  });
-  if (statusError) {
-    const meta = extractSupabaseErrorMeta(statusError);
-    throw new ProfileServiceError(
-      mapSupabaseDatabaseError(statusError, {
-        status: meta.status,
-        table: "profiles",
-        operation: "saveProfileStatus",
-      }),
-      { code: meta.code || undefined, status: meta.status },
-    );
+  const statusText = input.octopyStatusText?.trim() || null;
+  const statusEmoji = input.octopyStatusEmoji?.trim() || null;
+  const { data: currentStatus } = await client
+    .from("profiles")
+    .select("octopy_status_text, octopy_status_emoji, octopy_status_gif_url")
+    .eq("id", userId)
+    .maybeSingle();
+  const statusChanged =
+    !currentStatus ||
+    currentStatus.octopy_status_text !== statusText ||
+    currentStatus.octopy_status_emoji !== statusEmoji ||
+    currentStatus.octopy_status_gif_url !== (gifUrl || null);
+
+  if (statusChanged) {
+    const { error: statusError } = await client.rpc("update_profile_status", {
+      p_status_text: statusText,
+      p_status_emoji: statusEmoji,
+      p_status_gif_url: gifUrl || null,
+    });
+    if (statusError) {
+      const meta = extractSupabaseErrorMeta(statusError);
+      throw new ProfileServiceError(
+        mapSupabaseDatabaseError(statusError, {
+          status: meta.status,
+          table: "profiles",
+          operation: "saveProfileStatus",
+        }),
+        { code: meta.code || undefined, status: meta.status },
+      );
+    }
   }
 
   if (input.replacedMediaPaths && input.replacedMediaPaths.length > 0) {
