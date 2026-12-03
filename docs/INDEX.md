@@ -62,7 +62,7 @@ TCC-Codit/
 │   └── lib/               # app-toast.ts, app-updater.ts, codit-native-bridge.ts, desktop-updater.ts, env.ts, error-observability.ts, logger.ts, native-oauth.ts, navigation.ts, problem-details.ts, problem-response.ts, social-events.ts, use-is-online.ts, supabase/*, telemetry/error-reporter.ts
 ├── supabase/
 │   ├── config.toml
-│   ├── migrations/        # 21 arquivos SQL (20261122000001 .. 20261128000002)
+│   ├── migrations/        # 22 arquivos SQL (20261122000001 .. 20261204000003)
 │   └── functions/         # send-push/{index,helpers}.ts · lesson-ai-tutor/{index,helpers}.ts
 ├── android/app/src/main/  # AndroidManifest.xml + java/com/codit/app/* (9 classes Java)
 ├── src-tauri/             # App Desktop Codit (com.codit.app): tauri.conf.json, Cargo.toml, src/{main,lib,oauth}.rs
@@ -83,7 +83,7 @@ TCC-Codit/
 | [[Frontend]] | 14 rotas App Router, providers, componentes (`learning`, `messaging`, `sandbox`, `ui`, `a11y`), caches e armadilhas CSS. | Ao criar/editar páginas, modais, estados React ou navegação. |
 | [[Capacitor-Android]] | `capacitor.config.ts`, `build.gradle` (`versionCode 28`), `window.CoditNative`, permissões e diferenças WebView. | Ao mexer no Android nativo, push/chamadas mobile ou gerar `Codit-mobile.apk`. |
 | [[Auth-Seguranca]] | OAuth PKCE Web/Tauri/Android, `NativeSessionStore`, RLS, canais privados, moderação, LGPD e CSP. | Ao alterar login, permissões, políticas RLS, privacidade ou headers/CSP. |
-| [[Banco-Dados]] | 21 migrações SQL, schema das 21 tabelas, bucket `chat-attachments`, triggers, RLS e RPCs. | Antes de escrever queries, criar migrações ou atualizar `database.types.ts`. |
+| [[Banco-Dados]] | 22 migrações SQL, schema das 21 tabelas, bucket `chat-attachments`, triggers, RLS e RPCs. | Antes de escrever queries, criar migrações ou atualizar `database.types.ts`. |
 | [[Fluxos-Criticos]] | Sequências ponta a ponta: Auth, Trilhas/Pyodide/XP, Chat Rico + Push + `RemoteInput`, WebRTC, LGPD e Telemetria. | Ao depurar fluxos multi-camada. |
 | [[DESIGN]] | `DESIGN.md`: tokens semânticos, shell responsivo e diretrizes visuais das rotas principais. | Ao implementar ou revisar o redesign do front-end. |
 | [[design-system]] | Padrão visual `Warm Technical Craft`, 3 zonas de peso, regras anti-clichê, tipografia e temas/wallpapers. | Ao criar ou refatorar qualquer interface ou copy em `pt-BR`. |

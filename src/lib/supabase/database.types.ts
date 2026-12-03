@@ -233,6 +233,9 @@ export type ProfileRow = {
   accent_theme: ProfileAccentTheme;
   avatar_frame: ProfileAvatarFrame;
   octopy_companion: OctopyCompanionMood;
+  octopy_status_text?: string | null;
+  octopy_status_emoji?: string | null;
+  octopy_status_gif_url?: string | null;
   skills: string[];
   show_email: boolean;
   color_mode?: AppColorMode;
@@ -278,6 +281,9 @@ export type ProfileInsert = {
   accent_theme?: ProfileAccentTheme;
   avatar_frame?: ProfileAvatarFrame;
   octopy_companion?: OctopyCompanionMood;
+  octopy_status_text?: string | null;
+  octopy_status_emoji?: string | null;
+  octopy_status_gif_url?: string | null;
   skills?: string[];
   show_email?: boolean;
   color_mode?: AppColorMode;
@@ -321,6 +327,9 @@ export type ProfileUpdate = {
   accent_theme?: ProfileAccentTheme;
   avatar_frame?: ProfileAvatarFrame;
   octopy_companion?: OctopyCompanionMood;
+  octopy_status_text?: string | null;
+  octopy_status_emoji?: string | null;
+  octopy_status_gif_url?: string | null;
   skills?: string[];
   show_email?: boolean;
   color_mode?: AppColorMode;
@@ -362,6 +371,9 @@ export type PublicProfileRow = {
   accent_theme: ProfileAccentTheme;
   avatar_frame: ProfileAvatarFrame;
   octopy_companion: OctopyCompanionMood;
+  octopy_status_text?: string | null;
+  octopy_status_emoji?: string | null;
+  octopy_status_gif_url?: string | null;
   skills: string[];
   xp_total?: number;
   current_streak?: number;
@@ -2016,6 +2028,14 @@ export type Database = {
           p_update_avatar_url?: boolean;
         };
         Returns: ProfileRow;
+      };
+      update_profile_status: {
+        Args: {
+          p_status_text?: string | null;
+          p_status_emoji?: string | null;
+          p_status_gif_url?: string | null;
+        };
+        Returns: boolean;
       };
       accept_privacy_terms: {
         Args: {

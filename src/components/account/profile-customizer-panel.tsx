@@ -43,6 +43,9 @@ export interface ProfileDraftState {
   accentTheme: ProfileAccentTheme;
   avatarFrame: ProfileAvatarFrame;
   octopyCompanion: OctopyCompanionMood;
+  octopyStatusText: string;
+  octopyStatusEmoji: string;
+  octopyStatusGifUrl: string;
   skills: string[];
   showEmail: boolean;
 }
@@ -57,18 +60,16 @@ interface ProfileCustomizerPanelProps {
   hasUnsavedChanges: boolean;
   error: string | null;
   message: string | null;
-  onChangeDraft: (updater: (current: ProfileDraftState) => ProfileDraftState) => void;
+  onChangeDraft: (
+    updater: (current: ProfileDraftState) => ProfileDraftState,
+  ) => void;
   onUploadedTempPath?: (path: string) => void;
   onDiscard: () => void;
   onSave: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
 type CustomizerTab =
-  | "identity"
-  | "style"
-  | "skills"
-  | "appearance"
-  | "notifications";
+  "identity" | "style" | "skills" | "appearance" | "notifications";
 
 const CUSTOMIZER_TABS: ReadonlyArray<{
   id: CustomizerTab;
@@ -466,6 +467,59 @@ export function ProfileCustomizerPanel({
               placeholder="Conte o que você está construindo, suas áreas favoritas e objetivos..."
               className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-accent focus:outline-none"
             />
+          </div>
+
+          <div className="sm:col-span-2">
+            <fieldset className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface-muted/40 p-4 sm:grid-cols-3">
+              <legend className="px-1 text-xs font-semibold text-foreground">
+                Status do Octopy
+              </legend>
+              <label className="space-y-1.5 text-xs font-medium text-foreground">
+                Texto
+                <input
+                  maxLength={32}
+                  value={draft.octopyStatusText}
+                  onChange={(event) =>
+                    onChangeDraft((current) => ({
+                      ...current,
+                      octopyStatusText: event.target.value,
+                    }))
+                  }
+                  placeholder="Codando"
+                  className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-medium text-foreground">
+                Emoji
+                <input
+                  maxLength={8}
+                  value={draft.octopyStatusEmoji}
+                  onChange={(event) =>
+                    onChangeDraft((current) => ({
+                      ...current,
+                      octopyStatusEmoji: event.target.value,
+                    }))
+                  }
+                  placeholder="💻"
+                  className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                />
+              </label>
+              <label className="space-y-1.5 text-xs font-medium text-foreground sm:col-span-3">
+                GIF pequeno (URL HTTPS terminada em .gif)
+                <input
+                  type="url"
+                  value={draft.octopyStatusGifUrl}
+                  onChange={(event) =>
+                    onChangeDraft((current) => ({
+                      ...current,
+                      octopyStatusGifUrl: event.target.value,
+                    }))
+                  }
+                  placeholder="https://exemplo.com/status.gif"
+                  className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                />
+              </label>
+            </fieldset>
           </div>
 
           <div className="sm:col-span-2">

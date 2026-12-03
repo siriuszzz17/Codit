@@ -50,5 +50,6 @@
 - **Fallback de Avatar (`UserAvatar`):** mantém iniciais em caso de erro de imagem e reporta apenas a origem (`extractSafeAvatarOrigin`) via `reportClientError` sem PII.
 - **Perfil público (`PublicProfileView`):** transição em gradiente entre banner e conteúdo para evitar faixa horizontal quando perfil usa fundo personalizado.
 - **Perfil (`AccountWorkspace`):** cartões principais separados por espaçamento consistente, sem bordas divisórias coladas entre seções.
+- **Status do perfil:** texto, emoji ou GIF pequeno do Octopy editáveis no perfil e cartão público; scrim do banner usa transição em gradiente.
 - **Preferências do Editor (`SandboxCodeEditor`):** `fontSize` (12/13/14/16px) aplicado via `--codit-editor-font-size` + tema dinâmico sem `12.5px` fixo; `tabSize` (2/4) com `Prec.high` no CodeMirror e repassado ao Prettier (`formatCodeWithPrettier`).
 - **Mensagens (`/mensagens`, D1–D3):** `MessageComposer` usa botão único `+` com menu acessível (`useDialogA11y`, abre acima da barra); `MessagesWorkspace` usa `.codit-messages-viewport` (`globals.css`) eliminando vão inferior em desktop/mobile/teclado; `MessageThreadPanel` exibe apenas Voz, Vídeo e menu `⋮` (Buscar, Silenciar, Perfil/Membros, Moderar) com alvos `min-h-11` (`44px`) e `z-20`.

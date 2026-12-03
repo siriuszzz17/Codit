@@ -46,7 +46,11 @@ export function isValidProfileMediaPath(
     return false;
   }
   const trimmed = path.trim();
-  if (!trimmed || trimmed.includes("..") || !PROFILE_MEDIA_PATH_REGEX.test(trimmed)) {
+  if (
+    !trimmed ||
+    trimmed.includes("..") ||
+    !PROFILE_MEDIA_PATH_REGEX.test(trimmed)
+  ) {
     return false;
   }
   const [folder, filename] = trimmed.split("/");
@@ -191,6 +195,9 @@ export interface SaveProfileCustomizationInput {
   accentTheme?: ProfileAccentTheme;
   avatarFrame?: ProfileAvatarFrame;
   octopyCompanion?: OctopyCompanionMood;
+  octopyStatusText?: string;
+  octopyStatusEmoji?: string;
+  octopyStatusGifUrl?: string;
   avatarUrl?: string | null;
   updateAvatarUrl?: boolean;
   replacedMediaPaths?: readonly (string | null | undefined)[];
@@ -242,6 +249,16 @@ export async function saveProfileCustomization(
     throw new ProfileValidationError("Fonte do perfil inválida.");
   }
 
+  const gifUrl = input.octopyStatusGifUrl?.trim() ?? "";
+  if (
+    gifUrl &&
+    (!/^https:\/\//i.test(gifUrl) || !/\.gif(?:$|[?#])/i.test(gifUrl))
+  ) {
+    throw new ProfileValidationError(
+      "O GIF do status deve usar URL HTTPS terminada em .gif.",
+    );
+  }
+
   const safeOpacity = clampBackgroundOpacity(input.backgroundOpacity, 0.25);
 
   const { data, error, status } = await client.rpc(
@@ -277,9 +294,28 @@ export async function saveProfileCustomization(
     );
   }
 
+  const { error: statusError } = await client.rpc("update_profile_status", {
+    p_status_text: input.octopyStatusText?.trim() || null,
+    p_status_emoji: input.octopyStatusEmoji?.trim() || null,
+    p_status_gif_url: gifUrl || null,
+  });
+  if (statusError) {
+    const meta = extractSupabaseErrorMeta(statusError);
+    throw new ProfileServiceError(
+      mapSupabaseDatabaseError(statusError, {
+        status: meta.status,
+        table: "profiles",
+        operation: "saveProfileStatus",
+      }),
+      { code: meta.code || undefined, status: meta.status },
+    );
+  }
+
   if (input.replacedMediaPaths && input.replacedMediaPaths.length > 0) {
     const activeSet = new Set(
-      [input.avatarPath, input.bannerPath, input.backgroundPath].filter(Boolean),
+      [input.avatarPath, input.bannerPath, input.backgroundPath].filter(
+        Boolean,
+      ),
     );
     const toDelete = input.replacedMediaPaths.filter(
       (path) => path && !activeSet.has(path),

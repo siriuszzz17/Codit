@@ -183,6 +183,9 @@ export function AccountWorkspace() {
       octopyCompanion:
         profile?.octopy_companion ??
         DEFAULT_PROFILE_CUSTOMIZATION.octopy_companion,
+      octopyStatusText: profile?.octopy_status_text ?? "",
+      octopyStatusEmoji: profile?.octopy_status_emoji ?? "",
+      octopyStatusGifUrl: profile?.octopy_status_gif_url ?? "",
       skills: profile?.skills ?? DEFAULT_PROFILE_CUSTOMIZATION.skills,
       showEmail:
         profile?.show_email ?? DEFAULT_PROFILE_CUSTOMIZATION.show_email,
@@ -252,6 +255,9 @@ export function AccountWorkspace() {
       accent_theme: activeDraft.accentTheme,
       avatar_frame: activeDraft.avatarFrame,
       octopy_companion: activeDraft.octopyCompanion,
+      octopy_status_text: activeDraft.octopyStatusText || null,
+      octopy_status_emoji: activeDraft.octopyStatusEmoji || null,
+      octopy_status_gif_url: activeDraft.octopyStatusGifUrl || null,
       skills: activeDraft.skills,
       show_email: activeDraft.showEmail,
     };
@@ -366,6 +372,9 @@ export function AccountWorkspace() {
           accentTheme: activeDraft.accentTheme,
           avatarFrame: activeDraft.avatarFrame,
           octopyCompanion: activeDraft.octopyCompanion,
+          octopyStatusText: activeDraft.octopyStatusText,
+          octopyStatusEmoji: activeDraft.octopyStatusEmoji,
+          octopyStatusGifUrl: activeDraft.octopyStatusGifUrl,
           avatarUrl: activeDraft.avatarUrl.trim() || null,
           updateAvatarUrl: true,
           replacedMediaPaths: previousPaths,

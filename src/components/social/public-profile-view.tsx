@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { OctopyBadge } from "@/components/brand/octopy-badge";
-import { LanguageBadge, LanguageIcon } from "@/components/sandbox/language-icon";
+import {
+  LanguageBadge,
+  LanguageIcon,
+} from "@/components/sandbox/language-icon";
 import { FriendshipActionButton } from "@/components/social/friendship-action-button";
 import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { OctopyProfileStatus } from "@/components/social/octopy-profile-status";
 import {
   formatDatePtBr,
   SANDBOX_VISIBILITY_LABELS,
@@ -106,10 +109,7 @@ export function PublicProfileView() {
 
   const missingParams = !usernameParam?.trim() && !userIdParam?.trim();
   const isFetchingTarget =
-    isConfigured &&
-    !isAuthLoading &&
-    !missingParams &&
-    loadedKey !== targetKey;
+    isConfigured && !isAuthLoading && !missingParams && loadedKey !== targetKey;
 
   useEffect(() => {
     if (!isConfigured || isAuthLoading || missingParams) {
@@ -506,8 +506,7 @@ export function PublicProfileView() {
             style={
               {
                 ...accentTheme.cssVars,
-                "--profile-font-family":
-                  profileFont?.fontFamily ?? "inherit",
+                "--profile-font-family": profileFont?.fontFamily ?? "inherit",
               } as CSSProperties
             }
             className="codit-profile-font-scope relative overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
@@ -556,17 +555,13 @@ export function PublicProfileView() {
                   <span>{accentTheme.label}</span>
                 </div>
 
-                <div className="hidden items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2.5 py-1 backdrop-blur-xs sm:inline-flex">
-                  <OctopyBadge
-                    size={22}
-                    variant={displayProfile.octopy_companion}
-                    className="rounded-md"
+                <div className="hidden sm:block">
+                  <OctopyProfileStatus
+                    mood={displayProfile.octopy_companion}
+                    text={displayProfile.octopy_status_text}
+                    emoji={displayProfile.octopy_status_emoji}
+                    gifUrl={displayProfile.octopy_status_gif_url}
                   />
-                  <div className="text-left leading-tight">
-                    <p className="font-mono text-[11px] font-medium text-[var(--octopy-accent)]">
-                      Octopy · {companion.label}
-                    </p>
-                  </div>
                 </div>
               </div>
             </div>
@@ -699,13 +694,13 @@ export function PublicProfileView() {
                     Membro desde {formatMemberSince(displayProfile.created_at)}
                   </span>
 
-                  <span className="inline-flex items-center gap-1.5 sm:hidden">
-                    <OctopyBadge
-                      size={16}
-                      variant={displayProfile.octopy_companion}
-                      className="rounded-sm"
+                  <span className="sm:hidden">
+                    <OctopyProfileStatus
+                      mood={displayProfile.octopy_companion}
+                      text={displayProfile.octopy_status_text}
+                      emoji={displayProfile.octopy_status_emoji}
+                      gifUrl={displayProfile.octopy_status_gif_url}
                     />
-                    <span>Octopy · {companion.label}</span>
                   </span>
                 </div>
 
@@ -926,7 +921,8 @@ export function PublicProfileView() {
                           </span>
                         </div>
                         <span className="font-mono text-xs text-[var(--text-muted)]">
-                          Atualizado em {formatDatePtBr(item.project.updated_at)}
+                          Atualizado em{" "}
+                          {formatDatePtBr(item.project.updated_at)}
                         </span>
                       </div>
 

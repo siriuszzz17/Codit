@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
-import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
+import { OctopyProfileStatus } from "@/components/social/octopy-profile-status";
 import { UserAvatar } from "@/components/social/user-avatar";
-import type { ProfileRow, SandboxProjectRow } from "@/lib/supabase/database.types";
+import type {
+  ProfileRow,
+  SandboxProjectRow,
+} from "@/lib/supabase/database.types";
 import {
   clampBackgroundOpacity,
   computeProfileContentScrimOpacity,
@@ -17,7 +20,6 @@ import {
   getAccentThemeMeta,
   getAvatarFrameMeta,
   getBannerMeta,
-  getOctopyCompanionMeta,
 } from "@/modules/profiles/profile-themes";
 import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
 import { computeLanguageBreakdown } from "@/modules/sandbox/language-catalog";
@@ -70,7 +72,6 @@ export function ProfileHeroCard({
   const banner = getBannerMeta(profile.banner_preset);
   const accentTheme = getAccentThemeMeta(profile.accent_theme);
   const avatarFrame = getAvatarFrameMeta(profile.avatar_frame);
-  const companion = getOctopyCompanionMeta(profile.octopy_companion);
   const profileFont = getProfileFontMeta(profile.profile_font);
   const breakdown = computeLanguageBreakdown(projects);
 
@@ -190,32 +191,23 @@ export function ProfileHeroCard({
           </div>
 
           <div className="flex items-center justify-end">
-            <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2.5 py-1 text-white backdrop-blur-xs sm:py-1.5">
-              <OctopyBadge
-                size={24}
-                variant={profile.octopy_companion}
-                className="rounded-lg"
-              />
-              <div className="text-left leading-tight">
-                <p className="text-[11px] font-semibold">
-                  Octopy · {companion.label}
-                </p>
-                <p className="hidden text-[10px] text-white/75 sm:block">
-                  {companion.tagline}
-                </p>
-              </div>
-            </div>
+            <OctopyProfileStatus
+              mood={profile.octopy_companion}
+              text={profile.octopy_status_text}
+              emoji={profile.octopy_status_emoji}
+              gifUrl={profile.octopy_status_gif_url}
+            />
           </div>
         </div>
       </div>
 
-      {/* Corpo principal com scrim de contraste garantido sobre o fundo */}
+      {/* Transição gradual evita uma faixa entre banner e conteúdo. */}
       <div
         className="relative px-4 pb-5 sm:px-6 sm:pb-6"
         style={
           hasActiveBackground
             ? {
-                backgroundColor: `color-mix(in srgb, var(--bg-surface) ${Math.round(contentScrimOpacity * 100)}%, transparent)`,
+                backgroundImage: `linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg-surface) ${Math.round(contentScrimOpacity * 100)}%, transparent) 180px)`,
               }
             : undefined
         }
