@@ -112,7 +112,7 @@ export async function signUpViaUi(
   await page.locator("#codit-auth-password").fill(creds.password);
   await page.locator("#codit-auth-confirm-password").fill(creds.password);
   await page.locator("#codit-auth-accept-terms").check();
-  await page.getByRole("button", { name: "Criar conta gratuita" }).click();
+  await page.locator('form button[type="submit"]').click();
 
   await expect(page).not.toHaveURL(/\/auth\b/, { timeout: 20_000 });
 }
@@ -125,7 +125,7 @@ export async function signInViaUi(
   await page.goto("/auth?mode=login");
   await page.locator("#codit-auth-email").fill(email);
   await page.locator("#codit-auth-password").fill(password);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.locator('form button[type="submit"]').click();
 
   await expect(page).not.toHaveURL(/\/auth\b/, { timeout: 20_000 });
 }

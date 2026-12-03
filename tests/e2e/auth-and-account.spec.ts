@@ -17,7 +17,10 @@ test.describe("Autenticação, exportação LGPD e exclusão de conta", () => {
     const user = makeUniqueUser("conta");
     const createdIds: string[] = [];
 
-    const context = await browser.newContext({ acceptDownloads: true });
+    const context = await browser.newContext({
+      acceptDownloads: true,
+      locale: "pt-BR",
+    });
     const page = await context.newPage();
 
     try {
@@ -28,7 +31,10 @@ test.describe("Autenticação, exportação LGPD e exclusão de conta", () => {
       expect(userId).not.toBeNull();
 
       // 2. Login em contexto limpo para validar persistência de credenciais
-      const loginContext = await browser.newContext({ acceptDownloads: true });
+      const loginContext = await browser.newContext({
+        acceptDownloads: true,
+        locale: "pt-BR",
+      });
       const loginPage = await loginContext.newPage();
       try {
         await signInViaUi(loginPage, user.email, user.password);

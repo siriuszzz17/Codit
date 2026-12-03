@@ -20,8 +20,8 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
     const createdIds: string[] = [];
     const messageText = `Mensagem E2E ${userA.username} -> ${userB.username}`;
 
-    const contextA = await browser.newContext();
-    const contextB = await browser.newContext();
+    const contextA = await browser.newContext({ locale: "pt-BR" });
+    const contextB = await browser.newContext({ locale: "pt-BR" });
     const pageA = await contextA.newPage();
     const pageB = await contextB.newPage();
 
