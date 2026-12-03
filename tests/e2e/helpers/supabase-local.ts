@@ -155,7 +155,6 @@ export async function acceptFriendshipBetween(
       requester_id: requesterId,
       addressee_id: addresseeId,
       status: "accepted",
-      responded_at: new Date().toISOString(),
     },
     { onConflict: "requester_id,addressee_id" },
   );
