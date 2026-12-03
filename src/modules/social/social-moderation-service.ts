@@ -47,16 +47,36 @@ export async function blockUser(
 
   const { data, error, status } = await client
     .from("user_blocks")
-    .upsert(
-      {
-        blocker_id: validUserId,
-        blocked_id: validTargetId,
-        reason: cleanReason,
-      },
-      { onConflict: "blocker_id,blocked_id" },
-    )
+    .insert({
+      blocker_id: validUserId,
+      blocked_id: validTargetId,
+      reason: cleanReason,
+    })
     .select("*")
     .single();
+
+  if (error?.code === "23505") {
+    const { data: existing, error: fetchError, status: fetchStatus } =
+      await client
+        .from("user_blocks")
+        .select("*")
+        .eq("blocker_id", validUserId)
+        .eq("blocked_id", validTargetId)
+        .single();
+
+    if (!fetchError && existing) {
+      return existing;
+    }
+
+    throw toSocialServiceError(
+      fetchError ?? new Error("Não foi possível bloquear este usuário."),
+      {
+        status: fetchStatus,
+        table: "user_blocks",
+        operation: "blockUser",
+      },
+    );
+  }
 
   if (error || !data) {
     throw toSocialServiceError(

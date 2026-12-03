@@ -63,7 +63,7 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
       await composer.fill(messageText);
       await pageA.getByRole("button", { name: "Enviar", exact: true }).click();
 
-      await expect(pageA.getByText(messageText)).toBeVisible({
+      await expect(pageA.getByText(messageText).first()).toBeVisible({
         timeout: 15_000,
       });
 
@@ -73,7 +73,7 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
         .getByRole("button", { name: new RegExp(userA.fullName, "i") })
         .first()
         .click();
-      await expect(pageB.getByText(messageText)).toBeVisible({
+      await expect(pageB.getByText(messageText).first()).toBeVisible({
         timeout: 20_000,
       });
 
