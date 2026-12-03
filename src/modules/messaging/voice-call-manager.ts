@@ -1,124 +1,83 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import {
+  recordCallFailureEvent,
+  recordCallSessionSummary,
+  type CallFailureCategory,
+  type TurnFetchStatus,
+} from "@/modules/messaging/call-telemetry";
+import {
   callSignalEnvelopeSchema,
   MAX_GROUP_MEMBERS,
-  parseIceServersPayload,
   resolveWebRtcIceServers,
   type CallSignalEnvelope,
 } from "@/modules/messaging/messaging-schemas";
-import { uuidSchema } from "@/modules/social/social-schemas";
 import {
   acquireCameraVideoStream,
   acquireScreenShareStream,
   acquireVoiceMicrophoneStream,
-  applyCameraVideoBitrateCap,
-  applyScreenShareBitrateCap,
   createVoiceActivityMonitor,
   isAuthorizedCameraTrack,
   isAuthorizedScreenShareTrack,
   MediaCaptureCancelledError,
   stopMediaStream,
 } from "@/modules/messaging/webrtc-media";
+import {
+  buildCallSessionSummaryPayload,
+  buildFallbackPeerDiagnostics,
+  computeCallFailureHint,
+  countTurnIceServers,
+  extractPeerDiagnosticsFromStats,
+  fetchTurnIceServersFromEdge,
+  hasTurnIceServerConfigured,
+} from "@/modules/messaging/voice-call/voice-call-diagnostics";
+import {
+  attachAudioTrackToPeers,
+  attachLocalTracksToPeer,
+  publishVideoTrackToPeers,
+  removeVideoTrackFromPeers,
+} from "@/modules/messaging/voice-call/voice-call-media";
+import {
+  createPeerConnectionEntry,
+  executePeerNegotiationWatchdog,
+  renegotiatePeerConnection,
+  schedulePeerNegotiationWatchdog,
+  teardownPeerEntry,
+} from "@/modules/messaging/voice-call/voice-call-peer-mesh";
+import {
+  createCallRealtimeChannel,
+  parsePresenceEntries,
+  PendingSignalBuffer,
+  sendCallSignalWithRetry,
+} from "@/modules/messaging/voice-call/voice-call-signaling";
+import {
+  createSessionId,
+  DIAGNOSTICS_POLL_INTERVAL_MS,
+  isPolitePeer,
+  type CallCandidateType,
+  type CallDiagnosticsSummary,
+  type CallParticipantPresence,
+  type CallUserIdentity,
+  type PeerCallDiagnostics,
+  type PeerConnectionEntry,
+  type VoiceCallManagerOptions,
+  type VoiceCallSnapshot,
+} from "@/modules/messaging/voice-call/voice-call-types";
 
-export interface CallUserIdentity {
-  userId: string;
-  username: string;
-  fullName: string;
-  avatarUrl: string | null;
-}
-
-export interface CallParticipantPresence extends CallUserIdentity {
-  sessionId: string;
-  muted: boolean;
-  deafened: boolean;
-  cameraEnabled: boolean;
-  screenSharing: boolean;
-  cameraStreamId?: string | null;
-  screenStreamId?: string | null;
-  joinedAt: string;
-}
-
-export interface VoiceCallSnapshot {
-  callId: string;
-  conversationId: string;
-  conversationTitle: string;
-  isGroup: boolean;
-  status: "connecting" | "connected";
-  mediaStatus: "waiting" | "connecting" | "connected" | "failed";
-  participants: CallParticipantPresence[];
-  speakingUserIds: string[];
-  remoteAudioStreams: Map<string, MediaStream>;
-  remoteCameraStreams: Map<string, MediaStream>;
-  remoteScreenStreams: Map<string, MediaStream>;
-  localCameraStream: MediaStream | null;
-  localScreenStream: MediaStream | null;
-  hasMicrophone: boolean;
-  micWarning: string | null;
-  isMuted: boolean;
-  isDeafened: boolean;
-  isCameraEnabled: boolean;
-  cameraFacingMode: "user" | "environment";
-  isScreenSharing: boolean;
-  startedAt: number;
-  error: string | null;
-}
-
-interface PeerConnectionEntry {
-  remoteUserId: string;
-  remoteSessionId: string;
-  pc: RTCPeerConnection;
-  makingOffer: boolean;
-  ignoreOffer: boolean;
-  polite: boolean;
-  pendingCandidates: RTCIceCandidateInit[];
-  audioSender: RTCRtpSender | null;
-  audioTransceiver: RTCRtpTransceiver | null;
-  cameraSender: RTCRtpSender | null;
-  screenSender: RTCRtpSender | null;
-  remoteAudioStream: MediaStream | null;
-  remoteCameraStream: MediaStream | null;
-  remoteScreenStream: MediaStream | null;
-  expectedCameraStreamId: string | null;
-  expectedScreenStreamId: string | null;
-  watchdogTimer: ReturnType<typeof setTimeout> | null;
-  negotiationAttempts: number;
-}
-
-export function isPolitePeer(
-  localSessionKey: string,
-  remoteSessionKey: string,
-): boolean {
-  return localSessionKey < remoteSessionKey;
-}
-
-const PENDING_SIGNAL_TTL_MS = 30_000;
-const PENDING_SIGNAL_MAX_PER_SESSION = 64;
-const NEGOTIATION_WATCHDOG_MS = 8_000;
-const NEGOTIATION_MAX_ATTEMPTS = 4;
-const SIGNAL_SEND_MAX_ATTEMPTS = 3;
-
-function createSessionId(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
-    return crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-export interface VoiceCallManagerOptions {
-  client: CoditSupabaseClient;
-  callId?: string;
-  conversationId: string;
-  conversationTitle: string;
-  isGroup: boolean;
-  localUser: CallUserIdentity;
-  allowedMemberIds: ReadonlyArray<string>;
-  onStateChange: (snapshot: VoiceCallSnapshot) => void;
-  onCallTimeout?: (reason: "missed" | "timeout") => void;
-}
+export {
+  computeCallFailureHint,
+  countTurnIceServers,
+  extractPeerDiagnosticsFromStats,
+  hasTurnIceServerConfigured,
+  isPolitePeer,
+  type CallCandidateType,
+  type CallDiagnosticsSummary,
+  type CallParticipantPresence,
+  type CallUserIdentity,
+  type PeerCallDiagnostics,
+  type VoiceCallManagerOptions,
+  type VoiceCallSnapshot,
+};
 
 export class VoiceCallSessionManager {
   private readonly client: CoditSupabaseClient;
@@ -155,10 +114,33 @@ export class VoiceCallSessionManager {
   private readonly peers = new Map<string, PeerConnectionEntry>();
   private readonly speakingUserIds = new Set<string>();
   private readonly audioMonitors = new Map<string, () => void>();
-  private readonly pendingSignals = new Map<
+  private readonly pendingSignalBuffer = new PendingSignalBuffer();
+  private diagnostics: CallDiagnosticsSummary = {
+    hasTurnConfigured: false,
+    turnFetchStatus: "pending",
+    peers: [],
+    updatedAt: Date.now(),
+    failureHint: null,
+  };
+  private diagnosticsTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly reportedFailurePeers = new Set<string>();
+  private readonly reportedSessionCategories = new Set<CallFailureCategory>();
+  private readonly peerTelemetrySnapshots = new Map<
     string,
-    Array<{ payload: unknown; receivedAt: number }>
+    PeerCallDiagnostics
   >();
+  private readonly everConnectedPeers = new Set<string>();
+  private readonly everFailedPeers = new Set<string>();
+  private turnFetchStatus: TurnFetchStatus = "pending";
+  private turnServerCount = 0;
+  private maxPeers = 0;
+  private watchdogRestarts = 0;
+  private watchdogExhaustedCount = 0;
+  private signalSendFailures = 0;
+  private signalingErrors = 0;
+  private cameraUsed = false;
+  private screenShareUsed = false;
+  private summaryReported = false;
 
   constructor(options: VoiceCallManagerOptions) {
     this.client = options.client;
@@ -172,18 +154,30 @@ export class VoiceCallSessionManager {
     this.onCallTimeout = options.onCallTimeout;
     this.localSessionId = createSessionId();
     this.iceServers = resolveWebRtcIceServers();
+    this.turnServerCount = countTurnIceServers(this.iceServers);
+    this.diagnostics = {
+      hasTurnConfigured: this.turnServerCount > 0,
+      turnFetchStatus: "pending",
+      peers: [],
+      updatedAt: Date.now(),
+      failureHint: null,
+    };
 
-    this.participants.set(this.localUser.userId, {
+    this.participants.set(this.localUser.userId, this.buildLocalPresence());
+  }
+
+  private buildLocalPresence(): CallParticipantPresence {
+    return {
       ...this.localUser,
       sessionId: this.localSessionId,
-      muted: false,
-      deafened: false,
-      cameraEnabled: false,
-      screenSharing: false,
-      cameraStreamId: null,
-      screenStreamId: null,
+      muted: this.isMuted,
+      deafened: this.isDeafened,
+      cameraEnabled: this.isCameraEnabled,
+      screenSharing: this.isScreenSharing,
+      cameraStreamId: this.localCameraStream?.id ?? null,
+      screenStreamId: this.localScreenStream?.id ?? null,
       joinedAt: this.joinedAt,
-    });
+    };
   }
 
   private getLocalVideoTrackMeta(): {
@@ -268,7 +262,199 @@ export class VoiceCallSessionManager {
       isScreenSharing: this.isScreenSharing,
       startedAt: this.startedAt,
       error: this.error,
+      diagnostics: this.diagnostics,
     };
+  }
+
+  async collectDiagnostics(): Promise<CallDiagnosticsSummary> {
+    const hasTurn = hasTurnIceServerConfigured(this.iceServers);
+    const peerDiagnostics: PeerCallDiagnostics[] = [];
+
+    for (const [remoteUserId, entry] of this.peers.entries()) {
+      if (!this.allowedMemberIds.has(remoteUserId)) {
+        continue;
+      }
+      const participant = this.participants.get(remoteUserId);
+      const remoteLabel = participant?.fullName ?? "Participante";
+      const iceConnectionState = entry.pc.iceConnectionState ?? "new";
+      const connectionState = entry.pc.connectionState ?? "new";
+      const connectMs =
+        entry.connectedAt !== null
+          ? Math.max(0, entry.connectedAt - entry.createdAt)
+          : null;
+
+      if (typeof entry.pc.getStats === "function") {
+        try {
+          const stats = await entry.pc.getStats();
+          const diag = extractPeerDiagnosticsFromStats(stats, {
+            remoteUserId,
+            remoteLabel,
+            iceConnectionState,
+            connectionState,
+            connectMs,
+          });
+          entry.lastDiagnostics = diag;
+          this.peerTelemetrySnapshots.set(remoteUserId, diag);
+          peerDiagnostics.push(diag);
+          continue;
+        } catch {
+          // fallback sem stats detalhados
+        }
+      }
+
+      const fallbackDiag = buildFallbackPeerDiagnostics({
+        remoteUserId,
+        remoteLabel,
+        iceConnectionState,
+        connectionState,
+        connectMs,
+      });
+      entry.lastDiagnostics = fallbackDiag;
+      this.peerTelemetrySnapshots.set(remoteUserId, fallbackDiag);
+      peerDiagnostics.push(fallbackDiag);
+    }
+
+    const summary: CallDiagnosticsSummary = {
+      hasTurnConfigured: hasTurn,
+      turnFetchStatus: this.turnFetchStatus,
+      peers: peerDiagnostics,
+      updatedAt: Date.now(),
+      failureHint: computeCallFailureHint(hasTurn, peerDiagnostics),
+    };
+    this.diagnostics = summary;
+    return summary;
+  }
+
+  private startDiagnosticsPolling(): void {
+    if (this.diagnosticsTimer !== null || this.disposed) {
+      return;
+    }
+    this.diagnosticsTimer = setInterval(() => {
+      if (this.disposed) {
+        return;
+      }
+      void this.collectDiagnostics().then(() => {
+        this.emit();
+      });
+    }, DIAGNOSTICS_POLL_INTERVAL_MS);
+  }
+
+  private async reportCallFailureTelemetry(
+    entry: PeerConnectionEntry,
+    overrideCategory?: CallFailureCategory,
+  ): Promise<void> {
+    entry.everFailed = true;
+    this.everFailedPeers.add(entry.remoteUserId);
+
+    const dedupKey = `${entry.remoteUserId}:${entry.remoteSessionId}:${overrideCategory ?? "ice_failed"}`;
+    if (this.reportedFailurePeers.has(dedupKey)) {
+      return;
+    }
+    this.reportedFailurePeers.add(dedupKey);
+
+    const summary = await this.collectDiagnostics();
+    const peerDiag = summary.peers.find(
+      (p) => p.remoteUserId === entry.remoteUserId,
+    );
+
+    const category: CallFailureCategory =
+      overrideCategory ??
+      (!summary.hasTurnConfigured
+        ? "ice_failed_no_turn"
+        : !peerDiag?.usingTurn
+          ? "ice_failed_no_relay"
+          : "ice_failed_with_turn");
+
+    const shouldAlsoLogClient = !this.reportedSessionCategories.has(category);
+    this.reportedSessionCategories.add(category);
+
+    void recordCallFailureEvent(
+      {
+        category,
+        isGroup: this.isGroup,
+        peerCount: this.peers.size,
+        hasTurnConfigured: summary.hasTurnConfigured,
+        turnFetchStatus: this.turnFetchStatus,
+        usingTurn: peerDiag?.usingTurn ?? false,
+        iceState:
+          peerDiag?.iceConnectionState ??
+          entry.pc.iceConnectionState ??
+          "unknown",
+        connectionState:
+          peerDiag?.connectionState ?? entry.pc.connectionState ?? "failed",
+        candidateType: peerDiag?.candidateType ?? "unknown",
+        localProtocol: peerDiag?.localProtocol ?? "unknown",
+        relayProtocol: peerDiag?.relayProtocol ?? "unknown",
+        rttMs: peerDiag?.rttMs ?? null,
+        packetLossPct: peerDiag?.packetLossPct ?? null,
+        jitterMs: peerDiag?.jitterMs ?? null,
+        negotiationAttempts: entry.negotiationAttempts,
+      },
+      { alsoReportClientLog: shouldAlsoLogClient },
+    );
+    this.emit();
+  }
+
+  private reportSessionLevelFailure(category: CallFailureCategory): void {
+    if (this.reportedSessionCategories.has(category)) {
+      return;
+    }
+    this.reportedSessionCategories.add(category);
+    const hasTurn = hasTurnIceServerConfigured(this.iceServers);
+    void recordCallFailureEvent(
+      {
+        category,
+        isGroup: this.isGroup,
+        peerCount: this.peers.size,
+        hasTurnConfigured: hasTurn,
+        turnFetchStatus: this.turnFetchStatus,
+        usingTurn: false,
+        iceState: "unknown",
+        connectionState: "unknown",
+        candidateType: "unknown",
+        localProtocol: "unknown",
+        relayProtocol: "unknown",
+        rttMs: null,
+        packetLossPct: null,
+        jitterMs: null,
+        negotiationAttempts: this.watchdogRestarts,
+      },
+      { alsoReportClientLog: category !== "signal_send_failed" },
+    );
+  }
+
+  private emitCallSessionSummary(): void {
+    if (this.summaryReported) {
+      return;
+    }
+    const hasNotableEvent =
+      this.maxPeers > 0 ||
+      this.signalingErrors > 0 ||
+      (this.turnFetchStatus !== "ok" && this.turnFetchStatus !== "pending");
+    if (!hasNotableEvent) {
+      return;
+    }
+    this.summaryReported = true;
+
+    void recordCallSessionSummary(
+      buildCallSessionSummaryPayload({
+        isGroup: this.isGroup,
+        maxPeers: this.maxPeers,
+        connectedPeers: this.everConnectedPeers.size,
+        failedPeers: this.everFailedPeers.size,
+        startedAt: this.startedAt,
+        iceServers: this.iceServers,
+        turnFetchStatus: this.turnFetchStatus,
+        turnServerCount: this.turnServerCount,
+        snapshots: Array.from(this.peerTelemetrySnapshots.values()),
+        watchdogRestarts: this.watchdogRestarts,
+        watchdogExhausted: this.watchdogExhaustedCount,
+        signalSendFailures: this.signalSendFailures,
+        signalingErrors: this.signalingErrors,
+        cameraUsed: this.cameraUsed,
+        screenShareUsed: this.screenShareUsed,
+      }),
+    );
   }
 
   private emit(): void {
@@ -279,10 +465,8 @@ export class VoiceCallSessionManager {
 
   async start(): Promise<void> {
     this.emit();
-    // Busca TURN em paralelo com a captura do microfone.
     const turnReady = this.loadTurnIceServers();
 
-    // Capturar microfone sem derrubar a chamada caso falhe (ex.: desktop sem microfone ou permissão negada -> modo escuta).
     try {
       const micStream = await acquireVoiceMicrophoneStream();
       if (this.disposed) {
@@ -324,14 +508,19 @@ export class VoiceCallSessionManager {
     if (this.disposed) {
       return;
     }
+    this.diagnostics = {
+      ...this.diagnostics,
+      hasTurnConfigured: hasTurnIceServerConfigured(this.iceServers),
+      turnFetchStatus: this.turnFetchStatus,
+      updatedAt: Date.now(),
+    };
+    this.startDiagnosticsPolling();
 
-    const channel = this.client.channel(`codit:call:${this.conversationId}`, {
-      config: {
-        private: true,
-        broadcast: { self: false, ack: true },
-        presence: { key: this.localUser.userId, enabled: true },
-      },
-    });
+    const channel = createCallRealtimeChannel(
+      this.client,
+      this.conversationId,
+      this.localUser.userId,
+    );
     this.channel = channel;
 
     channel
@@ -356,6 +545,8 @@ export class VoiceCallSessionManager {
           this.handlePresenceSync();
           this.emit();
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          this.signalingErrors += 1;
+          this.reportSessionLevelFailure("signaling_channel_error");
           this.error =
             "Conexão de sinalização instável. Tentando restabelecer a chamada...";
           this.emit();
@@ -364,24 +555,15 @@ export class VoiceCallSessionManager {
   }
 
   private async loadTurnIceServers(): Promise<void> {
-    try {
-      const request = this.client.functions.invoke("turn-credentials", {
-        method: "POST",
-        body: {},
-      });
-      const timeout = new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), 4_000),
-      );
-      const result = await Promise.race([request, timeout]);
-      if (!result || result.error) {
-        return;
-      }
-      const servers = parseIceServersPayload(result.data);
-      if (servers && servers.length > 0) {
-        this.iceServers = [...this.iceServers, ...servers];
-      }
-    } catch {
-      // Sem TURN: segue só com STUN.
+    const result = await fetchTurnIceServersFromEdge(
+      this.client,
+      this.iceServers,
+    );
+    this.iceServers = result.iceServers;
+    this.turnServerCount = result.turnServerCount;
+    this.turnFetchStatus = result.turnFetchStatus;
+    if (result.failed) {
+      this.reportSessionLevelFailure("turn_fetch_failed");
     }
   }
 
@@ -418,23 +600,12 @@ export class VoiceCallSessionManager {
 
       const audioTrack = micStream.getAudioTracks()[0];
       if (audioTrack) {
-        for (const entry of this.peers.values()) {
-          try {
-            if (entry.audioSender) {
-              await entry.audioSender.replaceTrack(audioTrack);
-            } else if (entry.audioTransceiver) {
-              entry.audioTransceiver.direction = "sendrecv";
-              await entry.audioTransceiver.sender.replaceTrack(audioTrack);
-              entry.audioSender = entry.audioTransceiver.sender;
-              await this.renegotiatePeer(entry);
-            } else {
-              entry.audioSender = entry.pc.addTrack(audioTrack, micStream);
-              await this.renegotiatePeer(entry);
-            }
-          } catch {
-            // Segue para os demais participantes.
-          }
-        }
+        await attachAudioTrackToPeers(
+          this.peers.values(),
+          audioTrack,
+          micStream,
+          (entry) => this.renegotiatePeer(entry),
+        );
       }
 
       await this.publishPresence();
@@ -455,17 +626,7 @@ export class VoiceCallSessionManager {
       return;
     }
 
-    const localPresence: CallParticipantPresence = {
-      ...this.localUser,
-      sessionId: this.localSessionId,
-      muted: this.isMuted,
-      deafened: this.isDeafened,
-      cameraEnabled: this.isCameraEnabled,
-      screenSharing: this.isScreenSharing,
-      cameraStreamId: this.localCameraStream?.id ?? null,
-      screenStreamId: this.localScreenStream?.id ?? null,
-      joinedAt: this.joinedAt,
-    };
+    const localPresence = this.buildLocalPresence();
     this.participants.set(this.localUser.userId, localPresence);
 
     try {
@@ -499,76 +660,25 @@ export class VoiceCallSessionManager {
     }
 
     const rawState = this.channel.presenceState<CallParticipantPresence>();
-    const activeRemoteIds = new Set<string>();
+    const { nextParticipants, activeRemoteIds } = parsePresenceEntries(
+      rawState,
+      this.buildLocalPresence(),
+      this.allowedMemberIds,
+    );
 
-    const localEntry: CallParticipantPresence = {
-      ...this.localUser,
-      sessionId: this.localSessionId,
-      muted: this.isMuted,
-      deafened: this.isDeafened,
-      cameraEnabled: this.isCameraEnabled,
-      screenSharing: this.isScreenSharing,
-      cameraStreamId: this.localCameraStream?.id ?? null,
-      screenStreamId: this.localScreenStream?.id ?? null,
-      joinedAt: this.joinedAt,
-    };
-
-    const nextParticipants = new Map<string, CallParticipantPresence>();
-    nextParticipants.set(this.localUser.userId, localEntry);
-
-    for (const [key, presences] of Object.entries(rawState)) {
-      const latest = presences[presences.length - 1];
-      if (!latest) {
+    for (const remoteUserId of activeRemoteIds) {
+      const normalized = nextParticipants.get(remoteUserId);
+      if (!normalized) {
         continue;
       }
 
-      if (!uuidSchema.safeParse(key).success) {
-        continue;
-      }
-      if (latest.userId && latest.userId !== key) {
-        continue;
-      }
-
-      const candidateUserId = key;
-      const remoteSessionId =
-        typeof latest.sessionId === "string" ? latest.sessionId.trim() : "";
-      if (
-        !remoteSessionId ||
-        candidateUserId === this.localUser.userId ||
-        !this.allowedMemberIds.has(candidateUserId)
-      ) {
-        continue;
-      }
-
-      if (nextParticipants.size >= MAX_GROUP_MEMBERS) {
-        break;
-      }
-
-      const normalized: CallParticipantPresence = {
-        userId: candidateUserId,
-        username: latest.username || "codit",
-        fullName: latest.fullName || "Amigo no Codit",
-        avatarUrl: latest.avatarUrl ?? null,
-        sessionId: remoteSessionId,
-        muted: Boolean(latest.muted),
-        deafened: Boolean(latest.deafened),
-        cameraEnabled: Boolean(latest.cameraEnabled),
-        screenSharing: Boolean(latest.screenSharing),
-        cameraStreamId: latest.cameraStreamId ?? null,
-        screenStreamId: latest.screenStreamId ?? null,
-        joinedAt: latest.joinedAt || new Date().toISOString(),
-      };
-
-      nextParticipants.set(candidateUserId, normalized);
-      activeRemoteIds.add(candidateUserId);
-
-      const existingPeer = this.peers.get(candidateUserId);
+      const existingPeer = this.peers.get(remoteUserId);
       if (
         !existingPeer ||
         existingPeer.remoteSessionId !== normalized.sessionId
       ) {
         const created = this.ensurePeerConnection(
-          candidateUserId,
+          remoteUserId,
           normalized.sessionId,
         );
         if (created) {
@@ -639,68 +749,25 @@ export class VoiceCallSessionManager {
       return null;
     }
 
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
-    const entry: PeerConnectionEntry = {
+    const entry = createPeerConnectionEntry({
+      iceServers: this.iceServers,
+      localUserId: this.localUser.userId,
+      localSessionId: this.localSessionId,
       remoteUserId,
       remoteSessionId,
-      pc,
-      makingOffer: false,
-      ignoreOffer: false,
-      polite: isPolitePeer(
-        `${this.localUser.userId}:${this.localSessionId}`,
-        `${remoteUserId}:${remoteSessionId}`,
-      ),
-      pendingCandidates: [],
-      audioSender: null,
-      audioTransceiver: null,
-      cameraSender: null,
-      screenSender: null,
-      remoteAudioStream: null,
-      remoteCameraStream: null,
-      remoteScreenStream: null,
-      expectedCameraStreamId: null,
-      expectedScreenStreamId: null,
-      watchdogTimer: null,
-      negotiationAttempts: 0,
-    };
+    });
+    const { pc } = entry;
 
     this.peers.set(remoteUserId, entry);
-
-    const localAudioTrack = this.localAudioStream?.getAudioTracks()[0];
-    if (localAudioTrack && this.localAudioStream) {
-      entry.audioSender = pc.addTrack(localAudioTrack, this.localAudioStream);
-    } else if (typeof pc.addTransceiver === "function") {
-      // Modo escuta sem microfone: negocia recebimento de áudio dos amigos.
-      entry.audioTransceiver = pc.addTransceiver("audio", {
-        direction: "recvonly",
-      });
+    if (this.peers.size > this.maxPeers) {
+      this.maxPeers = this.peers.size;
     }
 
-    const localCameraTrack = this.localCameraStream?.getVideoTracks()[0];
-    if (
-      localCameraTrack &&
-      this.localCameraStream &&
-      isAuthorizedCameraTrack(localCameraTrack)
-    ) {
-      entry.cameraSender = pc.addTrack(
-        localCameraTrack,
-        this.localCameraStream,
-      );
-      void applyCameraVideoBitrateCap(entry.cameraSender);
-    }
-
-    const localScreenTrack = this.localScreenStream?.getVideoTracks()[0];
-    if (
-      localScreenTrack &&
-      this.localScreenStream &&
-      isAuthorizedScreenShareTrack(localScreenTrack)
-    ) {
-      entry.screenSender = pc.addTrack(
-        localScreenTrack,
-        this.localScreenStream,
-      );
-      void applyScreenShareBitrateCap(entry.screenSender);
-    }
+    attachLocalTracksToPeer(entry, {
+      audioStream: this.localAudioStream,
+      cameraStream: this.localCameraStream,
+      screenStream: this.localScreenStream,
+    });
 
     pc.onnegotiationneeded = async () => {
       await this.renegotiatePeer(entry);
@@ -728,17 +795,35 @@ export class VoiceCallSessionManager {
       });
     };
 
+    pc.oniceconnectionstatechange = () => {
+      if (this.disposed) {
+        return;
+      }
+      if (pc.iceConnectionState === "failed") {
+        void this.reportCallFailureTelemetry(entry);
+      } else {
+        void this.collectDiagnostics().then(() => this.emit());
+      }
+    };
+
     pc.onconnectionstatechange = () => {
       if (this.disposed) {
         return;
       }
       if (pc.connectionState === "connected") {
         entry.negotiationAttempts = 0;
+        if (entry.connectedAt === null) {
+          entry.connectedAt = Date.now();
+        }
+        entry.everConnected = true;
+        this.everConnectedPeers.add(entry.remoteUserId);
         if (entry.watchdogTimer !== null) {
           clearTimeout(entry.watchdogTimer);
           entry.watchdogTimer = null;
         }
+        void this.collectDiagnostics().then(() => this.emit());
       } else if (pc.connectionState === "failed") {
+        void this.reportCallFailureTelemetry(entry);
         try {
           pc.restartIce();
         } catch {
@@ -747,6 +832,7 @@ export class VoiceCallSessionManager {
         this.scheduleNegotiationWatchdog(entry);
       } else if (pc.connectionState === "disconnected") {
         this.scheduleNegotiationWatchdog(entry);
+        void this.collectDiagnostics().then(() => this.emit());
       }
       this.emit();
     };
@@ -784,7 +870,9 @@ export class VoiceCallSessionManager {
 
         const isCameraTrack =
           (expectedCameraId !== null && streamId === expectedCameraId) ||
-          (expectedScreenId !== null && streamId !== expectedScreenId && Boolean(presence?.cameraEnabled)) ||
+          (expectedScreenId !== null &&
+            streamId !== expectedScreenId &&
+            Boolean(presence?.cameraEnabled)) ||
           (Boolean(presence?.cameraEnabled) && !presence?.screenSharing);
 
         if (isCameraTrack) {
@@ -844,14 +932,12 @@ export class VoiceCallSessionManager {
       !activeParticipant ||
       activeParticipant.sessionId !== signal.fromSessionId
     ) {
-      // O presence deste cliente pode chegar depois da offer/ICE do outro lado.
-      // Guarda e reaplica quando a sessão aparecer no presence (nunca aplica antes).
       if (
         signal.kind === "offer" ||
         signal.kind === "answer" ||
         signal.kind === "ice-candidate"
       ) {
-        this.bufferPendingSignal(
+        this.pendingSignalBuffer.enqueue(
           `${signal.fromUserId}:${signal.fromSessionId}`,
           rawPayload,
         );
@@ -981,10 +1067,12 @@ export class VoiceCallSessionManager {
 
     if (signal.videoTrackMeta) {
       if (signal.videoTrackMeta.cameraStreamId !== undefined) {
-        entry.expectedCameraStreamId = signal.videoTrackMeta.cameraStreamId ?? null;
+        entry.expectedCameraStreamId =
+          signal.videoTrackMeta.cameraStreamId ?? null;
       }
       if (signal.videoTrackMeta.screenStreamId !== undefined) {
-        entry.expectedScreenStreamId = signal.videoTrackMeta.screenStreamId ?? null;
+        entry.expectedScreenStreamId =
+          signal.videoTrackMeta.screenStreamId ?? null;
       }
     }
 
@@ -1021,143 +1109,64 @@ export class VoiceCallSessionManager {
     }
   }
 
-  private bufferPendingSignal(key: string, payload: unknown): void {
-    const now = Date.now();
-    const queue = (this.pendingSignals.get(key) ?? []).filter(
-      (item) => now - item.receivedAt < PENDING_SIGNAL_TTL_MS,
-    );
-    queue.push({ payload, receivedAt: now });
-    if (queue.length > PENDING_SIGNAL_MAX_PER_SESSION) {
-      queue.splice(0, queue.length - PENDING_SIGNAL_MAX_PER_SESSION);
-    }
-    this.pendingSignals.set(key, queue);
-  }
-
   private async flushPendingSignals(
     remoteUserId: string,
     remoteSessionId: string,
   ): Promise<void> {
-    const key = `${remoteUserId}:${remoteSessionId}`;
-    const queue = this.pendingSignals.get(key);
-    if (!queue || queue.length === 0) {
-      return;
-    }
-    this.pendingSignals.delete(key);
-    const now = Date.now();
-    // Ordem FIFO: a offer precisa ser aplicada antes dos candidatos ICE.
-    for (const item of queue) {
+    const payloads = this.pendingSignalBuffer.drain(
+      `${remoteUserId}:${remoteSessionId}`,
+    );
+    for (const payload of payloads) {
       if (this.disposed) {
         return;
       }
-      if (now - item.receivedAt >= PENDING_SIGNAL_TTL_MS) {
-        continue;
-      }
-      await this.handleIncomingSignalPayload(item.payload);
+      await this.handleIncomingSignalPayload(payload);
     }
   }
 
   private async renegotiatePeer(entry: PeerConnectionEntry): Promise<void> {
-    const { pc, remoteUserId, remoteSessionId } = entry;
-    if (
-      this.disposed ||
-      pc.signalingState === "closed" ||
-      pc.signalingState !== "stable" ||
-      entry.makingOffer
-    ) {
-      return;
-    }
-
-    try {
-      entry.makingOffer = true;
-      await pc.setLocalDescription();
-      if (pc.localDescription && pc.localDescription.type === "offer") {
-        await this.sendSignal({
-          conversationId: this.conversationId,
-          fromUserId: this.localUser.userId,
-          toUserId: remoteUserId,
-          fromSessionId: this.localSessionId,
-          toSessionId: remoteSessionId,
-          kind: "offer",
-          sdp: {
-            type: "offer",
-            sdp: pc.localDescription.sdp,
-          },
-          videoTrackMeta: this.getLocalVideoTrackMeta(),
-        });
-      }
-    } catch {
-      // Erros transitórios de negociação são reavaliados no próximo ciclo.
-    } finally {
-      entry.makingOffer = false;
-    }
+    await renegotiatePeerConnection({
+      entry,
+      isDisposed: () => this.disposed,
+      conversationId: this.conversationId,
+      localUserId: this.localUser.userId,
+      localSessionId: this.localSessionId,
+      getVideoTrackMeta: () => this.getLocalVideoTrackMeta(),
+      sendSignal: (signal) => this.sendSignal(signal),
+    });
   }
 
   private scheduleNegotiationWatchdog(entry: PeerConnectionEntry): void {
-    if (entry.watchdogTimer !== null) {
-      clearTimeout(entry.watchdogTimer);
-    }
-    // Jitter evita que os dois lados refaçam a offer no mesmo instante.
-    const delay = NEGOTIATION_WATCHDOG_MS + Math.floor(Math.random() * 2_000);
-    entry.watchdogTimer = setTimeout(() => {
-      entry.watchdogTimer = null;
-      void this.runNegotiationWatchdog(entry);
-    }, delay);
-  }
-
-  private async runNegotiationWatchdog(
-    entry: PeerConnectionEntry,
-  ): Promise<void> {
-    const { pc } = entry;
-    if (
-      this.disposed ||
-      this.peers.get(entry.remoteUserId) !== entry ||
-      pc.signalingState === "closed" ||
-      pc.connectionState === "connected" ||
-      entry.negotiationAttempts >= NEGOTIATION_MAX_ATTEMPTS
-    ) {
-      return;
-    }
-    entry.negotiationAttempts += 1;
-
-    try {
-      if (pc.signalingState === "have-local-offer") {
-        // A offer anterior se perdeu: desfaz e manda de novo.
-        await pc.setLocalDescription({ type: "rollback" });
-      }
-      if (pc.signalingState === "stable") {
-        if (pc.remoteDescription) {
-          // Dispara onnegotiationneeded -> renegotiatePeer com ICE restart.
-          pc.restartIce();
-        } else {
-          await this.renegotiatePeer(entry);
-        }
-      }
-    } catch {
-      // Tenta de novo no próximo ciclo do watchdog.
-    }
-
-    this.scheduleNegotiationWatchdog(entry);
+    schedulePeerNegotiationWatchdog(entry, (target) =>
+      executePeerNegotiationWatchdog({
+        entry: target,
+        isDisposed: () => this.disposed,
+        isCurrentEntry: () => this.peers.get(target.remoteUserId) === target,
+        onRestart: () => {
+          this.watchdogRestarts += 1;
+        },
+        onExhausted: (exhaustedEntry) => {
+          this.watchdogExhaustedCount += 1;
+          void this.reportCallFailureTelemetry(
+            exhaustedEntry,
+            "watchdog_exhausted",
+          );
+        },
+        renegotiate: (peer) => this.renegotiatePeer(peer),
+        reschedule: (peer) => this.scheduleNegotiationWatchdog(peer),
+      }),
+    );
   }
 
   private async sendSignal(signal: CallSignalEnvelope): Promise<void> {
-    for (let attempt = 1; attempt <= SIGNAL_SEND_MAX_ATTEMPTS; attempt += 1) {
-      // hangup precisa sair mesmo com a sessão já encerrada (leaveCall).
-      if (!this.channel || (this.disposed && signal.kind !== "hangup")) {
-        return;
-      }
-      try {
-        const result = await this.channel.send({
-          type: "broadcast",
-          event: "webrtc:signal",
-          payload: signal,
-        });
-        if (result === "ok") {
-          return;
-        }
-      } catch {
-        // Tenta de novo abaixo.
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+    const sent = await sendCallSignalWithRetry(
+      () => this.channel,
+      () => this.disposed,
+      signal,
+    );
+    if (!sent && !this.disposed && signal.kind !== "hangup") {
+      this.signalSendFailures += 1;
+      this.reportSessionLevelFailure("signal_send_failed");
     }
   }
 
@@ -1225,6 +1234,7 @@ export class VoiceCallSessionManager {
       this.localCameraStream = cameraStream;
       this.cameraFacingMode = facingMode;
       this.isCameraEnabled = true;
+      this.cameraUsed = true;
       this.error = null;
 
       cameraTrack.onended = () => {
@@ -1233,31 +1243,17 @@ export class VoiceCallSessionManager {
         }
       };
 
-      for (const entry of this.peers.values()) {
-        try {
-          void this.sendSignal({
-            conversationId: this.conversationId,
-            fromUserId: this.localUser.userId,
-            toUserId: entry.remoteUserId,
-            fromSessionId: this.localSessionId,
-            toSessionId: entry.remoteSessionId,
-            kind: "video-track-state",
-            trackKind: "camera",
-            active: true,
-            streamId: cameraStream.id ?? null,
-            trackId: cameraTrack.id ?? null,
-          });
-          if (entry.cameraSender) {
-            await entry.cameraSender.replaceTrack(cameraTrack);
-          } else {
-            entry.cameraSender = entry.pc.addTrack(cameraTrack, cameraStream);
-            await this.renegotiatePeer(entry);
-          }
-          await applyCameraVideoBitrateCap(entry.cameraSender);
-        } catch {
-          // Segue para os demais participantes.
-        }
-      }
+      await publishVideoTrackToPeers({
+        peers: this.peers.values(),
+        trackKind: "camera",
+        track: cameraTrack,
+        stream: cameraStream,
+        conversationId: this.conversationId,
+        localUserId: this.localUser.userId,
+        localSessionId: this.localSessionId,
+        sendSignal: (signal) => this.sendSignal(signal),
+        renegotiate: (entry) => this.renegotiatePeer(entry),
+      });
 
       await this.publishPresence();
       this.emit();
@@ -1307,31 +1303,17 @@ export class VoiceCallSessionManager {
         }
       };
 
-      for (const entry of this.peers.values()) {
-        try {
-          void this.sendSignal({
-            conversationId: this.conversationId,
-            fromUserId: this.localUser.userId,
-            toUserId: entry.remoteUserId,
-            fromSessionId: this.localSessionId,
-            toSessionId: entry.remoteSessionId,
-            kind: "video-track-state",
-            trackKind: "camera",
-            active: true,
-            streamId: nextStream.id ?? null,
-            trackId: nextTrack.id ?? null,
-          });
-          if (entry.cameraSender) {
-            await entry.cameraSender.replaceTrack(nextTrack);
-          } else {
-            entry.cameraSender = entry.pc.addTrack(nextTrack, nextStream);
-            await this.renegotiatePeer(entry);
-          }
-          await applyCameraVideoBitrateCap(entry.cameraSender);
-        } catch {
-          // Segue para os demais participantes.
-        }
-      }
+      await publishVideoTrackToPeers({
+        peers: this.peers.values(),
+        trackKind: "camera",
+        track: nextTrack,
+        stream: nextStream,
+        conversationId: this.conversationId,
+        localUserId: this.localUser.userId,
+        localSessionId: this.localSessionId,
+        sendSignal: (signal) => this.sendSignal(signal),
+        renegotiate: (entry) => this.renegotiatePeer(entry),
+      });
 
       stopMediaStream(previousStream);
       await this.publishPresence();
@@ -1357,26 +1339,15 @@ export class VoiceCallSessionManager {
     this.isCameraEnabled = false;
     stopMediaStream(currentStream);
 
-    for (const entry of this.peers.values()) {
-      if (entry.cameraSender) {
-        try {
-          entry.pc.removeTrack(entry.cameraSender);
-          await this.renegotiatePeer(entry);
-        } catch {
-          // noop
-        }
-        entry.cameraSender = null;
-      }
-
-      void this.sendSignal({
-        conversationId: this.conversationId,
-        fromUserId: this.localUser.userId,
-        toUserId: entry.remoteUserId,
-        fromSessionId: this.localSessionId,
-        toSessionId: entry.remoteSessionId,
-        kind: "camera-stopped",
-      });
-    }
+    await removeVideoTrackFromPeers({
+      peers: this.peers.values(),
+      trackKind: "camera",
+      conversationId: this.conversationId,
+      localUserId: this.localUser.userId,
+      localSessionId: this.localSessionId,
+      sendSignal: (signal) => this.sendSignal(signal),
+      renegotiate: (entry) => this.renegotiatePeer(entry),
+    });
 
     await this.publishPresence();
     this.emit();
@@ -1406,37 +1377,24 @@ export class VoiceCallSessionManager {
 
       this.localScreenStream = screenStream;
       this.isScreenSharing = true;
+      this.screenShareUsed = true;
       this.error = null;
 
       screenTrack.onended = () => {
         void this.stopScreenShare();
       };
 
-      for (const entry of this.peers.values()) {
-        try {
-          void this.sendSignal({
-            conversationId: this.conversationId,
-            fromUserId: this.localUser.userId,
-            toUserId: entry.remoteUserId,
-            fromSessionId: this.localSessionId,
-            toSessionId: entry.remoteSessionId,
-            kind: "video-track-state",
-            trackKind: "screen",
-            active: true,
-            streamId: screenStream.id ?? null,
-            trackId: screenTrack.id ?? null,
-          });
-          if (entry.screenSender) {
-            await entry.screenSender.replaceTrack(screenTrack);
-          } else {
-            entry.screenSender = entry.pc.addTrack(screenTrack, screenStream);
-            await this.renegotiatePeer(entry);
-          }
-          await applyScreenShareBitrateCap(entry.screenSender);
-        } catch {
-          // Segue para os demais participantes.
-        }
-      }
+      await publishVideoTrackToPeers({
+        peers: this.peers.values(),
+        trackKind: "screen",
+        track: screenTrack,
+        stream: screenStream,
+        conversationId: this.conversationId,
+        localUserId: this.localUser.userId,
+        localSessionId: this.localSessionId,
+        sendSignal: (signal) => this.sendSignal(signal),
+        renegotiate: (entry) => this.renegotiatePeer(entry),
+      });
 
       await this.publishPresence();
       this.emit();
@@ -1464,26 +1422,15 @@ export class VoiceCallSessionManager {
     this.isScreenSharing = false;
     stopMediaStream(currentStream);
 
-    for (const entry of this.peers.values()) {
-      if (entry.screenSender) {
-        try {
-          entry.pc.removeTrack(entry.screenSender);
-          await this.renegotiatePeer(entry);
-        } catch {
-          // noop
-        }
-        entry.screenSender = null;
-      }
-
-      void this.sendSignal({
-        conversationId: this.conversationId,
-        fromUserId: this.localUser.userId,
-        toUserId: entry.remoteUserId,
-        fromSessionId: this.localSessionId,
-        toSessionId: entry.remoteSessionId,
-        kind: "screen-share-stopped",
-      });
-    }
+    await removeVideoTrackFromPeers({
+      peers: this.peers.values(),
+      trackKind: "screen",
+      conversationId: this.conversationId,
+      localUserId: this.localUser.userId,
+      localSessionId: this.localSessionId,
+      sendSignal: (signal) => this.sendSignal(signal),
+      renegotiate: (entry) => this.renegotiatePeer(entry),
+    });
 
     await this.publishPresence();
     this.emit();
@@ -1498,21 +1445,7 @@ export class VoiceCallSessionManager {
     this.audioMonitors.get(remoteUserId)?.();
     this.audioMonitors.delete(remoteUserId);
     this.speakingUserIds.delete(remoteUserId);
-    if (entry.watchdogTimer !== null) {
-      clearTimeout(entry.watchdogTimer);
-      entry.watchdogTimer = null;
-    }
-
-    try {
-      entry.pc.onnegotiationneeded = null;
-      entry.pc.onicecandidate = null;
-      entry.pc.ontrack = null;
-      entry.pc.onconnectionstatechange = null;
-      entry.pc.close();
-    } catch {
-      // noop
-    }
-
+    teardownPeerEntry(entry);
     this.peers.delete(remoteUserId);
   }
 
@@ -1520,7 +1453,19 @@ export class VoiceCallSessionManager {
     if (this.disposed) {
       return;
     }
+    if (this.peers.size > 0) {
+      try {
+        await this.collectDiagnostics();
+      } catch {
+        // noop
+      }
+    }
+    this.emitCallSessionSummary();
     this.disposed = true;
+    if (this.diagnosticsTimer !== null) {
+      clearInterval(this.diagnosticsTimer);
+      this.diagnosticsTimer = null;
+    }
 
     for (const entry of this.peers.values()) {
       void this.sendSignal({
@@ -1536,7 +1481,7 @@ export class VoiceCallSessionManager {
     for (const remoteUserId of Array.from(this.peers.keys())) {
       this.teardownPeer(remoteUserId);
     }
-    this.pendingSignals.clear();
+    this.pendingSignalBuffer.clear();
 
     this.stopVoiceMonitor();
     stopMediaStream(this.localAudioStream);
