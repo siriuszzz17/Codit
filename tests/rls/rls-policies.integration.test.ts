@@ -764,15 +764,23 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     );
     expect(foreignEditErr).not.toBeNull();
 
-    // B2: edição fora da janela de 15 minutos falha
+    // B2: edição fora da janela de 15 minutos falha (insere com created_at retroativo pois UPDATE em created_at é bloqueado pelo trigger)
     const oldTimestamp = new Date(Date.now() - 20 * 60 * 1000).toISOString();
-    await admin
+    const { data: oldMsg, error: oldMsgErr } = await admin
       .from("chat_messages")
-      .update({ created_at: oldTimestamp })
-      .eq("id", msg13!.id);
+      .insert({
+        conversation_id: msg13!.conversation_id,
+        sender_id: actor1.id,
+        message_type: "text",
+        content: "Mensagem antiga fora da janela",
+        created_at: oldTimestamp,
+      })
+      .select("id")
+      .single();
+    expect(oldMsgErr).toBeNull();
     const { error: expiredEditErr } = await actor1.client.rpc(
       "edit_chat_message",
-      { p_message_id: msg13!.id, p_content: "Editado tarde demais" },
+      { p_message_id: oldMsg!.id, p_content: "Editado tarde demais" },
     );
     expect(expiredEditErr).not.toBeNull();
 

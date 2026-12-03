@@ -41,11 +41,14 @@ export function normalizeLocaleTag(raw: string | null | undefined): AppLocale {
 }
 
 export function detectDeviceLocale(
-  nav: Pick<Navigator, "language" | "languages"> | undefined = typeof navigator !==
-  "undefined"
-    ? navigator
-    : undefined,
+  ...args: [nav?: Pick<Navigator, "language" | "languages"> | null]
 ): AppLocale {
+  const nav =
+    args.length > 0
+      ? args[0]
+      : typeof navigator !== "undefined"
+        ? navigator
+        : undefined;
   if (!nav) {
     return DEFAULT_LOCALE;
   }

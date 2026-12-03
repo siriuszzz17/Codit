@@ -287,7 +287,7 @@ BEGIN
     v_user_id,
     p_lesson_id,
     COALESCE(p_passed, FALSE),
-    COALESCE(p_hint_level_used, 0),
+    COALESCE(p_hint_level_used, 0::SMALLINT),
     COALESCE(p_reviewed_at, NOW())
   );
 
