@@ -76,6 +76,17 @@ test.describe("Estúdio de Projetos", () => {
       await expect(editor).toHaveText(code);
     }
 
+    async function restoreLanguageTemplate() {
+      await page.getByRole("button", { name: /Restaurar modelo/ }).click();
+      const confirmTemplate = page.getByRole("button", {
+        name: "Sim",
+        exact: true,
+      });
+      if (await confirmTemplate.isVisible()) {
+        await confirmTemplate.click();
+      }
+    }
+
     try {
       await signUpViaUi(page, user);
       const userId = await findUserIdByEmail(admin, user.email);
@@ -90,9 +101,11 @@ test.describe("Estúdio de Projetos", () => {
 
       const langSelect = page.locator("#codit-studio-language");
       await expect(langSelect).toBeVisible();
+      await page.getByRole("button", { name: "Detalhes", exact: true }).click();
 
       // 1. JavaScript (iframe isolado)
       await langSelect.selectOption("javascript");
+      await restoreLanguageTemplate();
       await page
         .getByRole("button", { name: "script.js", exact: true })
         .last()
@@ -111,6 +124,7 @@ test.describe("Estúdio de Projetos", () => {
 
       // 2. SQL (SQLite WASM em Worker + iframe isolado)
       await langSelect.selectOption("sql");
+      await restoreLanguageTemplate();
       await replaceStudioEditorCode("SELECT 1 AS ok;");
       await page.getByRole("button", { name: "Executar SQL" }).click();
       await expect(page.getByRole("columnheader", { name: "ok" })).toBeVisible({
@@ -122,6 +136,7 @@ test.describe("Estúdio de Projetos", () => {
 
       // 3. Python (Pyodide WASM em Worker + iframe isolado)
       await langSelect.selectOption("python");
+      await restoreLanguageTemplate();
       await replaceStudioEditorCode('print("oi")');
       await page.getByRole("button", { name: "Executar Python" }).click();
       await expect(
