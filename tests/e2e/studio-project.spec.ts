@@ -93,6 +93,7 @@ test.describe("Estúdio de Projetos", () => {
 
       // 1. JavaScript (iframe isolado)
       await langSelect.selectOption("javascript");
+      await page.getByRole("button", { name: "script.js", exact: true }).click();
       await replaceStudioEditorCode('console.log("oi");');
       await page
         .getByRole("button", { name: "Executar", exact: true })

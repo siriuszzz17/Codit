@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -443,7 +442,7 @@ export function SandboxPreview({
       : ""
     : syncSrcDoc;
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!meta.supportsLivePreview) {
       return;
     }
