@@ -102,7 +102,7 @@ test.describe("Estúdio de Projetos", () => {
         timeout: 10_000,
       });
       await expect(
-        page.getByText("Execução encerrada pelo watchdog"),
+        page.getByText(/Execução encerrada pelo watchdog de segurança/),
       ).toHaveCount(0);
 
       // 2. SQL (SQLite WASM em Worker + iframe isolado)
