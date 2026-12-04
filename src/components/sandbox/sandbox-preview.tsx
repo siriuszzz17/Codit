@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { LanguageBadge } from "@/components/sandbox/language-icon";
 import { emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
@@ -436,7 +443,7 @@ export function SandboxPreview({
       : ""
     : syncSrcDoc;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!meta.supportsLivePreview) {
       return;
     }
