@@ -344,6 +344,24 @@ export const PT_BR_DICTIONARY = {
     "Mídia personalizada oculta devido a bloqueio entre contas.",
   "profileCustom.reportMediaHint":
     "Inclui foto de perfil, banner, imagem de fundo, bio e links.",
+  "studio.fullscreen.enter": "Tela cheia",
+  "studio.fullscreen.exit": "Sair da tela cheia",
+  "studio.files.title": "Arquivos",
+  "studio.files.newFile": "Novo arquivo",
+  "studio.files.newFolder": "Nova pasta",
+  "studio.files.rename": "Renomear",
+  "studio.files.duplicate": "Duplicar",
+  "studio.files.delete": "Excluir",
+  "studio.files.setEntry": "Marcar como principal",
+  "studio.files.entryBadge": "principal",
+  "studio.files.limitReached": "Limite de 20 arquivos por projeto atingido.",
+  "studio.quickOpen.placeholder": "Ir para arquivo... (digite o nome)",
+  "studio.quickOpen.empty": "Nenhum arquivo encontrado.",
+  "studio.mobile.details": "Detalhes",
+  "studio.mobile.moreActions": "Mais ações do projeto",
+  "studio.mobile.output": "Saída",
+  "studio.mobile.run": "Executar",
+  "studio.status.spaces": "Espaços",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

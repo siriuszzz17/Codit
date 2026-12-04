@@ -1,7 +1,13 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
-import CodeMirror from "@uiw/react-codemirror";
+import {
+  forwardRef,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  type CSSProperties,
+} from "react";
+import CodeMirror, { type ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { css } from "@codemirror/lang-css";
 import { html } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
@@ -75,6 +81,29 @@ export function mapSandboxLanguageToEditor(
     return "jsx";
   }
   return "plain";
+}
+
+export function mapFilePathToEditorLanguage(
+  filePath: string,
+  fallbackLanguage: SandboxLanguage,
+): CodeEditorLanguage {
+  const lower = filePath.toLowerCase();
+  if (lower.endsWith(".html") || lower.endsWith(".htm")) {
+    return "html";
+  }
+  if (lower.endsWith(".css")) {
+    return "css";
+  }
+  if (lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".json")) {
+    return "javascript";
+  }
+  if (lower.endsWith(".ts")) {
+    return "typescript";
+  }
+  if (lower.endsWith(".jsx") || lower.endsWith(".tsx")) {
+    return "jsx";
+  }
+  return mapSandboxLanguageToEditor(fallbackLanguage);
 }
 
 const coditEditorTheme = EditorView.theme({
@@ -189,6 +218,18 @@ const coditHighlightStyle = HighlightStyle.define([
   { tag: tags.invalid, color: "#EF4444", textDecoration: "underline wavy" },
 ]);
 
+export interface SandboxCodeEditorHandle {
+  insertText: (text: string, cursorOffset?: number) => void;
+  moveCursor: (direction: "left" | "right") => void;
+  focus: () => void;
+  scrollCursorIntoView: () => void;
+}
+
+export interface EditorCursorPosition {
+  line: number;
+  col: number;
+}
+
 interface SandboxCodeEditorProps {
   value: string;
   language: CodeEditorLanguage;
@@ -196,22 +237,33 @@ interface SandboxCodeEditorProps {
   onChange: (nextValue: string) => void;
   onRunShortcut?: () => void;
   onFormatShortcut?: () => void;
+  onSaveShortcut?: () => void;
+  onCursorChange?: (pos: EditorCursorPosition) => void;
   minHeight?: string;
   readOnly?: boolean;
   collabBinding?: SandboxCollabEditorBinding | null;
 }
 
-export function SandboxCodeEditor({
-  value,
-  language,
-  ariaLabel,
-  onChange,
-  onRunShortcut,
-  onFormatShortcut,
-  minHeight = "280px",
-  readOnly = false,
-  collabBinding = null,
-}: SandboxCodeEditorProps) {
+export const SandboxCodeEditor = forwardRef<
+  SandboxCodeEditorHandle,
+  SandboxCodeEditorProps
+>(function SandboxCodeEditor(
+  {
+    value,
+    language,
+    ariaLabel,
+    onChange,
+    onRunShortcut,
+    onFormatShortcut,
+    onSaveShortcut,
+    onCursorChange,
+    minHeight = "280px",
+    readOnly = false,
+    collabBinding = null,
+  },
+  ref,
+) {
+  const cmRef = useRef<ReactCodeMirrorRef | null>(null);
   const appearance = useAppearanceOptional();
   const editorPrefs = appearance?.editorPrefs ?? DEFAULT_EDITOR_PREFS;
   const prefConfig = useMemo(
@@ -219,6 +271,56 @@ export function SandboxCodeEditor({
     [editorPrefs],
   );
   const isCollab = Boolean(collabBinding);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      insertText(text: string, cursorOffset = 0) {
+        const view = cmRef.current?.view;
+        if (!view || readOnly) {
+          return;
+        }
+        const { from, to } = view.state.selection.main;
+        const nextAnchor = Math.max(0, from + text.length + cursorOffset);
+        view.dispatch({
+          changes: { from, to, insert: text },
+          selection: { anchor: nextAnchor },
+          effects: EditorView.scrollIntoView(nextAnchor, { y: "nearest" }),
+        });
+        view.focus();
+      },
+      moveCursor(direction: "left" | "right") {
+        const view = cmRef.current?.view;
+        if (!view) {
+          return;
+        }
+        const head = view.state.selection.main.head;
+        const nextPos =
+          direction === "left"
+            ? Math.max(0, head - 1)
+            : Math.min(view.state.doc.length, head + 1);
+        view.dispatch({
+          selection: { anchor: nextPos },
+          effects: EditorView.scrollIntoView(nextPos, { y: "nearest" }),
+        });
+        view.focus();
+      },
+      focus() {
+        cmRef.current?.view?.focus();
+      },
+      scrollCursorIntoView() {
+        const view = cmRef.current?.view;
+        if (!view) {
+          return;
+        }
+        const head = view.state.selection.main.head;
+        view.dispatch({
+          effects: EditorView.scrollIntoView(head, { y: "nearest" }),
+        });
+      },
+    }),
+    [readOnly],
+  );
 
   const basicSetupConfig = useMemo(
     () => ({
@@ -275,6 +377,22 @@ export function SandboxCodeEditor({
           },
         },
         {
+          key: "F5",
+          preventDefault: true,
+          run: () => {
+            onRunShortcut?.();
+            return true;
+          },
+        },
+        {
+          key: "Mod-s",
+          preventDefault: true,
+          run: () => {
+            onSaveShortcut?.();
+            return true;
+          },
+        },
+        {
           key: "Shift-Alt-f",
           preventDefault: true,
           run: () => {
@@ -284,6 +402,22 @@ export function SandboxCodeEditor({
         },
       ]),
     );
+
+    const cursorListenerExt = EditorView.updateListener.of((update) => {
+      if (update.selectionSet || update.docChanged) {
+        const head = update.state.selection.main.head;
+        const line = update.state.doc.lineAt(head);
+        onCursorChange?.({
+          line: line.number,
+          col: head - line.from + 1,
+        });
+        if (update.docChanged) {
+          update.view.dispatch({
+            effects: EditorView.scrollIntoView(head, { y: "nearest" }),
+          });
+        }
+      }
+    });
 
     const fontSizeTheme = EditorView.theme({
       "&": {
@@ -309,6 +443,7 @@ export function SandboxCodeEditor({
       Prec.high(indentUnit.of(prefConfig.indentString)),
       EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
       shortcutsExt,
+      cursorListenerExt,
     ];
 
     if (collabBinding) {
@@ -328,8 +463,10 @@ export function SandboxCodeEditor({
     ariaLabel,
     collabBinding,
     language,
+    onCursorChange,
     onFormatShortcut,
     onRunShortcut,
+    onSaveShortcut,
     prefConfig.fontSizePx,
     prefConfig.indentString,
     prefConfig.lineWrapping,
@@ -349,6 +486,7 @@ export function SandboxCodeEditor({
       data-editor-tab-size={editorPrefs.tabSize}
     >
       <CodeMirror
+        ref={cmRef}
         key={isCollab ? "collab" : "local"}
         value={isCollab ? initialCollabValue : value}
         height="100%"
@@ -361,4 +499,4 @@ export function SandboxCodeEditor({
       />
     </div>
   );
-}
+});

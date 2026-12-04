@@ -70,6 +70,9 @@ async function ensurePyodide(runId) {
 async function handleExecMessage(msg) {
   var runId = msg.runId;
   var code = typeof msg.code === "string" ? msg.code : "";
+  var projectFiles =
+    msg.files && typeof msg.files === "object" ? msg.files : null;
+  var entryFile = typeof msg.entryFile === "string" ? msg.entryFile : "main.py";
   var startedAt = Date.now();
 
   try {
@@ -77,10 +80,51 @@ async function handleExecMessage(msg) {
     postProgress(runId, "running", 100, "Executando código Python...");
 
     pyodide.globals.set("__codit_exec_code", code);
+    pyodide.globals.set(
+      "__codit_project_files_json",
+      projectFiles ? JSON.stringify(projectFiles) : "null",
+    );
+    pyodide.globals.set("__codit_entry_file", entryFile);
     pyodide.globals.set("__codit_max_bytes", MAX_OUTPUT_BYTES);
 
     var rawJson = await pyodide.runPythonAsync(`
-import io, json, contextlib, traceback
+import io, json, contextlib, traceback, os, sys, shutil, importlib
+
+_project_root = "/codit_project"
+if os.path.exists(_project_root):
+    shutil.rmtree(_project_root, ignore_errors=True)
+os.makedirs(_project_root, exist_ok=True)
+
+_project_files = json.loads(__codit_project_files_json) if __codit_project_files_json != "null" else None
+_entry_path = "<codit-sandbox>"
+
+if isinstance(_project_files, dict) and len(_project_files) > 0:
+    _loaded_modules = []
+    for _rel_path, _content in _project_files.items():
+        if not isinstance(_rel_path, str) or not isinstance(_content, str):
+            continue
+        if _rel_path.startswith("/") or ".." in _rel_path.split("/") or "\\\\" in _rel_path:
+            continue
+        _full_path = os.path.join(_project_root, _rel_path)
+        _parent = os.path.dirname(_full_path)
+        if _parent:
+            os.makedirs(_parent, exist_ok=True)
+        with open(_full_path, "w", encoding="utf-8") as _fp:
+            _fp.write(_content)
+        if _rel_path.endswith(".py"):
+            _mod_name = _rel_path[:-3].replace("/", ".")
+            _loaded_modules.append(_mod_name)
+            _top = _mod_name.split(".")[0]
+            if _top:
+                _loaded_modules.append(_top)
+    if _project_root not in sys.path:
+        sys.path.insert(0, _project_root)
+    for _m in set(_loaded_modules):
+        sys.modules.pop(_m, None)
+    importlib.invalidate_caches()
+    os.chdir(_project_root)
+    if __codit_entry_file in _project_files:
+        _entry_path = os.path.join(_project_root, __codit_entry_file)
 
 class _CappedIO(io.StringIO):
     def __init__(self, max_bytes):
@@ -108,12 +152,12 @@ class _CappedIO(io.StringIO):
 
 _stdout = _CappedIO(int(__codit_max_bytes))
 _stderr = _CappedIO(int(__codit_max_bytes))
-_ns = {"__name__": "__main__"}
+_ns = {"__name__": "__main__", "__file__": _entry_path}
 _runtime_error = None
 
 try:
     with contextlib.redirect_stdout(_stdout), contextlib.redirect_stderr(_stderr):
-        exec(compile(__codit_exec_code, "<codit-sandbox>", "exec"), _ns)
+        exec(compile(__codit_exec_code, _entry_path, "exec"), _ns)
 except Exception as exc:
     _runtime_error = f"{type(exc).__name__}: {exc}"
     _stderr.write(traceback.format_exc())

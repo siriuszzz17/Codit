@@ -53,6 +53,8 @@ interface ConsoleEntry {
 interface SandboxPreviewProps {
   language: SandboxLanguage;
   sourceCode: string;
+  projectFiles?: Record<string, string> | null;
+  entryFile?: string | null;
   projectTitle?: string;
   runTrigger?: number;
   isVisible?: boolean;
@@ -97,6 +99,8 @@ function downloadSourceFile(fileName: string, content: string): void {
 export function SandboxPreview({
   language,
   sourceCode,
+  projectFiles = null,
+  entryFile = null,
   projectTitle = "",
   runTrigger = 0,
   isVisible = true,
@@ -202,6 +206,8 @@ export function SandboxPreview({
     try {
       const result = await runPythonCode(sourceCode, {
         timeoutMs: PYODIDE_EXECUTION_TIMEOUT_MS,
+        files: projectFiles ?? undefined,
+        entryFile: entryFile ?? undefined,
         onProgress: (progress) =>
           setPythonProgressState({ scope: scopeKey, value: progress }),
       });
@@ -209,7 +215,7 @@ export function SandboxPreview({
     } finally {
       setPythonRunning(false);
     }
-  }, [pythonRunning, scopeKey, sourceCode]);
+  }, [entryFile, projectFiles, pythonRunning, scopeKey, sourceCode]);
 
   const handleRunSql = useCallback(async () => {
     if (sqlRunning) return;

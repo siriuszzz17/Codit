@@ -4,17 +4,28 @@ import type {
   SandboxProjectFilesJson,
 } from "@/lib/supabase/database.types";
 import { LANGUAGE_CATALOG } from "@/modules/sandbox/language-catalog";
+import {
+  ALLOWED_PROJECT_FILE_EXTENSIONS,
+  getAllowedFileExtension,
+  SANDBOX_FILE_LIMITS,
+  validateProjectFilePath,
+  validateProjectFilesMap,
+} from "@/modules/sandbox/sandbox-files-config";
 
-export type SandboxFileKey = "index.html" | "styles.css" | "script.js";
+export {
+  ALLOWED_PROJECT_FILE_EXTENSIONS,
+  SANDBOX_FILE_LIMITS,
+  validateProjectFilePath,
+  validateProjectFilesMap,
+};
 
-export interface SandboxProjectFiles {
-  "index.html": string;
-  "styles.css": string;
-  "script.js": string;
-}
+export type SandboxFileKey = string;
+
+/** Mapa dinâmico de arquivos do projeto: caminho relativo -> conteúdo. */
+export type SandboxProjectFiles = Record<string, string>;
 
 export const SANDBOX_FILE_TABS: ReadonlyArray<{
-  key: SandboxFileKey;
+  key: "index.html" | "styles.css" | "script.js";
   label: string;
   editorLanguage: "html" | "css" | "javascript";
 }> = [
@@ -23,7 +34,14 @@ export const SANDBOX_FILE_TABS: ReadonlyArray<{
   { key: "script.js", label: "script.js", editorLanguage: "javascript" },
 ] as const;
 
-export const MAX_SANDBOX_FILES_TOTAL_LENGTH = 200_000;
+export const MAX_SANDBOX_FILES_TOTAL_LENGTH =
+  SANDBOX_FILE_LIMITS.MAX_TOTAL_PROJECT_CHARS;
+export const MAX_SANDBOX_SINGLE_FILE_LENGTH =
+  SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE;
+export const SUPPORTED_IMPORT_EXTENSIONS = ALLOWED_PROJECT_FILE_EXTENSIONS;
+export const MAX_IMPORT_FILES = SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT;
+export const MAX_IMPORT_FILE_BYTES = SANDBOX_FILE_LIMITS.MAX_IMPORT_FILE_BYTES;
+export const MAX_IMPORT_TOTAL_BYTES = SANDBOX_FILE_LIMITS.MAX_IMPORT_TOTAL_BYTES;
 
 export function isMultiFileWebLanguage(language: SandboxLanguage): boolean {
   return (
@@ -34,14 +52,33 @@ export function isMultiFileWebLanguage(language: SandboxLanguage): boolean {
   );
 }
 
-export function getDefaultActiveTab(language: SandboxLanguage): SandboxFileKey {
+export function getDefaultActiveTab(language: SandboxLanguage): string {
   if (language === "css") {
     return "styles.css";
   }
   if (language === "javascript") {
     return "script.js";
   }
-  return "index.html";
+  if (language === "html_css_js" || language === "html") {
+    return "index.html";
+  }
+  return LANGUAGE_CATALOG[language].fileName;
+}
+
+export function resolveEntryFile(
+  language: SandboxLanguage,
+  files: SandboxProjectFiles,
+  explicitEntry?: string | null,
+): string {
+  if (explicitEntry && Object.prototype.hasOwnProperty.call(files, explicitEntry)) {
+    return explicitEntry;
+  }
+  const preferred = getDefaultActiveTab(language);
+  if (Object.prototype.hasOwnProperty.call(files, preferred)) {
+    return preferred;
+  }
+  const keys = Object.keys(files);
+  return keys[0] ?? preferred;
 }
 
 function dedentBlock(block: string): string {
@@ -67,19 +104,26 @@ export function normalizeSandboxFiles(
   }
 
   const candidate = raw as Record<string, unknown>;
-  const html = typeof candidate["index.html"] === "string" ? candidate["index.html"] : null;
-  const css = typeof candidate["styles.css"] === "string" ? candidate["styles.css"] : null;
-  const js = typeof candidate["script.js"] === "string" ? candidate["script.js"] : null;
+  const normalized: SandboxProjectFiles = {};
+  let count = 0;
 
-  if (html === null && css === null && js === null) {
+  for (const [key, value] of Object.entries(candidate)) {
+    if (typeof value !== "string") {
+      continue;
+    }
+    const check = validateProjectFilePath(key);
+    if (!check.valid) {
+      continue;
+    }
+    normalized[check.normalized] = value;
+    count += 1;
+  }
+
+  if (count === 0) {
     return null;
   }
 
-  return {
-    "index.html": html ?? "",
-    "styles.css": css ?? "",
-    "script.js": js ?? "",
-  };
+  return normalized;
 }
 
 export function extractFilesFromLegacySource(
@@ -87,6 +131,11 @@ export function extractFilesFromLegacySource(
   sourceCode: string,
 ): SandboxProjectFiles {
   const raw = sourceCode ?? "";
+
+  if (!isMultiFileWebLanguage(language)) {
+    const fileName = LANGUAGE_CATALOG[language].fileName;
+    return { [fileName]: raw };
+  }
 
   if (language === "css") {
     return {
@@ -173,27 +222,104 @@ function escapeScriptClose(js: string): string {
   return js.replace(/<\/(script)/gi, "<\\/$1");
 }
 
+function resolveRelativePath(baseFile: string, relativeRef: string): string | null {
+  const cleanRef = relativeRef.split("?")[0]?.split("#")[0]?.trim() ?? "";
+  if (!cleanRef || /^(?:https?:|data:|blob:|\/\/)/i.test(cleanRef)) {
+    return null;
+  }
+  const baseParts = baseFile.split("/").slice(0, -1);
+  const refParts = cleanRef.replace(/^\.\//, "").split("/");
+  const combined = [...baseParts];
+
+  for (const part of refParts) {
+    if (!part || part === ".") continue;
+    if (part === "..") {
+      if (combined.length === 0) return null;
+      combined.pop();
+    } else {
+      combined.push(part);
+    }
+  }
+  return combined.join("/");
+}
+
+/**
+ * Compila o conjunto de arquivos para o código principal executável.
+ * Em projetos Web, resolve `<link rel="stylesheet" href="...">` e `<script src="...">`
+ * relativos usando o mapa virtual de arquivos, mantendo compatibilidade total com
+ * `index.html` + `styles.css` + `script.js`.
+ */
 export function compileProjectFilesToSource(
   language: SandboxLanguage,
   files: SandboxProjectFiles,
+  entryFile?: string | null,
 ): string {
-  const html = files["index.html"] ?? "";
-  const css = files["styles.css"] ?? "";
-  const js = files["script.js"] ?? "";
+  const resolvedEntry = resolveEntryFile(language, files, entryFile);
 
-  if (language === "javascript" && !html.trim() && !css.trim()) {
-    return js;
+  if (!isMultiFileWebLanguage(language)) {
+    return files[resolvedEntry] ?? "";
   }
 
-  if (language === "css" && !html.trim() && !js.trim()) {
-    return css;
+  const htmlKey = resolvedEntry.toLowerCase().endsWith(".html")
+    ? resolvedEntry
+    : Object.prototype.hasOwnProperty.call(files, "index.html")
+      ? "index.html"
+      : resolvedEntry;
+
+  const htmlRaw = files[htmlKey] ?? "";
+  const defaultCss = files["styles.css"] ?? "";
+  const defaultJs = files["script.js"] ?? "";
+
+  if (language === "javascript" && !htmlRaw.trim() && !defaultCss.trim()) {
+    return files[resolvedEntry] ?? defaultJs;
   }
 
-  const styleBlock = css.trim()
-    ? `    <style>\n${escapeStyleClose(css)}\n    </style>`
+  if (language === "css" && !htmlRaw.trim() && !defaultJs.trim()) {
+    return files[resolvedEntry] ?? defaultCss;
+  }
+
+  const inlinedFiles = new Set<string>();
+
+  // Resolve <link rel="stylesheet" href="..."> relativos
+  let html = htmlRaw.replace(
+    /<link\b([^>]*?)\bhref=["']([^"']+)["']([^>]*)\/?>/gi,
+    (full, before: string, href: string, after: string) => {
+      const attrs = `${before} ${after}`;
+      if (!/\brel=["']stylesheet["']/i.test(attrs)) {
+        return full;
+      }
+      const target = resolveRelativePath(htmlKey, href);
+      if (target && Object.prototype.hasOwnProperty.call(files, target)) {
+        inlinedFiles.add(target);
+        return `<style data-codit-file="${target}">\n${escapeStyleClose(files[target] ?? "")}\n</style>`;
+      }
+      return full;
+    },
+  );
+
+  // Resolve <script src="..."> relativos
+  html = html.replace(
+    /<script\b([^>]*?)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,
+    (full, _before: string, src: string) => {
+      const target = resolveRelativePath(htmlKey, src);
+      if (target && Object.prototype.hasOwnProperty.call(files, target)) {
+        inlinedFiles.add(target);
+        return `<script data-codit-file="${target}">\n${escapeScriptClose(files[target] ?? "")}\n</script>`;
+      }
+      return full;
+    },
+  );
+
+  const shouldInjectDefaultCss =
+    defaultCss.trim().length > 0 && !inlinedFiles.has("styles.css");
+  const shouldInjectDefaultJs =
+    defaultJs.trim().length > 0 && !inlinedFiles.has("script.js");
+
+  const styleBlock = shouldInjectDefaultCss
+    ? `    <style>\n${escapeStyleClose(defaultCss)}\n    </style>`
     : "";
-  const scriptBlock = js.trim()
-    ? `    <script>\n${escapeScriptClose(js)}\n    </script>`
+  const scriptBlock = shouldInjectDefaultJs
+    ? `    <script>\n${escapeScriptClose(defaultJs)}\n    </script>`
     : "";
 
   if (/<html[\s>]/i.test(html) || /<!doctype\s+html/i.test(html)) {
@@ -232,17 +358,12 @@ ${scriptBlock ? `${scriptBlock}\n` : ""}  </body>
 }
 
 export function getTotalFilesLength(files: SandboxProjectFiles): number {
-  return (
-    files["index.html"].length +
-    files["styles.css"].length +
-    files["script.js"].length
-  );
+  let total = 0;
+  for (const content of Object.values(files)) {
+    total += content.length;
+  }
+  return total;
 }
-
-export const SUPPORTED_IMPORT_EXTENSIONS = [".html", ".css", ".js", ".py"] as const;
-export const MAX_IMPORT_FILES = 3;
-export const MAX_IMPORT_FILE_BYTES = 256 * 1024;
-export const MAX_IMPORT_TOTAL_BYTES = 512 * 1024;
 
 export class SandboxFileImportError extends Error {
   constructor(message: string) {
@@ -251,11 +372,18 @@ export class SandboxFileImportError extends Error {
   }
 }
 
+export interface SkippedImportFile {
+  name: string;
+  reason: string;
+}
+
 export interface ImportedSandboxProject {
   language: SandboxLanguage;
   sourceCode: string;
-  files: SandboxProjectFiles | null;
+  files: SandboxProjectFiles;
+  entryFile: string;
   importedFileNames: string[];
+  skippedFiles: SkippedImportFile[];
 }
 
 export function buildProjectZipFileName(title: string): string {
@@ -275,17 +403,16 @@ export function exportProjectToZipBytes(input: {
   files?: SandboxProjectFiles | null;
 }): Uint8Array {
   const archiveEntries: Record<string, Uint8Array> = {};
+  const resolved =
+    input.files && Object.keys(input.files).length > 0
+      ? input.files
+      : resolveProjectFiles(input.language, input.sourceCode, null);
 
-  if (isMultiFileWebLanguage(input.language)) {
-    const resolved =
-      input.files ??
-      resolveProjectFiles(input.language, input.sourceCode, null);
-    archiveEntries["index.html"] = strToU8(resolved["index.html"]);
-    archiveEntries["styles.css"] = strToU8(resolved["styles.css"]);
-    archiveEntries["script.js"] = strToU8(resolved["script.js"]);
-  } else {
-    const fileName = LANGUAGE_CATALOG[input.language].fileName;
-    archiveEntries[fileName] = strToU8(input.sourceCode ?? "");
+  for (const [filePath, content] of Object.entries(resolved)) {
+    const check = validateProjectFilePath(filePath);
+    if (check.valid) {
+      archiveEntries[check.normalized] = strToU8(content);
+    }
   }
 
   return zipSync(archiveEntries, { level: 6 });
@@ -297,16 +424,47 @@ function getBaseFileName(rawPath: string): string {
   return segments[segments.length - 1] ?? "";
 }
 
-function getSupportedExtension(
-  fileName: string,
-): (typeof SUPPORTED_IMPORT_EXTENSIONS)[number] | null {
-  const lower = fileName.toLowerCase();
-  for (const ext of SUPPORTED_IMPORT_EXTENSIONS) {
-    if (lower.endsWith(ext)) {
-      return ext;
-    }
+function stripCommonRootFolder(paths: string[]): Map<string, string> {
+  const map = new Map<string, string>();
+  if (paths.length === 0) {
+    return map;
   }
-  return null;
+  const splitAll = paths.map((p) => p.split("/"));
+  const firstRoot = splitAll[0]![0];
+  const allShareRoot =
+    Boolean(firstRoot) &&
+    splitAll.every((parts) => parts.length > 1 && parts[0] === firstRoot);
+
+  for (const p of paths) {
+    map.set(p, allShareRoot ? p.slice(firstRoot!.length + 1) : p);
+  }
+  return map;
+}
+
+function inferLanguageFromFiles(
+  filePaths: string[],
+  fallback?: SandboxLanguage,
+): SandboxLanguage {
+  const lowerPaths = filePaths.map((p) => p.toLowerCase());
+  const hasHtml = lowerPaths.some((p) => p.endsWith(".html"));
+  const hasCss = lowerPaths.some((p) => p.endsWith(".css"));
+  const hasJs = lowerPaths.some((p) => p.endsWith(".js"));
+  const hasPy = lowerPaths.some((p) => p.endsWith(".py"));
+  const hasTs = lowerPaths.some((p) => p.endsWith(".ts"));
+  const hasJsx = lowerPaths.some((p) => p.endsWith(".jsx") || p.endsWith(".tsx"));
+  const hasSql = lowerPaths.some((p) => p.endsWith(".sql"));
+
+  if (fallback && isMultiFileWebLanguage(fallback) && (hasHtml || hasCss || hasJs)) {
+    return fallback;
+  }
+  if (hasHtml) return "html_css_js";
+  if (hasPy) return "python";
+  if (hasJsx) return "react";
+  if (hasTs) return "typescript";
+  if (hasSql) return "sql";
+  if (hasJs) return "javascript";
+  if (hasCss) return "css";
+  return fallback ?? "html_css_js";
 }
 
 export function importProjectFromEntries(
@@ -314,127 +472,104 @@ export function importProjectFromEntries(
   options?: {
     currentLanguage?: SandboxLanguage;
     currentFiles?: SandboxProjectFiles | null;
+    replaceAllFiles?: boolean;
+    /** @deprecated Use replaceAllFiles */
     replaceAllWebFiles?: boolean;
   },
 ): ImportedSandboxProject {
   if (entries.length === 0) {
     throw new SandboxFileImportError(
-      "Nenhum arquivo suportado encontrado. Use arquivos .html, .css, .js, .py ou .zip.",
+      "Nenhum arquivo suportado encontrado para importar.",
     );
   }
 
-  if (entries.length > MAX_IMPORT_FILES) {
-    throw new SandboxFileImportError(
-      `Selecione no máximo ${MAX_IMPORT_FILES} arquivos por importação.`,
-    );
-  }
+  const replaceAll = Boolean(
+    options?.replaceAllFiles ?? options?.replaceAllWebFiles,
+  );
 
-  let totalLength = 0;
+  const nextFiles: SandboxProjectFiles =
+    !replaceAll && options?.currentFiles ? { ...options.currentFiles } : {};
+  let totalChars = getTotalFilesLength(nextFiles);
   const importedNames: string[] = [];
-  let pythonContent: string | null = null;
-  const webUpdates: Partial<SandboxProjectFiles> = {};
-  const seenWebKeys = new Set<SandboxFileKey>();
+  const skippedFiles: SkippedImportFile[] = [];
 
   for (const entry of entries) {
-    const baseName = getBaseFileName(entry.name);
-    const ext = getSupportedExtension(baseName);
-    if (!ext) {
-      throw new SandboxFileImportError(
-        `Arquivo "${baseName || entry.name}" não suportado. Extensões aceitas: .html, .css, .js e .py.`,
-      );
-    }
-
-    if (entry.content.length > MAX_SANDBOX_FILES_TOTAL_LENGTH) {
-      throw new SandboxFileImportError(
-        `O arquivo "${baseName}" excede o limite de ${MAX_SANDBOX_FILES_TOTAL_LENGTH.toLocaleString("pt-BR")} caracteres.`,
-      );
-    }
-
-    totalLength += entry.content.length;
-    if (totalLength > MAX_SANDBOX_FILES_TOTAL_LENGTH) {
-      throw new SandboxFileImportError(
-        `O conteúdo importado excede o limite total de ${MAX_SANDBOX_FILES_TOTAL_LENGTH.toLocaleString("pt-BR")} caracteres.`,
-      );
-    }
-
-    importedNames.push(baseName);
-
-    if (ext === ".py") {
-      if (pythonContent !== null) {
-        throw new SandboxFileImportError(
-          "Importe apenas um arquivo .py por projeto Python.",
-        );
-      }
-      pythonContent = entry.content;
+    const cleanPath = entry.name.replace(/\\/g, "/").replace(/^\/+/, "");
+    const pathCheck = validateProjectFilePath(cleanPath);
+    if (!pathCheck.valid) {
+      skippedFiles.push({
+        name: entry.name,
+        reason: pathCheck.error ?? "Caminho ou extensão não permitidos.",
+      });
       continue;
     }
 
-    const targetKey: SandboxFileKey =
-      ext === ".html"
-        ? "index.html"
-        : ext === ".css"
-          ? "styles.css"
-          : "script.js";
+    const normalizedPath = pathCheck.normalized;
+    const isReplacingExisting = Object.prototype.hasOwnProperty.call(
+      nextFiles,
+      normalizedPath,
+    );
 
-    if (seenWebKeys.has(targetKey)) {
-      throw new SandboxFileImportError(
-        `Mais de um arquivo ${ext} foi selecionado. Envie apenas um arquivo por tipo.`,
-      );
+    if (
+      !isReplacingExisting &&
+      Object.keys(nextFiles).length >= SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT
+    ) {
+      skippedFiles.push({
+        name: normalizedPath,
+        reason: `Limite de ${SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos por projeto atingido.`,
+      });
+      continue;
     }
 
-    seenWebKeys.add(targetKey);
-    webUpdates[targetKey] = entry.content;
+    if (entry.content.length > SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE) {
+      skippedFiles.push({
+        name: normalizedPath,
+        reason: `Excede o limite de ${SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE.toLocaleString("pt-BR")} caracteres por arquivo.`,
+      });
+      continue;
+    }
+
+    const previousLen = isReplacingExisting
+      ? (nextFiles[normalizedPath]?.length ?? 0)
+      : 0;
+    const projectedTotal = totalChars - previousLen + entry.content.length;
+    if (projectedTotal > SANDBOX_FILE_LIMITS.MAX_TOTAL_PROJECT_CHARS) {
+      skippedFiles.push({
+        name: normalizedPath,
+        reason: `Excede o limite total de ${SANDBOX_FILE_LIMITS.MAX_TOTAL_PROJECT_CHARS.toLocaleString("pt-BR")} caracteres no projeto.`,
+      });
+      continue;
+    }
+
+    nextFiles[normalizedPath] = entry.content;
+    totalChars = projectedTotal;
+    importedNames.push(normalizedPath);
   }
 
-  if (pythonContent !== null && seenWebKeys.size > 0) {
-    throw new SandboxFileImportError(
-      "Não é possível misturar arquivo .py com arquivos web (.html, .css, .js) na mesma importação.",
-    );
+  if (importedNames.length === 0) {
+    const firstReason =
+      skippedFiles[0]?.reason ?? "Nenhum arquivo válido para importar.";
+    throw new SandboxFileImportError(firstReason);
   }
 
-  if (pythonContent !== null) {
-    return {
-      language: "python",
-      sourceCode: pythonContent,
-      files: null,
-      importedFileNames: importedNames,
-    };
-  }
-
-  const baseFiles: SandboxProjectFiles =
-    !options?.replaceAllWebFiles && options?.currentFiles
-      ? { ...options.currentFiles }
-      : { "index.html": "", "styles.css": "", "script.js": "" };
-
-  const nextFiles: SandboxProjectFiles = {
-    "index.html": webUpdates["index.html"] ?? baseFiles["index.html"],
-    "styles.css": webUpdates["styles.css"] ?? baseFiles["styles.css"],
-    "script.js": webUpdates["script.js"] ?? baseFiles["script.js"],
-  };
-
-  if (getTotalFilesLength(nextFiles) > MAX_SANDBOX_FILES_TOTAL_LENGTH) {
-    throw new SandboxFileImportError(
-      `O projeto combinado excede o limite de ${MAX_SANDBOX_FILES_TOTAL_LENGTH.toLocaleString("pt-BR")} caracteres.`,
-    );
-  }
-
-  const nextLanguage: SandboxLanguage =
-    options?.currentLanguage && isMultiFileWebLanguage(options.currentLanguage)
-      ? options.currentLanguage
-      : "html_css_js";
-
-  const compiledSource = compileProjectFilesToSource(nextLanguage, nextFiles);
-  if (compiledSource.length > MAX_SANDBOX_FILES_TOTAL_LENGTH) {
-    throw new SandboxFileImportError(
-      `O código compilado excede o limite de ${MAX_SANDBOX_FILES_TOTAL_LENGTH.toLocaleString("pt-BR")} caracteres.`,
-    );
-  }
+  const nextLanguage = inferLanguageFromFiles(
+    Object.keys(nextFiles),
+    options?.currentLanguage,
+  );
+  const entryFile = resolveEntryFile(nextLanguage, nextFiles, null);
+  const compiledSource = compileProjectFilesToSource(
+    nextLanguage,
+    nextFiles,
+    entryFile,
+  );
 
   return {
     language: nextLanguage,
-    sourceCode: compiledSource,
+    sourceCode: compiledSource.slice(0, SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE),
     files: nextFiles,
+    entryFile,
     importedFileNames: importedNames,
+    skippedFiles,
   };
 }
 
@@ -447,7 +582,7 @@ export function importProjectFromZipBytes(
 ): ImportedSandboxProject {
   if (zipBytes.byteLength > MAX_IMPORT_TOTAL_BYTES) {
     throw new SandboxFileImportError(
-      "O arquivo .zip excede o limite máximo de 512 KB.",
+      "O arquivo .zip excede o limite máximo de 2 MB.",
     );
   }
 
@@ -460,46 +595,74 @@ export function importProjectFromZipBytes(
     );
   }
 
-  const entries: Array<{ name: string; content: string }> = [];
-  let totalBytes = 0;
-
-  for (const [rawPath, bytes] of Object.entries(unzipped)) {
+  const candidatePaths = Object.keys(unzipped).filter((rawPath) => {
     if (
       rawPath.endsWith("/") ||
       rawPath.startsWith("__MACOSX/") ||
       getBaseFileName(rawPath).startsWith(".")
     ) {
-      continue;
+      return false;
     }
+    return true;
+  });
 
-    const baseName = getBaseFileName(rawPath);
-    if (!getSupportedExtension(baseName)) {
+  const strippedMap = stripCommonRootFolder(candidatePaths);
+  const entries: Array<{ name: string; content: string }> = [];
+  const preSkipped: SkippedImportFile[] = [];
+  let totalBytes = 0;
+
+  for (const rawPath of candidatePaths) {
+    const bytes = unzipped[rawPath]!;
+    const relativePath = strippedMap.get(rawPath) ?? rawPath;
+    const baseName = getBaseFileName(relativePath);
+
+    if (!getAllowedFileExtension(baseName)) {
+      preSkipped.push({
+        name: relativePath,
+        reason: "Extensão não suportada.",
+      });
       continue;
     }
 
     if (bytes.byteLength > MAX_IMPORT_FILE_BYTES) {
-      throw new SandboxFileImportError(
-        `O arquivo "${baseName}" dentro do .zip excede o limite de tamanho permitido.`,
-      );
+      preSkipped.push({
+        name: relativePath,
+        reason: "Arquivo excede o limite máximo de 256 KB.",
+      });
+      continue;
     }
 
     totalBytes += bytes.byteLength;
     if (totalBytes > MAX_IMPORT_TOTAL_BYTES) {
-      throw new SandboxFileImportError(
-        "O conteúdo descompactado do .zip excede o limite de tamanho permitido.",
-      );
+      preSkipped.push({
+        name: relativePath,
+        reason: "Tamanho total descompactado excede 2 MB.",
+      });
+      continue;
     }
 
     entries.push({
-      name: baseName,
+      name: relativePath,
       content: strFromU8(bytes),
     });
   }
 
-  return importProjectFromEntries(entries, {
+  if (entries.length === 0) {
+    const reason =
+      preSkipped[0]?.reason ??
+      "Nenhum arquivo suportado encontrado dentro do .zip.";
+    throw new SandboxFileImportError(reason);
+  }
+
+  const result = importProjectFromEntries(entries, {
     ...options,
-    replaceAllWebFiles: true,
+    replaceAllFiles: true,
   });
+
+  return {
+    ...result,
+    skippedFiles: [...preSkipped, ...result.skippedFiles],
+  };
 }
 
 export async function importProjectFromLocalFiles(
@@ -510,7 +673,9 @@ export async function importProjectFromLocalFiles(
   },
 ): Promise<ImportedSandboxProject> {
   if (fileList.length === 0) {
-    throw new SandboxFileImportError("Selecione ao menos um arquivo para importar.");
+    throw new SandboxFileImportError(
+      "Selecione ao menos um arquivo para importar.",
+    );
   }
 
   const zipFiles = fileList.filter((file) =>
@@ -526,33 +691,32 @@ export async function importProjectFromLocalFiles(
     const zipFile = zipFiles[0]!;
     if (zipFile.size > MAX_IMPORT_TOTAL_BYTES) {
       throw new SandboxFileImportError(
-        "O arquivo .zip excede o limite máximo de 512 KB.",
+        "O arquivo .zip excede o limite máximo de 2 MB.",
       );
     }
     const buffer = await zipFile.arrayBuffer();
     return importProjectFromZipBytes(new Uint8Array(buffer), options);
   }
 
-  if (fileList.length > MAX_IMPORT_FILES) {
-    throw new SandboxFileImportError(
-      `Selecione no máximo ${MAX_IMPORT_FILES} arquivos por importação.`,
-    );
-  }
-
   let totalBytes = 0;
   const entries: Array<{ name: string; content: string }> = [];
+  const preSkipped: SkippedImportFile[] = [];
 
   for (const file of fileList) {
     if (file.size > MAX_IMPORT_FILE_BYTES) {
-      throw new SandboxFileImportError(
-        `O arquivo "${file.name}" excede o limite máximo de 256 KB.`,
-      );
+      preSkipped.push({
+        name: file.name,
+        reason: "Excede o limite máximo de 256 KB.",
+      });
+      continue;
     }
     totalBytes += file.size;
     if (totalBytes > MAX_IMPORT_TOTAL_BYTES) {
-      throw new SandboxFileImportError(
-        "O tamanho total dos arquivos selecionados excede o limite permitido.",
-      );
+      preSkipped.push({
+        name: file.name,
+        reason: "Tamanho total dos arquivos excede 2 MB.",
+      });
+      continue;
     }
     entries.push({
       name: file.name,
@@ -560,5 +724,15 @@ export async function importProjectFromLocalFiles(
     });
   }
 
-  return importProjectFromEntries(entries, options);
+  if (entries.length === 0) {
+    throw new SandboxFileImportError(
+      preSkipped[0]?.reason ?? "Nenhum arquivo válido para importar.",
+    );
+  }
+
+  const result = importProjectFromEntries(entries, options);
+  return {
+    ...result,
+    skippedFiles: [...preSkipped, ...result.skippedFiles],
+  };
 }

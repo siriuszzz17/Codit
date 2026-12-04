@@ -621,11 +621,7 @@ export type ProjectCommentUpdate = {
   updated_at?: string;
 };
 
-export type SandboxProjectFilesJson = {
-  "index.html"?: string;
-  "styles.css"?: string;
-  "script.js"?: string;
-};
+export type SandboxProjectFilesJson = Record<string, string>;
 
 export type SandboxProjectRow = {
   id: string;
@@ -636,6 +632,7 @@ export type SandboxProjectRow = {
   runtime_target: SandboxRuntimeTarget;
   source_code: string;
   files?: SandboxProjectFilesJson | null;
+  entry_file?: string | null;
   visibility: SandboxVisibility;
   share_slug: string | null;
   is_pinned: boolean;
@@ -658,6 +655,7 @@ export type SandboxProjectInsert = {
   runtime_target?: SandboxRuntimeTarget;
   source_code?: string;
   files?: SandboxProjectFilesJson | null;
+  entry_file?: string | null;
   visibility?: SandboxVisibility;
   share_slug?: string | null;
   is_pinned?: boolean;
@@ -680,6 +678,7 @@ export type SandboxProjectUpdate = {
   runtime_target?: SandboxRuntimeTarget;
   source_code?: string;
   files?: SandboxProjectFilesJson | null;
+  entry_file?: string | null;
   visibility?: SandboxVisibility;
   share_slug?: string | null;
   is_pinned?: boolean;
@@ -700,6 +699,7 @@ export type SandboxProjectVersionRow = {
   primary_language: SandboxLanguage;
   source_code: string;
   files: SandboxProjectFilesJson | null;
+  entry_file?: string | null;
   summary: string | null;
   created_at: string;
 };
@@ -713,6 +713,7 @@ export type SandboxProjectVersionInsert = {
   primary_language: SandboxLanguage;
   source_code: string;
   files?: SandboxProjectFilesJson | null;
+  entry_file?: string | null;
   summary?: string | null;
   created_at?: string;
 };

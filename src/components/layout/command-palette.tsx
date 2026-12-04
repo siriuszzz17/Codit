@@ -143,6 +143,10 @@ export function isShortcutsHelpShortcut(
   },
 ): boolean {
   if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "/") {
+    const targetEl = event.target as { closest?: (s: string) => Element | null } | null;
+    if (typeof targetEl?.closest === "function" && targetEl.closest(".cm-editor, .cm-content")) {
+      return false;
+    }
     return true;
   }
   if (

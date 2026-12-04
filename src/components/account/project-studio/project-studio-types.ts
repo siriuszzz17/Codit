@@ -12,6 +12,7 @@ export interface ProjectStudioSubmitPayload {
   visibility: SandboxVisibility;
   sourceCode: string;
   files?: SandboxProjectFilesJson | null;
+  entryFile?: string | null;
   isPinned: boolean;
   tags: string[];
   repositoryUrl: string;

@@ -1,0 +1,550 @@
+"use client";
+
+import {
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
+import {
+  SANDBOX_FILE_LIMITS,
+  validateProjectFilePath,
+  validateProjectFolderPath,
+} from "@/modules/sandbox/sandbox-files-config";
+
+interface TreeNode {
+  name: string;
+  path: string;
+  type: "folder" | "file";
+  children: TreeNode[];
+}
+
+function buildFileTree(
+  filePaths: readonly string[],
+  folders: readonly string[],
+): TreeNode[] {
+  const root: TreeNode[] = [];
+
+  function ensureFolder(folderPath: string): TreeNode[] {
+    const parts = folderPath.split("/").filter(Boolean);
+    let currentList = root;
+    let acc = "";
+    for (const part of parts) {
+      acc = acc ? `${acc}/${part}` : part;
+      let existing = currentList.find(
+        (node) => node.type === "folder" && node.name === part,
+      );
+      if (!existing) {
+        existing = { name: part, path: acc, type: "folder", children: [] };
+        currentList.push(existing);
+      }
+      currentList = existing.children;
+    }
+    return currentList;
+  }
+
+  for (const folder of folders) {
+    ensureFolder(folder);
+  }
+
+  for (const filePath of filePaths) {
+    const parts = filePath.split("/");
+    const fileName = parts[parts.length - 1] ?? filePath;
+    const parentPath = parts.slice(0, -1).join("/");
+    const targetList = parentPath ? ensureFolder(parentPath) : root;
+    targetList.push({
+      name: fileName,
+      path: filePath,
+      type: "file",
+      children: [],
+    });
+  }
+
+  function sortNodes(nodes: TreeNode[]): TreeNode[] {
+    return nodes
+      .map((node) =>
+        node.type === "folder"
+          ? { ...node, children: sortNodes(node.children) }
+          : node,
+      )
+      .sort((a, b) => {
+        if (a.type !== b.type) {
+          return a.type === "folder" ? -1 : 1;
+        }
+        return a.name.localeCompare(b.name);
+      });
+  }
+
+  return sortNodes(root);
+}
+
+interface ProjectFileExplorerProps {
+  files: Record<string, string>;
+  folders: readonly string[];
+  activeFile: string;
+  entryFile: string;
+  dirtyFiles?: ReadonlySet<string>;
+  readOnly?: boolean;
+  onSelectFile: (filePath: string) => void;
+  onCreateFile: (filePath: string) => string | null;
+  onCreateFolder: (folderPath: string) => string | null;
+  onRenameFile: (oldPath: string, newPath: string) => string | null;
+  onDuplicateFile: (filePath: string) => string | null;
+  onDeleteFile: (filePath: string) => string | null;
+  onDeleteFolder: (folderPath: string) => string | null;
+  onSetEntryFile: (filePath: string) => void;
+}
+
+export function ProjectFileExplorer({
+  files,
+  folders,
+  activeFile,
+  entryFile,
+  dirtyFiles,
+  readOnly = false,
+  onSelectFile,
+  onCreateFile,
+  onCreateFolder,
+  onRenameFile,
+  onDuplicateFile,
+  onDeleteFile,
+  onDeleteFolder,
+  onSetEntryFile,
+}: ProjectFileExplorerProps) {
+  const filePaths = useMemo(() => Object.keys(files), [files]);
+  const fileCount = filePaths.length;
+  const atFileLimit = fileCount >= SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT;
+
+  const tree = useMemo(
+    () => buildFileTree(filePaths, folders),
+    [filePaths, folders],
+  );
+
+  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [creatingMode, setCreatingMode] = useState<
+    { kind: "file" | "folder"; parentFolder: string } | null
+  >(null);
+  const [createValue, setCreateValue] = useState("");
+  const [inlineError, setInlineError] = useState<string | null>(null);
+
+  const [renamingPath, setRenamingPath] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+
+  const [contextMenu, setContextMenu] = useState<{
+    path: string;
+    type: "file" | "folder";
+  } | null>(null);
+
+  const longPressTimerRef = useRef<number | null>(null);
+
+  function toggleFolder(folderPath: string) {
+    setCollapsedFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderPath)) {
+        next.delete(folderPath);
+      } else {
+        next.add(folderPath);
+      }
+      return next;
+    });
+  }
+
+  function startCreate(kind: "file" | "folder", parentFolder = "") {
+    if (kind === "file" && atFileLimit) {
+      setInlineError(
+        `Limite de ${SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos por projeto atingido.`,
+      );
+      return;
+    }
+    setContextMenu(null);
+    setRenamingPath(null);
+    setInlineError(null);
+    setCreatingMode({ kind, parentFolder });
+    setCreateValue("");
+  }
+
+  function handleCreateSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!creatingMode) return;
+    const raw = createValue.trim();
+    const fullPath = creatingMode.parentFolder
+      ? `${creatingMode.parentFolder}/${raw}`
+      : raw;
+
+    if (creatingMode.kind === "file") {
+      const check = validateProjectFilePath(fullPath);
+      if (!check.valid) {
+        setInlineError(check.error ?? "Nome de arquivo inválido.");
+        return;
+      }
+      const err = onCreateFile(check.normalized);
+      if (err) {
+        setInlineError(err);
+        return;
+      }
+    } else {
+      const check = validateProjectFolderPath(fullPath);
+      if (!check.valid) {
+        setInlineError(check.error ?? "Nome de pasta inválido.");
+        return;
+      }
+      const err = onCreateFolder(check.normalized);
+      if (err) {
+        setInlineError(err);
+        return;
+      }
+    }
+
+    setCreatingMode(null);
+    setCreateValue("");
+    setInlineError(null);
+  }
+
+  function startRename(filePath: string) {
+    setContextMenu(null);
+    setCreatingMode(null);
+    setInlineError(null);
+    setRenamingPath(filePath);
+    setRenameValue(filePath);
+  }
+
+  function handleRenameSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!renamingPath) return;
+    const trimmed = renameValue.trim();
+    if (trimmed === renamingPath) {
+      setRenamingPath(null);
+      return;
+    }
+    const err = onRenameFile(renamingPath, trimmed);
+    if (err) {
+      setInlineError(err);
+      return;
+    }
+    setRenamingPath(null);
+    setInlineError(null);
+  }
+
+  function handleNodeContextMenu(
+    event: MouseEvent,
+    node: TreeNode,
+  ) {
+    if (readOnly) return;
+    event.preventDefault();
+    setContextMenu((current) =>
+      current?.path === node.path
+        ? null
+        : { path: node.path, type: node.type },
+    );
+  }
+
+  function handleTouchStart(node: TreeNode) {
+    if (readOnly) return;
+    longPressTimerRef.current = window.setTimeout(() => {
+      setContextMenu({ path: node.path, type: node.type });
+    }, 520);
+  }
+
+  function cancelTouchLongPress() {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }
+
+  function renderNodes(nodes: TreeNode[], depth: number) {
+    return nodes.map((node) => {
+      const isFolder = node.type === "folder";
+      const isCollapsed = collapsedFolders.has(node.path);
+      const isActive = !isFolder && activeFile === node.path;
+      const isEntry = !isFolder && entryFile === node.path;
+      const isDirty = !isFolder && Boolean(dirtyFiles?.has(node.path));
+      const isMenuOpen = contextMenu?.path === node.path;
+      const isRenaming = !isFolder && renamingPath === node.path;
+
+      return (
+        <div key={node.path}>
+          {isRenaming ? (
+            <form
+              onSubmit={handleRenameSubmit}
+              className="flex items-center gap-1 px-2 py-1"
+              style={{ paddingLeft: `${depth * 12 + 8}px` }}
+            >
+              <input
+                type="text"
+                autoFocus
+                value={renameValue}
+                onChange={(e) => setRenameValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setRenamingPath(null);
+                    setInlineError(null);
+                  }
+                }}
+                aria-label={`Renomear ${node.name}`}
+                className="min-h-8 min-w-0 flex-1 rounded border border-[var(--accent-primary)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-xs text-[var(--text-primary)] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="min-h-8 rounded bg-[var(--accent-primary)] px-2 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]"
+              >
+                OK
+              </button>
+            </form>
+          ) : (
+            <div
+              onContextMenu={(e) => handleNodeContextMenu(e, node)}
+              onTouchStart={() => handleTouchStart(node)}
+              onTouchEnd={cancelTouchLongPress}
+              onTouchMove={cancelTouchLongPress}
+              className={`group flex min-h-9 items-center justify-between gap-1 rounded-md pr-1 transition-colors ${
+                isActive
+                  ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+              }`}
+              style={{ paddingLeft: `${depth * 12 + 8}px` }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setContextMenu(null);
+                  if (isFolder) {
+                    toggleFolder(node.path);
+                  } else {
+                    onSelectFile(node.path);
+                  }
+                }}
+                className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 py-1 text-left font-mono text-xs"
+              >
+                <span aria-hidden="true" className="shrink-0 text-[11px] opacity-75">
+                  {isFolder ? (isCollapsed ? "▸" : "▾") : "·"}
+                </span>
+                <span className="truncate">{node.name}</span>
+                {isEntry ? (
+                  <span
+                    title="Arquivo principal"
+                    className="shrink-0 rounded bg-[var(--accent-primary)]/15 px-1 py-0.2 text-[9px] font-semibold text-[var(--accent-primary)]"
+                  >
+                    ★
+                  </span>
+                ) : null}
+                {isDirty ? (
+                  <span
+                    aria-label="Alterações não salvas"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
+                  />
+                ) : null}
+              </button>
+
+              {!readOnly ? (
+                <button
+                  type="button"
+                  aria-label={`Ações para ${node.name}`}
+                  aria-expanded={isMenuOpen}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setContextMenu((current) =>
+                      current?.path === node.path
+                        ? null
+                        : { path: node.path, type: node.type },
+                    );
+                  }}
+                  className="inline-flex min-h-8 min-w-8 shrink-0 items-center justify-center rounded text-xs text-[var(--text-muted)] opacity-80 hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+                >
+                  ⋮
+                </button>
+              ) : null}
+            </div>
+          )}
+
+          {isMenuOpen && !readOnly ? (
+            <div
+              role="menu"
+              aria-label={`Opções de ${node.name}`}
+              className="mx-2 my-1 flex flex-col gap-0.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1 shadow-sm"
+            >
+              {isFolder ? (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => startCreate("file", node.path)}
+                    className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                  >
+                    Novo arquivo aqui
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setContextMenu(null);
+                      const err = onDeleteFolder(node.path);
+                      if (err) setInlineError(err);
+                    }}
+                    className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--status-error)] hover:bg-[var(--status-error)]/10"
+                  >
+                    Excluir pasta
+                  </button>
+                </>
+              ) : (
+                <>
+                  {!isEntry ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setContextMenu(null);
+                        onSetEntryFile(node.path);
+                      }}
+                      className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--accent-primary)] hover:bg-[var(--bg-surface)]"
+                    >
+                      Marcar como principal
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => startRename(node.path)}
+                    className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                  >
+                    Renomear
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setContextMenu(null);
+                      const err = onDuplicateFile(node.path);
+                      if (err) setInlineError(err);
+                    }}
+                    className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                  >
+                    Duplicar
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setContextMenu(null);
+                      const err = onDeleteFile(node.path);
+                      if (err) setInlineError(err);
+                    }}
+                    className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--status-error)] hover:bg-[var(--status-error)]/10"
+                  >
+                    Excluir
+                  </button>
+                </>
+              )}
+            </div>
+          ) : null}
+
+          {isFolder && !isCollapsed && node.children.length > 0 ? (
+            <div>{renderNodes(node.children, depth + 1)}</div>
+          ) : null}
+        </div>
+      );
+    });
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-[var(--bg-elevated)]">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-2.5 py-2">
+        <div className="min-w-0">
+          <span className="block truncate font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+            Arquivos
+          </span>
+          <span
+            className={`font-mono text-[10px] ${
+              atFileLimit ? "text-[var(--status-error)]" : "text-[var(--text-muted)]"
+            }`}
+          >
+            {fileCount}/{SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos
+          </span>
+        </div>
+
+        {!readOnly ? (
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => startCreate("file", "")}
+              title={
+                atFileLimit
+                  ? `Limite de ${SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos atingido`
+                  : "Novo arquivo"
+              }
+              aria-label="Novo arquivo"
+              className="inline-flex min-h-8 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-50"
+            >
+              + Arq
+            </button>
+            <button
+              type="button"
+              onClick={() => startCreate("folder", "")}
+              title="Nova pasta"
+              aria-label="Nova pasta"
+              className="inline-flex min-h-8 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+            >
+              + Pasta
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {creatingMode ? (
+        <form
+          onSubmit={handleCreateSubmit}
+          className="shrink-0 space-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2"
+        >
+          <label className="block font-mono text-[10px] text-[var(--text-muted)]">
+            {creatingMode.kind === "file"
+              ? creatingMode.parentFolder
+                ? `Novo arquivo em ${creatingMode.parentFolder}/`
+                : "Novo arquivo (ex.: utils.py ou src/app.js)"
+              : "Nova pasta (ex.: src ou utils/helpers)"}
+          </label>
+          <div className="flex gap-1">
+            <input
+              type="text"
+              autoFocus
+              value={createValue}
+              onChange={(e) => {
+                setCreateValue(e.target.value);
+                setInlineError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setCreatingMode(null);
+                  setInlineError(null);
+                }
+              }}
+              placeholder={creatingMode.kind === "file" ? "utils.py" : "src"}
+              className="min-h-8 min-w-0 flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="min-h-8 shrink-0 rounded bg-[var(--accent-primary)] px-2.5 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]"
+            >
+              Criar
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {inlineError ? (
+        <div
+          role="alert"
+          className="shrink-0 border-b border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-2.5 py-1.5 font-mono text-[11px] text-[var(--status-error)]"
+        >
+          {inlineError}
+        </div>
+      ) : null}
+
+      <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+        {renderNodes(tree, 0)}
+      </div>
+    </div>
+  );
+}

@@ -93,13 +93,22 @@ export function useProjectCollaboration({
     initialFilesRef.current = initialFiles;
   }, [initialFiles]);
 
-  const fileKeys = useMemo<readonly string[]>(
-    () =>
-      isMultiFile
-        ? ["file:index.html", "file:styles.css", "file:script.js"]
-        : ["file:main"],
-    [isMultiFile],
+  const fileKeysSignature = useMemo(
+    () => Object.keys(initialFiles).sort().join("|"),
+    [initialFiles],
   );
+
+  const fileKeys = useMemo<readonly string[]>(() => {
+    const dynamicKeys = fileKeysSignature
+      ? fileKeysSignature.split("|").filter(Boolean)
+      : [];
+    if (dynamicKeys.length > 0) {
+      return dynamicKeys;
+    }
+    return isMultiFile
+      ? ["file:index.html", "file:styles.css", "file:script.js"]
+      : ["file:main"];
+  }, [fileKeysSignature, isMultiFile]);
 
   useEffect(() => {
     if (!enabled || !projectId || !userId) {

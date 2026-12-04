@@ -2,11 +2,8 @@ import type {
   SandboxLanguage,
   SandboxProjectFilesJson,
 } from "@/lib/supabase/database.types";
-import { getLanguageMeta } from "@/modules/sandbox/language-catalog";
 import {
-  isMultiFileWebLanguage,
   resolveProjectFiles,
-  SANDBOX_FILE_TABS,
   type SandboxProjectFiles,
 } from "@/modules/sandbox/sandbox-files";
 
@@ -227,30 +224,33 @@ export function computeProjectVersionDiff(
     files?: SandboxProjectFilesJson | null;
   },
 ): FileDiffResult[] {
-  const currentIsMulti = isMultiFileWebLanguage(current.language);
-  const snapshotIsMulti = isMultiFileWebLanguage(snapshot.primary_language);
+  const currentFiles =
+    current.files && Object.keys(current.files).length > 0
+      ? current.files
+      : resolveProjectFiles(current.language, current.sourceCode, null);
+  const snapshotFiles = resolveProjectFiles(
+    snapshot.primary_language,
+    snapshot.source_code,
+    snapshot.files ?? null,
+  );
 
-  if (currentIsMulti && snapshotIsMulti) {
-    const currentFiles =
-      current.files ??
-      resolveProjectFiles(current.language, current.sourceCode, null);
-    const snapshotFiles = resolveProjectFiles(
-      snapshot.primary_language,
-      snapshot.source_code,
-      snapshot.files ?? null,
-    );
+  const PRIORITY_ORDER = ["index.html", "styles.css", "script.js"];
+  const allPaths = Array.from(
+    new Set([...Object.keys(currentFiles), ...Object.keys(snapshotFiles)]),
+  ).sort((a, b) => {
+    const idxA = PRIORITY_ORDER.indexOf(a);
+    const idxB = PRIORITY_ORDER.indexOf(b);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return a.localeCompare(b);
+  });
 
-    return SANDBOX_FILE_TABS.map((tab) =>
-      buildFileDiffResult(
-        tab.label,
-        currentFiles[tab.key],
-        snapshotFiles[tab.key],
-      ),
-    );
-  }
-
-  const fileName = getLanguageMeta(snapshot.primary_language).fileName;
-  return [
-    buildFileDiffResult(fileName, current.sourceCode, snapshot.source_code),
-  ];
+  return allPaths.map((filePath) =>
+    buildFileDiffResult(
+      filePath,
+      currentFiles[filePath] ?? "",
+      snapshotFiles[filePath] ?? "",
+    ),
+  );
 }

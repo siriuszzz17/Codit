@@ -29,6 +29,11 @@ import {
   ORDERED_SANDBOX_LANGUAGES,
   toLegacySandboxLanguage,
 } from "@/modules/sandbox/language-catalog";
+import {
+  SANDBOX_FILE_LIMITS,
+  validateProjectFilePath,
+  validateProjectFilesMap,
+} from "@/modules/sandbox/sandbox-files-config";
 
 export const SANDBOX_LANGUAGES: readonly SandboxLanguage[] =
   ORDERED_SANDBOX_LANGUAGES;
@@ -40,7 +45,7 @@ export const SANDBOX_VISIBILITIES: readonly SandboxVisibility[] = [
   "public_portfolio",
 ];
 
-export const MAX_SANDBOX_SOURCE_LENGTH = 200_000;
+export const MAX_SANDBOX_SOURCE_LENGTH = SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE;
 const PROJECT_META_STORAGE_PREFIX = "codit:project-meta:";
 
 function emptyStringToNull(value: unknown): unknown {
@@ -113,22 +118,37 @@ const optionalTagsSchema = z
   .optional();
 
 const sandboxFilesSchema = z
-  .object({
-    "index.html": z
-      .string()
-      .max(MAX_SANDBOX_SOURCE_LENGTH, "O arquivo index.html excede o limite permitido.")
-      .optional(),
-    "styles.css": z
-      .string()
-      .max(MAX_SANDBOX_SOURCE_LENGTH, "O arquivo styles.css excede o limite permitido.")
-      .optional(),
-    "script.js": z
-      .string()
-      .max(MAX_SANDBOX_SOURCE_LENGTH, "O arquivo script.js excede o limite permitido.")
-      .optional(),
+  .record(z.string(), z.string())
+  .superRefine((files, ctx) => {
+    const check = validateProjectFilesMap(files);
+    if (!check.valid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: check.error ?? "Arquivos do projeto inválidos.",
+      });
+    }
   })
   .nullable()
   .optional();
+
+const optionalEntryFileSchema = z.preprocess(
+  emptyStringToNull,
+  z
+    .string()
+    .trim()
+    .max(180, "Nome do arquivo principal muito longo.")
+    .superRefine((val, ctx) => {
+      const check = validateProjectFilePath(val);
+      if (!check.valid) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: check.error ?? "Arquivo principal inválido.",
+        });
+      }
+    })
+    .nullable()
+    .optional(),
+);
 
 export const createSandboxProjectSchema = z.object({
   title: z
@@ -154,6 +174,7 @@ export const createSandboxProjectSchema = z.object({
     )
     .default(""),
   files: sandboxFilesSchema,
+  entryFile: optionalEntryFileSchema,
   visibility: z
     .enum(["private", "friends", "unlisted", "public_portfolio"])
     .default("private"),
@@ -212,6 +233,7 @@ export const updateSandboxProjectSchema = z.object({
     )
     .optional(),
   files: sandboxFilesSchema,
+  entryFile: optionalEntryFileSchema,
   visibility: z
     .enum(["private", "friends", "unlisted", "public_portfolio"])
     .optional(),
@@ -346,7 +368,7 @@ type RawSandboxProjectDbRow = Pick<
   Partial<
     Pick<
       SandboxProjectRow,
-      "files" | "is_pinned" | "tags" | "repository_url" | "live_url"
+      "files" | "entry_file" | "is_pinned" | "tags" | "repository_url" | "live_url"
     >
   >;
 
@@ -447,6 +469,7 @@ export function normalizeSandboxProjectRow(
     runtime_target: resolvedRuntime,
     source_code: raw.source_code,
     ...(raw.files !== undefined ? { files: raw.files } : {}),
+    ...(raw.entry_file !== undefined ? { entry_file: raw.entry_file } : {}),
     visibility: raw.visibility,
     share_slug: raw.share_slug,
     is_pinned:
@@ -593,6 +616,9 @@ export async function createSandboxProject(
 
   const extendedPayload = {
     ...(parsed.data.files !== undefined ? { files: parsed.data.files } : {}),
+    ...(parsed.data.entryFile !== undefined
+      ? { entry_file: parsed.data.entryFile }
+      : {}),
     ...(parsed.data.isPinned !== undefined
       ? { is_pinned: parsed.data.isPinned }
       : {}),
@@ -716,6 +742,9 @@ export async function updateSandboxProject(
 
   const extendedUpdatePayload = {
     ...(parsed.data.files !== undefined ? { files: parsed.data.files } : {}),
+    ...(parsed.data.entryFile !== undefined
+      ? { entry_file: parsed.data.entryFile }
+      : {}),
     ...(parsed.data.isPinned !== undefined
       ? { is_pinned: parsed.data.isPinned }
       : {}),
@@ -874,7 +903,7 @@ export async function recordSandboxProjectVersion(
   userId: string,
   project: Pick<
     SandboxProjectRow,
-    "id" | "version" | "title" | "primary_language" | "source_code" | "files"
+    "id" | "version" | "title" | "primary_language" | "source_code" | "files" | "entry_file"
   >,
   summary?: string,
   client: CoditSupabaseClient = requireSupabaseClient(),
@@ -899,6 +928,9 @@ export async function recordSandboxProjectVersion(
       primary_language: project.primary_language,
       source_code: project.source_code,
       files: (project.files ?? null) as SandboxProjectFilesJson | null,
+      ...(project.entry_file !== undefined
+        ? { entry_file: project.entry_file }
+        : {}),
       summary: summary ? summary.slice(0, 140) : null,
     })
     .select("*")

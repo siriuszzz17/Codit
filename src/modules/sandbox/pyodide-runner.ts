@@ -60,6 +60,10 @@ export interface RunPythonOptions {
   timeoutMs?: number | undefined;
   bootstrapTimeoutMs?: number | undefined;
   cdnBase?: string | undefined;
+  /** Mapa opcional de arquivos do projeto para permitir `import utils` / pacotes locais. */
+  files?: Record<string, string> | undefined;
+  /** Caminho do arquivo principal dentro de `files` (ex.: `main.py`). */
+  entryFile?: string | undefined;
   onProgress?: ((progress: PyodideLoadProgress) => void) | undefined;
   workerFactory?: (() => PyodideWorkerLike) | undefined;
 }
@@ -433,6 +437,8 @@ export async function runPythonCode(
       type: "exec",
       runId,
       code,
+      ...(options?.files ? { files: options.files } : {}),
+      ...(options?.entryFile ? { entryFile: options.entryFile } : {}),
       cdnBase: options?.cdnBase ?? PYODIDE_CDN_BASE,
     });
   });

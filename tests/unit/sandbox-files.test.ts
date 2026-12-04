@@ -6,10 +6,16 @@ import {
   extractFilesFromLegacySource,
   importProjectFromEntries,
   importProjectFromZipBytes,
-  MAX_SANDBOX_FILES_TOTAL_LENGTH,
+  resolveEntryFile,
   resolveProjectFiles,
+  SANDBOX_FILE_LIMITS,
   SandboxFileImportError,
 } from "@/modules/sandbox/sandbox-files";
+import {
+  validateProjectFilePath,
+  validateProjectFilesMap,
+  validateProjectFolderPath,
+} from "@/modules/sandbox/sandbox-files-config";
 
 describe("sandbox-files", () => {
   it("extracts inline style, script, and body markup from legacy html_css_js source", () => {
@@ -46,6 +52,24 @@ describe("sandbox-files", () => {
     expect(compiled).toContain("<\\/script>");
   });
 
+  it("inlines relative stylesheet and script references in multi-file HTML projects", () => {
+    const compiled = compileProjectFilesToSource(
+      "html_css_js",
+      {
+        "index.html":
+          '<!doctype html><html><head><link rel="stylesheet" href="css/theme.css" /></head><body><script src="js/app.js"></script></body></html>',
+        "css/theme.css": "body { background: #111; }",
+        "js/app.js": 'console.log("modular");',
+      },
+      "index.html",
+    );
+
+    expect(compiled).toContain('data-codit-file="css/theme.css"');
+    expect(compiled).toContain("background: #111");
+    expect(compiled).toContain('data-codit-file="js/app.js"');
+    expect(compiled).toContain('console.log("modular")');
+  });
+
   it("preserves persisted files when available and falls back to legacy source otherwise", () => {
     const persisted = resolveProjectFiles("html_css_js", "<p>old</p>", {
       "index.html": "<p>new</p>",
@@ -59,22 +83,22 @@ describe("sandbox-files", () => {
     expect(compileProjectFilesToSource("javascript", legacyJs)).toBe(
       "console.log(42);",
     );
+
+    const legacyPy = resolveProjectFiles("python", "print(1)", null);
+    expect(legacyPy).toEqual({ "main.py": "print(1)" });
+    expect(resolveEntryFile("python", legacyPy, null)).toBe("main.py");
   });
 
-  it("round-trips multi-file web project via zip export and reimport identically", () => {
+  it("round-trips multi-file web and python projects with folders via zip export and reimport", () => {
     const originalFiles = {
       "index.html": "<section><h1>Olá Zip</h1></section>",
       "styles.css": "h1 { color: #f59e0b; }",
-      "script.js": 'console.log("roundtrip");',
+      "src/script.js": 'console.log("roundtrip");',
     };
-    const originalSource = compileProjectFilesToSource(
-      "html_css_js",
-      originalFiles,
-    );
 
     const zipBytes = exportProjectToZipBytes({
       language: "html_css_js",
-      sourceCode: originalSource,
+      sourceCode: compileProjectFilesToSource("html_css_js", originalFiles),
       files: originalFiles,
     });
     const reimported = importProjectFromZipBytes(zipBytes, {
@@ -83,51 +107,75 @@ describe("sandbox-files", () => {
 
     expect(reimported.language).toBe("html_css_js");
     expect(reimported.files).toEqual(originalFiles);
-    expect(reimported.sourceCode).toBe(originalSource);
+    expect(reimported.skippedFiles).toEqual([]);
     expect(buildProjectZipFileName("Calculadora de IMC!")).toBe(
       "calculadora-de-imc.zip",
     );
-  });
 
-  it("round-trips python project via zip export and reimport identically", () => {
-    const pySource = 'def soma(a, b):\n    return a + b\n\nprint(soma(2, 3))\n';
-    const zipBytes = exportProjectToZipBytes({
+    const pyFiles = {
+      "main.py": "from utils.math_ops import soma\nprint(soma(2, 3))\n",
+      "utils/math_ops.py": "def soma(a, b):\n    return a + b\n",
+    };
+    const pyZip = exportProjectToZipBytes({
       language: "python",
-      sourceCode: pySource,
+      sourceCode: pyFiles["main.py"],
+      files: pyFiles,
     });
-    const reimported = importProjectFromZipBytes(zipBytes);
-
-    expect(reimported.language).toBe("python");
-    expect(reimported.files).toBeNull();
-    expect(reimported.sourceCode).toBe(pySource);
+    const pyReimported = importProjectFromZipBytes(pyZip);
+    expect(pyReimported.language).toBe("python");
+    expect(pyReimported.files).toEqual(pyFiles);
+    expect(pyReimported.entryFile).toBe("main.py");
   });
 
-  it("enforces file count, extension, mixing, and total size limits on import", () => {
-    expect(() =>
-      importProjectFromEntries([
-        { name: "a.html", content: "<p>1</p>" },
-        { name: "b.css", content: "p{}" },
-        { name: "c.js", content: "1;" },
-        { name: "d.js", content: "2;" },
-      ]),
-    ).toThrow(SandboxFileImportError);
+  it("validates path traversal, depth, name length, extension allowlist, and project limits", () => {
+    expect(validateProjectFilePath("../secret.py").valid).toBe(false);
+    expect(validateProjectFilePath("/etc/passwd.txt").valid).toBe(false);
+    expect(validateProjectFilePath("src\\app.js").valid).toBe(false);
+    expect(validateProjectFilePath("a/b/c/d/too_deep.py").valid).toBe(false);
+    expect(validateProjectFilePath("a/b/c/ok_depth.py").valid).toBe(true);
+    expect(validateProjectFilePath(`${"a".repeat(61)}.py`).valid).toBe(false);
+    expect(validateProjectFilePath("malware.exe").valid).toBe(false);
+    expect(validateProjectFilePath("notes.txt").valid).toBe(true);
+    expect(validateProjectFolderPath("a/b/c").valid).toBe(true);
+    expect(validateProjectFolderPath("a/b/c/d").valid).toBe(false);
 
-    expect(() =>
-      importProjectFromEntries([{ name: "notes.txt", content: "hello" }]),
-    ).toThrow(SandboxFileImportError);
+    const twentyOneFiles: Record<string, string> = {};
+    for (let i = 1; i <= SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT + 1; i += 1) {
+      twentyOneFiles[`file_${i}.py`] = `x = ${i}`;
+    }
+    const overLimit = validateProjectFilesMap(twentyOneFiles);
+    expect(overLimit.valid).toBe(false);
+    expect(overLimit.error).toContain("20 arquivos");
 
-    expect(() =>
-      importProjectFromEntries([
-        { name: "main.py", content: "print(1)" },
-        { name: "index.html", content: "<p>x</p>" },
-      ]),
-    ).toThrow(SandboxFileImportError);
+    const overFileChars = validateProjectFilesMap({
+      "main.py": "a".repeat(SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE + 1),
+    });
+    expect(overFileChars.valid).toBe(false);
+
+    const overTotalChars: Record<string, string> = {};
+    for (let i = 1; i <= 6; i += 1) {
+      overTotalChars[`f${i}.txt`] = "x".repeat(180_000);
+    }
+    expect(validateProjectFilesMap(overTotalChars).valid).toBe(false);
+  });
+
+  it("reports skipped files on import instead of failing when valid files exist", () => {
+    const result = importProjectFromEntries([
+      { name: "main.py", content: "print(1)" },
+      { name: "binary.exe", content: "bad" },
+      { name: "../escape.py", content: "bad" },
+    ]);
+
+    expect(result.importedFileNames).toEqual(["main.py"]);
+    expect(result.skippedFiles).toHaveLength(2);
+    expect(result.skippedFiles[0]?.name).toBe("binary.exe");
+    expect(result.skippedFiles[1]?.name).toBe("../escape.py");
 
     expect(() =>
       importProjectFromEntries([
         {
           name: "main.py",
-          content: "a".repeat(MAX_SANDBOX_FILES_TOTAL_LENGTH + 1),
+          content: "a".repeat(SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE + 1),
         },
       ]),
     ).toThrow(SandboxFileImportError);
