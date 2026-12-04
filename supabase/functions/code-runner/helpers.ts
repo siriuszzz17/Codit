@@ -29,6 +29,24 @@ export const CODE_RUNNER_REQUEST_TIMEOUT_MS = 15_000;
 export const CODE_RUNNER_RATE_LIMIT_MAX_REQUESTS = 10;
 export const CODE_RUNNER_RATE_LIMIT_WINDOW_MS = 60_000;
 export const CODE_RUNNER_RATE_LIMIT_COOLDOWN_MS = 3_000;
+export const CODE_RUNNER_RATE_LIMIT_RPC_TIMEOUT_MS = 3_000;
+
+/**
+ * Limites degradados aplicados localmente quando o RPC persistente no banco falha.
+ * Tradeoff: reduz o risco de contorno em instâncias distribuídas (30% do limite global
+ * e cooldown mais longo) sem derrubar totalmente a disponibilidade durante falha transitória.
+ */
+export const CODE_RUNNER_FALLBACK_MAX_REQUESTS = 3;
+export const CODE_RUNNER_FALLBACK_COOLDOWN_MS = 10_000;
+
+export type CodeRunnerErrorCode =
+  | "service_not_configured"
+  | "service_unavailable"
+  | "rate_limited"
+  | "timeout"
+  | "unauthorized"
+  | "validation_error"
+  | "server_error";
 
 export interface CodeRunnerInput {
   language: RemoteSandboxLanguage;
@@ -371,10 +389,24 @@ export function parsePistonResponse(
  * Fallback in-memory para rate limit quando o RPC persistente estiver indisponível.
  */
 export class CodeRunnerRateLimiter {
+  private readonly maxRequests: number;
+  private readonly windowMs: number;
+  private readonly cooldownMs: number;
   private readonly entries = new Map<
     string,
     { timestamps: number[]; lastAt: number }
   >();
+
+  constructor(options?: {
+    maxRequests?: number;
+    windowMs?: number;
+    cooldownMs?: number;
+  }) {
+    this.maxRequests =
+      options?.maxRequests ?? CODE_RUNNER_RATE_LIMIT_MAX_REQUESTS;
+    this.windowMs = options?.windowMs ?? CODE_RUNNER_RATE_LIMIT_WINDOW_MS;
+    this.cooldownMs = options?.cooldownMs ?? CODE_RUNNER_RATE_LIMIT_COOLDOWN_MS;
+  }
 
   checkAndConsume(
     userId: string,
@@ -387,26 +419,26 @@ export class CodeRunnerRateLimiter {
     }
 
     const sinceLast = now - existing.lastAt;
-    if (sinceLast < CODE_RUNNER_RATE_LIMIT_COOLDOWN_MS) {
+    if (sinceLast < this.cooldownMs) {
       return {
         allowed: false,
         retryAfterSeconds: Math.max(
           1,
-          Math.ceil((CODE_RUNNER_RATE_LIMIT_COOLDOWN_MS - sinceLast) / 1000),
+          Math.ceil((this.cooldownMs - sinceLast) / 1000),
         ),
       };
     }
 
-    const windowStart = now - CODE_RUNNER_RATE_LIMIT_WINDOW_MS;
+    const windowStart = now - this.windowMs;
     const recent = existing.timestamps.filter((ts) => ts > windowStart);
 
-    if (recent.length >= CODE_RUNNER_RATE_LIMIT_MAX_REQUESTS) {
+    if (recent.length >= this.maxRequests) {
       const oldest = recent[0] ?? now;
       return {
         allowed: false,
         retryAfterSeconds: Math.max(
           1,
-          Math.ceil((oldest + CODE_RUNNER_RATE_LIMIT_WINDOW_MS - now) / 1000),
+          Math.ceil((oldest + this.windowMs - now) / 1000),
         ),
       };
     }

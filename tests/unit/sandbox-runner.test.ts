@@ -40,4 +40,18 @@ describe("sandbox-runner", () => {
     expect(doc).toContain("<\\/script>");
     expect(doc).toContain('"run-js"');
   });
+
+  it("renders compiled multi-file HTML documents instead of wrapping HTML inside <script> or <style>", () => {
+    const compiledHtml =
+      '<!doctype html><html lang="pt-BR"><head></head><body><h1>Oi</h1><script>console.log("alo");</script></body></html>';
+
+    const jsDoc = buildSandboxedPreviewDocument("javascript", compiledHtml, "run-js-html");
+    expect(jsDoc).not.toContain('id="codit-js-lines"');
+    expect(jsDoc).toContain('console.log("alo");');
+    expect(jsDoc).toContain('"run-js-html"');
+
+    const cssDoc = buildSandboxedPreviewDocument("css", compiledHtml, "run-css-html");
+    expect(cssDoc).not.toContain('class="codit-showcase"');
+    expect(cssDoc).toContain("<h1>Oi</h1>");
+  });
 });

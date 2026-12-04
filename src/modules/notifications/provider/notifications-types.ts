@@ -10,6 +10,11 @@ import type {
   TransientNotificationItem,
 } from "@/modules/notifications/notification-service";
 
+import type {
+  WebPushConfigStatus,
+  WebPushSubscribeFailureReason,
+} from "@/modules/notifications/web-push-service";
+
 export type BrowserNotificationPermission =
   | "default"
   | "granted"
@@ -66,6 +71,8 @@ export interface NotificationsContextValue {
   browserPermission: BrowserNotificationPermission;
   webPushSupported: boolean;
   webPushActive: boolean;
+  webPushConfigStatus: WebPushConfigStatus;
+  webPushLastError: WebPushSubscribeFailureReason | null;
   dbNotifications: EnrichedNotificationItem[];
   unreadConversations: ConversationSummary[];
   conversationTitlesById: Record<string, string>;

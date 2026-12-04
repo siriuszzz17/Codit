@@ -23,6 +23,7 @@ import {
   RemoteRunnerError,
   runRemoteCode,
   type RemoteExecResult,
+  type RemoteRunnerErrorCode,
 } from "@/modules/sandbox/remote-runner";
 import {
   buildSandboxedPreviewDocument,
@@ -179,12 +180,13 @@ export function SandboxPreview({
   } | null>(null);
   const [remoteErrorState, setRemoteErrorState] = useState<{
     scope: string;
-    value: string;
+    message: string;
+    code: RemoteRunnerErrorCode;
   } | null>(null);
   const remoteResult =
     remoteResultState?.scope === scopeKey ? remoteResultState.value : null;
   const remoteError =
-    remoteErrorState?.scope === scopeKey ? remoteErrorState.value : null;
+    remoteErrorState?.scope === scopeKey ? remoteErrorState : null;
 
   useEffect(() => {
     return () => {
@@ -229,6 +231,7 @@ export function SandboxPreview({
     if (remoteRunning || !isRemoteRunnerLanguage(language)) return;
     setRemoteRunning(true);
     setRemoteErrorState(null);
+    setRemoteResultState(null);
     try {
       const result = await runRemoteCode({
         language,
@@ -242,18 +245,24 @@ export function SandboxPreview({
           ? err.message
           : "Não foi possível executar o código remotamente agora.";
       const status = err instanceof RemoteRunnerError ? err.status : 503;
-      setRemoteErrorState({ scope: scopeKey, value: message });
+      const code: RemoteRunnerErrorCode =
+        err instanceof RemoteRunnerError ? err.code : "service_unavailable";
+      setRemoteErrorState({ scope: scopeKey, message, code });
       emitProblemToast(
         createProblemDetails({
           type:
-            status === 429
+            code === "rate_limited"
               ? "https://codit.dev/problems/code-runner-rate-limit"
-              : "https://codit.dev/problems/code-runner-error",
+              : code === "service_not_configured"
+                ? "https://codit.dev/problems/code-runner-not-configured"
+                : "https://codit.dev/problems/code-runner-error",
           status,
           title:
-            status === 429
+            code === "rate_limited"
               ? "Limite de execuções atingido"
-              : "Falha na execução remota",
+              : code === "service_not_configured"
+                ? "Execução remota não configurada"
+                : "Falha na execução remota",
           detail: message,
         }),
       );
@@ -977,17 +986,43 @@ export function SandboxPreview({
               </p>
             </div>
           ) : remoteError ? (
-            <div
-              role="alert"
-              className="space-y-1.5 rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]"
-            >
-              <p className="font-sans text-xs font-semibold">
-                Não foi possível concluir a execução
-              </p>
-              <p className="font-sans text-xs text-[var(--text-primary)]">
-                {remoteError}
-              </p>
-            </div>
+            remoteError.code === "service_not_configured" ? (
+              <div
+                role="status"
+                className="space-y-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 text-[var(--text-primary)]"
+              >
+                <p className="font-sans text-xs font-semibold text-[var(--accent-primary)]">
+                  Serviço não configurado: execução remota indisponível neste ambiente
+                </p>
+                <p className="font-sans text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {remoteError.message} Você pode continuar editando, salvando,
+                  copiando ou baixando o arquivo{" "}
+                  <code className="font-mono text-[var(--text-primary)]">
+                    {meta.fileName}
+                  </code>
+                  .
+                </p>
+              </div>
+            ) : (
+              <div
+                role="alert"
+                className="space-y-2 rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]"
+              >
+                <p className="font-sans text-xs font-semibold">
+                  Erro: não foi possível concluir a execução
+                </p>
+                <p className="font-sans text-xs text-[var(--text-primary)]">
+                  {remoteError.message}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleRunRemote()}
+                  className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1 font-sans text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            )
           ) : !remoteResult ? (
             <div className="flex h-full min-h-[160px] flex-col items-center justify-center gap-2 text-center text-[var(--text-secondary)]">
               <p className="font-mono text-xs font-medium text-[var(--text-primary)]">

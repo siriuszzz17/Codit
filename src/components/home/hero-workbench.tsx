@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
@@ -64,7 +64,31 @@ const SANDBOX_TAB_ORDER: ReadonlyArray<SandboxTabId> = ["html", "python"];
 
 export function HeroWorkbench() {
   const [activeTab, setActiveTab] = useState<SandboxTabId>("html");
+  const tabRefs = useRef<Partial<Record<SandboxTabId, HTMLButtonElement | null>>>({});
   const activeSnippet = SANDBOX_SNIPPETS[activeTab];
+
+  function handleTabKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ) {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % SANDBOX_TAB_ORDER.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex =
+        (currentIndex - 1 + SANDBOX_TAB_ORDER.length) % SANDBOX_TAB_ORDER.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = SANDBOX_TAB_ORDER.length - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTabId = SANDBOX_TAB_ORDER[nextIndex];
+    if (!nextTabId) return;
+    setActiveTab(nextTabId);
+    tabRefs.current[nextTabId]?.focus();
+  }
 
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
@@ -75,17 +99,24 @@ export function HeroWorkbench() {
           aria-label="Arquivos de demonstração do Sandbox"
           className="flex min-w-0 items-center gap-1 overflow-x-auto"
         >
-          {SANDBOX_TAB_ORDER.map((tabId) => {
+          {SANDBOX_TAB_ORDER.map((tabId, index) => {
             const tab = SANDBOX_SNIPPETS[tabId];
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                id={`hero-sandbox-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls="hero-sandbox-tabpanel"
+                tabIndex={active ? 0 : -1}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs tracking-tight transition-colors ${
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs tracking-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] ${
                   active
                     ? "bg-[var(--bg-surface)] font-medium text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -107,50 +138,56 @@ export function HeroWorkbench() {
         </span>
       </div>
 
-      {/* Área de código em --bg-code */}
-      <div className="bg-[var(--bg-code)] px-4 py-3.5 text-[var(--text-primary)]">
-        <pre className="overflow-x-auto font-mono text-xs leading-relaxed tracking-tight">
-          <code>{activeSnippet.code}</code>
-        </pre>
-      </div>
+      <div
+        id="hero-sandbox-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`hero-sandbox-tab-${activeTab}`}
+      >
+        {/* Área de código em --bg-code */}
+        <div className="bg-[var(--bg-code)] px-4 py-3.5 text-[var(--text-primary)]">
+          <pre className="overflow-x-auto font-mono text-xs leading-relaxed tracking-tight">
+            <code>{activeSnippet.code}</code>
+          </pre>
+        </div>
 
-      {/* Output real do Sandbox */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-4 py-2.5 font-mono text-xs tracking-tight">
-        <span className="shrink-0 text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
-          stdout
-        </span>
-        <span className="min-w-0 break-words text-[var(--text-primary)]">
-          {activeSnippet.output}
-        </span>
-      </div>
+        {/* Output real do Sandbox */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-4 py-2.5 font-mono text-xs tracking-tight">
+          <span className="shrink-0 text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
+            stdout
+          </span>
+          <span className="min-w-0 break-words text-[var(--text-primary)]">
+            {activeSnippet.output}
+          </span>
+        </div>
 
-      {/* Dica curta do Octopy ancorada no rodapé do painel */}
-      <div className="flex items-start gap-3 border-t border-[var(--border-subtle)] border-l-2 border-l-[var(--octopy-accent)] bg-[var(--bg-surface)] px-4 py-3">
-        <OctopyBadge
-          size={28}
-          variant="coding"
-          className="mt-0.5 shrink-0 rounded-md"
-        />
-        <div className="min-w-0 space-y-0.5 text-xs leading-relaxed">
-          <p className="font-mono text-[11px] font-medium tracking-tight text-[var(--octopy-accent)]">
-            Octopy · dica socrática
-          </p>
-          <p className="text-[var(--text-secondary)]">
-            {activeSnippet.octopyTip}
-            <code className="font-mono text-[var(--text-primary)]">
-              {activeSnippet.octopyCodeRef}
-            </code>
-            {activeSnippet.octopyHandleRef ? (
-              <>
-                {" "}
-                produz com outro{" "}
-                <code className="font-mono text-[var(--text-primary)]">
-                  {activeSnippet.octopyHandleRef}
-                </code>
-              </>
-            ) : null}
-            {activeSnippet.octopyTipSuffix}
-          </p>
+        {/* Dica curta do Octopy ancorada no rodapé do painel */}
+        <div className="flex items-start gap-3 border-t border-[var(--border-subtle)] border-l-2 border-l-[var(--octopy-accent)] bg-[var(--bg-surface)] px-4 py-3">
+          <OctopyBadge
+            size={28}
+            variant="coding"
+            className="mt-0.5 shrink-0 rounded-md"
+          />
+          <div className="min-w-0 space-y-0.5 text-xs leading-relaxed">
+            <p className="font-mono text-[11px] font-medium tracking-tight text-[var(--octopy-accent)]">
+              Octopy · dica socrática
+            </p>
+            <p className="text-[var(--text-secondary)]">
+              {activeSnippet.octopyTip}
+              <code className="font-mono text-[var(--text-primary)]">
+                {activeSnippet.octopyCodeRef}
+              </code>
+              {activeSnippet.octopyHandleRef ? (
+                <>
+                  {" "}
+                  produz com outro{" "}
+                  <code className="font-mono text-[var(--text-primary)]">
+                    {activeSnippet.octopyHandleRef}
+                  </code>
+                </>
+              ) : null}
+              {activeSnippet.octopyTipSuffix}
+            </p>
+          </div>
         </div>
       </div>
     </div>
@@ -163,8 +200,13 @@ export function ContinueLearningCard({
   target: ContinueLearningTarget;
 }) {
   const lessonHref = `/trilhas/licao?slug=${encodeURIComponent(target.lesson.slug)}`;
+  const isResuming = target.status === "in_progress" || target.completedInTrack > 0;
   const statusLabel =
     target.status === "in_progress" ? "Em andamento" : "Próxima lição";
+  const headingPrefix = isResuming
+    ? "Continuar de onde parou"
+    : "Comece por esta lição";
+  const ctaLabel = isResuming ? "Continuar lição" : "Começar lição";
 
   return (
     <section
@@ -186,7 +228,7 @@ export function ContinueLearningCard({
             id="continue-learning-title"
             className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)] sm:text-lg"
           >
-            Continuar de onde parou: {target.lesson.title}
+            {headingPrefix}: {target.lesson.title}
           </h2>
           <p className="max-w-[64ch] text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
             {target.lesson.summary}
@@ -197,7 +239,7 @@ export function ContinueLearningCard({
           href={lessonHref}
           className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:text-sm"
         >
-          Continuar lição
+          {ctaLabel}
         </Link>
       </div>
 
@@ -266,12 +308,25 @@ export function HomeLearningProgressSlot() {
   }, [isAuthLoading, isConfigured, userId]);
 
   if (!userId) {
-    return <FirstStepsCard />;
+    return null;
   }
 
-  if (resolvedUserId === userId && target) {
-    return <ContinueLearningCard target={target} />;
-  }
+  const nextLessonHref =
+    resolvedUserId === userId && target
+      ? `/trilhas/licao?slug=${encodeURIComponent(target.lesson.slug)}`
+      : undefined;
 
-  return <FirstStepsCard />;
+  return (
+    <div className="space-y-4">
+      <FirstStepsCard
+        completedLessonsCount={
+          resolvedUserId === userId && target ? target.completedInTrack : 0
+        }
+        nextLessonHref={nextLessonHref}
+      />
+      {resolvedUserId === userId && target ? (
+        <ContinueLearningCard target={target} />
+      ) : null}
+    </div>
+  );
 }

@@ -170,6 +170,10 @@ function injectHeadPayload(html: string, headPayload: string): string {
 </html>`;
 }
 
+function isCompiledHtmlDocument(sourceCode: string): boolean {
+  return /^\s*(?:<!doctype\s+html\b|<html[\s>])/i.test(sourceCode);
+}
+
 export function buildSandboxedPreviewDocument(
   language: SandboxLanguage,
   sourceCode: string,
@@ -179,6 +183,9 @@ export function buildSandboxedPreviewDocument(
   const headPayload = `${SANDBOX_CSP_META}\n${bridgeScript}`;
 
   if (language === "css") {
+    if (isCompiledHtmlDocument(sourceCode)) {
+      return injectHeadPayload(sourceCode, headPayload);
+    }
     const safeCss = sourceCode.replace(/<\/(style)/gi, "\\3c/$1");
     return `<!doctype html>
 <html lang="pt-BR">
@@ -205,6 +212,9 @@ export function buildSandboxedPreviewDocument(
   }
 
   if (language === "javascript" || language === "typescript") {
+    if (language === "javascript" && isCompiledHtmlDocument(sourceCode)) {
+      return injectHeadPayload(sourceCode, headPayload);
+    }
     const safeScript = escapeClosingTag(sourceCode, "script");
     const isTs = language === "typescript";
     const badgeLabel = isTs ? "TS" : "JS";

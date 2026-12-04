@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 function MessagesLoadingFallback() {
   return (
-    <main className="mx-auto flex min-h-[60dvh] w-full max-w-5xl items-center justify-center px-4 py-10">
+    <main className="flex min-h-[60dvh] w-full items-center justify-center px-4 py-10">
       <div className="space-y-3 text-center">
         <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-border border-t-accent" />
         <p className="text-sm text-muted">Carregando mensagens...</p>

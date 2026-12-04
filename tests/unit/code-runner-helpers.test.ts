@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildJudge0Request,
   buildPistonRequest,
+  CODE_RUNNER_FALLBACK_COOLDOWN_MS,
+  CODE_RUNNER_FALLBACK_MAX_REQUESTS,
   CODE_RUNNER_MAX_CODE_BYTES,
   CODE_RUNNER_MAX_OUTPUT_BYTES,
   CODE_RUNNER_MAX_STDIN_BYTES,
@@ -151,5 +153,35 @@ describe("code-runner Edge Function helpers", () => {
     expect(limiter.checkAndConsume("user-1", base + 61_000)).toEqual({
       allowed: true,
     });
+  });
+
+  it("retorna null quando SANDBOX_API_URL não está configurada", () => {
+    expect(resolveSandboxProviderConfig(() => undefined)).toBeNull();
+    expect(resolveSandboxProviderConfig(() => "   ")).toBeNull();
+  });
+
+  it("aplica limite degradado mais restritivo no fallback local quando RPC falha", () => {
+    const degraded = new CodeRunnerRateLimiter({
+      maxRequests: CODE_RUNNER_FALLBACK_MAX_REQUESTS,
+      cooldownMs: CODE_RUNNER_FALLBACK_COOLDOWN_MS,
+    });
+    const base = 2_000_000;
+
+    expect(degraded.checkAndConsume("user-2", base)).toEqual({ allowed: true });
+    // Cooldown degradado de 10s bloqueia em 5s
+    expect(degraded.checkAndConsume("user-2", base + 5_000).allowed).toBe(false);
+
+    for (let i = 1; i < CODE_RUNNER_FALLBACK_MAX_REQUESTS; i += 1) {
+      expect(
+        degraded.checkAndConsume("user-2", base + i * (CODE_RUNNER_FALLBACK_COOLDOWN_MS + 1000)),
+      ).toEqual({ allowed: true });
+    }
+
+    // Próxima chamada dentro da janela de 60s deve ser bloqueada no modo degradado
+    const blocked = degraded.checkAndConsume(
+      "user-2",
+      base + CODE_RUNNER_FALLBACK_MAX_REQUESTS * (CODE_RUNNER_FALLBACK_COOLDOWN_MS + 1000),
+    );
+    expect(blocked.allowed).toBe(false);
   });
 });

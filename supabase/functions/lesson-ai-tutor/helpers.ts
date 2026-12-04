@@ -13,6 +13,14 @@ export const MAX_CASE_FIELD_CHARS = 240;
 export const RATE_LIMIT_WINDOW_MS = 60_000;
 export const RATE_LIMIT_MAX_REQUESTS = 6;
 export const RATE_LIMIT_COOLDOWN_MS = 4_000;
+export const RATE_LIMIT_RPC_TIMEOUT_MS = 3_000;
+
+/**
+ * Limite local degradado usado apenas quando o RPC persistente no banco falha.
+ * Reduz o potencial de abuso entre múltiplas instâncias sem interromper totalmente o tutor.
+ */
+export const RATE_LIMIT_FALLBACK_MAX_REQUESTS = 2;
+export const RATE_LIMIT_FALLBACK_COOLDOWN_MS = 10_000;
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";

@@ -31,11 +31,12 @@ import {
   syncDailyStudyReminder,
 } from "@/modules/notifications/system-notifications";
 import {
-  getConfiguredVapidPublicKey,
+  getWebPushConfigStatus,
   hasActiveWebPushRegistration,
-  isWebPushEnvironmentSupported,
   subscribeCurrentWebPushDevice,
   unregisterCurrentWebPushDevice,
+  type WebPushConfigStatus,
+  type WebPushSubscribeFailureReason,
 } from "@/modules/notifications/web-push-service";
 import type { BrowserNotificationPermission } from "@/modules/notifications/provider/notifications-types";
 
@@ -73,6 +74,10 @@ export function useNotificationPrefs({
     useState<BrowserNotificationPermission>("default");
   const [webPushSupported, setWebPushSupported] = useState(false);
   const [webPushActive, setWebPushActive] = useState(false);
+  const [webPushConfigStatus, setWebPushConfigStatus] =
+    useState<WebPushConfigStatus>("unsupported");
+  const [webPushLastError, setWebPushLastError] =
+    useState<WebPushSubscribeFailureReason | null>(null);
   const [isSyncingPrefs, setIsSyncingPrefs] = useState(false);
 
   const prefsRef = useRef(prefs);
@@ -354,8 +359,8 @@ export function useNotificationPrefs({
 
   // Sincroniza inscrição Web Push (VAPID) no navegador/PWA quando o usuário ativa push.
   useEffect(() => {
-    const supported =
-      isWebPushEnvironmentSupported() && Boolean(getConfiguredVapidPublicKey());
+    const configStatus = getWebPushConfigStatus();
+    const supported = configStatus === "configured";
 
     let cancelled = false;
 
@@ -364,11 +369,13 @@ export function useNotificationPrefs({
       if (cancelled) {
         return;
       }
+      setWebPushConfigStatus(configStatus);
       setWebPushSupported(supported);
 
       if (!supported || !userId || !isConfigured || !prefsHydrated) {
-        if (!userId) {
+        if (!supported || !userId) {
           setWebPushActive(false);
+          setWebPushLastError(null);
         }
         return;
       }
@@ -388,6 +395,7 @@ export function useNotificationPrefs({
         }
         if (!cancelled) {
           setWebPushActive(false);
+          setWebPushLastError(null);
         }
         return;
       }
@@ -395,6 +403,7 @@ export function useNotificationPrefs({
       const result = await subscribeCurrentWebPushDevice(userId, client);
       if (!cancelled) {
         setWebPushActive(result.ok);
+        setWebPushLastError(result.ok ? null : result.reason);
       }
     };
 
@@ -527,6 +536,8 @@ export function useNotificationPrefs({
     browserPermission,
     webPushSupported,
     webPushActive,
+    webPushConfigStatus,
+    webPushLastError,
     updatePrefs,
     setCategoryEnabled,
     toggleMuteAll,

@@ -14,13 +14,17 @@
 import {
   buildJudge0Request,
   buildPistonRequest,
+  CODE_RUNNER_FALLBACK_COOLDOWN_MS,
+  CODE_RUNNER_FALLBACK_MAX_REQUESTS,
   CODE_RUNNER_MAX_PAYLOAD_BYTES,
+  CODE_RUNNER_RATE_LIMIT_RPC_TIMEOUT_MS,
   CODE_RUNNER_REQUEST_TIMEOUT_MS,
   CodeRunnerRateLimiter,
   parseJudge0Response,
   parsePistonResponse,
   resolveSandboxProviderConfig,
   validateCodeRunnerInput,
+  type CodeRunnerErrorCode,
   type CodeRunnerInput,
   type CodeRunnerResult,
   type SandboxProviderConfig,
@@ -60,10 +64,13 @@ function buildCorsHeaders(req?: Request): Record<string, string> {
   };
 }
 
-let activeRequestForCors: Request | undefined;
-const fallbackRateLimiter = new CodeRunnerRateLimiter();
+const fallbackRateLimiter = new CodeRunnerRateLimiter({
+  maxRequests: CODE_RUNNER_FALLBACK_MAX_REQUESTS,
+  cooldownMs: CODE_RUNNER_FALLBACK_COOLDOWN_MS,
+});
 
 function jsonResponse(
+  req: Request,
   body: unknown,
   status = 200,
   extraHeaders?: Record<string, string>,
@@ -71,7 +78,7 @@ function jsonResponse(
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...buildCorsHeaders(activeRequestForCors),
+      ...buildCorsHeaders(req),
       "Content-Type": "application/json; charset=utf-8",
       ...extraHeaders,
     },
@@ -88,7 +95,11 @@ async function authenticateBearerUser(
   const jwt = match?.[1]?.trim() ?? "";
   if (!jwt) {
     return {
-      error: jsonResponse({ error: "Autenticação obrigatória." }, 401),
+      error: jsonResponse(
+        req,
+        { code: "unauthorized", error: "Autenticação obrigatória." },
+        401,
+      ),
     };
   }
 
@@ -108,14 +119,24 @@ async function authenticateBearerUser(
     );
 
     if (!userRes.ok) {
-      return { error: jsonResponse({ error: "Sessão inválida." }, 401) };
+      return {
+        error: jsonResponse(
+          req,
+          { code: "unauthorized", error: "Sessão inválida." },
+          401,
+        ),
+      };
     }
 
     const userJson = (await userRes.json()) as { id?: string };
     const userId = typeof userJson.id === "string" ? userJson.id : "";
     if (!UUID_REGEX.test(userId)) {
       return {
-        error: jsonResponse({ error: "Usuário não identificado." }, 401),
+        error: jsonResponse(
+          req,
+          { code: "unauthorized", error: "Usuário não identificado." },
+          401,
+        ),
       };
     }
 
@@ -123,7 +144,11 @@ async function authenticateBearerUser(
   } catch {
     return {
       error: jsonResponse(
-        { error: "Não foi possível validar sua sessão agora." },
+        req,
+        {
+          code: "service_unavailable",
+          error: "Não foi possível validar sua sessão agora.",
+        },
         503,
       ),
     };
@@ -137,6 +162,11 @@ async function checkPersistentRateLimit(
   serviceKey: string,
   userId: string,
 ): Promise<{ allowed: boolean; retryAfterSeconds: number } | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(),
+    CODE_RUNNER_RATE_LIMIT_RPC_TIMEOUT_MS,
+  );
   try {
     const res = await fetch(
       `${supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/consume_code_runner_rate_limit`,
@@ -148,6 +178,7 @@ async function checkPersistentRateLimit(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ p_user_id: userId }),
+        signal: controller.signal,
       },
     );
     if (!res.ok) {
@@ -166,13 +197,18 @@ async function checkPersistentRateLimit(
     };
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 async function executeOnProvider(
   config: SandboxProviderConfig,
   input: CodeRunnerInput,
-): Promise<{ ok: true; result: CodeRunnerResult } | { ok: false; status: number; error: string }> {
+): Promise<
+  | { ok: true; result: CodeRunnerResult }
+  | { ok: false; status: number; code: CodeRunnerErrorCode; error: string }
+> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CODE_RUNNER_REQUEST_TIMEOUT_MS);
   const startedAt = Date.now();
@@ -194,6 +230,7 @@ async function executeOnProvider(
       return {
         ok: false,
         status: 429,
+        code: "rate_limited",
         error: "O serviço de execução remota atingiu o limite temporário. Tente novamente em instantes.",
       };
     }
@@ -202,6 +239,7 @@ async function executeOnProvider(
       return {
         ok: false,
         status: 503,
+        code: "service_unavailable",
         error: "O serviço de execução remota está indisponível no momento.",
       };
     }
@@ -218,12 +256,14 @@ async function executeOnProvider(
       return {
         ok: false,
         status: 504,
+        code: "timeout",
         error: "Tempo limite excedido ao aguardar o executor remoto.",
       };
     }
     return {
       ok: false,
       status: 503,
+      code: "service_unavailable",
       error: "Não foi possível conectar ao serviço de execução remota.",
     };
   } finally {
@@ -232,20 +272,26 @@ async function executeOnProvider(
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  activeRequestForCors = req;
-
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: buildCorsHeaders(req) });
   }
 
   if (req.method !== "POST") {
-    return jsonResponse({ error: "Método não permitido." }, 405);
+    return jsonResponse(
+      req,
+      { code: "validation_error", error: "Método não permitido." },
+      405,
+    );
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   if (!supabaseUrl || !serviceKey) {
-    return jsonResponse({ error: "Configuração do servidor incompleta." }, 500);
+    return jsonResponse(
+      req,
+      { code: "server_error", error: "Configuração do servidor incompleta." },
+      500,
+    );
   }
 
   const authResult = await authenticateBearerUser(req, supabaseUrl, serviceKey);
@@ -259,7 +305,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     contentLength > CODE_RUNNER_MAX_PAYLOAD_BYTES
   ) {
     return jsonResponse(
-      { error: "Payload excede o tamanho máximo permitido (48 KB)." },
+      req,
+      {
+        code: "validation_error",
+        error: "Payload excede o tamanho máximo permitido (48 KB).",
+      },
       413,
     );
   }
@@ -268,12 +318,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     rawBodyText = await req.text();
   } catch {
-    return jsonResponse({ error: "Não foi possível ler a requisição." }, 400);
+    return jsonResponse(
+      req,
+      { code: "validation_error", error: "Não foi possível ler a requisição." },
+      400,
+    );
   }
 
   if (new TextEncoder().encode(rawBodyText).byteLength > CODE_RUNNER_MAX_PAYLOAD_BYTES) {
     return jsonResponse(
-      { error: "Payload excede o tamanho máximo permitido (48 KB)." },
+      req,
+      {
+        code: "validation_error",
+        error: "Payload excede o tamanho máximo permitido (48 KB).",
+      },
       413,
     );
   }
@@ -282,12 +340,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     parsedJson = JSON.parse(rawBodyText);
   } catch {
-    return jsonResponse({ error: "JSON inválido." }, 400);
+    return jsonResponse(
+      req,
+      { code: "validation_error", error: "JSON inválido." },
+      400,
+    );
   }
 
   const validated = validateCodeRunnerInput(parsedJson);
   if (!validated.ok) {
-    return jsonResponse({ error: validated.error }, 400);
+    return jsonResponse(
+      req,
+      { code: "validation_error", error: validated.error },
+      400,
+    );
   }
 
   const providerConfig = resolveSandboxProviderConfig((name) =>
@@ -295,9 +361,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   );
   if (!providerConfig) {
     return jsonResponse(
+      req,
       {
+        code: "service_not_configured",
         error:
-          "Execução remota ainda não configurada neste ambiente (SANDBOX_API_URL ausente).",
+          "A execução remota de linguagens compiladas ainda não está configurada neste ambiente.",
       },
       503,
     );
@@ -311,7 +379,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (persistentLimit) {
     if (!persistentLimit.allowed) {
       return jsonResponse(
+        req,
         {
+          code: "rate_limited",
           error: `Limite de execuções remotas atingido. Aguarde ${persistentLimit.retryAfterSeconds}s e tente novamente.`,
           retryAfterSeconds: persistentLimit.retryAfterSeconds,
         },
@@ -320,10 +390,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
   } else {
+    console.warn("[code-runner] rate_limit_rpc_unavailable fallback=degraded");
     const localLimit = fallbackRateLimiter.checkAndConsume(authResult.userId);
     if (!localLimit.allowed) {
       return jsonResponse(
+        req,
         {
+          code: "rate_limited",
           error: `Limite de execuções remotas atingido. Aguarde ${localLimit.retryAfterSeconds}s e tente novamente.`,
           retryAfterSeconds: localLimit.retryAfterSeconds,
         },
@@ -335,8 +408,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const execution = await executeOnProvider(providerConfig, validated.data);
   if (!execution.ok) {
-    return jsonResponse({ error: execution.error }, execution.status);
+    return jsonResponse(
+      req,
+      { code: execution.code, error: execution.error },
+      execution.status,
+    );
   }
 
-  return jsonResponse(execution.result, 200);
+  return jsonResponse(req, execution.result, 200);
 });

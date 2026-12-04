@@ -38,21 +38,21 @@ const ROADMAP_STEPS: ReadonlyArray<{
 }> = [
   {
     code: "01",
-    status: "Integrado",
+    status: "Disponível",
     tone: "success",
-    title: "Estúdio de projetos, perfil personalizável, rede social e chat por voz",
+    title: "Estúdio multi-arquivo com Sandbox isolado (Web, TypeScript, SQL e Python WASM)",
   },
   {
     code: "02",
-    status: "Próxima entrega",
-    tone: "accent",
-    title: "Catálogo de trilhas em português e execução Python via Pyodide Web Worker",
+    status: "Disponível",
+    tone: "success",
+    title: "Trilhas práticas em JS e Python, revisão espaçada, desafio diário e tutor Octopy",
   },
   {
     code: "03",
-    status: "Planejado",
-    tone: "muted",
-    title: "Tutor socrático Octopy via proxy seguro e expansão multi-linguagem",
+    status: "Disponível",
+    tone: "success",
+    title: "Comunidade por @usuário, projetos compartilháveis, mensagens e chamadas WebRTC",
   },
 ];
 
@@ -64,7 +64,7 @@ function roadmapDotClass(tone: "success" | "accent" | "muted"): string {
 
 export default function HomePage() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-6 sm:px-6 sm:py-10">
+    <div className="flex w-full flex-col gap-12 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       <main className="space-y-12">
         {/* Hero assimétrico (2 colunas no desktop) */}
         <section

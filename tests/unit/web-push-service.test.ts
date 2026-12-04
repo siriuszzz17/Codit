@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import {
   getConfiguredVapidPublicKey,
+  getWebPushConfigStatus,
   hasActiveWebPushRegistration,
   isWebPushEnvironmentSupported,
   resetWebPushSessionStateForTests,
@@ -131,5 +132,36 @@ describe("web-push-service", () => {
       p_token: SAMPLE_ENDPOINT,
     });
     expect(hasActiveWebPushRegistration()).toBe(false);
+  });
+
+  it("distinguishes configured, missing_vapid, and unsupported and refuses subscribing without VAPID key", async () => {
+    expect(getWebPushConfigStatus(SAMPLE_VAPID_PUBLIC_KEY)).toBe("configured");
+    expect(getWebPushConfigStatus("")).toBe("missing_vapid");
+    expect(getWebPushConfigStatus(null)).toBe("missing_vapid");
+
+    const subscribeMock = vi.fn();
+    vi.stubGlobal("navigator", {
+      serviceWorker: {
+        getRegistration: vi.fn(async () => ({
+          pushManager: {
+            getSubscription: vi.fn(async () => null),
+            subscribe: subscribeMock,
+          },
+        })),
+      },
+    });
+    const rpcMock = vi.fn();
+    const client = { rpc: rpcMock } as unknown as CoditSupabaseClient;
+
+    const missingResult = await subscribeCurrentWebPushDevice(USER_ID, client, {
+      vapidPublicKey: null,
+    });
+    expect(missingResult).toEqual({ ok: false, reason: "missing_vapid_key" });
+    expect(subscribeMock).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(hasActiveWebPushRegistration()).toBe(false);
+
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    expect(getWebPushConfigStatus(SAMPLE_VAPID_PUBLIC_KEY)).toBe("unsupported");
   });
 });

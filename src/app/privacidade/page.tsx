@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
+    <main className="flex w-full flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <header className="space-y-2 border-b border-border pb-5">
         <p className="font-mono text-xs font-semibold text-accent-strong">
           Versão 2026-11 · Conformidade LGPD (Lei nº 13.709/2018)

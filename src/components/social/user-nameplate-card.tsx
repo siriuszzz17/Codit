@@ -201,7 +201,7 @@ export function UserNameplateCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
               <span
                 className={`truncate text-sm ${
                   highlightTitle
@@ -212,11 +212,13 @@ export function UserNameplateCard({
                 {name}
               </span>
               {badges && badges.length > 0 ? (
-                <BadgeList
-                  badges={badges}
-                  size="xs"
-                  maxVisible={maxBadges}
-                />
+                <span className="shrink-0">
+                  <BadgeList
+                    badges={badges}
+                    size="xs"
+                    maxVisible={maxBadges}
+                  />
+                </span>
               ) : null}
               {username && !subtitle ? (
                 <span className="truncate font-mono text-xs text-[var(--text-muted)]">
@@ -226,7 +228,15 @@ export function UserNameplateCard({
               {titleSuffix}
             </div>
             {metaRight ? (
-              <div className="shrink-0">{metaRight}</div>
+              <div
+                className={`shrink-0 ${
+                  hasStyledBackground
+                    ? "rounded-md bg-[var(--bg-surface)]/75 px-1.5 py-0.5 backdrop-blur-xs"
+                    : ""
+                }`}
+              >
+                {metaRight}
+              </div>
             ) : null}
           </div>
 

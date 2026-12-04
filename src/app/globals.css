@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: dark;
   /* Modo Escuro (Padrão do Estúdio — DESIGN.md Seção 2) */
   --bg-canvas: #0D0E11;
   --bg-surface: #13151A;
@@ -82,6 +83,7 @@
 /* Modo Claro (DESIGN.md Seção 2 — [data-theme="light"] + [data-color-mode="light"]) */
 [data-theme="light"],
 :root[data-color-mode="light"] {
+  color-scheme: light;
   --bg-canvas: #F8F8F6;
   --bg-surface: #FFFFFF;
   --bg-elevated: #F1F1EE;
@@ -107,6 +109,7 @@
 /* Modo claro automático quando colorMode = "system" */
 @media (prefers-color-scheme: light) {
   :root[data-color-mode="system"] {
+    color-scheme: light;
     --bg-canvas: #F8F8F6;
     --bg-surface: #FFFFFF;
     --bg-elevated: #F1F1EE;
@@ -678,6 +681,52 @@ textarea {
   .codit-messages-viewport {
     height: calc(100dvh - var(--codit-safe-bottom));
   }
+}
+
+/* Scrollbars discretas alinhadas aos tokens de tema (Web, Tauri WebView2 e Android) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Remove o spinner branco nativo de inputs numéricos no Windows/WebKit/Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .codit-no-scrollbar {

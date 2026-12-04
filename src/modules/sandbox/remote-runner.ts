@@ -37,29 +37,75 @@ export interface RemoteExecResult {
   statusLabel: string;
 }
 
-const remoteExecResultSchema = z.object({
-  stdout: z.string().default(""),
-  stderr: z.string().default(""),
-  exitCode: z.number().int().nullable().default(null),
-  executionMs: z.number().nonnegative().default(0),
-  truncated: z.boolean().default(false),
-  timedOut: z.boolean().default(false),
-  statusLabel: z.string().default("Concluído"),
-});
+const remoteExecResultSchema = z
+  .object({
+    stdout: z.string().default(""),
+    stderr: z.string().default(""),
+    exitCode: z.number().int().nullable().default(null),
+    executionMs: z.number().nonnegative(),
+    truncated: z.boolean().default(false),
+    timedOut: z.boolean().default(false),
+    statusLabel: z.string().trim().min(1),
+  })
+  .refine((val) => !("error" in val), {
+    message: "Payload de erro não deve ser tratado como execução concluída.",
+  });
+
+export type RemoteRunnerErrorCode =
+  | "service_not_configured"
+  | "service_unavailable"
+  | "rate_limited"
+  | "timeout"
+  | "unauthorized"
+  | "validation_error"
+  | "invalid_response"
+  | "unknown";
+
+const REMOTE_ERROR_CODES = new Set<RemoteRunnerErrorCode>([
+  "service_not_configured",
+  "service_unavailable",
+  "rate_limited",
+  "timeout",
+  "unauthorized",
+  "validation_error",
+  "invalid_response",
+  "unknown",
+]);
+
+function normalizeRemoteErrorCode(
+  rawCode: unknown,
+  status: number,
+): RemoteRunnerErrorCode {
+  if (
+    typeof rawCode === "string" &&
+    REMOTE_ERROR_CODES.has(rawCode as RemoteRunnerErrorCode)
+  ) {
+    return rawCode as RemoteRunnerErrorCode;
+  }
+  if (status === 429) return "rate_limited";
+  if (status === 401) return "unauthorized";
+  if (status === 504) return "timeout";
+  if (status === 503 || status === 502) return "service_unavailable";
+  if (status === 400 || status === 413) return "validation_error";
+  return "unknown";
+}
 
 export class RemoteRunnerError extends Error {
   readonly status: number;
   readonly retryAfterSeconds: number | null;
+  readonly code: RemoteRunnerErrorCode;
 
   constructor(
     message: string,
     status: number = 500,
     retryAfterSeconds: number | null = null,
+    code?: RemoteRunnerErrorCode,
   ) {
     super(message);
     this.name = "RemoteRunnerError";
     this.status = status;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.code = code ?? normalizeRemoteErrorCode(undefined, status);
   }
 }
 
@@ -84,6 +130,7 @@ async function extractInvokeError(error: unknown): Promise<RemoteRunnerError> {
       const status = typeof response.status === "number" ? response.status : 500;
       try {
         const body = (await response.clone().json()) as {
+          code?: unknown;
           error?: unknown;
           retryAfterSeconds?: unknown;
         };
@@ -92,8 +139,14 @@ async function extractInvokeError(error: unknown): Promise<RemoteRunnerError> {
           Number.isFinite(body.retryAfterSeconds)
             ? body.retryAfterSeconds
             : null;
+        const code = normalizeRemoteErrorCode(body?.code, status);
         if (typeof body?.error === "string" && body.error.trim()) {
-          return new RemoteRunnerError(body.error.trim(), status, retryAfter);
+          return new RemoteRunnerError(
+            body.error.trim(),
+            status,
+            retryAfter,
+            code,
+          );
         }
       } catch {
         // Fallback para mensagem padrão segura abaixo.
@@ -102,18 +155,32 @@ async function extractInvokeError(error: unknown): Promise<RemoteRunnerError> {
         return new RemoteRunnerError(
           "Limite de execuções remotas atingido. Aguarde alguns segundos e tente novamente.",
           429,
+          null,
+          "rate_limited",
         );
       }
-      if (status === 503 || status === 504) {
+      if (status === 504) {
+        return new RemoteRunnerError(
+          "Tempo limite excedido ao aguardar o executor remoto.",
+          504,
+          null,
+          "timeout",
+        );
+      }
+      if (status === 503 || status === 502) {
         return new RemoteRunnerError(
           "Serviço de execução remota indisponível no momento.",
           status,
+          null,
+          "service_unavailable",
         );
       }
       if (status === 401) {
         return new RemoteRunnerError(
           "Entre na sua conta para executar código remoto.",
           401,
+          null,
+          "unauthorized",
         );
       }
     }
@@ -121,7 +188,44 @@ async function extractInvokeError(error: unknown): Promise<RemoteRunnerError> {
   return new RemoteRunnerError(
     "Não foi possível executar o código remotamente agora. Tente novamente em instantes.",
     503,
+    null,
+    "service_unavailable",
   );
+}
+
+async function refreshRemoteSessionToken(
+  supabase: CoditSupabaseClient,
+): Promise<string | null> {
+  if (typeof supabase.auth?.refreshSession !== "function") {
+    return null;
+  }
+  try {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error || !data.session?.access_token) {
+      return null;
+    }
+    return data.session.access_token;
+  } catch {
+    return null;
+  }
+}
+
+async function ensureFreshSessionIfExpiring(
+  supabase: CoditSupabaseClient,
+): Promise<string | null> {
+  if (typeof supabase.auth?.getSession !== "function") {
+    return null;
+  }
+  const { data } = await supabase.auth.getSession();
+  const expiresAtSec = data.session?.expires_at;
+  const isExpiringSoon =
+    typeof expiresAtSec === "number" &&
+    Number.isFinite(expiresAtSec) &&
+    expiresAtSec * 1000 <= Date.now() + 60_000;
+  if (!isExpiringSoon) {
+    return null;
+  }
+  return refreshRemoteSessionToken(supabase);
 }
 
 /**
@@ -177,16 +281,73 @@ export async function runRemoteCode(
     );
   }
 
-  const { data, error } = await supabase.functions.invoke("code-runner", {
-    body: {
-      language: input.language,
-      code: input.code,
-      stdin,
-    },
-  });
+  const refreshedEarlyToken = await ensureFreshSessionIfExpiring(supabase);
+  const requestBody = {
+    language: input.language,
+    code: input.code,
+    stdin,
+  };
+
+  let { data, error } = await supabase.functions.invoke(
+    "code-runner",
+    refreshedEarlyToken
+      ? {
+          body: requestBody,
+          headers: { Authorization: `Bearer ${refreshedEarlyToken}` },
+        }
+      : { body: requestBody },
+  );
 
   if (error) {
-    throw await extractInvokeError(error);
+    const firstErr = await extractInvokeError(error);
+    if (firstErr.status === 401) {
+      const freshToken = await refreshRemoteSessionToken(supabase);
+      if (freshToken) {
+        const retryRes = await supabase.functions.invoke("code-runner", {
+          body: requestBody,
+          headers: { Authorization: `Bearer ${freshToken}` },
+        });
+        data = retryRes.data;
+        error = retryRes.error;
+        if (error) {
+          const retryErr = await extractInvokeError(error);
+          if (retryErr.status === 401) {
+            throw new RemoteRunnerError(
+              "Sua sessão expirou. Saia e entre novamente na sua conta para executar código remoto.",
+              401,
+              null,
+              "unauthorized",
+            );
+          }
+          throw retryErr;
+        }
+      } else {
+        throw new RemoteRunnerError(
+          "Sua sessão expirou. Saia e entre novamente na sua conta para executar código remoto.",
+          401,
+          null,
+          "unauthorized",
+        );
+      }
+    } else {
+      throw firstErr;
+    }
+  }
+
+  if (
+    typeof data === "object" &&
+    data !== null &&
+    "error" in data &&
+    typeof (data as { error?: unknown }).error === "string"
+  ) {
+    const errPayload = data as { error: string; code?: unknown };
+    throw new RemoteRunnerError(
+      errPayload.error.trim() ||
+        "Não foi possível executar o código remotamente agora.",
+      502,
+      null,
+      normalizeRemoteErrorCode(errPayload.code, 502),
+    );
   }
 
   const parsed = remoteExecResultSchema.safeParse(data);
@@ -194,6 +355,8 @@ export async function runRemoteCode(
     throw new RemoteRunnerError(
       "Resposta inesperada do serviço de execução remota.",
       502,
+      null,
+      "invalid_response",
     );
   }
 

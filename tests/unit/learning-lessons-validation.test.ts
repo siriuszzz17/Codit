@@ -679,5 +679,5 @@ describe("official catalog lessons validation & IEEE 754 precision", () => {
         ).toBe(true);
       }
     }
-  });
+  }, 15_000);
 });

@@ -517,7 +517,7 @@ export function CommunityHub() {
   const incomingCount = friendshipsBundle.incomingRequests.length;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+    <main className="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Cabeçalho aberto e direto */}
       <header className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 space-y-1">

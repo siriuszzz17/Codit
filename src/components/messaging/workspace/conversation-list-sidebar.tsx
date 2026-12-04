@@ -185,7 +185,7 @@ export function ConversationListSidebar({
               onClick={onOpenCreateGroup}
               className="flex w-14 shrink-0 flex-col items-center gap-1 text-center"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-accent/60 bg-accent-soft/50 text-sm font-bold text-accent-strong transition-transform hover:scale-105">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-accent/60 bg-accent-soft/50 text-sm font-bold text-accent-strong transition-transform hover:scale-105">
                 +G
               </span>
               <span className="w-full truncate text-[11px] font-medium text-muted">

@@ -10,11 +10,13 @@ import { markOnboardingCompleted } from "@/modules/learning/learning-service";
 interface FirstStepsCardProps {
   completedLessonsCount?: number;
   projectsCount?: number;
+  nextLessonHref?: string;
 }
 
 export function FirstStepsCard({
   completedLessonsCount = 0,
   projectsCount = 0,
+  nextLessonHref,
 }: FirstStepsCardProps) {
   const { user, profile, refreshProfile } = useAuth();
   const [dismissed, setDismissed] = useState(false);
@@ -45,10 +47,10 @@ export function FirstStepsCard({
       id: "lesson",
       number: "02",
       title: "Conclua sua primeira lição prática",
-      description: "Execute os testes automáticos na trilha de JavaScript e ganhe XP.",
+      description: "Execute os testes automáticos na trilha de JavaScript ou Python e ganhe XP.",
       done: hasCompletedLesson,
-      href: "/trilhas",
-      cta: "Ir para trilhas",
+      href: nextLessonHref ?? "/trilhas",
+      cta: nextLessonHref ? "Começar lição" : "Ir para trilhas",
     },
     {
       id: "project",

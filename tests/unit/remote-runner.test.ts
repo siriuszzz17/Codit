@@ -116,4 +116,143 @@ describe("remote-runner client", () => {
     ).rejects.toThrow("Linguagem não suportada");
     expect(supabase.functions.invoke).not.toHaveBeenCalled();
   });
+
+  it("identifica serviço não configurado (503 service_not_configured) sem tratar como sucesso", async () => {
+    const mockResponse = new Response(
+      JSON.stringify({
+        code: "service_not_configured",
+        error:
+          "A execução remota de linguagens compiladas ainda não está configurada neste ambiente.",
+      }),
+      { status: 503, headers: { "Content-Type": "application/json" } },
+    );
+    const supabase = createMockSupabase({
+      authenticated: true,
+      invokeResult: { data: null, error: { context: mockResponse } },
+    });
+
+    await expect(
+      runRemoteCode({ language: "java", code: "class Main {}" }, supabase),
+    ).rejects.toMatchObject({
+      status: 503,
+      code: "service_not_configured",
+    });
+  });
+
+  it("identifica serviço indisponível (503) e timeout (504)", async () => {
+    const unavailableResponse = new Response(
+      JSON.stringify({
+        code: "service_unavailable",
+        error: "O serviço de execução remota está indisponível no momento.",
+      }),
+      { status: 503, headers: { "Content-Type": "application/json" } },
+    );
+    const timeoutResponse = new Response(
+      JSON.stringify({
+        code: "timeout",
+        error: "Tempo limite excedido ao aguardar o executor remoto.",
+      }),
+      { status: 504, headers: { "Content-Type": "application/json" } },
+    );
+
+    await expect(
+      runRemoteCode(
+        { language: "go", code: "package main" },
+        createMockSupabase({
+          authenticated: true,
+          invokeResult: { data: null, error: { context: unavailableResponse } },
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 503, code: "service_unavailable" });
+
+    await expect(
+      runRemoteCode(
+        { language: "go", code: "package main" },
+        createMockSupabase({
+          authenticated: true,
+          invokeResult: { data: null, error: { context: timeoutResponse } },
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 504, code: "timeout" });
+  });
+
+  it("rejeita payload vazio ou com campo error mesmo com status 200 (nunca marca sucesso falso)", async () => {
+    await expect(
+      runRemoteCode(
+        { language: "cpp", code: "int main(){}" },
+        createMockSupabase({
+          authenticated: true,
+          invokeResult: { data: {}, error: null },
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 502, code: "invalid_response" });
+
+    await expect(
+      runRemoteCode(
+        { language: "cpp", code: "int main(){}" },
+        createMockSupabase({
+          authenticated: true,
+          invokeResult: {
+            data: { code: "service_unavailable", error: "Falha interna" },
+            error: null,
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 502, code: "service_unavailable" });
+  });
+
+  it("renova sessão e tenta novamente automaticamente quando code-runner responde 401", async () => {
+    const invoke = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: null,
+        error: {
+          context: new Response(
+            JSON.stringify({ code: "unauthorized", error: "Sessão inválida." }),
+            { status: 401, headers: { "Content-Type": "application/json" } },
+          ),
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          stdout: "ok após refresh\n",
+          stderr: "",
+          exitCode: 0,
+          executionMs: 55,
+          truncated: false,
+          timedOut: false,
+          statusLabel: "Accepted",
+        },
+        error: null,
+      });
+
+    const refreshSession = vi.fn().mockResolvedValue({
+      data: { session: { access_token: "fresh-jwt-token", user: { id: "user-1" } } },
+      error: null,
+    });
+
+    const supabase = {
+      auth: {
+        getSession: vi.fn().mockResolvedValue({
+          data: { session: { access_token: "stale-jwt", user: { id: "user-1" } } },
+          error: null,
+        }),
+        refreshSession,
+      },
+      functions: { invoke },
+    } as unknown as CoditSupabaseClient;
+
+    const result = await runRemoteCode(
+      { language: "nodejs", code: "console.log('ok')" },
+      supabase,
+    );
+
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(invoke).toHaveBeenNthCalledWith(2, "code-runner", {
+      body: { language: "nodejs", code: "console.log('ok')", stdin: "" },
+      headers: { Authorization: "Bearer fresh-jwt-token" },
+    });
+    expect(result.stdout).toBe("ok após refresh\n");
+  });
 });

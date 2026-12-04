@@ -663,7 +663,7 @@ export function ProjectsWorkspace() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-10">
+      <main className="w-full space-y-6 px-4 py-10 sm:px-6 lg:px-8">
         <SkeletonList count={4} label="Carregando seu estúdio de projetos..." />
       </main>
     );
@@ -737,7 +737,7 @@ export function ProjectsWorkspace() {
   const pinnedCount = projects.filter((item) => item.is_pinned).length;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6">
+    <main className="flex w-full flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
       {authError ? (
         <div
           role="alert"

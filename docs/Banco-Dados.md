@@ -1,6 +1,6 @@
 # Banco de Dados — Codit (`TCC-Codit`)
 
-## 1. Migrações Versionadas (`supabase/migrations/` — 24 arquivos)
+## 1. Migrações Versionadas (`supabase/migrations/` — 37 arquivos)
 
 1. `20261122000001_init_profiles_and_sandbox_projects.sql` — `profiles`, `sandbox_projects`, RLS base.
 2. `20261123000001_enhance_profiles_and_projects.sql` — customização de perfil e 15 linguagens em `sandbox_projects`.
@@ -22,10 +22,23 @@
 18. `20261127000002_add_failed_case_ids_to_lesson_attempts.sql` — coluna `failed_case_ids` em `exercise_submissions` e `record_lesson_attempt` com 8º parâmetro opcional `p_failed_case_ids` + badge `python_fundamentals_complete`.
 19. `20261127000003_fix_lesson_markdown_and_precision.sql` — normaliza quebras de linha `\n` reais nos enunciados `content_md` e corrige precisão numérica IEEE 754 na lição `funcoes-e-calculos`.
 20. `20261128000001_security_audit_hardening.sql` — trigger `prevent_profile_role_escalation` (bloqueia forja de XP/streak/badges/email/LGPD), `GRANT SELECT` por coluna em `lessons` (oculta `solution_code`/`hints`), filtro `user_blocks` em `public_portfolio`/`notify_incoming_call` e tabela/RPC `ai_tutor_rate_limits` (`consume_ai_tutor_rate_limit`).
-21. `20261128000002_restore_google_profile_avatars.sql` - permite avatares HTTPS do Google e restaura URLs preservadas em `public_profiles`.
-22. `20261204000003_add_custom_profile_status.sql` - status público do Octopy com texto, emoji e GIF HTTPS, atualizado por RPC autenticada.
-23. `20261204000004_cleanup_profile_media_on_account_delete.sql` - tentativa inicial de limpeza SQL do Storage, revertida pela migração seguinte.
-24. `20261204000005_remove_unsupported_storage_delete_trigger.sql` - remove trigger incompatível; exclusão de mídia usa Storage API antes da RPC de conta.
+21. `20261128000002_restore_google_profile_avatars.sql` — permite avatares HTTPS do Google e restaura URLs preservadas em `public_profiles`.
+22. `20261203000001_chat_replies_edits_receipts_files.sql` — respostas, edições, recibos de leitura e anexos de arquivo no chat.
+23. `20261203000002_community_likes_and_weekly_ranking.sql` — `likes_count`, paginação por cursor e ranking semanal de XP entre amigos (`get_friends_weekly_xp_ranking`).
+24. `20261203000003_seed_more_tracks_and_lessons.sql` — ampliação do catálogo para 16 lições JS/Python com `level`.
+25. `20261203000004_add_code_runner_rate_limits.sql` — `runtime_target` com `client_sql_wasm`, tabela `code_runner_rate_limits` e RPC `consume_code_runner_rate_limit`.
+26. `20261203000005_add_web_push_devices.sql` — `push_devices` (`platform = 'web'`, `p256dh`, `auth_secret`) e RPC `register_web_push_device`.
+27. `20261203000006_add_project_collaboration.sql` — `sandbox_project_collaborators`, RPCs de convite/remoção e Realtime `codit:collab:<projectId>`.
+28. `20261203000007_add_spaced_repetition_and_daily_challenge.sql` — `lesson_reviews`, `daily_challenge_completions`, SM-2 e desafio diário.
+29. `20261203000008_add_chat_voice_messages.sql` — mensagens de voz (`message_type = 'audio'`) e políticas de áudio em `chat-attachments`.
+30. `20261203000009_add_profile_preferred_locale.sql` — `profiles.preferred_locale` (`system`, `pt-BR`, `en`).
+31. `20261204000001_add_privacy_consents.sql` — histórico imutável `privacy_consents` e RPC `record_privacy_consent`.
+32. `20261204000002_add_profile_media_and_customization.sql` — bucket `profile-media`, colunas de mídia/fonte e RPC `update_profile_customization`.
+33. `20261204000003_add_custom_profile_status.sql` — status público do Octopy com texto, emoji e GIF HTTPS.
+34. `20261204000004_cleanup_profile_media_on_account_delete.sql` — tentativa inicial de limpeza SQL do Storage, revertida pela migração seguinte.
+35. `20261204000005_remove_unsupported_storage_delete_trigger.sql` — remove trigger incompatível; exclusão de mídia usa Storage API antes da RPC de conta.
+36. `20261204000006_founder_admin_badges_and_nameplates.sql` — `founder`/`admin`, `badges`, `user_badges`, bucket `badge-media` e nameplates.
+37. `20261204000007_fix_admin_list_users_return_types.sql` — cast `TEXT` nas colunas de retorno de `admin_list_users` (fix PG `42804`).
 
 ---
 

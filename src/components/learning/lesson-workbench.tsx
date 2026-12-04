@@ -218,7 +218,7 @@ export function LessonWorkbench() {
 
   if (!slug) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
           title="Nenhuma lição selecionada"
           description="Escolha uma lição na página de trilhas para abrir o ambiente de prática."
@@ -230,7 +230,7 @@ export function LessonWorkbench() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <SkeletonList count={3} label="Carregando ambiente da lição..." />
       </main>
     );
@@ -238,7 +238,7 @@ export function LessonWorkbench() {
 
   if (errorMessage || !bundle) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
           title={t("lesson.notFound")}
           description={
@@ -266,7 +266,7 @@ export function LessonWorkbench() {
   const failedCasesForAi = extractFailedCasesForAi(runSummary?.results);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7">
+    <main className="flex w-full flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       {/* Navegação superior da lição */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
         <div className="min-w-0 space-y-1">

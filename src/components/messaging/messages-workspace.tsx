@@ -1245,7 +1245,7 @@ export function MessagesWorkspace() {
       : null;
 
   return (
-    <main className="codit-messages-viewport mx-auto flex w-full max-w-6xl flex-col overflow-hidden px-0 py-0 sm:px-4 md:px-6">
+    <main className="codit-messages-viewport flex w-full flex-col overflow-hidden px-0 py-0">
       {(permissionGrantMissing || migrationMissing) && (
         <div
           role="alert"
@@ -1298,7 +1298,7 @@ export function MessagesWorkspace() {
         </div>
       ) : null}
 
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface sm:border-x sm:border-border md:grid md:grid-cols-[18rem_minmax(0,1fr)]">
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface md:grid md:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
         <ConversationListSidebar
           username={profile?.username ?? null}
           totalUnreadCount={totalUnreadCount}

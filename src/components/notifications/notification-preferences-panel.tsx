@@ -52,6 +52,8 @@ export function NotificationPreferencesPanel({
     browserPermission,
     webPushSupported,
     webPushActive,
+    webPushConfigStatus,
+    webPushLastError,
     conversationTitlesById,
     updatePrefs,
     setCategoryEnabled,
@@ -177,6 +179,18 @@ export function NotificationPreferencesPanel({
                   <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
                     Web Push ativo
                   </span>
+                ) : webPushConfigStatus === "missing_vapid" ? (
+                  <span className="rounded-md border border-border bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+                    Web Push não configurado
+                  </span>
+                ) : webPushSupported &&
+                  prefs.browserPushEnabled &&
+                  !prefs.muteAll &&
+                  browserPermission === "granted" &&
+                  webPushLastError ? (
+                  <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                    Inscrição Web Push pendente
+                  </span>
                 ) : null}
               </div>
               <p className="text-[11px] text-muted">
@@ -184,9 +198,13 @@ export function NotificationPreferencesPanel({
                   ? "Indisponível neste ambiente."
                   : browserPermission === "denied"
                     ? "Permissão bloqueada nas configurações do sistema."
-                    : webPushSupported
-                      ? "Receba mensagens, chamadas e avisos mesmo com a aba do navegador fechada."
-                      : "Mostra avisos fora do Codit quando o app estiver em segundo plano."}
+                    : webPushConfigStatus === "missing_vapid"
+                      ? "Alertas locais funcionam enquanto o Codit estiver aberto. Push com a aba fechada (Web Push) não está configurado neste ambiente."
+                      : webPushSupported
+                        ? webPushLastError && prefs.browserPushEnabled && !prefs.muteAll
+                          ? "Não foi possível concluir a inscrição de Web Push agora. Os alertas locais continuam ativos com o app aberto."
+                          : "Receba mensagens, chamadas e avisos mesmo com a aba do navegador fechada."
+                        : "Mostra avisos fora do Codit quando o app estiver em segundo plano."}
               </p>
             </div>
             {browserPermission === "default" ? (

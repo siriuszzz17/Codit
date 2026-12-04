@@ -10,6 +10,8 @@
  */
 
 const CREDENTIAL_TTL_SECONDS = 4 * 60 * 60;
+const AUTH_TIMEOUT_MS = 5_000;
+const TURN_PROVIDER_TIMEOUT_MS = 8_000;
 
 const ALLOWED_CORS_ORIGINS = new Set<string>([
   "https://codit-omega.vercel.app",
@@ -77,11 +79,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!authorization.startsWith("Bearer ") || !supabaseUrl || !anonKey) {
     return jsonResponse(req, 401, { error: "unauthorized" });
   }
-  const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: { Authorization: authorization, apikey: anonKey },
-  });
-  if (!userResponse.ok) {
-    return jsonResponse(req, 401, { error: "unauthorized" });
+  const authController = new AbortController();
+  const authTimer = setTimeout(() => authController.abort(), AUTH_TIMEOUT_MS);
+  try {
+    const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { Authorization: authorization, apikey: anonKey },
+      signal: authController.signal,
+    });
+    if (!userResponse.ok) {
+      return jsonResponse(req, 401, { error: "unauthorized" });
+    }
+  } catch {
+    return jsonResponse(req, 503, { error: "auth_unavailable" });
+  } finally {
+    clearTimeout(authTimer);
   }
 
   const keyId = Deno.env.get("CLOUDFLARE_TURN_KEY_ID");
@@ -90,24 +101,36 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonResponse(req, 503, { error: "turn_not_configured" });
   }
 
-  const cfResponse = await fetch(
-    `https://rtc.live.cloudflare.com/v1/turn/keys/${keyId}/credentials/generate-ice-servers`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiToken}`,
-        "Content-Type": "application/json",
+  const cfController = new AbortController();
+  const cfTimer = setTimeout(() => cfController.abort(), TURN_PROVIDER_TIMEOUT_MS);
+  let payload: { iceServers?: CloudflareIceServer[] };
+  try {
+    const cfResponse = await fetch(
+      `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ttl: CREDENTIAL_TTL_SECONDS }),
+        signal: cfController.signal,
       },
-      body: JSON.stringify({ ttl: CREDENTIAL_TTL_SECONDS }),
-    },
-  );
-  if (!cfResponse.ok) {
+    );
+    if (!cfResponse.ok) {
+      return jsonResponse(req, 502, { error: "turn_provider_error" });
+    }
+    payload = (await cfResponse.json()) as {
+      iceServers?: CloudflareIceServer[];
+    };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      return jsonResponse(req, 504, { error: "turn_provider_timeout" });
+    }
     return jsonResponse(req, 502, { error: "turn_provider_error" });
+  } finally {
+    clearTimeout(cfTimer);
   }
-
-  const payload = (await cfResponse.json()) as {
-    iceServers?: CloudflareIceServer[];
-  };
 
   // Porta 53 é bloqueada pelos navegadores e só atrasa o ICE.
   const iceServers = (payload.iceServers ?? [])

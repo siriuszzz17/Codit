@@ -24,6 +24,9 @@ import {
   extractOpenAiReply,
   MAX_PAYLOAD_BYTES,
   ProviderKeyCooldownTracker,
+  RATE_LIMIT_FALLBACK_COOLDOWN_MS,
+  RATE_LIMIT_FALLBACK_MAX_REQUESTS,
+  RATE_LIMIT_RPC_TIMEOUT_MS,
   UserRateLimiter,
   validateLessonTutorInput,
   type LessonTutorInput,
@@ -64,8 +67,6 @@ function buildCorsHeaders(req?: Request): Record<string, string> {
   };
 }
 
-let activeRequestForCors: Request | undefined;
-
 class TutorUpstreamError extends Error {
   readonly code: "timeout" | "rate_limited" | "auth_error" | "upstream_error" | "invalid_response";
   readonly retryAfter: string | null;
@@ -84,10 +85,14 @@ class TutorUpstreamError extends Error {
   }
 }
 
-const rateLimiter = new UserRateLimiter();
+const fallbackRateLimiter = new UserRateLimiter({
+  maxRequests: RATE_LIMIT_FALLBACK_MAX_REQUESTS,
+  cooldownMs: RATE_LIMIT_FALLBACK_COOLDOWN_MS,
+});
 const keyCooldowns = new ProviderKeyCooldownTracker();
 
 function jsonResponse(
+  req: Request,
   body: unknown,
   status = 200,
   extraHeaders?: Record<string, string>,
@@ -95,7 +100,7 @@ function jsonResponse(
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...buildCorsHeaders(activeRequestForCors),
+      ...buildCorsHeaders(req),
       "Content-Type": "application/json; charset=utf-8",
       ...extraHeaders,
     },
@@ -107,6 +112,8 @@ async function checkPersistentRateLimit(
   serviceKey: string,
   userId: string,
 ): Promise<{ allowed: boolean; retryAfterSeconds: number } | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), RATE_LIMIT_RPC_TIMEOUT_MS);
   try {
     const res = await fetch(
       `${supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/consume_ai_tutor_rate_limit`,
@@ -118,6 +125,7 @@ async function checkPersistentRateLimit(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ p_user_id: userId }),
+        signal: controller.signal,
       },
     );
     if (!res.ok) {
@@ -136,6 +144,8 @@ async function checkPersistentRateLimit(
     };
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -149,7 +159,7 @@ async function authenticateBearerUser(
   const jwt = match?.[1]?.trim() ?? "";
   if (!jwt) {
     return {
-      error: jsonResponse({ error: "Autenticação obrigatória." }, 401),
+      error: jsonResponse(req, { error: "Autenticação obrigatória." }, 401),
     };
   }
 
@@ -169,14 +179,14 @@ async function authenticateBearerUser(
     );
 
     if (!userRes.ok) {
-      return { error: jsonResponse({ error: "Sessão inválida." }, 401) };
+      return { error: jsonResponse(req, { error: "Sessão inválida." }, 401) };
     }
 
     const userJson = (await userRes.json()) as { id?: string };
     const userId = typeof userJson.id === "string" ? userJson.id : "";
     if (!UUID_REGEX.test(userId)) {
       return {
-        error: jsonResponse({ error: "Usuário não identificado." }, 401),
+        error: jsonResponse(req, { error: "Usuário não identificado." }, 401),
       };
     }
 
@@ -184,6 +194,7 @@ async function authenticateBearerUser(
   } catch {
     return {
       error: jsonResponse(
+        req,
         { error: "Não foi possível validar sua sessão agora." },
         503,
       ),
@@ -269,19 +280,19 @@ async function callProvider(
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  activeRequestForCors = req;
   if (req.method === "OPTIONS") {
     return new Response("ok", { status: 200, headers: buildCorsHeaders(req) });
   }
 
   if (req.method !== "POST") {
-    return jsonResponse({ error: "Método não permitido." }, 405);
+    return jsonResponse(req, { error: "Método não permitido." }, 405);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim() ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim() ?? "";
   if (!supabaseUrl || !serviceKey) {
     return jsonResponse(
+      req,
       { error: "Serviço do assistente temporariamente indisponível." },
       503,
     );
@@ -292,11 +303,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return authResult.error;
   }
 
-  const limit =
-    (await checkPersistentRateLimit(supabaseUrl, serviceKey, authResult.userId)) ??
-    rateLimiter.check(authResult.userId);
+  const persistentLimit = await checkPersistentRateLimit(
+    supabaseUrl,
+    serviceKey,
+    authResult.userId,
+  );
+  if (!persistentLimit) {
+    console.warn("[lesson-ai-tutor] rate_limit_rpc_unavailable fallback=degraded");
+  }
+  const limit = persistentLimit ?? fallbackRateLimiter.check(authResult.userId);
   if (!limit.allowed) {
     return jsonResponse(
+      req,
       {
         error: `Aguarde ${limit.retryAfterSeconds}s antes de pedir uma nova análise.`,
         retryAfterSeconds: limit.retryAfterSeconds,
@@ -309,6 +327,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const contentLength = Number(req.headers.get("content-length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > MAX_PAYLOAD_BYTES) {
     return jsonResponse(
+      req,
       { error: "Payload excede o limite permitido." },
       413,
     );
@@ -319,23 +338,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const rawText = await req.text();
     if (new TextEncoder().encode(rawText).byteLength > MAX_PAYLOAD_BYTES) {
       return jsonResponse(
+        req,
         { error: "Payload excede o limite permitido." },
         413,
       );
     }
     rawBody = JSON.parse(rawText);
   } catch {
-    return jsonResponse({ error: "Corpo JSON malformado." }, 400);
+    return jsonResponse(req, { error: "Corpo JSON malformado." }, 400);
   }
 
   const validated = validateLessonTutorInput(rawBody);
   if (!validated.ok) {
-    return jsonResponse({ error: validated.error }, 400);
+    return jsonResponse(req, { error: validated.error }, 400);
   }
 
   const providers = keyCooldowns.orderCandidates(resolveProviderChain());
   if (providers.length === 0) {
     return jsonResponse(
+      req,
       { error: "Assistente IA não configurado no servidor." },
       503,
     );
@@ -347,7 +368,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     try {
       const reply = await callProvider(config, validated.data);
       keyCooldowns.clear(config.slot);
-      return jsonResponse({ reply }, 200);
+      return jsonResponse(req, { reply }, 200);
     } catch (err) {
       if (err instanceof TutorUpstreamError) {
         lastErrorCode = err.code;
@@ -371,6 +392,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (lastErrorCode === "timeout") {
     return jsonResponse(
+      req,
       {
         error:
           "O assistente demorou demais para responder. Tente novamente em instantes.",
@@ -380,6 +402,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   return jsonResponse(
+    req,
     {
       error:
         "Não foi possível gerar a orientação agora. Tente novamente em instantes.",

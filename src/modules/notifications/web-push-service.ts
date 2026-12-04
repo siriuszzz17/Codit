@@ -44,6 +44,22 @@ export function getConfiguredVapidPublicKey(
   return trimmed.length >= 60 ? trimmed : null;
 }
 
+export type WebPushConfigStatus =
+  | "configured"
+  | "missing_vapid"
+  | "unsupported";
+
+export function getWebPushConfigStatus(
+  overrideKey?: string | null,
+): WebPushConfigStatus {
+  if (!isWebPushEnvironmentSupported()) {
+    return "unsupported";
+  }
+  return getConfiguredVapidPublicKey(overrideKey)
+    ? "configured"
+    : "missing_vapid";
+}
+
 export function isWebPushEnvironmentSupported(): boolean {
   if (typeof window === "undefined" || typeof navigator === "undefined") {
     return false;
