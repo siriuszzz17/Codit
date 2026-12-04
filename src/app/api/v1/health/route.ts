@@ -14,7 +14,7 @@ export async function GET(): Promise<NextResponse<HealthCheckPayload>> {
     {
       status: "ok",
       service: "codit",
-      version: "0.1.30",
+      version: "0.1.31",
       timestamp: new Date().toISOString(),
     },
     {
