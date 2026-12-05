@@ -114,6 +114,24 @@ export function extensionForMime(
   return "webp";
 }
 
+const UNREADABLE_IMAGE_MESSAGE =
+  "Não foi possível ler a imagem. Escolha o arquivo novamente (se ele estiver na nuvem ou em outro app, salve-o no aparelho antes).";
+
+/**
+ * Lê o arquivo e converte falhas de leitura (ex.: NotReadableError quando o
+ * Android/WebView invalida a referência do seletor de arquivos) em um erro
+ * de validação com mensagem amigável.
+ */
+async function readFileBuffer(
+  file: Pick<File, "arrayBuffer">,
+): Promise<ArrayBuffer> {
+  try {
+    return await file.arrayBuffer();
+  } catch {
+    throw new ProfileMediaValidationError(UNREADABLE_IMAGE_MESSAGE);
+  }
+}
+
 export async function validateProfileImageFile(
   file: Pick<File, "type" | "size" | "arrayBuffer" | "name">,
   slot: ProfileMediaSlot,
@@ -144,7 +162,7 @@ export async function validateProfileImageFile(
     );
   }
 
-  const buffer = await file.arrayBuffer();
+  const buffer = await readFileBuffer(file);
   const headerBytes = new Uint8Array(buffer.slice(0, 16));
   const detectedMime = detectImageMimeFromBytes(headerBytes);
 
@@ -155,6 +173,26 @@ export async function validateProfileImageFile(
   }
 
   return detectedMime;
+}
+
+/**
+ * Valida a imagem e devolve uma CÓPIA em memória do arquivo.
+ *
+ * Arquivos vindos do seletor (principalmente no Android) são apenas uma
+ * referência ao arquivo original e podem deixar de ser legíveis depois da
+ * seleção (NotReadableError). Copiar os bytes logo na seleção garante que o
+ * recorte e o envio usem sempre os mesmos dados, sem reler o original.
+ */
+export async function snapshotProfileImageFile(
+  file: File,
+  slot: ProfileMediaSlot,
+): Promise<File> {
+  const mime = await validateProfileImageFile(file, slot);
+  const buffer = await readFileBuffer(file);
+  return new File([buffer], file.name || `imagem.${extensionForMime(mime)}`, {
+    type: mime,
+    lastModified: file.lastModified,
+  });
 }
 
 export function computeCenteredCropRect(
@@ -202,7 +240,12 @@ async function decodeImageSource(
   file: Blob,
 ): Promise<{ source: CanvasImageSource; width: number; height: number; cleanup: () => void }> {
   if (typeof createImageBitmap === "function") {
-    const bitmap = await createImageBitmap(file);
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      throw new ProfileMediaValidationError(UNREADABLE_IMAGE_MESSAGE);
+    }
     return {
       source: bitmap,
       width: bitmap.width,

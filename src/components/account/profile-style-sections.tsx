@@ -17,7 +17,7 @@ import {
 } from "@/modules/profiles/profile-fonts";
 import {
   processProfileImage,
-  validateProfileImageFile,
+  snapshotProfileImageFile,
   type ProcessedProfileImage,
   type ProfileMediaSlot,
 } from "@/modules/profiles/profile-media-processor";
@@ -203,8 +203,11 @@ export function ProfileStyleSections({
       return;
     }
 
+    // Copia os bytes agora: o File original do seletor pode ficar ilegível
+    // (NotReadableError) até o usuário confirmar o recorte.
+    let stableFile: File;
     try {
-      await validateProfileImageFile(file, slot);
+      stableFile = await snapshotProfileImageFile(file, slot);
     } catch (error) {
       notifyMediaError(
         "Imagem inválida",
@@ -217,14 +220,14 @@ export function ProfileStyleSections({
     }
 
     if (slot === "avatar" || slot === "banner") {
-      setPendingCrop({ slot, file });
+      setPendingCrop({ slot, file: stableFile });
       return;
     }
 
     // Background / Nameplate: strip EXIF and resize directly
     setUploadingSlot(slot);
     try {
-      const processed = await processProfileImage(file, slot);
+      const processed = await processProfileImage(stableFile, slot);
       await uploadProcessedToSlot(slot, processed);
     } catch (error) {
       notifyMediaError(

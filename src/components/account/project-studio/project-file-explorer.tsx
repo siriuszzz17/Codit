@@ -166,8 +166,11 @@ export function ProjectFileExplorer({
     setCreateValue("");
   }
 
-  function handleCreateSubmit(event: FormEvent) {
-    event.preventDefault();
+  // O explorador é renderizado dentro do <form> do estúdio. Formulários
+  // aninhados são inválidos: o envio recarregava a página e nada era criado.
+  // Por isso não usamos <form> aqui: Enter e o botão chamam estes handlers.
+  function handleCreateSubmit(event?: FormEvent) {
+    event?.preventDefault();
     if (!creatingMode) return;
     const raw = createValue.trim();
     const fullPath = creatingMode.parentFolder
@@ -211,8 +214,8 @@ export function ProjectFileExplorer({
     setRenameValue(filePath);
   }
 
-  function handleRenameSubmit(event: FormEvent) {
-    event.preventDefault();
+  function handleRenameSubmit(event?: FormEvent) {
+    event?.preventDefault();
     if (!renamingPath) return;
     const trimmed = renameValue.trim();
     if (trimmed === renamingPath) {
@@ -268,8 +271,7 @@ export function ProjectFileExplorer({
       return (
         <div key={node.path}>
           {isRenaming ? (
-            <form
-              onSubmit={handleRenameSubmit}
+            <div
               className="flex items-center gap-1 px-2 py-1"
               style={{ paddingLeft: `${depth * 12 + 8}px` }}
             >
@@ -279,21 +281,27 @@ export function ProjectFileExplorer({
                 value={renameValue}
                 onChange={(e) => setRenameValue(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleRenameSubmit();
+                  } else if (e.key === "Escape") {
                     setRenamingPath(null);
                     setInlineError(null);
                   }
                 }}
+                enterKeyHint="done"
                 aria-label={`Renomear ${node.name}`}
                 className="min-h-8 min-w-0 flex-1 rounded border border-[var(--accent-primary)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-xs text-[var(--text-primary)] focus:outline-none"
               />
               <button
-                type="submit"
+                type="button"
+                onClick={() => handleRenameSubmit()}
                 className="min-h-8 rounded bg-[var(--accent-primary)] px-2 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]"
               >
                 OK
               </button>
-            </form>
+            </div>
           ) : (
             <div
               onContextMenu={(e) => handleNodeContextMenu(e, node)}
@@ -494,8 +502,7 @@ export function ProjectFileExplorer({
       </div>
 
       {creatingMode ? (
-        <form
-          onSubmit={handleCreateSubmit}
+        <div
           className="shrink-0 space-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2"
         >
           <label className="block font-mono text-[10px] text-[var(--text-muted)]">
@@ -515,22 +522,28 @@ export function ProjectFileExplorer({
                 setInlineError(null);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Escape") {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleCreateSubmit();
+                } else if (e.key === "Escape") {
                   setCreatingMode(null);
                   setInlineError(null);
                 }
               }}
+              enterKeyHint="done"
               placeholder={creatingMode.kind === "file" ? "utils.py" : "src"}
               className="min-h-8 min-w-0 flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
             <button
-              type="submit"
+              type="button"
+              onClick={() => handleCreateSubmit()}
               className="min-h-8 shrink-0 rounded bg-[var(--accent-primary)] px-2.5 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]"
             >
               Criar
             </button>
           </div>
-        </form>
+        </div>
       ) : null}
 
       {inlineError ? (
