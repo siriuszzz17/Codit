@@ -362,6 +362,7 @@ export const PT_BR_DICTIONARY = {
   "studio.mobile.output": "Saída",
   "studio.mobile.run": "Executar",
   "studio.status.spaces": "Espaços",
+  "classroom.link": "Turmas",
   "mfa.gate.title": "Confirme sua identidade",
   "mfa.gate.description": "Digite o código de 6 dígitos do seu aplicativo autenticador para continuar.",
   "mfa.code.label": "Código de verificação",

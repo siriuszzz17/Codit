@@ -1787,6 +1787,18 @@ export type Database = {
           },
         ];
       };
+      classroom_assignments: {
+        Row: {
+          id: string;
+          classroom_id: string;
+          track_id: string;
+          due_date: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       moderation_reports: {
         Row: ModerationReportRow;
         Insert: ModerationReportInsert;
@@ -2429,6 +2441,45 @@ export type Database = {
           p_is_admin: boolean;
         };
         Returns: SetUserAdminRoleResult[];
+      };
+      list_my_classrooms: {
+        Args: Record<string, never>;
+        Returns: Array<{
+          id: string;
+          name: string;
+          role: "owner" | "member";
+          invite_code: string | null;
+          owner_username: string;
+          member_count: number;
+          created_at: string;
+        }>;
+      };
+      create_classroom: { Args: { p_name: string }; Returns: string };
+      join_classroom: { Args: { p_code: string }; Returns: string };
+      leave_classroom: { Args: { p_classroom_id: string }; Returns: undefined };
+      delete_classroom: { Args: { p_classroom_id: string }; Returns: undefined };
+      remove_classroom_member: {
+        Args: { p_classroom_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      assign_track_to_classroom: {
+        Args: { p_classroom_id: string; p_track_id: string; p_due_date?: string | null };
+        Returns: undefined;
+      };
+      unassign_track_from_classroom: {
+        Args: { p_classroom_id: string; p_track_id: string };
+        Returns: undefined;
+      };
+      get_classroom_progress: {
+        Args: { p_classroom_id: string };
+        Returns: Array<{
+          user_id: string;
+          username: string;
+          full_name: string | null;
+          completed_lessons: number;
+          total_lessons: number;
+          last_activity: string | null;
+        }>;
       };
       admin_list_lessons: {
         Args: { p_track_id?: string | null };

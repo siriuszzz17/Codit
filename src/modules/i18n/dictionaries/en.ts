@@ -360,6 +360,7 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "studio.mobile.output": "Output",
   "studio.mobile.run": "Run",
   "studio.status.spaces": "Spaces",
+  "classroom.link": "Classes",
   "mfa.gate.title": "Confirm your identity",
   "mfa.gate.description": "Enter the 6-digit code from your authenticator app to continue.",
   "mfa.code.label": "Verification code",

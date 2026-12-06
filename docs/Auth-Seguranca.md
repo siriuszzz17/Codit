@@ -19,7 +19,7 @@
 
 ### 2.1 Defesa em Dupla Camada contra IDOR
 1. **Cliente (`src/lib/supabase/session-guard.ts`):** `assertSessionMatchesUserId(expectedUserId)` verifica a sessão ativa antes de disparar mutações sensíveis em `*-service.ts`.
-2. **Banco PostgreSQL (Fonte da Verdade):** RLS habilitada em **100% das 37 tabelas públicas**, combinada com `REVOKE ALL` padrão e `GRANT` restrito ao estritamente necessário (inclusive `GRANT SELECT` por coluna em `public.lessons` para esconder `solution_code` e `hints`).
+2. **Banco PostgreSQL (Fonte da Verdade):** RLS habilitada em **100% das 40 tabelas públicas**, combinada com `REVOKE ALL` padrão e `GRANT` restrito ao estritamente necessário (inclusive `GRANT SELECT` por coluna em `public.lessons` para esconder `solution_code` e `hints`).
 
 ### 2.2 Governança `founder` e `admin` (4 Travas Independentes)
 Implementada em `20261204000006_founder_admin_badges_and_nameplates.sql` + `src/modules/auth/role-guards.ts`:

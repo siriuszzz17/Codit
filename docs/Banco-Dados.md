@@ -142,3 +142,7 @@ Staff cria e edita lições pelas RPCs `SECURITY DEFINER` `admin_list_tracks`, `
 ## Mensagem fixada (`20261207000004`)
 
 `chat_conversations` ganhou `pinned_message_id`, `pinned_preview` (<= 160), `pinned_by`, `pinned_at`. Membros ativos usam a RPC `set_chat_pinned_message(p_conversation_id, p_message_id)` (`NULL` desafixa); não há UPDATE direto. O trigger `trg_chat_messages_clear_pin` limpa o pin quando a mensagem é apagada. UI: botão `Fixar`/`Desafixar` e faixa `Fixada` em `message-thread-panel.tsx`.
+
+## Turmas (`20261207000005`)
+
+Tabelas `classrooms`, `classroom_members`, `classroom_assignments` (RLS: dono ou membro só lê; **sem escrita direta**). RPCs `SECURITY DEFINER`: `create_classroom` (máx. 5 por dono), `join_classroom(p_code)` (máx. 100 alunos), `leave_classroom`, `remove_classroom_member`, `delete_classroom`, `assign_track_to_classroom`, `unassign_track_from_classroom`, `list_my_classrooms` e `get_classroom_progress` (só o dono; devolve @usuário, nome e contagem de lições concluídas, nunca e-mail). Helpers `is_classroom_owner/member`. Rota `/turmas` (`classrooms-workspace.tsx`, `src/modules/classroom/`), acessível pelo botão `Turmas` em `/trilhas`.
