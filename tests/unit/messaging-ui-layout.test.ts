@@ -60,7 +60,7 @@ function createDirectSummary(): ConversationSummary {
 }
 
 describe("D1: Menu único de anexos na barra de envio (MessageComposer)", () => {
-  it("mantém na barra apenas o botão '+', o campo de texto e o botão de envio/coração", () => {
+  it("mantém na barra apenas o botão '+', o campo de texto e o botão de envio/gravar voz", () => {
     const html = renderToStaticMarkup(
       React.createElement(MessageComposer, {
         selectedSummary: createDirectSummary(),
@@ -86,7 +86,6 @@ describe("D1: Menu único de anexos na barra de envio (MessageComposer)", () => 
         onMessageInputChange: vi.fn(),
         onComposerKeyDown: vi.fn(),
         onSendMessage: vi.fn(),
-        onSendQuickHeart: vi.fn(),
         onToggleEmojiTray: vi.fn(),
         onInsertEmoji: vi.fn(),
         onToggleCodeComposer: vi.fn(),
@@ -111,21 +110,20 @@ describe("D1: Menu único de anexos na barra de envio (MessageComposer)", () => 
     expect(formMatch).not.toBeNull();
     const formHtml = formMatch![0];
 
-    // Apenas 2 botões dentro do form: '+' e enviar/coração
+    // Apenas 2 botões dentro do form: '+' e enviar/gravar voz
     const buttonCount = (formHtml.match(/<button\b/g) ?? []).length;
     expect(buttonCount).toBe(2);
     expect(formHtml).toContain('aria-label="Abrir menu de anexos"');
     expect(formHtml).toContain('aria-haspopup="menu"');
     expect(formHtml).toContain('aria-controls="codit-composer-attachments-menu"');
     expect(formHtml).toContain('id="codit-message-composer"');
-    expect(formHtml).toContain('aria-label="Enviar coração"');
+    expect(formHtml).toContain('aria-label="Gravar mensagem de voz"');
 
     // Nenhum botão solto antigo diretamente na barra
     expect(formHtml).not.toContain('aria-label="Inserir emoji"');
     expect(formHtml).not.toContain('aria-label="Enviar bloco de código"');
     expect(formHtml).not.toContain('aria-label="Anexar imagem"');
     expect(formHtml).not.toContain('aria-label="Anexar arquivo"');
-    expect(formHtml).not.toContain('aria-label="Gravar mensagem de voz"');
     expect(formHtml).not.toContain('aria-label="Compartilhar mini-projeto"');
   });
 

@@ -1486,7 +1486,6 @@ export function MessagesWorkspace() {
                 onMessageInputChange={handleMessageInputChange}
                 onComposerKeyDown={handleComposerKeyDown}
                 onSendMessage={(event) => void handleSendMessage(event)}
-                onSendQuickHeart={() => void sendTextPayload("❤️", false)}
                 onToggleEmojiTray={() => {
                   setCodeComposerOpen(false);
                   setProjectPickerOpen(false);

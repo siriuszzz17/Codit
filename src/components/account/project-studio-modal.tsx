@@ -513,10 +513,22 @@ export function ProjectStudioModal({
   });
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // No WebView do Android a rolagem é do <html>; travar só o body deixa a barra da página aparecendo.
+    const { body, documentElement: html } = document;
+    const previous = [
+      body.style.overflow,
+      html.style.overflow,
+      html.style.overscrollBehavior,
+    ];
+    body.style.overflow = "hidden";
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
     return () => {
-      document.body.style.overflow = previousOverflow;
+      [
+        body.style.overflow,
+        html.style.overflow,
+        html.style.overscrollBehavior,
+      ] = previous as [string, string, string];
     };
   }, []);
 

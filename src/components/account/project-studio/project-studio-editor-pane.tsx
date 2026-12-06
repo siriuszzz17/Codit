@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
+import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { isTauriDesktop } from "@/lib/desktop-updater";
 import type { WorkspaceWindowKind } from "@/modules/workspace/window-manager";
 import {
@@ -42,6 +43,50 @@ import { SANDBOX_FILE_LIMITS } from "@/modules/sandbox/sandbox-files-config";
 type CollabBindingValue = NonNullable<
   ComponentProps<typeof SandboxCodeEditor>["collabBinding"]
 >;
+
+function MobileOctopySheet({
+  onClose,
+  children,
+}: {
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useDialogA11y({ open: true, containerRef: ref, onClose });
+  return (
+    <div className="fixed inset-0 z-[65] flex items-end justify-center bg-black/60 lg:hidden">
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Octopy"
+        className="flex h-[82dvh] w-full flex-col overflow-hidden rounded-t-xl border-t border-[var(--border-strong)] bg-[var(--bg-surface)] pb-[var(--codit-safe-bottom)] shadow-xl"
+      >
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3">
+          <span className="flex items-center gap-2">
+            <OctopyBadge
+              size={22}
+              variant="coding"
+              className="shrink-0 rounded-md"
+            />
+            <span className="font-mono text-sm font-semibold text-[var(--octopy-accent)]">
+              Octopy
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar o Octopy"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"
+          >
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 interface ProjectStudioEditorPaneProps {
   title: string;
@@ -169,6 +214,7 @@ export function ProjectStudioEditorPane({
     col: 1,
   });
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileOctopyOpen, setMobileOctopyOpen] = useState(false);
   // Depois de aberto, o painel fica montado para não perder a conversa.
   const [octopyWasOpen, setOctopyWasOpen] = useState(octopyDockOpen);
   if (octopyDockOpen && !octopyWasOpen) setOctopyWasOpen(true);
@@ -849,23 +895,34 @@ export function ProjectStudioEditorPane({
         ) : null}
       </div>
 
-      {/* Banner discreto do Octopy no Mobile — oculta automaticamente com o teclado aberto */}
-      {!keyboardOpen && mobilePane === "editor" ? (
-        <aside
-          aria-label="Dica rápida do Octopy"
-          className="flex h-8 shrink-0 items-center justify-between gap-2 border-t border-[var(--border-subtle)] border-l-2 border-l-[var(--octopy-accent)] bg-[var(--bg-surface)] px-2.5 lg:hidden"
+      {/* Octopy no celular: a faixa abre a conversa em uma folha por cima do editor */}
+      {!keyboardOpen ? (
+        <button
+          type="button"
+          aria-label="Abrir o Octopy"
+          aria-haspopup="dialog"
+          onClick={() => setMobileOctopyOpen(true)}
+          className="flex h-10 shrink-0 items-center justify-between gap-2 border-t border-[var(--border-subtle)] border-l-2 border-l-[var(--octopy-accent)] bg-[var(--bg-surface)] px-2.5 text-left lg:hidden"
         >
-          <div className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 items-center gap-1.5">
             <OctopyBadge
-              size={16}
+              size={18}
               variant="coding"
               className="shrink-0 rounded"
             />
             <span className="truncate text-[11px] text-[var(--text-secondary)]">
               {octopyStudioTip}
             </span>
-          </div>
-        </aside>
+          </span>
+          <span className="shrink-0 rounded-md bg-[var(--octopy-accent)]/15 px-2 py-1 text-[11px] font-semibold text-[var(--octopy-accent)]">
+            Perguntar
+          </span>
+        </button>
+      ) : null}
+      {mobileOctopyOpen ? (
+        <MobileOctopySheet onClose={() => setMobileOctopyOpen(false)}>
+          {octopyAssistant}
+        </MobileOctopySheet>
       ) : null}
 
       {/* Região 4: Barra de status no rodapé (Desktop estilo VS Code) */}

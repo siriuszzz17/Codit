@@ -48,7 +48,6 @@ interface MessageComposerProps {
   onMessageInputChange: (value: string) => void;
   onComposerKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
   onSendMessage: (event: FormEvent<HTMLFormElement>) => void;
-  onSendQuickHeart: () => void;
   onToggleEmojiTray: () => void;
   onInsertEmoji: (emoji: string) => void;
   onToggleCodeComposer: () => void;
@@ -92,7 +91,6 @@ export function MessageComposer({
   onMessageInputChange,
   onComposerKeyDown,
   onSendMessage,
-  onSendQuickHeart,
   onToggleEmojiTray,
   onInsertEmoji,
   onToggleCodeComposer,
@@ -468,7 +466,9 @@ export function MessageComposer({
                       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                     </svg>
                   )}
-                  <span>{uploadingImage ? "Enviando imagem..." : "Imagem"}</span>
+                  <span>
+                    {uploadingImage ? "Enviando imagem..." : "Imagem"}
+                  </span>
                 </button>
 
                 <button
@@ -499,7 +499,9 @@ export function MessageComposer({
                       <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                     </svg>
                   )}
-                  <span>{uploadingFile ? "Enviando arquivo..." : "Arquivo"}</span>
+                  <span>
+                    {uploadingFile ? "Enviando arquivo..." : "Arquivo"}
+                  </span>
                 </button>
 
                 <button
@@ -644,13 +646,36 @@ export function MessageComposer({
               ) : (
                 <button
                   type="button"
-                  disabled={!isOnline || sendingMessage}
-                  onClick={onSendQuickHeart}
-                  title="Enviar curtida rápida"
-                  aria-label="Enviar coração"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base transition-transform hover:scale-110 hover:bg-surface disabled:opacity-55"
+                  disabled={!isOnline || sendingMessage || uploadingAudio}
+                  onClick={onToggleVoiceRecorder}
+                  title="Gravar mensagem de voz"
+                  aria-label={
+                    voiceRecorderOpen
+                      ? "Fechar gravador de voz"
+                      : "Gravar mensagem de voz"
+                  }
+                  aria-pressed={voiceRecorderOpen}
+                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-55 ${
+                    voiceRecorderOpen
+                      ? "bg-accent-soft text-accent-strong"
+                      : "text-muted hover:bg-surface hover:text-foreground"
+                  }`}
                 >
-                  ❤️
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" x2="12" y1="19" y2="22" />
+                  </svg>
                 </button>
               )}
             </form>
