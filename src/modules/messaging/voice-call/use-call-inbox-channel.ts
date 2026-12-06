@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchRingingCall } from "@/modules/messaging/voice-call/ringing-recovery";
 import { useEffect, type MutableRefObject } from "react";
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import {
@@ -259,6 +260,52 @@ export function useCallInboxChannel({
     startIncomingAlert,
     userId,
   ]);
+
+  // Chamada que começou antes de o app abrir (ou voltar ao primeiro plano).
+  useEffect(() => {
+    if (!userId || !isConfigured) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    let cancelled = false;
+    let lastCallId: string | null = null;
+
+    const recover = () => {
+      if (document.visibilityState !== "visible") {
+        return;
+      }
+      void fetchRingingCall(userId, client)
+        .then((notice) => {
+          if (cancelled || !notice || notice.callId === lastCallId) {
+            return;
+          }
+          if (activeCallRef.current?.conversationId === notice.conversationId) {
+            return;
+          }
+          const delivery = notificationsRef.current
+            ? shouldDeliverNotification(notificationsRef.current.prefs, "voice_call", {
+                conversationId: notice.conversationId,
+              })
+            : { allowToast: true, allowSound: true };
+          lastCallId = notice.callId ?? null;
+          startIncomingAlert(notice, {
+            allowToast: delivery.allowToast,
+            allowSound: delivery.allowSound,
+          });
+        })
+        .catch(() => undefined);
+    };
+
+    recover();
+    document.addEventListener("visibilitychange", recover);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", recover);
+    };
+  }, [activeCallRef, isConfigured, notificationsRef, startIncomingAlert, userId]);
 
   // Se uma amizade for desfeita durante chamada DM, encerrar chamada na hora (RN-501).
   useEffect(() => {

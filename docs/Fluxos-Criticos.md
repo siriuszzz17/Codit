@@ -1,46 +1,96 @@
-# Fluxos Críticos do Sistema — Codit (`TCC-Codit`)
+# Fluxos Críticos Ponta a Ponta — Codit (`TCC-Codit`)
+
+> Use este documento para depurar fluxos multi-camada sem precisar rastrear chamadas manualmente entre UI, services, RPCs, triggers e clientes nativos.
+
+---
 
 ## 1. Autenticação, OAuth Multiplataforma & Consentimento LGPD
-1. `AuthScreen` (`src/components/auth/auth-screen.tsx`) valida `loginSchema` / `signUpSchema` (incluindo aceite LGPD `acceptTerms`) → `signInWithEmail()` / `signUpWithEmail()` (`src/modules/auth/auth-service.ts`).
-2. `handle_new_user()` cria `public.profiles` (com `terms_accepted_at` / `privacy_version`) e sincroniza `public_profiles`.
-3. OAuth Google PKCE: Web (`/auth/callback`), Tauri (`prepare_desktop_oauth` em `127.0.0.1:43823` → `codit://oauth-callback`) e Android (`/auth/native-callback` → `intent://` → `AuthProvider`).
-4. `AuthProvider` executa `ensureProfile()`, sincroniza `syncNativeAuthSession(session)` no `NativeSessionStore` (Android) e registra token FCM (`register_push_device`).
+1. **Entrada (`src/components/auth/auth-screen.tsx`):** valida `loginSchema` ou `signUpSchema` (`acceptTerms: true`) → `signInWithEmail()` / `signUpWithEmail()` (`src/modules/auth/auth-service.ts`).
+2. **Criação no Banco:** trigger `handle_new_user()` cria `public.profiles` (`enforce_founder_on_profile_insert()` atribui `founder` se e-mail oficial verificado) e `sync_public_profile()` popula `public.public_profiles`.
+3. **Retorno OAuth PKCE:**
+   - **Web:** `/auth/callback` → `exchangeCodeForSession(code)`.
+   - **Tauri Desktop:** `src/lib/native-oauth.ts` → `prepare_desktop_oauth` (`src-tauri/src/oauth.rs` em `127.0.0.1:43823`) → navegador externo → loopback entrega `code` ao app.
+   - **Android:** `/auth/native-callback` (sem `AuthProvider` ativo) → `intent://auth/callback?...#Intent;scheme=com.codit.app;package=com.codit.app;end` → `MainActivity` → `AuthProvider`.
+4. **Pós-Sessão (`src/modules/auth/auth-provider.tsx`):**
+   - Executa `ensureProfile()`, carrega `normalizeProfileRow()` (incluindo `role`, `discord_badges`, `terms_accepted_at`, `privacy_version`, `preferred_locale`).
+   - Sincroniza `syncNativeAuthSession(session)` no `NativeSessionStore` (Android) e registra push (`register_push_device` FCM / `register_web_push_device` VAPID se autorizado).
+   - Se `terms_accepted_at` estiver ausente ou `privacy_version < CURRENT_PRIVACY_VERSION`, `PrivacyConsentGate` exibe o aceite único e chama `record_privacy_consent()` (`public.privacy_consents` + `profiles`).
 
 ---
 
-## 2. Trilhas, Correção Automática (JS & Pyodide) & Gamificação
-1. `/trilhas` (`TracksOverview`) carrega `listPublishedTracksWithProgress()` + `getLearningAnalyticsSummary()` (`learning-service.ts`).
-2. Em `/trilhas/licao?slug=...` (`LessonWorkbench`), o aluno edita o código e pode consultar o Assistente IA Socrático em `LessonAiAssistant` (Edge Function `lesson-ai-tutor`, máx. 3 interações/lição).
-3. Ao executar testes:
-   - JavaScript: `runLessonAssertions()` (`learning/assert-runner.ts`) avalia `test_cases` em `<iframe sandbox="allow-scripts">` com timeout de `4000ms`.
-   - Python: `runPythonLessonAssertions()` (`learning/pyodide-runner.ts`) inicia Web Worker Pyodide (`v0.27.4`), reporta estágios de download/init e termina o Worker se exceder timeout.
-4. `recordLessonAttempt()` chama a RPC `public.record_lesson_attempt`, que grava `exercise_submissions`, atualiza `user_lesson_progress` de forma monotônica, credita XP (50% se usou dica nível 3), atualiza `current_streak` e desbloqueia `badges`, refletindo imediatamente em `AuthProvider.refreshProfile()`.
+## 2. Trilhas, Runners Isolados (JS/Python), Tutor IA, SM-2 & Desafio Diário
+1. **Catálogo (`/trilhas` → `TracksOverview`):** carrega `listPublishedTracksWithProgress()`, `getDueLessonReviews()`, `getDailyChallenge()` e `getLearningAnalyticsSummary()`.
+2. **Tutoria Socrática (`/trilhas/licao?slug=` → `LessonAiAssistant`):**
+   - Envia código atual + erros + dúvida via `lesson-ai-tutor-service.ts` para `POST /functions/v1/lesson-ai-tutor` (máx. 3 interações/lição).
+   - A Edge Function valida JWT, consome `consume_ai_tutor_rate_limit` (`6 req/min`, fallback `2 req/min`) e consulta `Gemini`/`OpenAI` com rotação de chaves em cooldown.
+3. **Execução & Correção de Casos de Teste (`LessonWorkbench` / `QuickPracticeModal`):**
+   - **JavaScript:** `runLessonAssertions()` (`src/modules/learning/assert-runner.ts`) roda `test_cases` em `<iframe sandbox="allow-scripts">` (watchdog `4s`, comparação numérica IEEE 754).
+   - **Python:** `runPythonLessonAssertions()` (`src/modules/learning/pyodide-runner.ts`) sobe Worker Pyodide `v0.27.4` dentro de `iframe` opaco (`45s` bootstrap / `5s` exec; `worker.terminate()` em timeout).
+4. **Persistência & Gamificação:**
+   - `recordLessonAttempt()` invoca a RPC `record_lesson_attempt` (ou `complete_daily_challenge` no desafio do dia).
+   - A RPC grava `exercise_submissions` (com `failed_case_ids`), avança `user_lesson_progress`, credita XP monotônico (50% se dica nível 3), atualiza `current_streak`, agenda revisão SM-2 em `lesson_reviews` (`_upsert_lesson_review_internal`) e desbloqueia conquistas, atualizando `AuthProvider.refreshProfile()`.
 
 ---
 
-## 3. Chat Rico, Realtime Privado, Push FCM & `RemoteInput`
-1. Em `/mensagens` (`MessagesWorkspace`), o envio suporta texto, bloco de código (`CodeMessageBlock`), imagem (`uploadChatImageAttachment()` → Storage `chat-attachments` → URL assinada em `ChatImageAttachment`), compartilhamento de projeto, reações (`toggleMessageReaction()`) e busca (`searchConversationMessages()`).
-2. `INSERT` em `chat_messages` dispara `on_chat_message_inserted()` (atualiza preview, marca `last_read_at` e emite `message:notify` via `realtime.send` privado respeitando `are_users_blocked`) e `trg_chat_messages_push_edge` (`pg_net` → Edge Function `send-push` → FCM HTTP v1 `data-only`).
-3. No Android em background, `NotificationActionReceiver` (`ACTION_DIRECT_REPLY`) usa `NativeSessionStore` para enviar `kind: "notification_reply"` a `send-push` e sincroniza `codit:native-reply-sent` com a WebView.
+## 3. Estúdio IDE Multi-Arquivo, 4 Runners, Snapshots & Colaboração Yjs
+1. **Abertura & Edição (`/projetos` → `ProjectStudioModal`):**
+   - Normaliza `files` JSONB e `entry_file` (`sandbox-files.ts`, retrocompatível com `source_code` legado).
+   - `ProjectFileExplorer` valida cada criação/renomeação com `sandbox-files-config.ts` (máx. 20 arquivos, 3 pastas, 19 extensões, 200k chars/arquivo, 1M total).
+   - Edições disparam auto-save com debounce de `1.5s` em `sandbox-project-service.ts` checando `version` (lock otimista); o banco revalida via trigger `validate_sandbox_project_files()`.
+2. **Execução (`SandboxPreview`):**
+   - Limpa resultado anterior e roteia por `runtime_target`: `sandbox-runner.ts` + `typescript-runner.ts` (`sucrase` + links relativos em `iframe`), `sandbox/pyodide-runner.ts` (grava todos os `.py` no FS virtual permitindo `import` local), `sql-runner.ts` (`sql.js` WASM Worker) ou `remote-runner.ts` (`POST /functions/v1/code-runner`).
+3. **Histórico & `.zip`:** `ProjectStudioVersionsDrawer` carrega `sandbox_project_versions`, renderiza diff com `sandbox-diff.ts` antes de restaurar, e `sandbox-files.ts` exporta/importa `.zip` via `fflate` preservando subpastas.
+4. **Colaboração Tempo Real (`use-project-collaboration.ts` + `SupabaseYjsProvider`):**
+   - Dono convida amigo via `invite_project_collaborator`; colaborador aceita via `respond_project_collaborator_invite`.
+   - Clientes conectam no canal privado `codit:collab:<projectId>` (validado por `can_collaborate_on_project()`), sincronizam `Y.Doc` + cursores `yCollab` no CodeMirror 6 (`CollabPresenceBar`), enquanto apenas a sessão do `owner_id` grava snapshots no PostgreSQL.
 
 ---
 
-## 4. Chamadas WebRTC (Voz, Câmera & Tela) + Timeout 60s
-1. `VoiceCallProvider.joinVoiceCall()` inicia `VoiceCallSessionManager` no canal privado `codit:call:<conversationId>`, chama RPC `notify_incoming_call` e aciona `dispatchVoiceCallPush()` → `send-push` (`call_sessions` `ringing` + timer `60s` `CallRingingRegistry`).
-2. Pares negociam áudio, câmera (`user`/`environment`) e tela (`getDisplayMedia` ou `ScreenCaptureService` `MediaProjection` no Android) com resolução polite-peer (`isPolitePeer`).
-3. No Android, `CallForegroundService` (`NOTIFICATION_ID = 4101`) mantém `WakeLock`/`WifiLock` e controles nativos (`toggle-mute`, `hangup`, `return`).
-4. `VoiceCallSessionManager` coleta `getStats()` (ICE, `host`/`srflx`/`prflx`/`relay`, protocolos, RTT, jitter, perda e tempo de conexão) e registra falhas categorizadas (`webrtc:*`) + resumo sanitizado sem PII (`webrtc:call_summary` em `leaveCall`) via `call-telemetry.ts` para `error_events`/`client_error_logs` (auditoria e decisão SFU em `docs/call-diagnostics-report.md`).
+## 4. Chat Rico, Voz, Push (FCM + Web Push) & `RemoteInput` Offline
+1. **Envio (`MessageComposer` → `messaging-service.ts`):**
+   - Mídia binária (`image`, `file`, `audio` gravado em `VoiceNoteRecorder`) sobe primeiro para o bucket privado `chat-attachments` (`<convId>/<senderId>/<uuid>.<ext>`, `<= 5 MB`) e referencia o path em `metadata_json`.
+   - `INSERT` em `public.chat_messages` passa por `can_send_chat_message()` (membro ativo + amizade/não-bloqueio em DM) e `is_valid_reply_target()`.
+2. **Fan-out Server-Side & Push:**
+   - Trigger `on_chat_message_inserted()` atualiza `last_message_preview` (`[Áudio]`, `[Imagem]`, `[Arquivo]`, `[Código]`), avança `last_read_at` do remetente (`codit.chat_rpc = '1'`) e publica `message:notify` via `realtime.send` privado para `codit:user-inbox:<recipientId>`.
+   - Trigger `trg_chat_messages_push_edge` dispara `pg_net` (`x-codit-webhook-secret`) → `POST /functions/v1/send-push`, que filtra `user_blocks` e `notification_prefs` (aplicando `hidePushPreview` se ativo) e envia FCM HTTP v1 `data-only` (`android`) + Web Push RFC 8291 (`web` → `public/sw.js`).
+3. **Resposta Rápida Android sem WebView (`NotificationActionReceiver.java`):**
+   - Usuário responde na barra de notificações (`ACTION_DIRECT_REPLY`) → `NativeSessionStore` descriptografa/renova o JWT via `AndroidKeyStore` → envia `POST /functions/v1/send-push` (`kind: "notification_reply"`) → insere em `chat_messages` e emite `codit:native-reply-sent` caso a WebView esteja aberta.
 
 ---
 
-## 5. Moderação Bilateral, Portabilidade & Exclusão LGPD
-1. `ReportBlockModal` aciona `blockUser()` (`INSERT` em `user_blocks` → `on_user_block_inserted` remove amizade e corta DMs/visibilidade) ou `submitModerationReport()` (`moderation_reports`).
-2. Em `/conta` (`PrivacyDataPanel`), `exportMyAccountData()` baixa JSON completo via `export_my_account_data()`, e `deleteMyAccount()` chama `delete_my_account(p_confirm_username)`, limpando dispositivo FCM, sessão nativa e conta `auth.users`.
+## 5. Chamadas WebRTC Mesh, TURN Temporário & Telemetria Zero-PII
+1. **Início e Toque (`VoiceCallProvider.joinVoiceCall`):**
+   - Entra no canal privado `codit:call:<conversationId>`, chama RPC `notify_incoming_call` e invoca `send-push` (`kind: "voice_call"`), que grava `call_sessions` (`ringing` 60s) e agenda `CallRingingRegistry` para expirar em `missed` se ninguém atender.
+2. **ICE/TURN & Negociação Resiliente (`VoiceCallSessionManager` + `voice-call/*`):**
+   - Busca credenciais temporárias em `POST /functions/v1/turn-credentials` (Cloudflare TTL 4h, sem porta 53; fallback para STUN se `503`).
+   - Enfileira sinais recebidos antes do sync de `presence`, negocia `RTCPeerConnection` mesh com resolução de colisão polite-peer (`isPolitePeer`), confirma entrega de sinais e aciona watchdog de ICE restart (até 4 tentativas) se a conexão travar.
+   - No Android, ativa `CallForegroundService` (`4101`) e, em screen share, captura frames via `ScreenCaptureService` (`MediaProjection`).
+- **Aviso perdido:** ao abrir ou voltar ao app, `ringing-recovery.ts` lê `call_sessions` em `ringing` e mostra "Atender". A `send-push` depende dos `GRANT`s de `20261206000001`.
+3. **Encerramento & Diagnóstico:** `leaveCall()` envia `hangup`, limpa trilhas/serviço nativo e emite 1 resumo sanitizado `webrtc:call_summary` (`call-telemetry.ts` → `error_events`, detalhado em [[call-diagnostics-report]]).
 
 ---
 
-## 6. Observabilidade & Tratamento Global de Erros
-1. Erros Supabase passam por `mapSupabaseDatabaseError()` (`src/lib/supabase/errors.ts`), gerando `ProblemDetails` RFC 9457, disparando toast acessível (`emitProblemToast`) e notificando `TelemetryErrorObserver` (`error-reporter.ts` → `client_error_logs` com sanitização de PII e throttle de 5/sessão) + `ObservabilityErrorObserver` (`error-observability.ts` → `error_events`).
+## 6. Personalização de Perfil, Status Octopy, Nameplates & Painel Admin
+1. **Upload e Crop de Mídia (`/conta` → `ProfileStyleSections`):**
+   - `ProfileMediaCropModal` + `profile-media-processor.ts` recortam a imagem (1:1 avatar, 3:1 banner/nameplate), re-encodam removendo metadados EXIF e enviam para `profile-media/<uid>/<slot>-<id>.webp`.
+   - `profile-media-service.ts` chama a RPC `update_profile_customization(...)` (`codit.profile_rpc = '1'`), que valida paths/fontes/opacidade e sincroniza `public_profiles`.
+2. **Admin & Emblemas (`/admin` → `AdminWorkspace`):**
+   - `AdminBadgesTab` (`is_staff()`) cria emblemas em `public.badges` (ícone em `badge-media`) e vincula em `public.user_badges`; triggers recompilam automaticamente `discord_badges` exibidos pelo `BadgeList` e `UserNameplateCard`.
+   - `AdminRolesTab` (`is_founder()`) lista contas via `admin_list_users` e promove/remove `admin` via `set_user_admin_role`.
 
-## 7. Navegação
-[[INDEX]] · [[Arquitetura]] · [[STATE]] · [[Auth-Seguranca]] · [[Backend]] · [[Capacitor-Android]] · [[Banco-Dados]]
+---
+
+## 7. Bloqueio Bilateral & Portabilidade / Exclusão LGPD
+1. **Bloqueio (`ReportBlockModal` → `social-moderation-service.ts`):** `INSERT` em `user_blocks` dispara triggers que apagam amizade em `friendships`, revogam `sandbox_project_collaborators` e bloqueiam imediatamente DMs, visibilidade de projetos, mídia customizada e pushes nos dois sentidos.
+2. **Exclusão Completa (`PrivacyDataPanel` → `deleteMyAccount`):** limpa objetos do usuário em `profile-media` e `chat-attachments` via Storage API, remove `push_devices`, limpa `NativeSessionStore` e executa `delete_my_account(p_confirm_username)` apagando `auth.users` em cascata.
+
+---
+
+## 8. Observabilidade Dual de Erros & Auto-Update Nativo
+1. **Erros de Banco/Rede/Runtime:** `mapSupabaseDatabaseError()` converte falhas em `ProblemDetails` RFC 9457 → exibe toast acessível (`emitProblemToast`) → erros `>= 500`, `window.onerror`, `unhandledrejection` e falhas de Worker passam por sanitização de PII e alimentam `TelemetryErrorObserver` (`client_error_logs`, máx. 5/sessão) e `ObservabilityErrorObserver` (`error_events`, dedup 10s).
+2. **Auto-Update (`AppUpdateModal` + `app-updater.ts` / `desktop-updater.ts`):** compara `NEXT_PUBLIC_APP_VERSION` (`0.1.33`) com `latest.json` do GitHub Releases; no Tauri verifica assinatura Minisign e dispara atualização (`CODIT UPDATE`), e no Android usa `CapacitorHttp.get` e abre o download da `Codit-mobile.apk`.
+
+---
+
+## 9. Navegação
+[[INDEX]] · [[Arquitetura]] · [[Backend]] · [[Banco-Dados]] · [[Frontend]] · [[Auth-Seguranca]] · [[Capacitor-Android]] · [[call-diagnostics-report]] · [[STATE]]

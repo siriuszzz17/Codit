@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -16,6 +17,15 @@ import {
   writeIdeLayoutPrefs,
   type IdeLayoutPrefs,
 } from "@/components/account/project-studio/ide-layout-prefs";
+import { AssistantPanel } from "@/components/ai/assistant-panel";
+import { WorkspaceWindowLayer } from "@/components/workspace/workspace-window-layer";
+import {
+  MAIN_SOURCE,
+  openWindow,
+  readWorkspace,
+  writeWorkspace,
+  type WorkspaceState,
+} from "@/modules/workspace/window-manager";
 import { ProjectStudioEditorPane } from "@/components/account/project-studio/project-studio-editor-pane";
 import { ProjectStudioEditorSettingsBar } from "@/components/account/project-studio/project-studio-editor-settings-bar";
 import { ProjectStudioMetadataBar } from "@/components/account/project-studio/project-studio-metadata-bar";
@@ -118,10 +128,7 @@ function resolvePrettierTargetForFile(
   if (lower.endsWith(".html") || lower.endsWith(".htm")) return "html";
   if (lower.endsWith(".css")) return "css";
   if (lower.endsWith(".js") || lower.endsWith(".mjs")) return "javascript";
-  if (
-    fallbackLanguage === "html" ||
-    fallbackLanguage === "html_css_js"
-  ) {
+  if (fallbackLanguage === "html" || fallbackLanguage === "html_css_js") {
     return "html";
   }
   if (fallbackLanguage === "css") return "css";
@@ -151,7 +158,8 @@ export function ProjectStudioModal({
 }: ProjectStudioModalProps) {
   const startingLanguage = editingProject?.primary_language ?? initialLanguage;
   const startingCode =
-    editingProject?.source_code ?? LANGUAGE_CATALOG[startingLanguage].starterCode;
+    editingProject?.source_code ??
+    LANGUAGE_CATALOG[startingLanguage].starterCode;
   const startingFiles = useMemo(
     () =>
       resolveProjectFiles(
@@ -211,6 +219,22 @@ export function ProjectStudioModal({
     readIdeLayoutPrefs(),
   );
   const [quickOpenVisible, setQuickOpenVisible] = useState(false);
+
+  const sessionScope = useId();
+  const workspaceKey = editingProject?.id ?? "new";
+  const [workspace, setWorkspace] = useState<WorkspaceState>(() =>
+    readWorkspace(workspaceKey),
+  );
+  const handleUpdateWorkspace = useCallback(
+    (updater: (prev: WorkspaceState) => WorkspaceState) => {
+      setWorkspace((prev) => {
+        const next = updater(prev);
+        if (next !== prev) writeWorkspace(workspaceKey, next);
+        return next;
+      });
+    },
+    [workspaceKey],
+  );
 
   const [runTrigger, setRunTrigger] = useState(0);
   const [isFormatting, setIsFormatting] = useState(false);
@@ -343,7 +367,10 @@ export function ProjectStudioModal({
         for (const [key, value] of Object.entries(snapshot)) {
           if (!key.startsWith("file:")) continue;
           const filePath = key.slice("file:".length);
-          if (filePath === "main" && !Object.prototype.hasOwnProperty.call(next, "main")) {
+          if (
+            filePath === "main" &&
+            !Object.prototype.hasOwnProperty.call(next, "main")
+          ) {
             if (next[entryFile] !== value) {
               next[entryFile] = value;
               changed = true;
@@ -385,9 +412,9 @@ export function ProjectStudioModal({
   const collab = useProjectCollaboration({
     enabled: Boolean(
       editingProject &&
-        userId &&
-        isOnline &&
-        (isCollaboratorMode || hasAcceptedCollaborator),
+      userId &&
+      isOnline &&
+      (isCollaboratorMode || hasAcceptedCollaborator),
     ),
     projectId: editingProject?.id ?? null,
     userId,
@@ -522,7 +549,9 @@ export function ProjectStudioModal({
 
   const handleSelectFile = useCallback((filePath: string) => {
     setActiveFile(filePath);
-    setOpenTabs((prev) => (prev.includes(filePath) ? prev : [...prev, filePath]));
+    setOpenTabs((prev) =>
+      prev.includes(filePath) ? prev : [...prev, filePath],
+    );
   }, []);
 
   const handleCloseTab = useCallback(
@@ -557,6 +586,12 @@ export function ProjectStudioModal({
   // Atalhos de teclado do IDE (escopados somente enquanto o estúdio está aberto)
   useEffect(() => {
     function handleIdeKeyDown(event: globalThis.KeyboardEvent) {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-captures-keys]")
+      ) {
+        return;
+      }
       const mod = event.ctrlKey || event.metaKey;
 
       if (event.key === "F11") {
@@ -733,20 +768,17 @@ export function ProjectStudioModal({
     [files],
   );
 
-  const handleCreateFolder = useCallback(
-    (rawPath: string): string | null => {
-      const check = validateProjectFolderPath(rawPath);
-      if (!check.valid) {
-        return check.error ?? "Nome de pasta inválido.";
-      }
-      const normalized = check.normalized;
-      setFolders((prev) =>
-        prev.includes(normalized) ? prev : [...prev, normalized],
-      );
-      return null;
-    },
-    [],
-  );
+  const handleCreateFolder = useCallback((rawPath: string): string | null => {
+    const check = validateProjectFolderPath(rawPath);
+    if (!check.valid) {
+      return check.error ?? "Nome de pasta inválido.";
+    }
+    const normalized = check.normalized;
+    setFolders((prev) =>
+      prev.includes(normalized) ? prev : [...prev, normalized],
+    );
+    return null;
+  }, []);
 
   const handleRenameFile = useCallback(
     (oldPath: string, rawNewPath: string): string | null => {
@@ -757,8 +789,7 @@ export function ProjectStudioModal({
       const newPath = check.normalized;
       if (newPath === oldPath) return null;
       const collision = Object.keys(files).some(
-        (k) =>
-          k !== oldPath && k.toLowerCase() === newPath.toLowerCase(),
+        (k) => k !== oldPath && k.toLowerCase() === newPath.toLowerCase(),
       );
       if (collision) {
         return `Já existe um arquivo "${newPath}".`;
@@ -780,6 +811,58 @@ export function ProjectStudioModal({
       return null;
     },
     [activeFile, entryFile, files],
+  );
+
+  const handleMoveFolder = useCallback(
+    (folderPath: string, rawNewPath: string): string | null => {
+      const check = validateProjectFolderPath(rawNewPath);
+      if (!check.valid) {
+        return check.error ?? "Destino inválido.";
+      }
+      const newPath = check.normalized;
+      if (newPath === folderPath) return null;
+      if (newPath.startsWith(`${folderPath}/`)) {
+        return "Não é possível mover uma pasta para dentro dela mesma.";
+      }
+      const oldPrefix = `${folderPath}/`;
+      const remap = (p: string): string =>
+        p === folderPath
+          ? newPath
+          : p.startsWith(oldPrefix)
+            ? `${newPath}/${p.slice(oldPrefix.length)}`
+            : p;
+      const nextKeys = Object.keys(files).map(remap);
+      const lowered = new Set<string>();
+      for (const key of nextKeys) {
+        const low = key.toLowerCase();
+        if (lowered.has(low)) {
+          return `Já existe um arquivo com o mesmo nome em "${newPath}".`;
+        }
+        lowered.add(low);
+      }
+      for (const key of nextKeys) {
+        const fileCheck = validateProjectFilePath(key);
+        if (!fileCheck.valid) {
+          return fileCheck.error ?? "Caminho resultante inválido.";
+        }
+      }
+      setFiles((prev) => {
+        const next: SandboxProjectFiles = {};
+        for (const [k, v] of Object.entries(prev)) {
+          next[remap(k)] = v;
+        }
+        return next;
+      });
+      setFolders((prev) => {
+        const mapped = prev.map(remap);
+        return mapped.includes(newPath) ? mapped : [...mapped, newPath];
+      });
+      setOpenTabs((prev) => prev.map(remap));
+      setActiveFile((prev) => remap(prev));
+      setEntryFile((prev) => remap(prev));
+      return null;
+    },
+    [files],
   );
 
   const handleDuplicateFile = useCallback(
@@ -980,9 +1063,7 @@ export function ProjectStudioModal({
     }
   }
 
-  async function handleImportFilesChange(
-    event: ChangeEvent<HTMLInputElement>,
-  ) {
+  async function handleImportFilesChange(event: ChangeEvent<HTMLInputElement>) {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (selected.length === 0) {
@@ -998,8 +1079,7 @@ export function ProjectStudioModal({
       setLanguage(imported.language);
       setFiles(imported.files);
       setEntryFile(imported.entryFile);
-      const firstImported =
-        imported.importedFileNames[0] ?? imported.entryFile;
+      const firstImported = imported.importedFileNames[0] ?? imported.entryFile;
       setOpenTabs((prev) => {
         const validPrev = prev.filter((p) =>
           Object.prototype.hasOwnProperty.call(imported.files, p),
@@ -1306,6 +1386,36 @@ export function ProjectStudioModal({
     await handleManualSave();
   }
 
+  // Painel lateral e janelas flutuantes usam a mesma configuração do Octopy.
+  function renderOctopy() {
+    return (
+      <AssistantPanel
+        projectId={editingProject?.id ?? null}
+        files={files}
+        onApplyPatch={
+          collab.bindings
+            ? null
+            : (patch, kind) => {
+                if (
+                  patch.content.length > SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE
+                ) {
+                  return "O conteúdo excede o limite por arquivo.";
+                }
+                if (kind === "create") {
+                  if (isCollaboratorMode) {
+                    return "Somente o dono cria arquivos.";
+                  }
+                  const failure = handleCreateFile(patch.path);
+                  if (failure) return failure;
+                }
+                updateFileContent(patch.path, patch.content);
+                return null;
+              }
+        }
+      />
+    );
+  }
+
   const activeCodeForStats = files[activeFile] ?? "";
   const lineCount = activeCodeForStats
     ? activeCodeForStats.split(/\r?\n/).length
@@ -1359,9 +1469,7 @@ export function ProjectStudioModal({
                   id="studio-modal-title"
                   className="font-display truncate text-sm font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-base"
                 >
-                  {title.trim() ||
-                    editingProject?.title ||
-                    "Novo mini-projeto"}
+                  {title.trim() || editingProject?.title || "Novo mini-projeto"}
                 </h2>
                 {editingProject ? (
                   <span
@@ -1736,8 +1844,13 @@ export function ProjectStudioModal({
             canFormatCurrentEditor={canFormatCurrentEditor}
             isFormatting={isFormatting}
             runTrigger={runTrigger}
+            runSessionId={`${sessionScope}:${MAIN_SOURCE}`}
+            onOpenWindow={(kind) =>
+              handleUpdateWorkspace((prev) => openWindow(prev, kind))
+            }
             octopyDockOpen={ideLayout.rightOctopyOpen}
             octopyStudioTip={octopyStudioTip}
+            octopyAssistant={renderOctopy()}
             readOnlyFiles={isCollaboratorMode}
             collabBindings={collab.bindings}
             onSelectMobilePane={setMobilePane}
@@ -1751,6 +1864,7 @@ export function ProjectStudioModal({
             onDuplicateFile={handleDuplicateFile}
             onDeleteFile={handleDeleteFile}
             onDeleteFolder={handleDeleteFolder}
+            onMoveFolder={handleMoveFolder}
             onSetEntryFile={setEntryFile}
             onUpdateIdeLayout={handleUpdateIdeLayout}
             onFormatCode={() => void handleFormatCurrentCode()}
@@ -1889,6 +2003,20 @@ export function ProjectStudioModal({
             </div>
           </div>
         ) : null}
+
+        <WorkspaceWindowLayer
+          workspace={workspace}
+          sessionScope={sessionScope}
+          language={language}
+          sourceCode={effectiveSourceCode}
+          projectFiles={files}
+          entryFile={entryFile}
+          projectTitle={title}
+          runTrigger={runTrigger}
+          onChange={handleUpdateWorkspace}
+          projectScope={editingProject?.id ?? sessionScope}
+          assistant={renderOctopy()}
+        />
 
         <QuickOpenModal
           open={quickOpenVisible}

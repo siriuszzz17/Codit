@@ -1,90 +1,81 @@
-# Codit (`TCC-Codit`) — Roteador Mestre da Documentação
+# Codit (`TCC-Codit`) — Roteador Mestre da Documentação (`v0.1.34`)
 
-## 1. Visão Geral da Arquitetura & Stack Completa
+> **Instrução para Agentes de IA:** Este arquivo é o ponto único de entrada do repositório. **Nunca** execute buscas globais (`grep`, `rg`, `find`, `glob`) antes de consultar as tabelas abaixo. Localize o domínio aqui, abra apenas a nota correspondente em `docs/` e vá direto ao arquivo e trecho de código exato.
 
-Aplicação educacional e rede de estudos **client-first** construída sobre exportação estática Next.js (`output: "export"` → `out/`), backend gerenciado no **Supabase** (PostgreSQL + RLS + RPCs `SECURITY DEFINER` + Auth + Realtime privado + Storage + Edge Function `send-push`) e empacotamento nativo para **Desktop Windows (Tauri v2)** e **Android (Capacitor 8)**.
+---
 
-| Camada | Stack & Versões Reais (`0.1.33`) | Responsabilidade |
+## 1. Visão Geral da Arquitetura & Stack Real (`v0.1.34`)
+
+Plataforma educacional SaaS e rede de estudos **client-first** construída sobre exportação estática Next.js (`output: "export"` → `out/`), backend gerenciado no **Supabase** (PostgreSQL + RLS estrita + RPCs `SECURITY DEFINER` + Auth PKCE + Realtime privado + Storage + 5 Edge Functions Deno) e empacotamento nativo para **Desktop Windows (Tauri v2 + Instalador Octopy)** e **Android (Capacitor 8)**.
+
+| Camada | Stack & Versões (`package.json` `0.1.34`) | Responsabilidade Técnica |
 | :--- | :--- | :--- |
-| **Web / UI** | Next.js `16.4.6` (App Router) · React `19.3.1` · TypeScript `5.9.3` (`strict`) · Tailwind CSS `4.3.5` · Zod `4.6.7` · CodeMirror 6 (`@uiw/react-codemirror`) · Prettier `3.10.1` | 14 rotas, trilhas gamificadas com Markdown sanitizado e Assistente IA Socrático (`LessonAiAssistant`), Estúdio Multi-Arquivo com CodeMirror 6 + Prettier + versões, UI `Warm Technical Craft`, temas CSS/SVG, a11y (`useDialogA11y`), Sandbox `iframe` e Pyodide WASM Worker. |
-| **PWA & Workers** | `public/sw.js` (`v3`: `codit-static-v3`, `codit-next-static-v3`, `codit-shell-v3`) · `public/workers/pyodide-runner.worker.js` · `manifest.webmanifest` | Cache offline estático (stale-while-revalidate em `/_next/static/`), handlers Web Push (`push`/`notificationclick`/`pushsubscriptionchange`) e execução Python isolada via Pyodide `v0.27.4` em Web Worker dentro de `iframe` opaco (watchdog 5s, stdout/stderr 16 KB, precisão IEEE 754). |
-| **Backend / Dados** | `@supabase/supabase-js` `2.119.2` · PostgreSQL (37 migrações + RLS) · Storage (`chat-attachments`, `profile-media`, `badge-media`) · Edge Functions `send-push`, `lesson-ai-tutor`, `code-runner` e `turn-credentials` | Persistência isolada por `user_id`, snapshots de versão (`sandbox_project_versions`), colaboração Yjs, revisão espaçada, proxy IA socrático (`Gemini`/`OpenAI` com rate-limit persistente e failover multi-chave), proxy `code-runner` (requer secrets `SANDBOX_API_URL`), credenciais TURN temporárias, canais Realtime privados, anexos, LGPD, moderação e push FCM/Web Push (requer chaves VAPID). |
-| **Android Nativo** | Capacitor `8.6.2` (`com.codit.app`, `versionCode 34`, `0.1.33`) · Firebase Messaging `25.0.1` · Java 21 / SDK 36 | WebView Edge-to-Edge, `MediaProjection` (screen share), `CallForegroundService`, `MessagingStyle` + `RemoteInput`, `NativeSessionStore` cifrado via `AndroidKeyStore` AES-GCM. |
-| **Desktop Nativo** | Tauri `2.12.x` (`com.codit.app`, `0.1.33`) + Instalador Octopy (`installer/`) · Rust (`oauth.rs`, `lib.rs`) · `tauri-plugin-{updater,notification,opener,process}` | Loopback OAuth local (`127.0.0.1:43823`), microfone/câmera liberados, CSP compatível com Pyodide WASM, instalador portátil Octopy (`CODIT UPDATE`) e auto-update assinado. |
-| **Qualidade & CI** | Vitest `5.1.1` (`63` suítes unitárias / `341` testes + `tests/rls/rls-policies.integration.test.ts` + Playwright E2E `tests/e2e/`) · cobertura `52/44/52/52%` · GitHub Actions (`.github/workflows/ci.yml`) | Jobs `quality` (`typecheck`, `lint`, `test:coverage`, `next build`), `rls-integration` (`supabase start` + `test:rls`), `e2e`, `android-check` e `tauri-check`. |
+| **Web / UI** | Next.js `16.4.6` (App Router) · React `19.3.1` · TypeScript `5.9.3` (`strict`) · Tailwind CSS `4.3.5` · Zod `4.6.7` · CodeMirror 6 (`@uiw/react-codemirror` `4.25.13`) · Yjs `13.6.33` · Prettier `3.10.1` · `fflate` `0.8.3` | 16 rotas + fronteiras de erro (`error.tsx`, `global-error.tsx`), UI `Warm Technical Craft` (`var(--*)`), i18n `pt-BR`/`en`, paleta `Ctrl+K`, trilhas gamificadas com SM-2 + Desafio Diário + Tutor IA Octopy, IDE Multi-Arquivo tela cheia (15 linguagens, até 20 arquivos / 3 níveis de pastas, diff, `.zip`, colaboração CRDT Yjs), Comunidade, Chat Rico + Voz + WebRTC e Painel Admin (`founder`/`admin`). |
+| **Sandboxes & PWA** | `public/sw.js` (`v3`) · `public/workers/pyodide-runner.worker.js` (Pyodide `v0.27.4`) · `public/workers/sql-runner.worker.js` (`sql.js` `1.17.0` WASM) · `sucrase` `3.35.1` | 3 motores client-side isolados (`iframe` opaco HTML/CSS/JS/TS/React JSX, Pyodide WASM Worker em `iframe` opaco, SQLite WASM Worker) + cache offline seletivo (`codit-static-v3`, `codit-next-static-v3`, `codit-shell-v3`) e handlers Web Push VAPID. |
+| **Backend / Dados** | `@supabase/supabase-js` `2.119.2` · PostgreSQL (**40 migrações**, **37 tabelas `public.*`**, RLS total) · **3 buckets Storage** (`chat-attachments`, `profile-media`, `badge-media`) · **5 Edge Functions** (`send-push`, `lesson-ai-tutor`, `code-runner`, `turn-credentials`, `ai-gateway`) | Isolamento por `user_id`/`auth.uid()`, GUC guards transacionais (`codit.profile_rpc`, `codit.founder_role_rpc`, `codit.chat_rpc`), 5 canais Realtime privados (`config: { private: true }`), push FCM HTTP v1 + Web Push RFC 8291, proxy IA multi-chave (`Gemini`/`OpenAI`), proxy compilado (`Judge0`/`Piston`) e credenciais TURN Cloudflare. |
+| **Android Nativo** | Capacitor `8.6.2` (`com.codit.app`, `versionCode 35`, `0.1.34`) · Firebase Messaging `25.0.1` · Java 21 / SDK 36 · **9 classes Java** | `window.CoditNative` (`MainActivity`), `NativeSessionStore` (`AndroidKeyStore` AES-GCM), `NotificationActionReceiver` (`RemoteInput` background sem WebView), `CallForegroundService` (`4101`), `ScreenCaptureService` (`MediaProjection`) e CSP nativa no `BridgeWebViewClient`. |
+| **Desktop Nativo** | Tauri `2.12.x` (`src-tauri/`, `com.codit.app`) + Instalador Octopy (`installer/`, `com.codit.installer`) · Rust | Loopback OAuth local (`127.0.0.1:43823`), permissões de câmera/microfone para origens confiáveis, `dangerousDisableAssetCspModification` para preservar `'unsafe-inline'` nos `iframe srcdoc`, wizard instalador portátil em 4 etapas (`payload/codit.exe.gz`) e auto-update assinado (`CODIT UPDATE`). |
+| **Qualidade & CI** | Vitest `5.1.1` (**72 suítes unitárias** + `tests/rls/rls-policies.integration.test.ts`) · Playwright `1.65.2` (**5 suítes E2E** sobre `out/`) · `.github/workflows/ci.yml` | 5 jobs em paralelo/independentes com actions fixadas por SHA: `quality` (`typecheck`, `lint`, `test:coverage`, `next build`), `rls-integration` (`supabase start` + `test:rls`), `e2e` (`serve-static-out.mjs`), `android-check` (`assembleDebug`) e `tauri-check` (`cargo check`). |
 
 ---
 
-## 2. Comunicação Entre Camadas
+## 2. Mapa Cirúrgico de Módulos → Arquivos (`Onde está cada coisa`)
 
-1. **Frontend → Supabase (PostgREST / Storage / Realtime Privado):**
-   - `src/lib/supabase/client.ts` opera sob **RLS** + RPCs `SECURITY DEFINER` (`src/modules/*/*-service.ts`). Upload de imagens de chat vai para o bucket privado `chat-attachments` (máx. 5 MB).
-   - Canais Realtime **privados** (`config: { private: true }`, autorizados por `codit_realtime_messages_*` em `realtime.messages`): `codit:conv:<conversationId>`, `codit:call:<conversationId>`, `codit:user-inbox:<userId>` e `codit:notifications:<userId>`.
-2. **PostgreSQL → Realtime & Edge Function (`send-push`):**
-   - `on_chat_message_inserted()` publica `message:notify` diretamente via `realtime.send(..., TRUE)` e `notify_incoming_call()` coordena chamadas recebidas.
-   - Triggers `trg_notifications_push_edge` e `trg_chat_messages_push_edge` disparam `notify_push_edge_on_event()` via `pg_net` + Vault (`x-codit-webhook-secret`) para `POST /functions/v1/send-push` (FCM HTTP v1 `data-only`).
-3. **Frontend ↔ Web Workers / Sandbox de Código:**
-   - Web (`HTML/CSS/JS`): `<iframe sandbox="allow-scripts">` sem `allow-same-origin` (`sandbox-runner.ts`, `assert-runner.ts`), watchdog `4000ms`.
-   - Python (`Pyodide WASM`): `public/workers/pyodide-runner.worker.js` + `src/modules/sandbox/pyodide-runner.ts` (Estúdio `/projetos`) e `src/modules/learning/pyodide-runner.ts` (Lições `/trilhas/licao`), com terminação dura do Worker em caso de loop infinito.
-4. **Frontend ↔ Android (`window.CoditNative`) & Background `RemoteInput`:**
-   - `src/lib/codit-native-bridge.ts` invoca `MainActivity.java` (insets/IME, `ScreenCaptureService`, `NativeSessionStore`, `CoditNotificationHelper`, `CallForegroundService`).
-   - `NotificationActionReceiver` (`ACTION_DIRECT_REPLY`) envia `kind: "notification_reply"` para `send-push` usando JWT do `NativeSessionStore` mesmo sem WebView ativa.
-5. **Frontend ↔ Tauri Desktop & Auto-Update:**
-   - `src/lib/native-oauth.ts` usa `prepare_desktop_oauth` (`127.0.0.1:43823`) + `codit://oauth-callback`; `src/lib/app-updater.ts` verifica `latest.json` no GitHub Releases.
+| Domínio | Schemas / Contratos | Services / Lógica Core | Providers / Hooks / Estado | Componentes Principais (`src/components/`) | Testes Diretos |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Auth & Roles** | `src/modules/auth/auth-schemas.ts` | `src/modules/auth/auth-service.ts`, `role-guards.ts`, `src/lib/native-oauth.ts`, `src/lib/supabase/{client,config,session-guard,errors}.ts` | `src/modules/auth/auth-provider.tsx` | `auth/{auth-screen,auth-header-controls}.tsx` | `tests/unit/auth-{schemas,service}.test.ts`, `role-guards.test.ts`, `native-oauth.test.ts` |
+| **Admin & Emblemas** | `src/modules/admin/admin-schemas.ts` | `src/modules/admin/admin-service.ts` | Usa `AuthProvider` (`isFounderRole`, `isStaffRole`) | `admin/{admin-workspace,admin-badges-tab,admin-roles-tab}.tsx`, `social/badge-list.tsx` | `tests/unit/admin-schemas.test.ts`, `tests/rls/rls-policies.integration.test.ts` |
+| **Perfis, Mídia & LGPD** | `src/modules/profiles/{profile-themes,profile-fonts}.ts` | `src/modules/profiles/{profile-service,profile-media-service,profile-media-processor}.ts`, `src/modules/privacy/privacy-consent-service.ts` | `AuthProvider.profile` | `account/{account-workspace,profile-hero-card,profile-customizer-panel,profile-style-sections,profile-media-crop-modal,privacy-data-panel}.tsx`, `privacy/privacy-consent-gate.tsx`, `social/{user-avatar,user-nameplate-card,octopy-profile-status}.tsx` | `tests/unit/profile-{service,fonts,media-processor,media-service}.test.ts`, `privacy-consent-service.test.ts`, `account-sign-out.test.ts`, `tests/e2e/profile-customization.spec.ts` |
+| **Temas, i18n & Shell** | `src/modules/theme/appearance-catalog.ts`, `src/modules/i18n/locale-catalog.ts`, `dictionaries/{pt-br,en}.ts` | `src/modules/theme/appearance-service.ts`, `src/modules/i18n/i18n-service.ts`, `src/lib/navigation.ts` | `appearance-provider.tsx`, `i18n-provider.tsx`, `src/hooks/{use-dialog-a11y,use-visual-viewport}.ts` | `layout/{top-navbar,command-palette,appearance-menu}.tsx`, `home/hero-workbench.tsx`, `onboarding/first-steps-card.tsx` | `tests/unit/{appearance,i18n-service,command-palette,navigation}.test.ts` |
+| **Trilhas, SM-2 & Tutor IA** | `src/modules/learning/learning-schemas.ts` | `learning-service.ts`, `learning-analytics-service.ts`, `review-service.ts`, `spaced-repetition.ts`, `lesson-markdown.ts`, `lesson-ai-tutor-service.ts`, `assert-runner.ts`, `pyodide-runner.ts` | Estado local em `TracksOverview` / `LessonWorkbench` | `learning/{tracks-overview,lesson-workbench,lesson-markdown,lesson-ai-assistant,quick-practice-modal,learning-analytics-drawer}.tsx` | `tests/unit/learning-{service,analytics,assert-runner,lessons-validation}.test.ts`, `{review-service,spaced-repetition,lesson-ai-tutor}.test.ts`, `tests/e2e/learning-lessons.spec.ts` |
+| **Estúdio IDE, Runners & Collab** | `src/modules/sandbox/{language-catalog,sandbox-files-config}.ts`, `collab/collab-schemas.ts` | `sandbox-project-service.ts`, `sandbox-files.ts`, `sandbox-diff.ts`, `prettier-formatter.ts`, `{sandbox,typescript,pyodide,sql,remote}-runner.ts`, `collab/{collab-service,supabase-yjs-provider}.ts` | `collab/use-project-collaboration.ts`, `account/project-studio/ide-layout-prefs.ts` | `projects/projects-workspace.tsx`, `account/project-studio-modal.tsx`, `account/project-studio/*` (8 arquivos), `sandbox/{sandbox-code-editor,sandbox-preview,language-icon,collab-presence-bar,project-collaborators-modal}.tsx` | `tests/unit/sandbox-{files,diff,project-service,runner}.test.ts`, `{pyodide,sql,typescript,remote}-runner.test.ts`, `{collab-service,supabase-yjs-provider,ide-layout-prefs,editor-preferences,project-studio-helpers}.test.ts`, `tests/e2e/studio-project.spec.ts` |
+| **Comunidade & Moderação** | `src/modules/social/{social-schemas,social-types}.ts` | `social-service.ts` (fachada) → `social-{profiles,friendships,projects,moderation}-service.ts` | `src/lib/social-events.ts` | `social/{community-hub,public-profile-view,friendships-drawer,friendship-action-button,project-viewer-modal,report-block-modal,social-labels}.tsx` | `tests/unit/social-{schemas,service}.test.ts`, `phase3-social-moderation-lgpd.test.ts` |
+| **Mensagens, Voz & WebRTC** | `src/modules/messaging/messaging-schemas.ts`, `voice-call/voice-call-types.ts` | `messaging-service.ts`, `voice-recorder.ts`, `webrtc-media.ts`, `call-telemetry.ts`, `voice-call-manager.ts`, `voice-call/{voice-call-peer-mesh,voice-call-signaling,voice-call-media,voice-call-diagnostics}.ts` | `voice-call-provider.tsx`, `voice-call/{use-call-inbox-channel,use-call-ringing}.ts`, `components/messaging/workspace/use-conversation-realtime.ts` | `messaging/messages-workspace.tsx`, `messaging/workspace/*` (6 arquivos), `messaging/{code-message-block,chat-image-attachment,chat-file-attachment,chat-audio-attachment,voice-note-recorder,create-group-modal,group-members-modal,call-stage-panel,global-call-overlay}.tsx` | `tests/unit/messaging-{schemas,service,ui-layout}.test.ts`, `messages-formatters.test.ts`, `{voice-recorder,voice-call-modules,webrtc-call,call-telemetry}.test.ts`, `tests/e2e/social-messaging-block.spec.ts` |
+| **Notificações & Push** | `src/modules/notifications/notification-schemas.ts`, `provider/notifications-types.ts` | `notification-service.ts`, `push-notification-service.ts`, `web-push-service.ts`, `system-notifications.ts`, `provider/notifications-feed-helpers.ts` | `notifications-provider.tsx`, `provider/use-notification-{channels,prefs,toasts}.ts` | `notifications/{notifications-bell-menu,notification-preferences-panel,notification-toast-viewport}.tsx` | `tests/unit/{notifications,notifications-provider-helpers,send-push-backend,web-push-service}.test.ts` |
+| **Infra, PWA, Updates & Telemetria** | `src/lib/{env,problem-details,problem-response}.ts` | `src/lib/{app-toast,app-updater,desktop-updater,codit-native-bridge,logger,error-observability,use-is-online}.ts`, `src/lib/telemetry/error-reporter.ts` | Observers globais em `src/app/layout.tsx` | `pwa/{service-worker-register,offline-banner,reload-button}.tsx`, `native/{app-update-modal,native-insets-sync}.tsx`, `telemetry/telemetry-error-observer.tsx`, `observability/observability-error-observer.tsx`, `ui/{empty-state-card,skeleton}.tsx` | `tests/unit/{env,problem-details,app-toast,app-updater,error-reporter,logger,service-worker,serve-static-out,health-route,supabase-config}.test.ts` |
 
 ---
 
-## 3. Árvore Detalhada de Diretórios Críticos
+## 3. Árvore Condensada do Repositório
 
 ```text
 TCC-Codit/
-├── .github/workflows/ci.yml                     # Jobs quality, rls-integration, e2e, android-check, tauri-check
+├── .github/workflows/ci.yml                     # 5 jobs CI: quality, rls-integration, e2e, android-check, tauri-check
+├── AGENTS.md · GEMINI.md · CLAUDE.md            # Regras e protocolos cirúrgicos para agentes de IA
+├── next.config.ts · vercel.json                 # Static export (`out/`) + Security Headers & CSP Web
 ├── src/
-│   ├── app/
-│   │   ├── layout.tsx, globals.css, page.tsx, not-found.tsx, offline/page.tsx
-│   │   ├── api/v1/health/route.ts               # Health check estático (v0.1.33)
-│   │   ├── admin/page.tsx                       # Painel administrativo (founder/admin)
-│   │   ├── auth/{page,callback/page,native-callback/page}.tsx
-│   │   ├── trilhas/{page,licao/page}.tsx        # Catálogo JS/Python, Markdown sanitizado, Assistente IA Octopy e analytics
-│   │   ├── projetos/page.tsx                    # Estúdio Multi-Arquivo CodeMirror 6 (15 linguagens) + Sandbox Web & Pyodide
-│   │   ├── comunidade/{page,perfil/page}.tsx    # Feed, busca @, bloqueio e denúncias
-│   │   ├── mensagens/page.tsx                   # Chat rico, reações, busca, grupos e WebRTC
-│   │   ├── conta/page.tsx                       # Perfil, aparência, portfólio e painel LGPD
-│   │   └── privacidade/page.tsx                 # Política LGPD e direitos do titular
-│   ├── modules/
-│   │   ├── auth/, profiles/, theme/
-│   │   ├── learning/      # learning-{schemas,service,analytics-service}.ts, assert-runner.ts, pyodide-runner.ts, lesson-markdown.ts, lesson-ai-tutor-service.ts
-│   │   ├── sandbox/       # sandbox-project-service.ts, sandbox-files.ts, prettier-formatter.ts, language-catalog.ts, sandbox-runner.ts, pyodide-runner.ts
-│   │   ├── social/        # social-{schemas,types,service,profiles-service,friendships-service,projects-service,moderation-service}.ts
-│   │   ├── messaging/     # messaging-{schemas,service}.ts, voice-call-{manager,provider}, voice-call/*, webrtc-media.ts
-│   │   └── notifications/ # notifications-provider.tsx, provider/*, notification-{service,schemas}.ts, push/system
-│   ├── components/        # account/project-studio/*, auth/, brand/, home/, layout/, learning/, messaging/workspace/*, native/, notifications/, observability/, onboarding/, projects/, pwa/, sandbox/, social/, telemetry/, ui/
-│   ├── hooks/             # use-dialog-a11y.ts (pilha de modais, focus trap, Escape)
-│   └── lib/               # app-toast.ts, app-updater.ts, codit-native-bridge.ts, desktop-updater.ts, env.ts, error-observability.ts, logger.ts, native-oauth.ts, navigation.ts, problem-details.ts, problem-response.ts, social-events.ts, use-is-online.ts, supabase/*, telemetry/error-reporter.ts
+│   ├── app/                                     # 16 rotas App Router + error.tsx, global-error.tsx, not-found.tsx, globals.css
+│   ├── modules/                                 # 13 domínios: admin, ai, workspace, auth, i18n, learning, messaging, notifications, privacy, profiles, sandbox, social, theme
+│   ├── components/                              # 15 pastas de UI desacopladas da camada de dados
+│   ├── hooks/                                   # use-dialog-a11y.ts, use-visual-viewport.ts
+│   └── lib/                                     # Utilitários transversais, RFC 9457, ponte Android, updaters, telemetria e supabase/*
 ├── supabase/
 │   ├── config.toml
-│   ├── migrations/        # 37 arquivos SQL (20261122000001 .. 20261204000007)
-│   └── functions/         # send-push/ · lesson-ai-tutor/ · code-runner/ · turn-credentials/
-├── android/app/src/main/  # AndroidManifest.xml + java/com/codit/app/* (9 classes Java)
-├── src-tauri/             # App Desktop Codit (com.codit.app): tauri.conf.json, Cargo.toml, src/{main,lib,oauth}.rs
-├── installer/             # Instalador Desktop Windows (com.codit.installer): wizard 4 etapas Octopy + winget/COM Rust
-├── public/                # sw.js (v3), manifest.webmanifest, icons/, workers/pyodide-runner.worker.js
-└── tests/                 # unit/ (63 suítes / 341 testes) + rls/rls-policies.integration.test.ts + e2e/ + mocks/
+│   ├── migrations/                              # 38 migrações SQL sequenciais (20261122000001 .. 20261204000008)
+│   └── functions/                               # 5 Edge Functions Deno: send-push, lesson-ai-tutor, code-runner, turn-credentials, ai-gateway (+ sidecar/ na raiz)
+├── android/app/src/main/                        # AndroidManifest.xml + java/com/codit/app/* (9 classes Java) + res/xml/network_security_config.xml
+├── src-tauri/                                   # Desktop Tauri v2 (`com.codit.app`): tauri.conf.json, src/{main,lib,oauth}.rs
+├── installer/                                   # Instalador portátil Octopy (`com.codit.installer`): React wizard + Rust (`detector,dialog,installer,shortcut,models,lib,main.rs`)
+├── public/                                      # sw.js (v3), manifest.webmanifest, fonts/ (9 .woff2), icons/, wasm/sql-wasm.*, workers/{pyodide,sql}-runner.worker.js
+├── scripts/serve-static-out.mjs                 # Servidor estático de `out/` que injeta os headers/CSP exatos do `vercel.json` nos testes E2E
+└── tests/                                       # unit/ (72 suítes) · rls/ (1 suíte integração PG) · e2e/ (5 specs Playwright) · mocks/
 ```
 
 ---
 
-## 4. Índice de Navegação (Obsidian Router)
+## 4. Roteador Obsidian (`docs/`) — Qual Arquivo Ler para Cada Tarefa
 
-| Nota | O que documenta | Quando um agente deve ler |
+| Nota | Conteúdo Técnico Detalhado | Quando Ler Obrigatoriamente |
 | :--- | :--- | :--- |
-| [[STATE]] | Status real (`0.1.33`), entregas das fases integradas, pendências remotas e próximos passos. | **Sempre no início** de qualquer tarefa. |
-| [[Arquitetura]] | Padrões arquiteturais, ciclo de vida, Realtime privado, Pyodide Worker, CI, `.env` e `DEC-XXX`. | Ao planejar features, alterar build/CSP ou integrar novos módulos. |
-| [[Backend]] | `/api/v1/health`, Edge Functions `send-push`, `lesson-ai-tutor`, `code-runner` e `turn-credentials`, Realtime broadcasts, Storage e RPCs. | Ao alterar Edge Functions, triggers, Storage ou contratos de backend. |
-| [[Frontend]] | 14 rotas App Router, providers, componentes (`learning`, `messaging`, `sandbox`, `ui`, `a11y`), caches e armadilhas CSS. | Ao criar/editar páginas, modais, estados React ou navegação. |
-| [[Capacitor-Android]] | `capacitor.config.ts`, `build.gradle` (`versionCode 34`), `window.CoditNative`, permissões e diferenças WebView. | Ao mexer no Android nativo, push/chamadas mobile ou gerar `Codit-mobile.apk`. |
-| [[Auth-Seguranca]] | OAuth PKCE Web/Tauri/Android, `NativeSessionStore`, RLS, canais privados, moderação, LGPD e CSP. | Ao alterar login, permissões, políticas RLS, privacidade ou headers/CSP. |
-| [[Banco-Dados]] | 37 migrações SQL, schema das tabelas públicas, buckets Storage, triggers, RLS e RPCs. | Antes de escrever queries, criar migrações ou atualizar `database.types.ts`. |
-| [[Fluxos-Criticos]] | Sequências ponta a ponta: Auth, Trilhas/Pyodide/XP, Chat Rico + Push + `RemoteInput`, WebRTC, LGPD e Telemetria. | Ao depurar fluxos multi-camada. |
-| [[DESIGN]] | `DESIGN.md`: tokens semânticos, shell responsivo e diretrizes visuais das rotas principais. | Ao implementar ou revisar o redesign do front-end. |
-| [[design-system]] | Padrão visual `Warm Technical Craft`, 3 zonas de peso, regras anti-clichê, tipografia e temas/wallpapers. | Ao criar ou refatorar qualquer interface ou copy em `pt-BR`. |
+| [[STATE]] | Versão `0.1.34`, inventário consolidado de todas as entregas na `master`, pendências externas de secrets e próximos passos. | **No início de qualquer sessão ou planejamento.** |
+| [[Arquitetura]] | Padrões client-first, árvore de providers em `layout.tsx`, 4 motores de execução de código, **matriz de 5 arquivos CSP**, `.env`, Tauri/Instalador e `DEC-XXX`. | Ao alterar build, CSP, runners WASM/iframe, variáveis de ambiente, Tauri ou arquitetura de módulos. |
+| [[Backend]] | Endpoints e payloads das 4 Edge Functions (`send-push`, `lesson-ai-tutor`, `code-runner`, `turn-credentials`), `/api/v1/health`, 3 buckets Storage, 5 canais Realtime privados e assinaturas das RPCs. | Ao editar Edge Functions, chamadas `supabase.rpc(...)`, uploads Storage, Web Push/FCM ou Realtime. |
+| [[Banco-Dados]] | Histórico das 40 migrações, esquema das **37 tabelas `public.*`**, GUC flags (`codit.profile_rpc`, `codit.chat_rpc`, `codit.founder_role_rpc`), triggers, `CHECK`s e políticas RLS. | Antes de escrever SQL, criar migração, alterar `database.types.ts` ou tocar em queries PostgREST. |
+| [[Plataforma-IA-Avaliacoes]] | Avaliação de provedores de IA, agentes, dependências e fontes. | Antes de aprovar provedor, habilitar modelo ou adicionar agente. |
+| [[Frontend]] | Mapa das 16 rotas + error boundaries, contratos de componentes/hooks, chaves `localStorage`, IDE tela cheia, `.codit-messages-viewport`, i18n e armadilhas de static export. | Ao criar ou modificar páginas, modais, formulários, estados React ou estilos. |
+| [[Auth-Seguranca]] | PKCE multiplataforma (Web, Tauri `:43823`, Android), `NativeSessionStore` AES-GCM, hierarquia `founder`/`admin`, anti-IDOR, isolamento de sandboxes, moderação e LGPD. | Ao tocar em login, OAuth, papéis, permissões, bloqueios, privacidade/LGPD ou headers de segurança. |
+| [[Capacitor-Android]] | `capacitor.config.ts`, `build.gradle` (`versionCode 35`), contrato completo de `window.CoditNative`, responsabilidade das 9 classes Java, permissões e diferenças WebView. | Ao mexer no Android nativo, notificações `RemoteInput`, `CallForegroundService`, captura de tela ou APK. |
+| [[Fluxos-Criticos]] | 8 sequências ponta a ponta rastreando UI → Service → RPC/Edge Function → Trigger/Realtime → Side-effects nativos. | Ao depurar bugs multi-camada (Auth, Trilhas, IDE/Collab, Chat/Push, WebRTC, Perfil/Admin, LGPD, Erros). |
+| [[DESIGN]] | Tokens CSS semânticos (`--bg-*`, `--text-*`, `--accent-*`), tipografia tripla, geometria hairline, layout Sidebar/Bottom Bar e regras Anti-AI Slop. | Ao estilizar telas ou criar componentes visuais novos. |
+| [[design-system]] | Diretrizes `Warm Technical Craft`, 3 zonas de peso, regras de copy, a11y (`useDialogA11y`), 6 temas, 8 wallpapers CSS/SVG, 6 nameplates e 10 fontes de perfil. | Ao ajustar temas, papéis de parede, customização de perfil, modais ou microcopy. |
+| [[call-diagnostics-report]] | Telemetria WebRTC Zero-PII (`webrtc:*`), arquitetura `voice-call/*`, queries SQL de auditoria de 30 dias e matriz de decisão Go/No-Go para SFU (LiveKit). | Ao diagnosticar chamadas de voz/vídeo, TURN Cloudflare ou avaliar migração para SFU. |

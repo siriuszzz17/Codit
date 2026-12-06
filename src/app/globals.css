@@ -134,6 +134,33 @@
 }
 
 /* --- Temas de Cores Adicionais (mantendo superfícies sólidas) --- */
+:root[data-accent="custom"][data-accent] {
+  --accent-primary: var(--user-accent-dark);
+  --accent-primary-hover: var(--user-accent-dark-hover);
+  --accent-primary-fg: var(--user-accent-dark-foreground);
+  --accent-soft: var(--user-accent-dark-soft);
+  --wp-stroke-strong: var(--user-accent-dark-soft);
+}
+
+:root[data-accent="custom"][data-theme="light"],
+:root[data-accent="custom"][data-color-mode="light"] {
+  --accent-primary: var(--user-accent-light);
+  --accent-primary-hover: var(--user-accent-light-hover);
+  --accent-primary-fg: var(--user-accent-light-foreground);
+  --accent-soft: var(--user-accent-light-soft);
+  --wp-stroke-strong: var(--user-accent-light-soft);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-accent="custom"][data-color-mode="system"] {
+    --accent-primary: var(--user-accent-light);
+    --accent-primary-hover: var(--user-accent-light-hover);
+    --accent-primary-fg: var(--user-accent-light-foreground);
+    --accent-soft: var(--user-accent-light-soft);
+    --wp-stroke-strong: var(--user-accent-light-soft);
+  }
+}
+
 :root[data-ui-theme="ocean_circuit"] {
   --bg-canvas: #07111c;
   --bg-surface: #0d1a29;
@@ -640,6 +667,16 @@ textarea {
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-code);
   color: #e2e8f0;
+}
+
+/* --bg-code é escuro nos dois temas: o texto sobre ele precisa acompanhar. */
+.codit-code-surface {
+  --text-primary: #eceef2;
+  --text-secondary: #9aa0ae;
+  --text-muted: #818897;
+  --border-subtle: #23262f;
+  background-color: var(--bg-code);
+  color: var(--text-primary);
 }
 
 .codit-safe-top {

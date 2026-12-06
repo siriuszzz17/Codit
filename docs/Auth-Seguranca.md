@@ -1,34 +1,73 @@
-# Autenticação, Segurança & LGPD — Codit (`TCC-Codit`)
+# Autenticação, Segurança, RBAC & LGPD — Codit (`TCC-Codit`)
 
-## 1. Autenticação, Sessão & OAuth Multiplataforma
+## 1. Autenticação PKCE Multiplataforma & Sessões
 
-- **Sessão PKCE (`src/lib/supabase/client.ts`):** `flowType: "pkce"`, `persistSession: true`, `autoRefreshToken: true`, `storageKey: "codit-supabase-auth"`.
-- **Sessão Nativa Background (`NativeSessionStore.java`):** `SharedPreferences` (`codit_native_auth`, `MODE_PRIVATE`) cifrada com AES-GCM no `AndroidKeyStore`, sincronizada por `AuthProvider` apenas para `*.supabase.co`, com refresh automático em `/auth/v1/token?grant_type=refresh_token` para `RemoteInput` Android.
-- **Fluxos de Entrada:**
-  - E-mail/senha (`signUpSchema` exige aceite explícito dos termos LGPD → grava `terms_accepted_at` + `privacy_version`), confirmação `token_hash` (`verifyOtp`) e reenvio com cooldown `60s` (`3` tentativas / `15min`).
-  - Google OAuth PKCE: Web (`/auth/callback`), Tauri loopback (`127.0.0.1:43823` → `codit://oauth-callback`) e Android (`/auth/native-callback` → `intent://` com `package=com.codit.app` + App Links `autoVerify`), com bloqueio de fragmentos implícitos `#access_token` e exigência de fluxo OAuth iniciado localmente.
-
----
-
-## 2. Isolamento, Realtime Privado, Moderação & LGPD
-
-- **RLS + Anti-Enumeração (`20261126000001`, `20261126000002`):** todas as tabelas usam RLS; `are_users_friends()` e `is_active_chat_member()` negam consultas de terceiros não participantes; `chat_conversation_members` bloqueia `UPDATE` direto de tabelas (permitido apenas via RPCs `SECURITY DEFINER` com `SET search_path = public`).
-- **Hierarquia `founder` / `admin` & Emblemas (`20261204000006`):** papel `founder` único e imutável travado por `CHECK` + índice parcial `uq_profiles_single_founder` + triggers exclusivamente para `gustavo.mnf12@gmail.com`; helpers `is_founder()` e `is_staff()` governam RLS de `badges`, `user_badges` e `badge-media`, permitindo promoção/rebaixamento de `admin` apenas ao `founder` e protegendo o emblema de sistema `founder`.
-- **Canais Realtime Privados:** `realtime.messages` exige autenticação e participação verificada (`codit_realtime_messages_*`); clientes conectam exclusivamente com `{ config: { private: true } }`.
-- **Moderação & Bloqueio Bilateral (`20261126000006`):** `public.user_blocks` desfaz amizade imediatamente e bloqueia novas solicitações, DMs, mensagens, broadcasts e visualização de projetos em ambos os sentidos; `public.moderation_reports` registra denúncias de usuários, projetos e mensagens.
-- **Conformidade LGPD (`/privacidade`, `PrivacyConsentGate`, `PrivacyDataPanel`):**
-  - `public.privacy_consents` (imutável, sem IP/PII extra) + RPC `record_privacy_consent(p_version, p_channel, p_document_type, p_app_version)` registram consentimentos versionados e atualizam `profiles` via `codit.profile_rpc`.
-  - `PrivacyConsentGate` exige aceite único na entrada (Google OAuth, nativo ou nova versão) sem bloquear `/privacidade` nem `delete_my_account`.
-  - `export_my_account_data()` inclui `privacy_consents` no JSON portável; `delete_my_account(p_confirm_username)` remove conta, dados e `privacy_consents` em cascata (Art. 18, VI).
+- **Cliente Supabase (`src/lib/supabase/client.ts`):** configurado com `flowType: "pkce"`, `persistSession: true`, `autoRefreshToken: true` e `storageKey: "codit-supabase-auth"`. Fragmentos implícitos `#access_token` nas rotas de callback são explicitamente rejeitados (`auth-service.ts` / `auth/callback`) para mitigar injeção de sessão/CSRF.
+- **Fluxos de Login & Confirmação:**
+  1. **E-mail/Senha + OTP Hash:** `signUpSchema` (`auth-schemas.ts`) valida senha forte e exige `acceptTerms === true`; `signUpWithEmail()` persiste metadados iniciais e aciona `record_privacy_consent`. Confirmação de e-mail usa `token_hash` via `verifyOtp`, com reenvio protegido por cooldown de `60s` e teto de `3` envios a cada `15 min`.
+  2. **Google OAuth na Web:** redireciona para `${origin}/auth/callback` e executa `exchangeCodeForSession(code)`.
+  3. **Google OAuth no Tauri Desktop (`src/lib/native-oauth.ts` + `src-tauri/src/oauth.rs`):** invoca `prepare_desktop_oauth` para abrir listener loopback exclusivo em `http://127.0.0.1:43823/auth/callback` (com estado/timeout controlado), abre o navegador do sistema via `open_desktop_oauth_url` e entrega o `code` de volta ao app desktop (`codit://oauth-callback` / evento IPC).
+  4. **Google OAuth no Android (`src/app/auth/native-callback/page.tsx`):** Supabase redireciona para `https://codit-omega.vercel.app/auth/native-callback` (onde o `AuthProvider` fica inativo para não consumir o `code`), que dispara App Link / `intent://auth/callback?...#Intent;scheme=com.codit.app;package=com.codit.app;end` diretamente para a `MainActivity`.
+- **Sessão Cifrada Android para Background (`NativeSessionStore.java`):**
+  - Necessária apenas para o `NotificationActionReceiver` enviar respostas rápidas (`RemoteInput`) quando o app está fechado e a WebView não existe.
+  - Armazena `accessToken` e `refreshToken` em `SharedPreferences` (`codit_native_auth`, `MODE_PRIVATE`) **cifrados com AES-GCM (`AES/GCM/NoPadding`) usando chave gerada no hardware/sistema `AndroidKeyStore`**.
+  - Aceita apenas URLs `https://*.supabase.co`, renova JWT expirado via `/auth/v1/token?grant_type=refresh_token` e é obrigatoriamente limpa (`clearNativeAuthSession()`) em todo `signOut` e `deleteMyAccount`.
 
 ---
 
-## 3. Sandbox, Pyodide Worker & CSP
+## 2. Controle de Acesso (RBAC `founder` / `admin`) & Anti-IDOR
 
-- **Execução Web (`iframe`):** `sandbox="allow-scripts"` sem `allow-same-origin` + CSP meta `default-src 'none'` + watchdog `4s`.
-- **Execução Python (`Pyodide WASM`):** Web Worker isolado (`worker.terminate()` imediato em timeout), sem acesso ao DOM ou `localStorage`.
-- **CSP (`vercel.json`, `next.config.ts`, `src-tauri/tauri.conf.json`, `MainActivity.java`):** restringe scripts/conexões externas a `*.supabase.co`, `cdn.jsdelivr.net` (Pyodide) e GitHub Releases (OTA), libera `https://*.googleusercontent.com` em `img-src` (e nas allowlists de avatar `profile-service.ts` e `NotificationAvatarLoader.java`), libera `blob:` em `script-src`/`worker-src` para `sql.js` WASM e desabilita a injeção automática de nonce/hash do Tauri em `script-src`/`style-src` (`dangerousDisableAssetCspModification`) para não invalidar `'unsafe-inline'` nos `<iframe sandbox="allow-scripts" srcdoc>`.
-- **Telemetria Zero-PII:** `error-reporter.ts` e `logger.ts` mascaram tokens, e-mails e chaves antes de persistir em `client_error_logs` / `error_events`.
+### 2.1 Defesa em Dupla Camada contra IDOR
+1. **Cliente (`src/lib/supabase/session-guard.ts`):** `assertSessionMatchesUserId(expectedUserId)` verifica a sessão ativa antes de disparar mutações sensíveis em `*-service.ts`.
+2. **Banco PostgreSQL (Fonte da Verdade):** RLS habilitada em **100% das 31 tabelas públicas**, combinada com `REVOKE ALL` padrão e `GRANT` restrito ao estritamente necessário (inclusive `GRANT SELECT` por coluna em `public.lessons` para esconder `solution_code` e `hints`).
 
-## 4. Navegação
-[[INDEX]] · [[Capacitor-Android]] · [[Backend]] · [[Banco-Dados]] · [[Fluxos-Criticos]] · [[STATE]]
+### 2.2 Governança `founder` e `admin` (4 Travas Independentes)
+Implementada em `20261204000006_founder_admin_badges_and_nameplates.sql` + `src/modules/auth/role-guards.ts`:
+1. **`CHECK (role <> 'founder' OR lower(email) = 'gustavo.mnf12@gmail.com')`** em `public.profiles`.
+2. **Índice único parcial `uq_profiles_single_founder`** (`ON public.profiles ((1)) WHERE role = 'founder'`), garantindo matematicamente no máximo 1 fundador no banco.
+3. **Triggers `enforce_founder_on_profile_insert` e `prevent_profile_role_escalation`:** atribuem `founder` automaticamente no cadastro desse e-mail verificado, proíbem remover/rebaixar `founder`, proíbem alterar o e-mail do `founder` e bloqueiam qualquer mudança de `role` fora da RPC `set_user_admin_role` (`codit.founder_role_rpc = '1'`).
+4. **Função `public.is_founder()` (`SECURITY DEFINER`):** cruza `public.profiles` com `auth.users` exigindo `email_confirmed_at IS NOT NULL` e `lower(u.email) = 'gustavo.mnf12@gmail.com'`. Apenas `is_founder()` promove/rebaixa `admin`; `public.is_staff()` (`founder` ou `admin`) gerencia emblemas (`badges`, `user_badges`, bucket `badge-media`).
+
+---
+
+## 3. Isolamento de Sandboxes, Rede & Moderação
+
+- **Sandbox HTML/CSS/JS/TS/React (`client_iframe`):** `<iframe sandbox="allow-scripts">` **sem** `allow-same-origin` (origem `null`), com `<meta http-equiv="Content-Security-Policy">` injetada no topo do `srcdoc` bloqueando `connect-src`/`fetch`/`XMLHttpRequest` externos, e watchdog de `4s`–`5s`.
+- **Sandbox Python (`client_pyodide`) & SQL (`client_sql_wasm`):**
+  - O Web Worker do Pyodide roda **dentro de um `<iframe sandbox="allow-scripts">`**, herdando origem opaca `null` (sem acesso a `localStorage`, cookies, `indexedDB` ou `caches` da origem principal do Codit).
+  - Loops infinitos (`while True: pass`) são encerrados fisicamente via `worker.terminate()` após `5s` de execução.
+- **Anti-SSRF & Allowlists de Mídia:**
+  - `send-push/web-push.ts` valida que o `endpoint` Web Push pertence exclusivamente a domínios HTTPS oficiais de push (Google FCM, Mozilla Autopush, Apple, Windows WNS), bloqueando IPs privados/loopback.
+  - `profile-service.ts`, `NotificationAvatarLoader.java` e constraints SQL restringem URLs de avatar/mídia a `/icons/*`, `*.supabase.co/storage/v1/object/public/{profile-media,badge-media}/`, `*.googleusercontent.com` e `avatars.githubusercontent.com`.
+  - Upload de fotos de perfil passa por `profile-media-processor.ts` (re-encode em `<canvas>` WebP/JPEG que **remove 100% dos metadados EXIF/GPS** antes do upload).
+- **Bloqueio Bilateral (`public.user_blocks`):**
+  - Efeito cascata imediato: desfaz amizade (`friendships`), revoga colaboração no Estúdio (`sandbox_project_collaborators`), impede novas DMs/mensagens (`can_send_chat_message`), oculta projetos (`can_view_sandbox_project`), oculta mídias customizadas de perfil e filtra broadcasts/pushes (`on_chat_message_inserted`, `notify_incoming_call`, `send-push`).
+
+---
+
+## 4. Conformidade LGPD (Lei nº 13.709/2018) & Telemetria Zero-PII
+
+- **Registro Imutável de Consentimento (`20261204000001`):**
+  - `public.privacy_consents` guarda `(user_id, document_type, document_version, channel, app_version, accepted_at)` sem coletar IP ou fingerprint.
+  - `PrivacyConsentGate` intercepta contas OAuth recém-criadas ou mudanças de `CURRENT_PRIVACY_VERSION` e grava o aceite via `record_privacy_consent()`, mantendo `/privacidade` e o fluxo de exclusão sempre acessíveis.
+- **Portabilidade (`Art. 18, V`) & Eliminação (`Art. 18, VI`):**
+  - `export_my_account_data()` gera JSON estruturado com perfil, histórico de consentimentos, progresso de trilhas, revisões SM-2, projetos, versões, amizades e mensagens próprias.
+  - `deleteMyAccount(confirmUsername)` (`PrivacyDataPanel` → `auth-service.ts`):
+    1. Remove arquivos do usuário nos buckets `profile-media` e `chat-attachments` via Storage API autenticada;
+    2. Desregistra o dispositivo push (`unregister_push_device`) e limpa `NativeSessionStore`;
+    3. Executa `delete_my_account(p_confirm_username)`, que valida `@username` exato e exclui a linha em `auth.users` com cascata total nas tabelas dependentes.
+- **Sanitização de Logs (`src/lib/logger.ts`, `src/lib/telemetry/error-reporter.ts`, `call-telemetry.ts`):**
+  - Regexes de redação mascaram JWTs (`Bearer ...`), e-mails, chaves `apikey`/`token` e URLs assinadas antes de qualquer envio para `client_error_logs` ou `error_events`.
+
+---
+
+## Assistente de IA e ponte local do desktop
+- Provedores só são chamados pelo `ai-gateway`. Arquivos e resultados de ferramentas são dados não confiáveis; escrita só por patch aprovado.
+- Ponte Tauri (`src-tauri/src/bridge.rs`): comandos apenas da janela `main`; pasta autorizada só pelo seletor nativo e só na execução atual; sidecar por stdio com token, sem porta de rede, ambiente filtrado.
+- **Limite honesto:** o terminal é o shell do usuário e não é confinado à pasta. A aprovação de ações de agentes é feita na interface; comprometimento do WebView depois de autorizada uma pasta daria acesso ao shell.
+- Codex roda em `read-only` + `untrusted`; a leitura do Codex não é restrita à pasta. Claude usa somente API key, sem ler configurações do disco, e nega caminhos fora do projeto.
+
+---
+
+## 5. Navegação
+[[INDEX]] · [[Banco-Dados]] · [[Backend]] · [[Arquitetura]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[STATE]]

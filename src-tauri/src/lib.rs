@@ -1,7 +1,11 @@
 #[cfg(desktop)]
+mod bridge;
+#[cfg(desktop)]
 mod oauth;
 
 use tauri::webview::{PermissionKind, PermissionResponse};
+#[cfg(desktop)]
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -36,11 +40,26 @@ pub fn run() {
     #[cfg(desktop)]
     let builder = builder
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .manage(bridge::BridgeState::default())
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                bridge::shutdown(&window.state::<bridge::BridgeState>());
+            }
+        })
         .manage(oauth::DesktopOAuthState::default())
         .invoke_handler(tauri::generate_handler![
             oauth::prepare_desktop_oauth,
             oauth::open_desktop_oauth_url,
-            oauth::cancel_desktop_oauth
+            oauth::cancel_desktop_oauth,
+            bridge::bridge_pick_folder,
+            bridge::bridge_terminal_open,
+            bridge::bridge_terminal_write,
+            bridge::bridge_terminal_resize,
+            bridge::bridge_terminal_close,
+            bridge::bridge_reset,
+            bridge::bridge_agent_modules_dir,
+            bridge::bridge_agent_send
         ]);
 
     builder

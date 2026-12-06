@@ -61,6 +61,20 @@ export default function PrivacyPage() {
 
       <section className="codit-panel space-y-3 p-5 sm:p-6">
         <h2 className="text-base font-bold text-foreground">
+          Assistente de IA
+        </h2>
+        <p className="text-sm leading-relaxed text-muted">
+          Ao usar o assistente, sua mensagem e trechos do projeto são enviados ao
+          provedor de IA escolhido, que pode estar fora do Brasil. As condições
+          confirmadas de cada provedor aprovado aparecem em Minha Conta. Se você
+          usar sua própria chave, valem também os termos que você aceitou com o
+          provedor. Registramos provedor, modelo, tokens, custo estimado e as
+          ações do assistente, e esses dados entram na exportação da conta.
+        </p>
+      </section>
+
+      <section className="codit-panel space-y-3 p-5 sm:p-6">
+        <h2 className="text-base font-bold text-foreground">
           3. Moderação e convivência
         </h2>
         <p className="text-sm leading-relaxed text-muted">

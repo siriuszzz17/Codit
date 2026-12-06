@@ -1,0 +1,20 @@
+<!-- Supabase: Authentication > Email Templates > Confirm signup -->
+<!-- Subject: Confirme seu e-mail e entre na Codit -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">Falta só confirmar seu e-mail para começar a aprender e criar com a Codit.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0;padding:32px 12px;background:#f4f1f8;font-family:Arial,Helvetica,sans-serif;color:#211a2e">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #e8e2ef;border-radius:18px;overflow:hidden">
+      <tr><td align="center" style="padding:28px 24px 12px"><img src="https://codit-omega.vercel.app/icons/octopy-happy.png" width="112" height="112" alt="Octopy, mascote da Codit" style="display:block;width:112px;height:112px;border:0"></td></tr>
+      <tr><td align="center" style="padding:0 28px 28px">
+        <div style="font-size:13px;line-height:20px;font-weight:bold;letter-spacing:2px;color:#7735c8">CODIT</div>
+        <h1 style="margin:12px 0;font-size:27px;line-height:34px;color:#211a2e">Boas-vindas à Codit!</h1>
+        <p style="margin:0 auto 24px;max-width:420px;font-size:16px;line-height:25px;color:#5e566b">Seu espaço para aprender programação, criar projetos e evoluir no seu ritmo está quase pronto. Confirme seu endereço de e-mail para ativar sua conta.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#7735c8" style="border-radius:10px"><a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:15px 26px;border:1px solid #7735c8;border-radius:10px;color:#ffffff;font-size:16px;line-height:20px;font-weight:bold;text-decoration:none">Confirmar meu e-mail</a></td></tr></table>
+        <p style="margin:22px 0 0;font-size:13px;line-height:20px;color:#777080">Se o botão não funcionar, copie e cole este endereço no navegador:</p>
+        <p style="margin:8px 0 0;font-size:12px;line-height:19px;word-break:break-all"><a href="{{ .ConfirmationURL }}" style="color:#7735c8">{{ .ConfirmationURL }}</a></p>
+      </td></tr>
+      <tr><td style="padding:20px 28px;background:#f8f6fb;border-top:1px solid #eee9f3"><p style="margin:0;text-align:center;font-size:12px;line-height:19px;color:#777080">Se você não criou uma conta na Codit, pode ignorar esta mensagem.<br>Este link foi enviado para {{ .Email }}.</p></td></tr>
+    </table>
+    <p style="margin:18px 0 0;text-align:center;font-size:11px;line-height:17px;color:#898392">Codit · Aprenda, pratique e construa.</p>
+  </td></tr>
+</table>

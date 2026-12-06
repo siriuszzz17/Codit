@@ -1,23 +1,41 @@
-# Relatório de Diagnóstico WebRTC & Decisão SFU (Épico 6 — Etapa 1)
+# Diagnóstico WebRTC, Arquitetura `voice-call/*` & Matriz SFU (Épico 6)
 
-## 1. Telemetria Instrumentada (Zero PII)
+## 1. Arquitetura Modular de Chamadas (`src/modules/messaging/`)
 
-A instrumentação em `src/modules/messaging/voice-call-manager.ts` + `src/modules/messaging/call-telemetry.ts` registra eventos sanitizados em `public.error_events` (e 1 resumo crítico por categoria em `public.client_error_logs`), **sem nenhum dado pessoal** (sem `userId`, `conversationId`, nomes, e-mails, IPs, SDP ou credenciais TURN):
+Após a modularização do Épico 8, o subsistema de voz, vídeo e compartilhamento de tela está dividido em responsabilidades isoladas:
 
-- **`webrtc:call_summary`** (emitido 1x em `leaveCall()` quando houve peer remoto ou erro de TURN/sinalização): `is_group`, `max_peers`, `connected_peers`, `failed_peers`, `duration_s`, `has_turn_configured`, `turn_fetch_status`, `turn_server_count`, `any_using_turn`, `relay_peer_count`, `srflx_peer_count`, `host_peer_count`, `prflx_peer_count`, `relay_protocols`, `avg_connect_ms`, `max_rtt_ms`, `max_packet_loss_pct`, `max_jitter_ms`, `watchdog_restarts`, `watchdog_exhausted`, `signal_send_failures`, `signaling_errors`, `camera_used`, `screen_share_used`, `platform`.
+| Arquivo | Responsabilidade Técnica |
+| :--- | :--- |
+| `voice-call-provider.tsx` | Contexto React global montado no `RootLayout`, expondo estado da chamada ativa/em toque e ações para `CallStagePanel` e `GlobalCallOverlay`. |
+| `voice-call-manager.ts` | Fachada coordenadora do ciclo de vida da sessão (`join`, `leave`, mute, câmera, screen share, cleanup e emissão do resumo de telemetria). |
+| `voice-call/voice-call-signaling.ts` | Canal Realtime privado `codit:call:<conversationId>`, fila de sinais pré-presence, confirmação de envio e entrega de `hangup`. |
+| `voice-call/voice-call-peer-mesh.ts` | Gerenciamento das conexões `RTCPeerConnection` mesh, negociação polite-peer (`isPolitePeer`), ICE candidates bufferizados e watchdog de renegociação/ICE restart (até 4 tentativas). |
+| `voice-call/voice-call-media.ts` & `webrtc-media.ts` | Aquisição/troca de faixas de microfone, câmera (`user`/`environment`) e compartilhamento de tela (`getDisplayMedia` na Web/Tauri ou `ScreenCaptureService` `MediaProjection` via `window.CoditNative` no Android). |
+| `voice-call/voice-call-diagnostics.ts` & `call-telemetry.ts` | Coleta periódica de `RTCPeerConnection.getStats()`, classificação de candidatos ICE (`host`, `srflx`, `prflx`, `relay`), protocolos (`udp`/`tcp`/`tls`), RTT, jitter, perda de pacotes, agregador `aggregateCallTelemetryEvents()` e persistência zero-PII. |
+| `voice-call/use-call-inbox-channel.ts` & `use-call-ringing.ts` | Escuta de `call:incoming` / `call:timeout` / `call:cancelled` em `codit:user-inbox:<uid>` e sincronização com `CallForegroundService` (`4101`) no Android. |
+| `supabase/functions/turn-credentials/index.ts` | Gera `iceServers` temporários (TTL `4h`) na API TURN da Cloudflare (`CLOUDFLARE_TURN_KEY_ID` + `CLOUDFLARE_TURN_KEY_API_TOKEN`), filtrando URLs na porta `:53`. |
+
+---
+
+## 2. Telemetria Instrumentada (Zero PII)
+
+`call-telemetry.ts` grava diagnósticos em `public.error_events` (e 1 alerta por categoria crítica em `public.client_error_logs`), **sem qualquer dado pessoal** (zero `userId`, `conversationId`, `@username`, e-mail, IP, SDP ou credenciais TURN):
+
+- **`webrtc:call_summary`** (emitido 1x em `leaveCall()` quando houve peer remoto ou erro de TURN/sinalização):
+  `is_group`, `max_peers`, `connected_peers`, `failed_peers`, `duration_s`, `has_turn_configured`, `turn_fetch_status`, `turn_server_count`, `any_using_turn`, `relay_peer_count`, `srflx_peer_count`, `host_peer_count`, `prflx_peer_count`, `relay_protocols`, `avg_connect_ms`, `max_rtt_ms`, `max_packet_loss_pct`, `max_jitter_ms`, `watchdog_restarts`, `watchdog_exhausted`, `signal_send_failures`, `signaling_errors`, `camera_used`, `screen_share_used`, `platform`.
 - **Eventos de falha categorizados (`problem_type = 'webrtc:<categoria>'`):**
-  - `webrtc:turn_fetch_failed` — `turn-credentials` retornou `503` (`not_configured`), `502` (`provider_error`), `401` (`unauthorized`), `timeout`, `empty` ou erro de rede.
-  - `webrtc:ice_failed_no_turn` / `webrtc:ice_failed_no_relay` / `webrtc:ice_failed_with_turn` — falha ICE/conexão segmentada por disponibilidade e uso real de TURN.
+  - `webrtc:turn_fetch_failed` — `turn-credentials` retornou `503` (`turn_not_configured`), `502` (`turn_provider_error`), `504` (`turn_provider_timeout`), `401` (`unauthorized`), `empty` ou falha de rede.
+  - `webrtc:ice_failed_no_turn` / `webrtc:ice_failed_no_relay` / `webrtc:ice_failed_with_turn` — falha ICE segmentada por disponibilidade e uso efetivo de relay TURN.
   - `webrtc:watchdog_exhausted` — 4 tentativas de renegociação/ICE restart esgotadas sem atingir `connected`.
   - `webrtc:signaling_channel_error` / `webrtc:signal_send_failed` — falhas no canal Realtime privado `codit:call:<conversationId>`.
 
 ---
 
-## 2. Queries SQL de Auditoria (Supabase SQL Editor)
+## 3. Queries SQL de Auditoria Operacional (Supabase SQL Editor)
 
-Execute com permissão de manutenção (`service_role` / SQL Editor) para gerar o relatório dos últimos 30 dias:
+Execute com permissão administrativa (`service_role` / SQL Editor) para auditar os últimos 30 dias:
 
-### 2.1. Taxa de falha e uso real de TURN (DM vs. Grupo)
+### 3.1 Taxa de falha e uso real de TURN (DM vs. Grupo)
 
 ```sql
 SELECT
@@ -54,7 +72,7 @@ GROUP BY 1
 ORDER BY 1;
 ```
 
-### 2.2. Top pontos de falha e saúde do `turn-credentials`
+### 3.2 Top pontos de falha e saúde do `turn-credentials`
 
 ```sql
 SELECT
@@ -73,7 +91,7 @@ ORDER BY occurrences DESC
 LIMIT 25;
 ```
 
-### 2.3. Distribuição de candidatos ICE (`host` / `srflx` / `prflx` / `relay`)
+### 3.3 Distribuição de candidatos ICE (`host` / `srflx` / `prflx` / `relay`)
 
 ```sql
 SELECT
@@ -89,17 +107,21 @@ WHERE problem_type = 'webrtc:call_summary'
 
 ---
 
-## 3. Matriz de Decisão Go / No-Go para Etapa 2 (SFU Gerenciado)
+## 4. Matriz de Decisão Go / No-Go para Etapa 2 (SFU Gerenciado)
 
-| Resultado da Etapa 1 | Recomendação (`aggregateCallTelemetryEvents`) | Ação |
+| Resultado Auditado na Etapa 1 | Recomendação (`aggregateCallTelemetryEvents`) | Ação Técnica |
 | :--- | :--- | :--- |
-| `< 20` sessões totais e `< 10` sessões de grupo | `insufficient_data` | Manter coleta em produção/homologação antes de decidir. |
-| `turn_configured_pct < 80%` | `fix_turn_first` | Corrigir secrets `CLOUDFLARE_TURN_KEY_ID` / `CLOUDFLARE_TURN_KEY_API_TOKEN` ou erro na Edge Function `turn-credentials` antes de cogitar SFU. |
-| `turn_configured_pct >= 80%` e grupos com `failure_rate_pct <= 10%`, `worst_loss_pct <= 5%`, `worst_rtt_ms <= 300ms` | `keep_mesh` | Manter WebRTC mesh atual (custo zero de SFU). |
-| `turn_configured_pct >= 80%` e grupos com `failure_rate_pct > 10%` ou `worst_loss_pct > 5%` ou `worst_rtt_ms > 300ms` | `evaluate_sfu` | Propor aprovação formal da **Etapa 2** (LiveKit Cloud SFU para grupos, mantendo mesh em DMs). |
+| `< 20` sessões totais e `< 10` sessões de grupo | `insufficient_data` | Manter coleta em produção/homologação antes de adicionar complexidade de SFU. |
+| `turn_configured_pct < 80%` | `fix_turn_first` | Configurar/corrigir `CLOUDFLARE_TURN_KEY_ID` e `CLOUDFLARE_TURN_KEY_API_TOKEN` na Edge Function `turn-credentials` antes de avaliar SFU. |
+| `turn_configured_pct >= 80%` e grupos com `failure_rate_pct <= 10%`, `worst_loss_pct <= 5%`, `worst_rtt_ms <= 300ms` | `keep_mesh` | Manter topologia WebRTC mesh atual (custo operacional zero de SFU). |
+| `turn_configured_pct >= 80%` e grupos com `failure_rate_pct > 10%` ou `worst_loss_pct > 5%` ou `worst_rtt_ms > 300ms` | `evaluate_sfu` | Submeter aprovação explícita para a **Etapa 2** (SFU LiveKit Cloud apenas para grupos `isGroup === true`, preservando mesh P2P em DMs 1:1). |
 
-### Resumo de Custos, Limites e Fallback da Etapa 2 (Condicional)
-- **Provedor proposto:** LiveKit Cloud apenas para grupos (`isGroup === true`), DMs 1:1 continuam em WebRTC mesh.
-- **Limites/Custos:** Build (gratuito) — 5.000 min/mês de participante, 50 GB egress, 100 conexões simultâneas; Ship — US$ 50/mês (150k min/mês).
-- **Segurança:** Nova Edge Function `livekit-token` valida JWT + membro ativo (`is_active_chat_member`) + ausência de bloqueio (`user_blocks`), emite token HS256 com TTL de 15 min usando secrets server-side (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`).
-- **Fallback automático:** Se `livekit-token` retornar `503`/5xx/timeout, o cliente cai automaticamente para o `VoiceCallSessionManager` mesh atual preservando `notify_incoming_call`, `call_sessions`, timeout 60s, `CallForegroundService` (Android) e compartilhamento de tela.
+### Plano Arquitetural da Etapa 2 (Apenas se `evaluate_sfu` for aprovado)
+- **Escopo:** Somente chamadas de grupo (`isGroup === true`); DMs 1:1 permanecem em WebRTC mesh direto.
+- **Segurança:** Nova Edge Function `livekit-token` validando JWT + `is_active_chat_member` + ausência de `user_blocks`, emitindo token HS256 com TTL de `15 min` via secrets server-side (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`).
+- **Fallback Transparente:** Se `livekit-token` retornar `503`/timeout, o cliente cai automaticamente para `VoiceCallSessionManager` mesh preservando `notify_incoming_call`, `call_sessions` (`60s`), `CallForegroundService` e captura de tela Android.
+
+---
+
+## 5. Navegação
+[[INDEX]] · [[Backend]] · [[Fluxos-Criticos]] · [[Capacitor-Android]] · [[Banco-Dados]] · [[STATE]]

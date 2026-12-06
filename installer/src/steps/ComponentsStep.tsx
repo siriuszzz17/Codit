@@ -60,7 +60,7 @@ export function ComponentsStep({
                 Instalar CODIT (Aplicativo Principal)
               </div>
               <div className="text-[11.5px] text-[#9E98B8]">
-                (Obrigatório - 145 MB)
+                (Obrigatório - ~7 MB para baixar)
               </div>
             </div>
           </div>

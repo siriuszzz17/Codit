@@ -24,6 +24,7 @@ import {
   fetchUserAppearance,
   normalizeAppearancePrefs,
   normalizeEditorPrefs,
+  persistUserAccent,
   persistUserAppearance,
   persistUserEditorPrefs,
   readLocalAppearance,
@@ -62,6 +63,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const editorPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+  const accentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -167,22 +169,37 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     [isConfigured, isOnline, userId],
   );
 
+  const scheduleAccentPersistence = useCallback(
+    (hex: string | null) => {
+      const client = getSupabaseClient();
+      if (!userId || !isConfigured || !isOnline || !client) return;
+      if (accentTimerRef.current !== null) clearTimeout(accentTimerRef.current);
+      // O seletor nativo dispara a cada arrasto.
+      accentTimerRef.current = setTimeout(() => {
+        void persistUserAccent(hex, client).catch(() => undefined);
+      }, 800);
+    },
+    [isConfigured, isOnline, userId],
+  );
+
   const updateAppearance = useCallback(
     (patch: Partial<AppAppearancePrefs>) => {
       setPrefs((current) => {
         const next = normalizeAppearancePrefs({ ...current, ...patch });
         schedulePersistence(next);
+        if ("accentHex" in patch) scheduleAccentPersistence(next.accentHex ?? null);
         return next;
       });
     },
-    [schedulePersistence],
+    [scheduleAccentPersistence, schedulePersistence],
   );
 
   const resetAppearance = useCallback(() => {
     const next = { ...DEFAULT_APPEARANCE_PREFS };
     setPrefs(next);
     schedulePersistence(next);
-  }, [schedulePersistence]);
+    scheduleAccentPersistence(null);
+  }, [scheduleAccentPersistence, schedulePersistence]);
 
   const updateEditorPrefs = useCallback(
     (patch: Partial<EditorPrefs>) => {

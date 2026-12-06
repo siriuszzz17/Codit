@@ -1,32 +1,66 @@
 # Capacitor & Android Nativo — Codit (`TCC-Codit`)
 
-## 1. Configuração Capacitor & Build Android (`v0.1.33`)
+## 1. Configuração de Build & Identidade do Pacote (`v0.1.34`)
 
-- **`capacitor.config.ts`:** `appId: "com.codit.app"`, `appName: "Codit"`, `webDir: "out"`, `server.androidScheme: "https"`, `SystemBars.insetsHandling: "disable"`, `LocalNotifications` (`ic_stat_codit`, `#8B6BFF`), `PushNotifications.presentationOptions: []`.
-- **`android/app/build.gradle`:** `versionCode 34`, `versionName "0.1.33"`, `outputFileName = "Codit-mobile.apk"`, `com.google.firebase:firebase-messaging:25.0.1` + `google-services.json`.
-- Antes de `npm run android:sync`, configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` no ambiente de build; o APK contém a configuração presente durante `npm run build`.
-- **Ponte `window.CoditNative` (`MainActivity.java` & `src/lib/codit-native-bridge.ts`):**
-  - Safe-area/IME (`getInsets`), Screen Share `MediaProjection` (`isScreenCaptureSupported`, `startScreenCapture`, `stopScreenCapture`, `getScreenFrameSeq`, `getScreenFrameDataUrl`, `getScreenDimensions`), Sessão REST (`syncAuthSession`, `clearAuthSession`), Notificações/Chamadas (`showRichNotification`, `dismissNotificationTag`, `startOrUpdateCallNotification`, `stopCallNotification`, `consumePendingNavigationHref`).
-  - Eventos WebView: `codit:native-screen-{started,stopped,cancelled,error}`, `codit:native-call-action`, `codit:native-reply-sent`, `codit:native-notification-reply`, `codit:native-navigate`.
-
----
-
-## 2. Permissões & Serviços (`AndroidManifest.xml`)
-
-- **Permissões:** `INTERNET`, `ACCESS_WIFI_STATE`, `POST_NOTIFICATIONS`, `VIBRATE`, `WAKE_LOCK`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `CAMERA`, `FOREGROUND_SERVICE` + `_MEDIA_PROJECTION`, `_MICROPHONE`, `_MEDIA_PLAYBACK`, `_CAMERA`.
-- **Serviços & Receivers:** `CoditFirebaseMessagingService` (substitui o serviço padrão do Capacitor), `ScreenCaptureService`, `CallForegroundService` (`NOTIFICATION_ID = 4101`), `NotificationActionReceiver` (`ACTION_DIRECT_REPLY`, `ACTION_CALL_TOGGLE_MUTE`, `ACTION_CALL_HANGUP`).
-- **Hardening:** `allowBackup="false"`, `usesCleartextTraffic="false"`, `network_security_config.xml`, header CSP injetado no `BridgeWebViewClient`, tokens cifrados via `AndroidKeyStore` AES-GCM (`NativeSessionStore`), `Intent`s internos assinados em `MainActivity`, `VISIBILITY_PRIVATE` em notificações, allowlist de hosts em `NotificationAvatarLoader`, Deep Link `com.codit.app://auth/callback` e App Links `https://codit-omega.vercel.app/auth/native-callback` (`autoVerify="true"`).
+- **`capacitor.config.ts`:**
+  - `appId: "com.codit.app"`, `appName: "Codit"`, `webDir: "out"`, `server.androidScheme: "https"` (WebView roda em `https://localhost`, exigido para Secure Context de WebRTC, WebCrypto, Audio/MediaRecorder e WASM).
+  - `SystemBars.insetsHandling: "disable"` (a `MainActivity` calcula e injeta manualmente os insets reais de barra de status, gestos e IME/teclado virtual via CSS custom properties `--codit-safe-*`).
+  - `PushNotifications.presentationOptions: []` (o `CoditFirebaseMessagingService` assume 100% da renderização nativa `MessagingStyle` e chamadas).
+- **`android/app/build.gradle`:**
+  - `versionCode 35`, `versionName "0.1.34"`, artefato final renomeado para `Codit-mobile.apk`.
+  - Java 21 / Android SDK 36 + `com.google.firebase:firebase-messaging:25.0.1` (`google-services.json` local/CI).
+- **Regra Crítica de Empacotamento:** O APK carrega os arquivos estáticos gerados em `out/`. Sempre garanta que `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` estejam presentes em `.env.local` **antes** de rodar `npm run android:sync` (`npm run build && cap sync android`).
 
 ---
 
-## 3. Comandos & Diferenças Web vs. WebView
+## 2. Arquitetura das 9 Classes Java (`android/app/src/main/java/com/codit/app/`)
 
-- **Build & Sync:** `npm run android:sync` (`npm run build` + `cap sync android`); build APK em `android/` via `.\gradlew.bat assembleDebug` / `assembleRelease`.
-- **Diferenças Críticas:**
-  - `CapacitorHttp.get` usado em `app-updater.ts` para evitar CORS ao baixar `latest.json`.
-  - `ScreenCaptureService` supre a ausência de `getDisplayMedia` na WebView Android.
-  - Pyodide WASM roda em Web Worker (`https://cdn.jsdelivr.net/pyodide/v0.27.4/full/`) sobre esquema `https://localhost` do Capacitor.
-  - Câmera e microfone estão alinhados e habilitados nas 3 plataformas (Web, Android `CoditWebChromeClient` e Tauri `src-tauri/src/lib.rs`).
+| Classe Java | Papel Técnico & Integrações |
+| :--- | :--- |
+| **`MainActivity.java`** | Registra `@JavascriptInterface` `window.CoditNative`, gerencia Edge-to-Edge/IME insets, injeta cabeçalho CSP nas respostas da WebView (`BridgeWebViewClient`), valida assinatura interna de `Intent`s de navegação/ação, coordena permissão `MediaProjection` e despacha `CustomEvent`s JS para a WebView. |
+| **`NativeSessionStore.java`** | Armazena sessão Supabase (`supabaseUrl`, `anonKey`, `userId`, `accessToken`, `refreshToken`, `expiresAtSec`) em `SharedPreferences` cifrada com **AES-GCM no `AndroidKeyStore`**. Permite ao receptor nativo autenticar chamadas REST mesmo com o processo da WebView morto, fazendo refresh automático do token quando necessário. |
+| **`CoditFirebaseMessagingService.java`** | Substitui o serviço padrão do Capacitor; recebe payloads FCM HTTP v1 `data-only` de alta prioridade (`messages`, `voice_call`, `voice_call_cancel`, alertas sociais) e delega para `CoditNotificationHelper` / `CallForegroundService`. |
+| **`CoditNotificationHelper.java`** | Constrói notificações `NotificationCompat.MessagingStyle` agrupadas por `conversationId`/`tag`, com `VISIBILITY_PRIVATE`, ação inline `RemoteInput` (*Responder*) e botões de atender/recusar chamadas. |
+| **`NotificationActionReceiver.java`** | `BroadcastReceiver` que processa `ACTION_DIRECT_REPLY` (lê texto do `RemoteInput`, obtém JWT válido no `NativeSessionStore`, chama `POST /functions/v1/send-push` com `kind: "notification_reply"` e avisa a WebView se ativa), `ACTION_CALL_TOGGLE_MUTE` e `ACTION_CALL_HANGUP`. |
+| **`NotificationAvatarLoader.java`** | Baixa e recorta avatares circulares para notificações em background, aplicando timeout curto, limite de bytes e allowlist estrita de domínios HTTPS (`*.supabase.co`, `*.googleusercontent.com`, `avatars.githubusercontent.com`). |
+| **`CallForegroundService.java`** | Foreground Service (`NOTIFICATION_ID = 4101`, tipos `microphone`, `camera`, `mediaPlayback`) que mantém `PARTIAL_WAKE_LOCK` + `WIFI_MODE_FULL_HIGH_PERF` durante chamadas WebRTC com tela bloqueada ou app minimizado. |
+| **`ScreenCaptureService.java`** | Foreground Service (`mediaProjection`) + `VirtualDisplay` + `ImageReader` que captura quadros da tela do Android e os expõe via `getScreenFrameSeq()` / `getScreenFrameDataUrl()` para suprir a ausência de `navigator.mediaDevices.getDisplayMedia` na WebView Android (`webrtc-media.ts`). |
+| **`CoditWebChromeClient.java`** | Concede permissões de WebRTC (`RESOURCE_AUDIO_CAPTURE`, `RESOURCE_VIDEO_CAPTURE`) à origem local confiável `https://localhost` após checar permissões de runtime do Android (`RECORD_AUDIO`, `CAMERA`). |
 
-## 4. Navegação
-[[INDEX]] · [[Auth-Seguranca]] · [[Backend]] · [[Frontend]] · [[Fluxos-Criticos]] · [[STATE]]
+---
+
+## 3. Contrato da Ponte `window.CoditNative` (`src/lib/codit-native-bridge.ts`)
+
+### 3.1 Métodos JS → Java
+- **Layout & Navegação:** `getInsets(): string` (JSON `{ top, right, bottom, left, imeBottom }`) · `consumePendingNavigationHref(): string`.
+- **Sessão Background:** `syncAuthSession(sessionJson: string): void` · `clearAuthSession(): void`.
+- **Notificações & Chamadas:** `showRichNotification(payloadJson: string): void` · `dismissNotificationTag(tag: string): void` · `startOrUpdateCallNotification(callJson: string): void` · `stopCallNotification(): void`.
+- **Compartilhamento de Tela:** `isScreenCaptureSupported(): boolean` · `startScreenCapture(): void` · `stopScreenCapture(): void` · `getScreenFrameSeq(): number` · `getScreenFrameDataUrl(): string` · `getScreenDimensions(): string`.
+
+### 3.2 Eventos Java → WebView (`window.addEventListener(...)`)
+- **Captura de Tela:** `codit:native-screen-started`, `codit:native-screen-stopped`, `codit:native-screen-cancelled`, `codit:native-screen-error`.
+- **Controles de Chamada (`NativeCallActionDetail`):** `codit:native-call-action` (`{ action: "toggle-mute" | "hangup" | "return", conversationId }`).
+- **Respostas Rápidas (`NativeReplyEventDetail`):** `codit:native-reply-sent` / `codit:native-notification-reply` (`{ conversationId, content, sentViaRest }`).
+- **Roteamento Interno:** `codit:native-navigate` (encaminhado ao router Next.js sem full reload).
+
+---
+
+## 4. Permissões, Hardening & Diferenças Web vs. WebView
+
+- **`AndroidManifest.xml` & Rede:**
+  - `android:allowBackup="false"` e `android:usesCleartextTraffic="false"` + `res/xml/network_security_config.xml` (apenas HTTPS).
+  - Deep link customizado `com.codit.app://auth/callback` + App Link verificado `https://codit-omega.vercel.app/auth/native-callback` (`android:autoVerify="true"`).
+- **Diferenças Críticas de Runtime:**
+  1. **Download de Manifesto OTA (`src/lib/app-updater.ts`):** usa `CapacitorHttp.get` no Android para ler `latest.json` do GitHub Releases sem bloqueio de CORS no redirecionamento `302`.
+  2. **Service Worker Desativado no Capacitor:** `ServiceWorkerRegister` detecta ambiente nativo (`window.CoditNative` / protocolo Capacitor) e não registra `/sw.js`, pois os assets já são locais no APK e o push é tratado nativamente pelo FCM.
+  3. **Teclado Virtual (IME):** sincronizado em conjunto por `NativeInsetsSync` (`--codit-ime-bottom`) e `useVisualViewport` para evitar que a barra de digitação de `/mensagens` ou o cursor do CodeMirror em `/projetos` fiquem escondidos atrás do teclado.
+
+---
+
+## 5. Comandos de Build & Verificação
+- Sincronizar Web → Android: `npm run android:sync`
+- Abrir no Android Studio: `npm run android:open`
+- Compilar APK Debug (linha de comando / CI): `cd android && .\gradlew.bat assembleDebug --no-daemon`
+
+## 6. Navegação
+[[INDEX]] · [[Auth-Seguranca]] · [[Arquitetura]] · [[Backend]] · [[Frontend]] · [[Fluxos-Criticos]] · [[STATE]]

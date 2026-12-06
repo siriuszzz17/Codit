@@ -123,6 +123,15 @@ function nextLocalNotificationId(): number {
   return lastLocalNotificationId;
 }
 
+/** Chamada toca também com a janela à vista mas sem foco. */
+export function shouldRaiseSystemAlert(
+  category: string | undefined,
+  visibility: DocumentVisibilityState,
+  focused: boolean,
+): boolean {
+  return visibility !== "visible" || (category === "voice_call" && !focused);
+}
+
 export async function showSystemNotification(
   title: string,
   body: string | null,
@@ -132,7 +141,11 @@ export async function showSystemNotification(
   if (
     typeof window === "undefined" ||
     typeof document === "undefined" ||
-    document.visibilityState === "visible"
+    !shouldRaiseSystemAlert(
+      metadata?.category,
+      document.visibilityState,
+      document.hasFocus?.() ?? true,
+    )
   ) {
     return;
   }

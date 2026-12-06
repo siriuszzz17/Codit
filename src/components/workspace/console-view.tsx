@@ -1,0 +1,86 @@
+"use client";
+
+import {
+  clearRunLogs,
+  useRunLogs,
+  type RunLogEntry,
+  type RunLogLevel,
+} from "@/modules/workspace/run-session-store";
+
+const LEVEL_CLASS: Record<RunLogLevel, string> = {
+  log: "text-[var(--status-success)]",
+  info: "text-[var(--status-success)]",
+  warn: "text-[var(--accent-primary)]",
+  error: "text-[var(--status-error)]",
+};
+
+interface ConsoleViewProps {
+  sessionId: string;
+  className?: string;
+  bodyClassName?: string;
+}
+
+export function ConsoleView({ sessionId, ...props }: ConsoleViewProps) {
+  const logs = useRunLogs(sessionId);
+  return (
+    <ConsoleList
+      {...props}
+      logs={logs}
+      onClear={() => clearRunLogs(sessionId)}
+    />
+  );
+}
+
+interface ConsoleListProps {
+  logs: readonly RunLogEntry[];
+  onClear: () => void;
+  className?: string;
+  bodyClassName?: string;
+}
+
+export function ConsoleList({
+  logs,
+  onClear,
+  className = "",
+  bodyClassName = "",
+}: ConsoleListProps) {
+  return (
+    <div className={`flex min-h-0 flex-col codit-code-surface ${className}`}>
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3 font-mono text-[11px]">
+        <span className="uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+          console ({logs.length})
+        </span>
+        {logs.length > 0 ? (
+          <button
+            type="button"
+            onClick={onClear}
+            className="font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+          >
+            Limpar
+          </button>
+        ) : null}
+      </div>
+      <div
+        role="log"
+        className={`min-h-0 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed ${bodyClassName}`}
+      >
+        {logs.length === 0 ? (
+          <p className="text-[var(--text-muted)]">
+            Nenhuma saída. Use console.log(...) para inspecionar valores.
+          </p>
+        ) : (
+          <ul className="space-y-1">
+            {logs.map((entry) => (
+              <li key={entry.id} className={LEVEL_CLASS[entry.level]}>
+                <span className="mr-1.5 opacity-65">[{entry.level}]</span>
+                <span className="whitespace-pre-wrap break-all">
+                  {entry.text}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}

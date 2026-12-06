@@ -150,4 +150,61 @@ test.describe("Estúdio de Projetos", () => {
       await cleanupUsersByIds(admin, createdIds);
     }
   });
+
+  test("mantém consoles independentes em tela cheia e restaura o layout", async ({
+    page,
+  }) => {
+    const admin = createServiceRoleClient();
+    const user = makeUniqueUser("windows");
+    const createdIds: string[] = [];
+
+    try {
+      await signUpViaUi(page, user);
+      const userId = await findUserIdByEmail(admin, user.email);
+      if (userId) createdIds.push(userId);
+
+      await page.goto("/projetos");
+      await page.getByRole("button", { name: "Novo projeto" }).first().click();
+      await page
+        .getByRole("button", { name: "Abrir IDE em tela cheia" })
+        .click();
+      await page
+        .getByRole("button", { name: "Abrir menu de ferramentas" })
+        .click();
+      await page.getByRole("menuitem", { name: /Novo console/ }).click();
+      await page
+        .getByRole("button", { name: "Abrir menu de ferramentas" })
+        .click();
+      await page.getByRole("menuitem", { name: /Novo console/ }).click();
+
+      const consoles = page.locator("section[aria-label^='Console']");
+      await expect(consoles).toHaveCount(2);
+
+      const editor = page.locator(".cm-content:visible").first();
+      await editor.click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press("Control+A");
+      await page.keyboard.insertText(
+        '<script>console.log("sinal-vivo")</script>',
+      );
+      await expect(consoles.nth(1).getByText("sinal-vivo").first()).toBeVisible(
+        { timeout: 10_000 },
+      );
+
+      await page
+        .getByRole("button", { name: "Minimizar Console · principal" })
+        .first()
+        .click();
+      await page
+        .getByRole("group", { name: "Janelas minimizadas" })
+        .getByRole("button")
+        .click();
+      await expect(consoles.first()).toBeVisible();
+
+      await page.reload();
+      await page.getByRole("button", { name: "Novo projeto" }).first().click();
+      await expect(consoles).toHaveCount(2);
+    } finally {
+      await cleanupUsersByIds(admin, createdIds);
+    }
+  });
 });

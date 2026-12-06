@@ -32,6 +32,8 @@ import org.json.JSONObject;
  */
 public final class CoditNotificationHelper {
     public static final String HIGH_PRIORITY_CHANNEL_ID = "codit_alerts_high_v1";
+    public static final String INCOMING_CALL_CHANNEL_ID = "codit_incoming_calls_v1";
+    private static final long INCOMING_CALL_TIMEOUT_MS = 60_000L;
     public static final String ONGOING_CALL_CHANNEL_ID = "codit_calls_ongoing_v1";
     public static final String KEY_REMOTE_INPUT_REPLY = "codit_reply_text";
 
@@ -121,6 +123,24 @@ public final class CoditNotificationHelper {
             .build();
         highChannel.setSound(Settings.System.DEFAULT_NOTIFICATION_URI, audioAttributes);
         manager.createNotificationChannel(highChannel);
+
+        NotificationChannel incomingCallChannel = new NotificationChannel(
+            INCOMING_CALL_CHANNEL_ID,
+            "Chamadas recebidas",
+            NotificationManager.IMPORTANCE_HIGH
+        );
+        incomingCallChannel.setDescription("Toque quando alguém liga para você no Codit.");
+        incomingCallChannel.enableVibration(true);
+        incomingCallChannel.setVibrationPattern(new long[] { 0L, 900L, 600L, 900L });
+        incomingCallChannel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+        incomingCallChannel.setSound(
+            Settings.System.DEFAULT_RINGTONE_URI,
+            new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        );
+        manager.createNotificationChannel(incomingCallChannel);
 
         NotificationChannel ongoingCallChannel = new NotificationChannel(
             ONGOING_CALL_CHANNEL_ID,
@@ -298,9 +318,11 @@ public final class CoditNotificationHelper {
             .setContentText("Você tem uma nova notificação.")
             .build();
 
+        boolean isIncomingCall = "voice_call".equals(spec.category);
+
         NotificationCompat.Builder builder = new NotificationCompat.Builder(
             context,
-            HIGH_PRIORITY_CHANNEL_ID
+            isIncomingCall ? INCOMING_CALL_CHANNEL_ID : HIGH_PRIORITY_CHANNEL_ID
         )
             .setSmallIcon(R.drawable.ic_stat_codit)
             .setLargeIcon(largeIcon)
@@ -378,15 +400,36 @@ public final class CoditNotificationHelper {
 
             builder.addAction(replyAction);
         } else {
-            if ("voice_call".equals(spec.category)) {
+            if (isIncomingCall) {
                 builder.setCategory(NotificationCompat.CATEGORY_CALL);
+                builder.setPriority(NotificationCompat.PRIORITY_MAX);
+                builder.setTimeoutAfter(INCOMING_CALL_TIMEOUT_MS);
+                builder.setSound(Settings.System.DEFAULT_RINGTONE_URI);
+                builder.setVibrate(new long[] { 0L, 900L, 600L, 900L });
+
+                Intent declineIntent = new Intent(context, NotificationActionReceiver.class);
+                declineIntent.setAction(NotificationActionReceiver.ACTION_CALL_DECLINE);
+                declineIntent.putExtra(EXTRA_NOTIFICATION_TAG, spec.tag);
+                PendingIntent declinePendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    reqBase + 2,
+                    declineIntent,
+                    immutableFlags
+                );
+                builder.addAction(R.drawable.ic_stat_codit, "Recusar", declinePendingIntent);
+                builder.addAction(R.drawable.ic_stat_codit, "Atender", contentPendingIntent);
             } else {
                 builder.setCategory(NotificationCompat.CATEGORY_SOCIAL);
             }
             builder.setStyle(new NotificationCompat.BigTextStyle().bigText(safeBody));
         }
 
-        manager.notify(spec.tag, TAGGED_NOTIFICATION_ID, builder.build());
+        Notification built = builder.build();
+        if (isIncomingCall) {
+            // Repete o toque até a pessoa agir, a chamada ser cancelada ou o tempo acabar.
+            built.flags |= Notification.FLAG_INSISTENT;
+        }
+        manager.notify(spec.tag, TAGGED_NOTIFICATION_ID, built);
     }
 
     /**

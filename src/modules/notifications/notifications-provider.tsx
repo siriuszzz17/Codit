@@ -1,5 +1,6 @@
 "use client";
 
+import { isTauriDesktop } from "@/lib/desktop-updater";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -276,7 +277,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         return next;
       });
 
-      if (delivery.allowBrowserPush) {
+      // No desktop não há push remoto: o aviso do sistema é o único fora da janela.
+      if (delivery.allowBrowserPush || isTauriDesktop()) {
         void showSystemNotification(item.title, item.body, item.linkHref, {
           category: "voice_call",
           conversationId: notice.conversationId,

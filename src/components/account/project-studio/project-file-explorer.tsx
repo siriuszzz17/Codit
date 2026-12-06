@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type DragEvent,
   type FormEvent,
   type MouseEvent,
 } from "react";
@@ -93,6 +94,7 @@ interface ProjectFileExplorerProps {
   onDuplicateFile: (filePath: string) => string | null;
   onDeleteFile: (filePath: string) => string | null;
   onDeleteFolder: (folderPath: string) => string | null;
+  onMoveFolder: (folderPath: string, newFolderPath: string) => string | null;
   onSetEntryFile: (filePath: string) => void;
 }
 
@@ -110,6 +112,7 @@ export function ProjectFileExplorer({
   onDuplicateFile,
   onDeleteFile,
   onDeleteFolder,
+  onMoveFolder,
   onSetEntryFile,
 }: ProjectFileExplorerProps) {
   const filePaths = useMemo(() => Object.keys(files), [files]);
@@ -139,6 +142,90 @@ export function ProjectFileExplorer({
   } | null>(null);
 
   const longPressTimerRef = useRef<number | null>(null);
+
+  const [dragNode, setDragNode] = useState<{
+    path: string;
+    type: "file" | "folder";
+  } | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [moveMenuPath, setMoveMenuPath] = useState<string | null>(null);
+
+  const allFolders = useMemo(() => {
+    const set = new Set<string>();
+    function walk(nodes: TreeNode[]) {
+      for (const node of nodes) {
+        if (node.type === "folder") {
+          set.add(node.path);
+          walk(node.children);
+        }
+      }
+    }
+    walk(tree);
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [tree]);
+
+  function parentOf(path: string): string {
+    const idx = path.lastIndexOf("/");
+    return idx === -1 ? "" : path.slice(0, idx);
+  }
+
+  function baseName(path: string): string {
+    const idx = path.lastIndexOf("/");
+    return idx === -1 ? path : path.slice(idx + 1);
+  }
+
+  function canDropInto(
+    source: { path: string; type: "file" | "folder" },
+    destFolder: string,
+  ): boolean {
+    if (parentOf(source.path) === destFolder) return false;
+    if (source.type === "folder") {
+      if (destFolder === source.path) return false;
+      if (destFolder.startsWith(`${source.path}/`)) return false;
+    }
+    return true;
+  }
+
+  function moveNodeTo(
+    source: { path: string; type: "file" | "folder" },
+    destFolder: string,
+  ) {
+    setContextMenu(null);
+    setMoveMenuPath(null);
+    if (!canDropInto(source, destFolder)) return;
+    const name = baseName(source.path);
+    const target = destFolder ? `${destFolder}/${name}` : name;
+    const err =
+      source.type === "file"
+        ? onRenameFile(source.path, target)
+        : onMoveFolder(source.path, target);
+    setInlineError(err);
+    if (!err && destFolder) {
+      setCollapsedFolders((prev) => {
+        if (!prev.has(destFolder)) return prev;
+        const next = new Set(prev);
+        next.delete(destFolder);
+        return next;
+      });
+    }
+  }
+
+  function handleDragOverTarget(event: DragEvent, destFolder: string) {
+    if (readOnly || !dragNode || !canDropInto(dragNode, destFolder)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "move";
+    if (dropTarget !== destFolder) setDropTarget(destFolder);
+  }
+
+  function handleDropOnTarget(event: DragEvent, destFolder: string) {
+    event.preventDefault();
+    event.stopPropagation();
+    const source = dragNode;
+    setDragNode(null);
+    setDropTarget(null);
+    if (source) moveNodeTo(source, destFolder);
+  }
 
   function toggleFolder(folderPath: string) {
     setCollapsedFolders((prev) => {
@@ -304,11 +391,35 @@ export function ProjectFileExplorer({
             </div>
           ) : (
             <div
+              draggable={!readOnly}
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", node.path);
+                setDragNode({ path: node.path, type: node.type });
+              }}
+              onDragEnd={() => {
+                setDragNode(null);
+                setDropTarget(null);
+              }}
+              onDragOver={
+                isFolder
+                  ? (e) => handleDragOverTarget(e, node.path)
+                  : (e) => handleDragOverTarget(e, parentOf(node.path))
+              }
+              onDrop={
+                isFolder
+                  ? (e) => handleDropOnTarget(e, node.path)
+                  : (e) => handleDropOnTarget(e, parentOf(node.path))
+              }
               onContextMenu={(e) => handleNodeContextMenu(e, node)}
               onTouchStart={() => handleTouchStart(node)}
               onTouchEnd={cancelTouchLongPress}
               onTouchMove={cancelTouchLongPress}
               className={`group flex min-h-9 items-center justify-between gap-1 rounded-md pr-1 transition-colors ${
+                isFolder && dropTarget === node.path
+                  ? "bg-[var(--accent-soft)] outline outline-1 outline-[var(--accent-primary)]"
+                  : ""
+              } ${
                 isActive
                   ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
@@ -387,6 +498,37 @@ export function ProjectFileExplorer({
                   <button
                     type="button"
                     role="menuitem"
+                    aria-expanded={moveMenuPath === node.path}
+                    onClick={() =>
+                      setMoveMenuPath((cur) => (cur === node.path ? null : node.path))
+                    }
+                    className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                  >
+                    Mover para...
+                  </button>
+                  {moveMenuPath === node.path ? (
+                    <div className="mx-1 mb-1 flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1">
+                      {["", ...allFolders]
+                        .filter((dest) =>
+                          canDropInto({ path: node.path, type: node.type }, dest),
+                        )
+                        .map((dest) => (
+                          <button
+                            key={dest || "__root__"}
+                            type="button"
+                            onClick={() =>
+                              moveNodeTo({ path: node.path, type: node.type }, dest)
+                            }
+                            className="min-h-8 truncate rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                          >
+                            {dest ? `${dest}/` : "/ (raiz do projeto)"}
+                          </button>
+                        ))}
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    role="menuitem"
                     onClick={() => {
                       setContextMenu(null);
                       const err = onDeleteFolder(node.path);
@@ -432,6 +574,37 @@ export function ProjectFileExplorer({
                   >
                     Duplicar
                   </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-expanded={moveMenuPath === node.path}
+                    onClick={() =>
+                      setMoveMenuPath((cur) => (cur === node.path ? null : node.path))
+                    }
+                    className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                  >
+                    Mover para...
+                  </button>
+                  {moveMenuPath === node.path ? (
+                    <div className="mx-1 mb-1 flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1">
+                      {["", ...allFolders]
+                        .filter((dest) =>
+                          canDropInto({ path: node.path, type: node.type }, dest),
+                        )
+                        .map((dest) => (
+                          <button
+                            key={dest || "__root__"}
+                            type="button"
+                            onClick={() =>
+                              moveNodeTo({ path: node.path, type: node.type }, dest)
+                            }
+                            className="min-h-8 truncate rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                          >
+                            {dest ? `${dest}/` : "/ (raiz do projeto)"}
+                          </button>
+                        ))}
+                    </div>
+                  ) : null}
                   <button
                     type="button"
                     role="menuitem"
@@ -555,7 +728,15 @@ export function ProjectFileExplorer({
         </div>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+      <div
+        onDragOver={(e) => handleDragOverTarget(e, "")}
+        onDrop={(e) => handleDropOnTarget(e, "")}
+        className={`min-h-0 flex-1 overflow-y-auto p-1.5 ${
+          dragNode && dropTarget === ""
+            ? "outline outline-1 -outline-offset-2 outline-[var(--accent-primary)]"
+            : ""
+        }`}
+      >
         {renderNodes(tree, 0)}
       </div>
     </div>

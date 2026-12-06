@@ -1,0 +1,7 @@
+{
+  "name": "codit-agent-sidecar",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "bin": { "codit-mcp": "src/mcp.mjs" }
+}

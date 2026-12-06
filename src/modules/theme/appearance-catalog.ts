@@ -40,6 +40,8 @@ export interface AppAppearancePrefs {
   appTheme: AppThemeId;
   wallpaperPreset: WallpaperPresetId;
   wallpaperIntensity: WallpaperIntensity;
+  /** Cor de destaque própria; ausente usa a do tema. */
+  accentHex?: string | null;
 }
 
 export const APP_COLOR_MODE_IDS: readonly AppColorMode[] = [
@@ -243,7 +245,8 @@ export function isDefaultAppearance(prefs: AppAppearancePrefs): boolean {
     prefs.colorMode === DEFAULT_APPEARANCE_PREFS.colorMode &&
     prefs.appTheme === DEFAULT_APPEARANCE_PREFS.appTheme &&
     prefs.wallpaperPreset === DEFAULT_APPEARANCE_PREFS.wallpaperPreset &&
-    prefs.wallpaperIntensity === DEFAULT_APPEARANCE_PREFS.wallpaperIntensity
+    prefs.wallpaperIntensity === DEFAULT_APPEARANCE_PREFS.wallpaperIntensity &&
+    !prefs.accentHex
   );
 }
 

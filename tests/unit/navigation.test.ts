@@ -125,3 +125,10 @@ describe("social event bus", () => {
     }
   });
 });
+
+describe("detached studio window route", () => {
+  it("renders without the application navigation shell", () => {
+    expect(shouldShowTopNavbar("/projetos/janela/")).toBe(false);
+    expect(shouldShowTopNavbar("/projetos")).toBe(true);
+  });
+});

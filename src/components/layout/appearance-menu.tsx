@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AccentPicker } from "@/components/layout/accent-picker";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { LOCALE_PREFERENCE_OPTIONS } from "@/modules/i18n/locale-catalog";
@@ -169,6 +170,8 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
           })}
         </div>
       </div>
+
+      <AccentPicker />
 
       {/* Papéis de parede leves (CSS + SVG inline) */}
       <div className="space-y-2">

@@ -6,6 +6,7 @@ import {
   ProfileCustomizerPanel,
   type ProfileDraftState,
 } from "@/components/account/profile-customizer-panel";
+import { AiAccountPanel } from "@/components/ai/ai-account-panel";
 import { PrivacyDataPanel } from "@/components/account/privacy-data-panel";
 import { ProfileHeroCard } from "@/components/account/profile-hero-card";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
@@ -552,6 +553,8 @@ export function AccountWorkspace() {
         }}
         onSave={handleSaveProfile}
       />
+
+      <AiAccountPanel />
 
       <PrivacyDataPanel
         userId={user.id}

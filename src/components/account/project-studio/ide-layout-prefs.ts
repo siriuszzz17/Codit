@@ -1,9 +1,20 @@
+export type PreviewDock = "auto" | "bottom" | "right" | "floating";
+
+export interface FloatRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface IdeLayoutPrefs {
   sidebarWidth: number;
   sidebarOpen: boolean;
   bottomHeight: number;
   bottomOpen: boolean;
   rightOctopyOpen: boolean;
+  previewDock: PreviewDock;
+  floatRect: FloatRect;
 }
 
 export const IDE_LAYOUT_STORAGE_KEY = "codit:ide-layout:v1";
@@ -14,6 +25,8 @@ export const DEFAULT_IDE_LAYOUT_PREFS: IdeLayoutPrefs = {
   bottomHeight: 240,
   bottomOpen: true,
   rightOctopyOpen: false,
+  previewDock: "auto",
+  floatRect: { x: 120, y: 120, width: 520, height: 380 },
 };
 
 export function clampSidebarWidth(width: number): number {
@@ -24,6 +37,22 @@ export function clampSidebarWidth(width: number): number {
 export function clampBottomHeight(height: number): number {
   if (!Number.isFinite(height)) return DEFAULT_IDE_LAYOUT_PREFS.bottomHeight;
   return Math.max(140, Math.min(540, Math.round(height)));
+}
+
+export function clampFloatRect(rect: Partial<FloatRect> | undefined): FloatRect {
+  const base = DEFAULT_IDE_LAYOUT_PREFS.floatRect;
+  const num = (v: unknown, fb: number) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fb;
+  const vw = typeof window === "undefined" ? 1280 : window.innerWidth;
+  const vh = typeof window === "undefined" ? 800 : window.innerHeight;
+  const width = Math.max(280, Math.min(num(rect?.width, base.width), vw));
+  const height = Math.max(180, Math.min(num(rect?.height, base.height), vh));
+  return {
+    width,
+    height,
+    x: Math.max(0, Math.min(num(rect?.x, base.x), vw - 80)),
+    y: Math.max(0, Math.min(num(rect?.y, base.y), vh - 48)),
+  };
 }
 
 export function readIdeLayoutPrefs(): IdeLayoutPrefs {
@@ -58,6 +87,13 @@ export function readIdeLayoutPrefs(): IdeLayoutPrefs {
         typeof parsed.rightOctopyOpen === "boolean"
           ? parsed.rightOctopyOpen
           : DEFAULT_IDE_LAYOUT_PREFS.rightOctopyOpen,
+      previewDock:
+        parsed.previewDock === "bottom" ||
+        parsed.previewDock === "right" ||
+        parsed.previewDock === "floating"
+          ? parsed.previewDock
+          : "auto",
+      floatRect: clampFloatRect(parsed.floatRect),
     };
   } catch {
     return DEFAULT_IDE_LAYOUT_PREFS;

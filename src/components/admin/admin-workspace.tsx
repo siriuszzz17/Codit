@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AdminAiTab } from "@/components/admin/admin-ai-tab";
 import { AdminBadgesTab } from "@/components/admin/admin-badges-tab";
 import { AdminRolesTab } from "@/components/admin/admin-roles-tab";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { getRoleDisplayLabel } from "@/modules/auth/role-guards";
 
-type AdminTabId = "badges" | "admins";
+type AdminTabId = "badges" | "admins" | "ai";
 
 export function AdminWorkspace() {
   const {
@@ -148,10 +149,25 @@ export function AdminWorkspace() {
               Administradores
             </button>
           ) : null}
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("ai")}
+            aria-current={effectiveTab === "ai" ? "page" : undefined}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+              effectiveTab === "ai"
+                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            IA
+          </button>
         </nav>
       </header>
 
-      {effectiveTab === "badges" ? (
+      {effectiveTab === "ai" ? (
+        <AdminAiTab isFounder={isFounder} />
+      ) : effectiveTab === "badges" ? (
         <AdminBadgesTab
           actorId={user.id}
           isFounder={isFounder}

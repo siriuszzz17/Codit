@@ -1,65 +1,57 @@
-# DESIGN.md — Codit Design System
+# DESIGN.md — Especificação Visual e Tokens Semânticos (`v0.1.33`)
 
-## 1. Direção Estética ("Craft Studio", não "AI SaaS")
-O Codit é um estúdio de código com comunidade e tutoria socrática (**Octopy**), rodando em Web/PWA, Desktop e Android.
-O visual deve transmitir a sensação de uma **ferramenta de engenharia autoral** (referências: Linear, Raycast, Zed, GitHub) combinada com clareza editorial — **nunca** um template genérico de startup de IA.
+## 1. Direção Estética ("Craft Studio", nunca "AI SaaS")
+O Codit é um estúdio de código multi-arquivo com comunidade, mensagens ricas e tutoria socrática (**Octopy**), rodando em Web/PWA, Desktop Windows e Android.
+O visual transmite uma **ferramenta de engenharia autoral** (referências: Linear, Raycast, Zed, GitHub) combinada com clareza editorial — **nunca** um template genérico de startup de IA.
 
 ### Regras Inegociáveis (Anti-AI Slop)
-- **PROIBIDO:** Gradientes roxo/índigo/ciano, brilho neon (`shadow-[0_0_20px_...]`), `backdrop-blur` exagerado (glassmorphism), fundos `#000000` puros com texto `#FFFFFF` puro, e grades repetitivas de 3 ou 4 cards iguais com ícones genéricos dentro de círculos coloridos.
-- **PROIBIDO:** Mais de 2 CTAs (botões de ação) no mesmo bloco visual. Toda tela tem **1 ação primária** e no máximo **1 secundária**.
-- **OBRIGATÓRIO:** Separação por **hairlines** (`border-b`, `border-r` de `1px`) e contraste de superfície sólido em vez de sombras difusas (`shadow-lg`, `shadow-xl`).
-- **OBRIGATÓRIO:** Densidade funcional. Interfaces de código, feed e chat devem aproveitar a largura útil com margens precisas, sem "ar desperdiçado".
+- **PROIBIDO:** Gradientes roxo/índigo/ciano decorativos em painéis de UI, brilho neon (`shadow-[0_0_20px_...]`), `backdrop-blur` exagerado fora de barras/scrims funcionais, fundos `#000000` puros com texto `#FFFFFF` puro, e grades repetitivas de 3–4 cards idênticos com ícones em círculos coloridos.
+- **PROIBIDO:** Mais de 2 CTAs competindo no mesmo bloco visual. Toda seção tem **1 ação primária** e no máximo **1 secundária**.
+- **PROIBIDO:** Cores utilitárias hardcoded (`bg-zinc-900`, `text-slate-400`, `border-gray-800`) em componentes de layout — toda superfície, texto e borda **deve** usar os tokens CSS abaixo para respeitar os 6 temas e o modo claro/escuro.
+- **OBRIGATÓRIO:** Separação por **hairlines** (`border-b`, `border-r` de `1px` em `--border-subtle`) e contraste sólido de superfície em vez de sombras difusas (`shadow-lg`, `shadow-xl`).
 
 ---
 
-## 2. Tokens de Cor (Tailwind CSS v4 `@theme` / CSS Variables)
-
-O sistema usa **neutros com temperatura consistente (Slate/Zinc frio-neutro)** e **apenas uma cor de destaque funcional (Âmbar/Tangerina)** para ações primárias, reservando verde/vermelho/azul estritamente para semântica de código e status.
-
-Como o Codit possui menu de **Aparência** (tema + papel de parede), toda cor deve passar por tokens semânticos — **nunca** use cores hardcoded (`bg-zinc-900`, `text-purple-500`) direto nos componentes.
+## 2. Tokens de Cor (`src/app/globals.css` — Tailwind CSS v4)
 
 ```css
-/* globals.css / tokens.css */
 :root {
   /* Modo Escuro (Padrão do Estúdio) */
-  --bg-canvas: #0D0E11;        /* Fundo principal do app */
-  --bg-surface: #13151A;       /* Painéis, sidebar, editor */
-  --bg-elevated: #1A1D24;      /* Popovers, hover, inputs ativos */
-  --bg-code: #0A0B0E;          /* Área interna do Sandbox / código */
+  --bg-canvas: #0D0E11;        /* Fundo principal do app (recebe wallpaper sutil se ativo) */
+  --bg-surface: #13151A;       /* Painéis, sidebar, cards de leitura */
+  --bg-elevated: #1A1D24;      /* Popovers, hover, menus, inputs em foco */
+  --bg-code: #0A0B0E;          /* CodeMirror 6, console e blocos de código */
 
-  --border-subtle: #23262F;    /* Divisórias padrão (hairlines) */
-  --border-strong: #323744;    /* Hover de borda, inputs em foco */
+  --border-subtle: #23262F;    /* Divisórias padrão (hairlines 1px) */
+  --border-strong: #323744;    /* Hover de borda, inputs ativos */
 
-  --text-primary: #ECEEF2;     /* Títulos e texto principal */
-  --text-secondary: #9AA0AE;   /* Descrições, metadados */
-  --text-muted: #666C7A;       /* Timestamps, placeholders, @usuário secundário */
+  --text-primary: #ECEEF2;     /* Títulos e leitura primária */
+  --text-secondary: #9AA0AE;   /* Descrições e textos de apoio */
+  --text-muted: #666C7A;       /* Timestamps, placeholders, metadados secundários */
 
-  /* Cor de Destaque Única (Ação Primária / Marca) */
-  --accent-primary: #F59E0B;       /* Amber 500 — Botão primário, foco */
-  --accent-primary-hover: #D97706; /* Amber 600 */
-  --accent-primary-fg: #0D0E11;    /* Texto escuro sobre botão âmbar (alto contraste) */
+  /* Destaque Primário (Sobrescrito dinamicamente pelos 6 temas em data-ui-theme) */
+  --accent-primary: #F59E0B;
+  --accent-primary-hover: #D97706;
+  --accent-primary-fg: #0D0E11;
   --accent-soft: rgba(245, 158, 11, 0.12);
 
-  /* Semântica Estrita (Nunca usar como decoração) */
-  --status-success: #22C55E;   /* Código rodando, teste passou, online */
-  --status-error: #EF4444;     /* Erro de sintaxe, alerta */
-  --status-voice: #38BDF8;     /* Sala de voz ativa / compartilhamento de tela */
-  --octopy-accent: #10B981;    /* Identidade sutil do tutor Octopy */
+  /* Semântica Estrita de Estado */
+  --status-success: #22C55E;   /* Teste passou, código executou, online */
+  --status-error: #EF4444;     /* Falha de execução, bloqueio, ação destrutiva */
+  --status-voice: #38BDF8;     /* Sala WebRTC ativa / compartilhamento de tela */
+  --octopy-accent: #10B981;    /* Borda/indicador do tutor Octopy */
 }
 
-[data-theme="light"] {
-  --bg-canvas: #F8F8F6;        /* Papel quente suave, zero branco estourado */
+[data-theme="light"], [data-color-mode="light"] {
+  --bg-canvas: #F8F8F6;        /* Papel quente suave, sem branco estourado */
   --bg-surface: #FFFFFF;
   --bg-elevated: #F1F1EE;
-  --bg-code: #121419;          /* Editor permanece escuro para legibilidade */
-
+  --bg-code: #121419;          /* Área de código permanece escura para sintaxe */
   --border-subtle: #E4E4DF;
   --border-strong: #C9C9C1;
-
   --text-primary: #141518;
   --text-secondary: #525660;
   --text-muted: #828794;
-
   --accent-primary: #D97706;
   --accent-primary-hover: #B45309;
   --accent-primary-fg: #FFFFFF;
@@ -67,83 +59,59 @@ Como o Codit possui menu de **Aparência** (tema + papel de parede), toda cor de
 }
 ```
 
-### Regra para Papel de Parede (Menu Aparência)
-Quando o usuário ativar um papel de parede personalizado:
-- Aplicar o wallpaper **apenas** no `--bg-canvas` com overlay de opacidade (`rgba(13, 14, 17, 0.88)` no dark / `rgba(248, 248, 246, 0.90)` no light).
-- Painéis de leitura, editor de código e chat mantêm fundo sólido (`--bg-surface`) para nunca comprometer legibilidade.
+### Regra de Contraste para Papéis de Parede & Mídia de Perfil
+- **Wallpaper do App (`body::before`):** aplicado exclusivamente sobre `--bg-canvas`; áreas de código (`--bg-code`), leitura de lições e thread de chat mantêm superfície sólida/controlada.
+- **Perfil Customizado (`ProfileHeroCard`, `PublicProfileView`):** o banner fica **isolado no topo** (`h-32 sm:h-40`, `overflow-hidden`, `object-cover`, `border-b`); a imagem de fundo do perfil fica **contida apenas no corpo inferior** com `blur-[2px]` e scrim calculado por `computeProfileContentScrimOpacity()` (`0.80`..`0.96`) garantindo contraste WCAG AA mesmo com opacidade `1.0`.
 
 ---
 
-## 3. Tipografia Tripla Intencional
+## 3. Tipografia Tripla + Fontes de Perfil Self-Hosted
 
-Configure 3 famílias no Tailwind (`font-display`, `font-sans`, `font-mono`):
+Carregadas em `src/app/layout.tsx` via `next/font/google` (`display: "swap"`):
 
-| Papel | Fonte | Classes Tailwind Base | Uso no Codit |
-| :--- | :--- | :--- | :--- |
-| **Display / Títulos** | `Plus Jakarta Sans` ou `Space Grotesk` | `font-display font-semibold tracking-[-0.025em]` | Títulos de tela, H1/H2, nome de trilhas |
-| **Interface / Leitura** | `Geist` ou `IBM Plex Sans` | `font-sans text-[14px] leading-[1.6]` | Posts da comunidade, chat, explicações do Octopy |
-| **Código / Metadados** | `JetBrains Mono` ou `Geist Mono` | `font-mono text-[12px] tracking-tight` | Sandbox, nomes de arquivo (`index.html`), `@usuário`, badges de linguagem, status |
-
-### Escala Tipográfica
-- **H1 (Landing / Hero):** `text-3xl md:text-5xl font-semibold tracking-tight leading-[1.1]`
-- **H2 (Seções / Cabeçalhos de App):** `text-xl md:text-2xl font-semibold tracking-tight`
-- **H3 (Subtítulos / Títulos de Projeto):** `text-base font-medium`
-- **Corpo:** `text-sm text-[var(--text-secondary)] leading-relaxed`
-- **Micro / Labels:** `text-[11px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)]`
+| Papel | Variável CSS / Família | Uso Obrigatório |
+| :--- | :--- | :--- |
+| **Display / Títulos** | `--font-plus-jakarta` (`Plus Jakarta Sans`) | `H1`/`H2`, cabeçalhos de página e nomes de trilhas (`tracking-[-0.025em]`). |
+| **Interface / Leitura** | `--font-geist` (`Geist`) | Corpo de UI, enunciados Markdown, feed da comunidade, mensagens e orientações do Octopy. |
+| **Código / Técnico** | `--font-jetbrains-mono` (`JetBrains Mono`) | Editor CodeMirror (`--codit-editor-font-size`), caminhos de arquivo (`src/main.py`), `@username`, contadores de versão/tempo e badges de linguagem. |
+| **Personalização de Perfil** | `public/fonts/*.woff2` (`src/modules/profiles/profile-fonts.ts`) | 10 opções (`default`, `inter`, `outfit`, `space_grotesk`, `lora`, `merriweather`, `jetbrains_mono`, `fira_code`, `caveat`, `patrick_hand`) aplicadas **somente** ao card/página de perfil do usuário. |
 
 ---
 
-## 4. Geometria, Espaçamento e Bordas
+## 4. Geometria, Bordas, Safe-Area & Viewport
 
-- **Raios de borda contidos:**
-  - Botões, inputs, badges, tabs: `rounded-md` (`6px`)
-  - Containers, painéis do Sandbox, modais: `rounded-lg` (`8px`)
-  - Avatares: `rounded-full`
-  - **Evitar** `rounded-2xl` ou `rounded-3xl` em painéis de interface.
-- **Bordas:** Sempre `border border-[var(--border-subtle)]`. Nunca empilhe bordas duplas (container com borda + filho imediato com borda).
-- **Sombras:** Zero sombras em cards estáticos. Use `shadow-sm` apenas em dropdowns, menus flutuantes e modais.
-- **Grade de Espaçamento:** Múltiplos estritos de `4px` (`gap-2`, `gap-3`, `gap-4`, `p-4`, `p-6`).
+- **Raios Contidos:** `rounded-md` (`6px`) em botões, inputs, abas e badges; `rounded-lg` (`8px`) em painéis, containers do Sandbox e modais; `rounded-full` em avatares. Evitar `rounded-2xl`/`3xl` em containers funcionais.
+- **Bordas & Sombras:** Hairlines `border border-[var(--border-subtle)]` sem empilhar bordas duplas (container com borda + filho imediato com borda). Zero sombra em cards estáticos; `shadow-sm` restrito a menus flutuantes, toasts e modais.
+- **Alvos de Toque & Safe-Area:** Botões e ações mobile têm altura mínima de `44px` (`min-h-11`), usando `--codit-safe-{top,right,bottom,left}` e `interactiveWidget: "resizes-content"` para convivência limpa com recortes de tela e teclado virtual Android/iOS.
 
 ---
 
-## 5. Arquitetura de Layout (Web + Desktop + Android/PWA)
+## 5. Arquitetura de Layout (`AppShell` & Módulos Principais)
 
-### Shell Único (Fim da Navegação Duplicada)
-- **Desktop (`lg:` acima):**
-  - **Sidebar fixa à esquerda (`w-[220px]`):** Logo `Codit`, navegação principal (`Início`, `Trilhas`, `Projetos`, `Comunidade`, `Mensagens`), separador hairline, e no rodapé da sidebar: acesso compacto a `Aparência`, `Amigos` e `Perfil (@usuário)`.
-  - **Área principal fluida:** Ocupa o restante da tela sem barra superior redundante. O topo interno de cada página exibe apenas o **contexto da rota** (ex: título da trilha, abas de arquivo do Sandbox ou busca da comunidade).
-- **Mobile / Android Capacitor (`< lg`):**
-  - **Bottom Tab Bar fixa (`h-14`):** Máximo 5 ícones limpos (`Início`, `Trilhas`, `Estúdio`, `Feed`, `Chat`) com `pb-[env(safe-area-inset-bottom)]`.
-  - **Top Bar minimalista (`h-12`):** Apenas nome da rota à esquerda + ícones discretos de `Aparência` e `Perfil` à direita.
+### 5.1 Shell Responsivo Único (`src/components/layout/top-navbar.tsx`)
+- **Desktop (`>= lg`):** Sidebar fixa à esquerda (`w-[220px]`) com logo Codit, links principais (`Início`, `Trilhas`, `Projetos`, `Comunidade`, `Mensagens`, mais `Admin` exclusivo para staff `founder`/`admin`), atalho da paleta `Ctrl+K` e rodapé com `Aparência`, `Notificações`, `Amigos` e `Perfil (@username)`. Área principal fluida sem topbar duplicada.
+- **Mobile / Capacitor (`< lg`):** Top Bar compacta (`h-12`, contexto da rota + controles rápidos sem botão de logout solto) e Bottom Tab Bar fixa (`h-14` + `safe-area-inset-bottom`) com os 5 destinos centrais.
 
----
-
-## 6. Diretrizes por Módulo do Codit
-
-### A. Página Inicial (`/`) — Menos Pitch, Mais Produto
-- **Hero Assimétrico (2 colunas no desktop):**
-  - Esquerda: H1 direto (máx. 2 linhas), subtítulo conciso de 2 linhas, **apenas 2 botões** (`Abrir estúdio` como primário âmbar + `Explorar trilhas` como secundário outline).
-  - Direita: **Preview vivo e interativo do Sandbox** (`index.html`, output real e uma dica curta do **Octopy** ancorada no rodapé do painel) — sem poluição de badges flutuantes em volta.
-- **Substituir a grade genérica de 4 cards:** Use um **Bento Assimétrico** ou **lista estruturada com divisórias hairlines** onde cada área (`Estúdio`, `Comunidade`, `Mensagens & Voz`, `Trilhas`) mostra uma miniatura real da interface (ex: mini-snippet, mini-post `@usuário`, indicador de sala de voz) em vez de texto genérico + ícone.
-- **Roadmap:** Apresentar como uma tabela/timeline horizontal compacta em `font-mono` (`01 · Integrado`, `02 · Próxima entrega`, `03 · Planejado`), sem cards grandes.
-
-### B. Estúdio & Sandbox (`/projetos`)
-- Layout estilo IDE enxuto: Barra de arquivos compacta (`h-9`) + Editor (`--bg-code`) + Preview isolado lado a lado (em abas no mobile).
-- **Painel Octopy (Tutor Socrático):** Dock lateral recolhível ou barra inferior discreta com borda esquerda fina (`border-l-2 border-[var(--octopy-accent)]`), nunca um balão de chat flutuante que cobre o código.
-
-### C. Comunidade (`/comunidade`)
-- **Feed em lista contínua (estilo X/GitHub), não cards flutuantes:** Cada projeto/post separado por `border-b border-[var(--border-subtle)]` e `py-5 hover:bg-[var(--bg-elevated)]/40`.
-- O único elemento em destaque visual dentro de um post é o **bloco de preview/código clonável** (`rounded-lg border bg-[var(--bg-code)]`).
-- Ações (`Curtir`, `Comentar`, `Clonar`) alinhadas à esquerda em `font-mono text-xs`, sem botões coloridos.
-
-### D. Mensagens & Voz (`/mensagens`)
-- Layout 2 colunas (lista de conversas/grupos `w-72` + área de chat) com barra de **Sala de Voz** ancorada no topo do grupo quando ativa (`--status-voice`), mostrando participantes e botão de compartilhar tela em uma única linha compacta.
+### 5.2 Diretrizes Específicas por Superfície
+- **Home (`/`, `HeroWorkbench`):** Hero assimétrico em 2 colunas (proposta direta + máx. 2 CTAs à esquerda; workbench real navegável por teclado à direita) + `FirstStepsCard` com atalho direto para a próxima lição.
+- **Estúdio & IDE (`/projetos`, `ProjectStudioModal`):**
+  - Modo padrão e modo **IDE Tela Cheia** (4 regiões redimensionáveis: `ProjectFileExplorer` à esquerda, abas + `SandboxCodeEditor` ao centro, `SandboxPreview`/Console e dock lateral direito do Octopy, mais `QuickOpenModal` `Ctrl+P` e barra de status).
+  - Em telas pequenas com teclado virtual aberto, `MobileCodeToolbar` fixa atalhos de sintaxe acima do teclado e recolhe cromos secundários.
+- **Comunidade (`/comunidade`) & Nameplates (`UserNameplateCard`):**
+  - Feed em lista contínua dividida por `border-b border-[var(--border-subtle)]`, destacando o bloco de código/preview clonável.
+  - `UserNameplateCard` renderiza faixa horizontal compacta com gradiente lateral de legibilidade (6 presets oficiais ou arte customizada) + `BadgeList` no diretório de pessoas e na sidebar de conversas.
+- **Mensagens (`/mensagens`, `.codit-messages-viewport`):**
+  - Duas colunas sem folga inferior; cabeçalho da conversa enxuto (`Voz`, `Vídeo` e menu `⋮` `z-20`); barra inferior `MessageComposer` com botão único `+` (menu acessível abrindo acima da barra) + campo expansível + enviar; `CallStagePanel` ancorado com `--status-voice` quando há chamada ativa.
+- **Admin (`/admin`, `AdminWorkspace`):** Abas densas e diretas (`Emblemas` e `Administradores`) com preview real do `BadgeList` antes de salvar.
 
 ---
 
-## 7. Checklist de Auditoria (Rodar Antes de Aprovar Qualquer Tela)
-1. Existe algum gradiente decorativo ou sombra neon? -> **Remover.**
-2. Há mais de 2 botões competindo na mesma seção? -> **Reduzir.**
-3. O contraste do texto secundário está legível em tela de celular com brilho médio? -> **Ajustar para `--text-secondary`.**
-4. Os espaçamentos e bordas funcionam tanto em 390px (Android) quanto em 1440px (Desktop)? -> **Validar sem scroll horizontal.**
-5. As tags de código, arquivos e `@usuário` estão em `font-mono`? -> **Padronizar.**
+## 6. Checklist Rápido de Auditoria Visual
+1. Alguma cor está hardcoded fora de `var(--...)`? → **Converter para token semântico.**
+2. Há mais de 2 CTAs competindo no mesmo bloco ou setas `→` em botões? → **Enxugar.**
+3. O modal/menu novo usa `useDialogA11y` (focus trap + `Escape` em pilha)? → **Obrigatório.**
+4. Funciona sem scroll horizontal e sem cobrir inputs com teclado em `360px` (Android) e `1440px` (Desktop)? → **Validar.**
+5. `@username`, caminhos de arquivo, versões e tempos estão em `font-mono`? → **Padronizar.**
+
+## 7. Navegação
+[[INDEX]] · [[design-system]] · [[Frontend]] · [[Arquitetura]] · [[STATE]]

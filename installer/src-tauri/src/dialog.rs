@@ -4,6 +4,18 @@ use tauri_plugin_dialog::DialogExt;
 
 #[tauri::command]
 pub fn get_default_install_dir() -> String {
+    #[cfg(windows)]
+    if let Ok(key) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Codit")
+    {
+        if let Ok(previous_dir) = key.get_value::<String, _>("InstallLocation") {
+            let previous_exe = Path::new(&previous_dir).join("Codit.exe");
+            if previous_exe.is_file() {
+                return previous_dir;
+            }
+        }
+    }
+
     if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
         return Path::new(&local_app_data)
             .join("Programs")

@@ -6,17 +6,24 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type CSSProperties,
   type DragEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
 } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
+import { isTauriDesktop } from "@/lib/desktop-updater";
+import type { WorkspaceWindowKind } from "@/modules/workspace/window-manager";
 import {
   clampBottomHeight,
+  clampFloatRect,
   clampSidebarWidth,
   type IdeLayoutPrefs,
+  type PreviewDock,
 } from "@/components/account/project-studio/ide-layout-prefs";
 import { MobileCodeToolbar } from "@/components/account/project-studio/mobile-code-toolbar";
 import { ProjectFileExplorer } from "@/components/account/project-studio/project-file-explorer";
+import { StudioAddMenu } from "@/components/account/project-studio/studio-add-menu";
 import type { AutoSaveStatus } from "@/components/account/project-studio/project-studio-types";
 import {
   mapFilePathToEditorLanguage,
@@ -58,8 +65,12 @@ interface ProjectStudioEditorPaneProps {
   canFormatCurrentEditor: boolean;
   isFormatting: boolean;
   runTrigger: number;
+  runSessionId: string;
+  onOpenWindow: (kind: WorkspaceWindowKind) => void;
   octopyDockOpen: boolean;
   octopyStudioTip: string;
+  /** Conversa com o Octopy exibida no painel lateral. */
+  octopyAssistant: ReactNode;
   readOnlyFiles?: boolean;
   collabBindings: Record<string, CollabBindingValue> | null;
   onSelectMobilePane: (pane: "editor" | "preview") => void;
@@ -73,6 +84,7 @@ interface ProjectStudioEditorPaneProps {
   onDuplicateFile: (filePath: string) => string | null;
   onDeleteFile: (filePath: string) => string | null;
   onDeleteFolder: (folderPath: string) => string | null;
+  onMoveFolder: (folderPath: string, newFolderPath: string) => string | null;
   onSetEntryFile: (filePath: string) => void;
   onUpdateIdeLayout: (
     updater: (prev: IdeLayoutPrefs) => IdeLayoutPrefs,
@@ -88,10 +100,7 @@ function getShortFileName(path: string): string {
   return parts[parts.length - 1] ?? path;
 }
 
-function getFileLanguageLabel(
-  filePath: string,
-  fallbackLabel: string,
-): string {
+function getFileLanguageLabel(filePath: string, fallbackLabel: string): string {
   const lower = filePath.toLowerCase();
   if (lower.endsWith(".py")) return "Python";
   if (lower.endsWith(".html") || lower.endsWith(".htm")) return "HTML";
@@ -128,8 +137,11 @@ export function ProjectStudioEditorPane({
   canFormatCurrentEditor,
   isFormatting,
   runTrigger,
+  runSessionId,
+  onOpenWindow,
   octopyDockOpen,
   octopyStudioTip,
+  octopyAssistant,
   readOnlyFiles = false,
   collabBindings,
   onSelectMobilePane,
@@ -143,6 +155,7 @@ export function ProjectStudioEditorPane({
   onDuplicateFile,
   onDeleteFile,
   onDeleteFolder,
+  onMoveFolder,
   onSetEntryFile,
   onUpdateIdeLayout,
   onFormatCode,
@@ -156,6 +169,9 @@ export function ProjectStudioEditorPane({
     col: 1,
   });
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  // Depois de aberto, o painel fica montado para não perder a conversa.
+  const [octopyWasOpen, setOctopyWasOpen] = useState(octopyDockOpen);
+  if (octopyDockOpen && !octopyWasOpen) setOctopyWasOpen(true);
   const [draggingTab, setDraggingTab] = useState<string | null>(null);
 
   // Garante que o cursor fique visível quando o teclado abre no celular
@@ -227,10 +243,82 @@ export function ProjectStudioEditorPane({
     [ideLayout.bottomHeight, onUpdateIdeLayout],
   );
 
+  const placement: Exclude<PreviewDock, "auto"> =
+    ideLayout.previewDock === "auto"
+      ? isFullscreen
+        ? "bottom"
+        : "right"
+      : ideLayout.previewDock;
+
+  const setDock = useCallback(
+    (dock: PreviewDock) => {
+      onUpdateIdeLayout((prev) => ({
+        ...prev,
+        previewDock: dock,
+        bottomOpen: true,
+      }));
+    },
+    [onUpdateIdeLayout],
+  );
+
+  const handleStartFloatDrag = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      if ((event.target as HTMLElement).closest("button")) return;
+      event.preventDefault();
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const start = ideLayout.floatRect;
+      const onMove = (e: MouseEvent) => {
+        onUpdateIdeLayout((prev) => ({
+          ...prev,
+          floatRect: clampFloatRect({
+            ...start,
+            x: start.x + (e.clientX - startX),
+            y: start.y + (e.clientY - startY),
+          }),
+        }));
+      };
+      const onUp = () => {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      };
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    },
+    [ideLayout.floatRect, onUpdateIdeLayout],
+  );
+
+  const handleStartFloatResize = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const start = ideLayout.floatRect;
+      const onMove = (e: MouseEvent) => {
+        onUpdateIdeLayout((prev) => ({
+          ...prev,
+          floatRect: clampFloatRect({
+            ...start,
+            width: start.width + (e.clientX - startX),
+            height: start.height + (e.clientY - startY),
+          }),
+        }));
+      };
+      const onUp = () => {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      };
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    },
+    [ideLayout.floatRect, onUpdateIdeLayout],
+  );
+
   const activeContent = files[activeFile] ?? "";
   const activeCollabBinding =
     collabBindings?.[`file:${activeFile}`] ??
-    (activeFile === entryFile ? collabBindings?.["file:main"] ?? null : null);
+    (activeFile === entryFile ? (collabBindings?.["file:main"] ?? null) : null);
   const fileCount = Object.keys(files).length;
   const activeLangLabel = getFileLanguageLabel(activeFile, meta.label);
   const tabString = " ".repeat(Math.max(2, tabSize));
@@ -370,6 +458,7 @@ export function ProjectStudioEditorPane({
                 onDuplicateFile={onDuplicateFile}
                 onDeleteFile={onDeleteFile}
                 onDeleteFolder={onDeleteFolder}
+                onMoveFolder={onMoveFolder}
                 onSetEntryFile={onSetEntryFile}
               />
             </div>
@@ -400,6 +489,7 @@ export function ProjectStudioEditorPane({
               onDuplicateFile={onDuplicateFile}
               onDeleteFile={onDeleteFile}
               onDeleteFolder={onDeleteFolder}
+              onMoveFolder={onMoveFolder}
               onSetEntryFile={onSetEntryFile}
             />
           </aside>
@@ -419,7 +509,7 @@ export function ProjectStudioEditorPane({
         {/* Região Central + Saída (empilhada em Tela Cheia estilo VS Code, lado a lado no modal normal) */}
         <div
           className={`flex min-h-0 min-w-0 flex-1 overflow-hidden ${
-            isFullscreen ? "flex-col" : "flex-col lg:flex-row"
+            placement === "right" ? "flex-col lg:flex-row" : "flex-col"
           }`}
         >
           {/* Coluna Editor */}
@@ -515,52 +605,69 @@ export function ProjectStudioEditorPane({
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
-                {canFormatCurrentEditor ? (
-                  <button
-                    type="button"
-                    title="Formatar código (Shift+Alt+F)"
-                    disabled={isFormatting}
-                    onClick={onFormatCode}
-                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-50"
-                  >
-                    {isFormatting ? "..." : "Formatar"}
-                  </button>
-                ) : null}
-
-                {isFullscreen ? (
-                  <button
-                    type="button"
-                    title="Alternar painel inferior (Ctrl+J)"
-                    aria-pressed={ideLayout.bottomOpen}
-                    onClick={() =>
-                      onUpdateIdeLayout((prev) => ({
-                        ...prev,
-                        bottomOpen: !prev.bottomOpen,
-                      }))
-                    }
-                    className={`rounded-md border px-2 py-1 font-mono text-[11px] transition-colors ${
-                      ideLayout.bottomOpen
-                        ? "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                        : "border-[var(--border-subtle)] bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    Saída
-                  </button>
-                ) : null}
-
-                <button
-                  type="button"
-                  title="Alternar dicas do Octopy"
-                  aria-pressed={octopyDockOpen}
-                  onClick={onToggleOctopyDock}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors ${
-                    octopyDockOpen
-                      ? "border-[var(--octopy-accent)] bg-[var(--octopy-accent)]/15 text-[var(--octopy-accent)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  Octopy
-                </button>
+                <StudioAddMenu
+                  items={[
+                    {
+                      label: "Octopy",
+                      hint: "Assistente de IA no painel lateral",
+                      active: octopyDockOpen,
+                      onSelect: onToggleOctopyDock,
+                      wide: true,
+                    },
+                    ...(canFormatCurrentEditor
+                      ? [
+                          {
+                            label: "Formatar",
+                            hint: "Shift+Alt+F",
+                            disabled: isFormatting,
+                            onSelect: onFormatCode,
+                          },
+                        ]
+                      : []),
+                    {
+                      label: "Painel Saída",
+                      hint: "Ctrl+J",
+                      active: ideLayout.bottomOpen,
+                      onSelect: () =>
+                        onUpdateIdeLayout((prev) => ({
+                          ...prev,
+                          bottomOpen: !prev.bottomOpen,
+                        })),
+                    },
+                    {
+                      label: "Novo console",
+                      hint: "Em janela própria",
+                      onSelect: () => onOpenWindow("console"),
+                      wide: true,
+                    },
+                    ...(meta.supportsLivePreview
+                      ? [
+                          {
+                            label: "Novo preview",
+                            hint: "Em janela própria",
+                            onSelect: () => onOpenWindow("preview"),
+                            wide: true,
+                          },
+                        ]
+                      : []),
+                    ...(isTauriDesktop()
+                      ? [
+                          {
+                            label: "Terminal",
+                            hint: "Shell do seu computador",
+                            onSelect: () => onOpenWindow("terminal"),
+                            wide: true,
+                          },
+                          {
+                            label: "Agente local",
+                            hint: "Codex ou Claude",
+                            onSelect: () => onOpenWindow("agent"),
+                            wide: true,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
 
                 {hasConfiguredRunner(language) ? (
                   <button
@@ -605,8 +712,8 @@ export function ProjectStudioEditorPane({
             />
           </div>
 
-          {/* Splitter horizontal no modo Tela Cheia (Editor <-> Painel Inferior) */}
-          {isFullscreen && ideLayout.bottomOpen ? (
+          {/* Splitter horizontal (painel de saída embaixo) */}
+          {placement === "bottom" && ideLayout.bottomOpen ? (
             <div
               role="separator"
               aria-orientation="horizontal"
@@ -616,43 +723,106 @@ export function ProjectStudioEditorPane({
             />
           ) : null}
 
-          {/* Região 3: Painel de Saída / Preview */}
+          {/* Região 3: Painel de Saída / Preview (embaixo, ao lado ou janela flutuante) */}
           <div
             style={
-              isFullscreen && ideLayout.bottomOpen
-                ? { height: `${ideLayout.bottomHeight}px` }
-                : undefined
+              {
+                "--bh": `${ideLayout.bottomHeight}px`,
+                "--fx": `${ideLayout.floatRect.x}px`,
+                "--fy": `${ideLayout.floatRect.y}px`,
+                "--fw": `${ideLayout.floatRect.width}px`,
+                "--fh": `${ideLayout.floatRect.height}px`,
+              } as CSSProperties
             }
             className={`min-h-0 min-w-0 flex-col border-[var(--border-subtle)] ${
-              isFullscreen
-                ? mobilePane === "preview"
-                  ? "flex flex-1 lg:flex-none"
-                  : ideLayout.bottomOpen
-                    ? "hidden shrink-0 border-t lg:flex"
-                    : "hidden"
-                : mobilePane === "preview"
-                  ? "flex flex-1 lg:w-1/2 lg:flex-none lg:border-l"
-                  : "hidden lg:flex lg:w-1/2 lg:border-l"
+              mobilePane === "preview" ? "flex flex-1" : "hidden"
+            } ${
+              !ideLayout.bottomOpen
+                ? "lg:hidden"
+                : placement === "bottom"
+                  ? "lg:flex lg:h-[var(--bh)] lg:flex-none lg:shrink-0 lg:border-t"
+                  : placement === "right"
+                    ? "lg:flex lg:w-1/2 lg:flex-none lg:border-l"
+                    : "lg:fixed lg:left-[var(--fx)] lg:top-[var(--fy)] lg:z-[70] lg:flex lg:h-[var(--fh)] lg:w-[var(--fw)] lg:flex-none lg:overflow-hidden lg:rounded-md lg:border lg:border-[var(--border-strong)] lg:bg-[var(--bg-surface)] lg:shadow-xl"
             }`}
           >
-            <SandboxPreview
-              embedded
-              language={language}
-              sourceCode={effectiveSourceCode}
-              projectFiles={files}
-              entryFile={entryFile}
-              projectTitle={title}
-              runTrigger={runTrigger}
-              isVisible={mobilePane === "preview" || ideLayout.bottomOpen}
-            />
+            {/* Barra do painel: arrastar (janela) e escolher posição */}
+            <div
+              onMouseDown={
+                placement === "floating" ? handleStartFloatDrag : undefined
+              }
+              className={`hidden h-7 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 font-mono text-[11px] text-[var(--text-secondary)] lg:flex ${
+                placement === "floating" ? "cursor-move select-none" : ""
+              }`}
+            >
+              <span className="truncate">Saída e console</span>
+              <div className="flex shrink-0 items-center gap-1">
+                {(
+                  [
+                    ["bottom", "Embaixo"],
+                    ["right", "Ao lado"],
+                    ["floating", "Janela"],
+                  ] as const
+                ).map(([dock, label]) => (
+                  <button
+                    key={dock}
+                    type="button"
+                    aria-pressed={placement === dock}
+                    onClick={() => setDock(dock)}
+                    className={`rounded border px-1.5 py-0.5 transition-colors ${
+                      placement === dock
+                        ? "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                        : "border-transparent hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-label="Ocultar painel de saída"
+                  onClick={() =>
+                    onUpdateIdeLayout((prev) => ({
+                      ...prev,
+                      bottomOpen: false,
+                    }))
+                  }
+                  className="rounded px-1.5 py-0.5 hover:text-[var(--text-primary)]"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div className="min-h-0 flex-1">
+              <SandboxPreview
+                embedded
+                sessionId={runSessionId}
+                language={language}
+                sourceCode={effectiveSourceCode}
+                projectFiles={files}
+                entryFile={entryFile}
+                projectTitle={title}
+                runTrigger={runTrigger}
+                isVisible={mobilePane === "preview" || ideLayout.bottomOpen}
+              />
+            </div>
+            {placement === "floating" ? (
+              <div
+                role="separator"
+                aria-label="Redimensionar janela de saída"
+                onMouseDown={handleStartFloatResize}
+                className="absolute bottom-0 right-0 hidden h-4 w-4 cursor-nwse-resize lg:block"
+              />
+            ) : null}
           </div>
         </div>
-
         {/* Painel lateral direito recolhível do Octopy (Desktop, nunca tapa o editor) */}
-        {octopyDockOpen ? (
+        {octopyDockOpen || octopyWasOpen ? (
           <aside
-            aria-label="Painel de dicas do Octopy"
-            className="hidden w-64 shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:flex"
+            aria-label="Painel do Octopy"
+            className={`hidden w-80 shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] ${
+              octopyDockOpen ? "lg:flex" : ""
+            }`}
           >
             <div className="flex h-9 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3">
               <div className="flex items-center gap-2">
@@ -674,27 +844,7 @@ export function ProjectStudioEditorPane({
                 ✕
               </button>
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto p-3 text-xs text-[var(--text-secondary)]">
-              <p className="leading-relaxed text-[var(--text-primary)]">
-                {octopyStudioTip}
-              </p>
-              <div className="space-y-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 font-mono text-[11px]">
-                <p className="font-semibold text-[var(--text-primary)]">
-                  Atalhos do IDE
-                </p>
-                <p>Ctrl+S · Salvar</p>
-                <p>Ctrl+P · Buscar arquivo</p>
-                <p>Ctrl+F · Buscar no arquivo</p>
-                <p>Ctrl+Enter / F5 · Executar</p>
-                <p>Ctrl+B · Barra lateral</p>
-                <p>Ctrl+J · Painel Saída</p>
-                <p>Ctrl+W · Fechar aba</p>
-                <p>Ctrl+/ · Comentar linha</p>
-                <p>Alt+↑/↓ · Mover linha</p>
-                <p>Ctrl+D · Próxima ocorrência</p>
-                <p>F11 / Ctrl+Shift+F · Tela cheia</p>
-              </div>
-            </div>
+            {octopyAssistant}
           </aside>
         ) : null}
       </div>

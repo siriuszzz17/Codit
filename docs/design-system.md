@@ -1,72 +1,79 @@
-# Design System e Padrão de UI — Codit (`TCC-Codit`)
+# Design System, Composição & Personalização — Codit (`TCC-Codit`)
 
 | Campo | Valor |
 | :--- | :--- |
-| **Projeto** | Codit (`TCC-Codit`) |
+| **Projeto** | Codit (`TCC-Codit` — `v0.1.33`) |
 | **Conceito Estético** | **Warm Technical Craft — Estúdio & Comunidade** |
-| **Última atualização** | `2026-11-24` |
-| **Documentos relacionados** | [GEMINI.md](../GEMINI.md) · [arquitetura.md](./arquitetura.md) · [banco-de-dados.md](./banco-de-dados.md) · [regras-negocio.md](./regras-negocio.md) |
+| **Implementação Técnica** | `src/app/globals.css` · `src/modules/theme/*` · `src/modules/profiles/*` · `src/hooks/use-dialog-a11y.ts` |
+| **Notas Relacionadas** | [[INDEX]] · [[DESIGN]] · [[Frontend]] · [[Arquitetura]] · [[Banco-Dados]] |
 
 ---
 
-## 1. Propósito deste Documento
+## 1. Regra das 3 Zonas de Peso Visual
 
-Este guia estabelece as decisões permanentes de interface, tipografia, hierarquia visual e personalização do **Codit**. Toda nova página, componente ou refatoração futura deve preservar este padrão para que a aplicação mantenha equilíbrio entre **ferramenta técnica de programação** e **rede social acolhedora e intuitiva**.
+Toda tela do Codit equilibra precisão de IDE com leveza de rede de estudos distribuindo os elementos em três zonas de densidade:
 
----
-
-## 2. Regra das 3 Zonas de Peso Visual
-
-Para evitar interfaces visualmente pesadas ou poluídas por excesso de caixas, toda tela do Codit segue três níveis claros de densidade:
-
-1. **Zona 1 — Shell e Navegação (`TopNavbar`, Dock Mobile, `AppearanceMenu`):**
-   - Superfície translúcida silenciosa (`bg-surface/85 backdrop-blur-md`) com borda fina de `1px`.
-   - Acesso direto em um clique a `Aparência`, `Amigos` e `Perfil`.
-2. **Zona 2 — Fluxos Sociais e de Leitura (`/comunidade`, `/mensagens`, `/conta`, `FriendshipsDrawer`):**
-   - **Cabeçalhos de página abertos** (sem embrulhar título e subtítulo dentro de cartões fechados redundantes).
-   - Hierarquia centrada nas pessoas: avatar, nome, `@usuário` e conteúdo vêm antes de contadores ou metadados técnicos.
-   - Formulários extensos são divididos em abas curtas (`Identidade & Bio`, `Estilo do Perfil`, `Habilidades`, `Aparência do App`).
-3. **Zona 3 — Superfícies Técnicas (`HeroWorkbench`, `/projetos`, `ProjectStudioModal`, `SandboxPreview`):**
-   - Precisão de editor moderno: blocos `.codit-code-window` em fundo escuro dedicado, fonte monoespaçada para código e indicadores de estado do Sandbox.
-   - Metadados secundários (descrição longa, tags, links externos) ficam em bloco recolhível para maximizar a área útil de código e pré-visualização.
+1. **Zona 1 — Shell e Navegação (`AppShell`, `CommandPalette`, `AppearanceNavbarControl`):**
+   - Superfície discreta separada por hairline de `1px` (`--border-subtle`).
+   - Acesso imediato por clique ou atalho (`Ctrl+K` paleta global, `?` / `Ctrl+/` mapa de atalhos) a rotas, busca `@username`, projetos recentes, notificações e aparência.
+2. **Zona 2 — Fluxos Sociais, Conta e Leitura (`/comunidade`, `/mensagens`, `/conta`, `/admin`, `FriendshipsDrawer`):**
+   - **Cabeçalhos de página abertos:** título e subtítulo direto no canvas, nunca trancados dentro de um card decorativo redundante.
+   - **Hierarquia humana primeiro:** avatar (`UserAvatar`), nome, `@username`, `OctopyProfileStatus` e `BadgeList` precedem contadores técnicos.
+   - **Formulários longos fatiados em abas curtas:** em `/conta`, separação clara entre identidade, estilo visual/mídia, vitrine de projetos, notificações e privacidade LGPD (com `AccountSignOutSection` explícita no fim).
+3. **Zona 3 — Superfícies de Engenharia (`HeroWorkbench`, `/trilhas/licao`, `/projetos`, `ProjectStudioModal`, `SandboxPreview`):**
+   - Área de código escura dedicada (`--bg-code`), fonte monoespaçada configurável (`--codit-editor-font-size`) e feedback explícito de fase (bootstrap WASM vs. execução `5s`).
+   - Metadados secundários (descrição, tags, links de repositório/deploy) ficam recolhíveis em `ProjectStudioMetadataBar` para maximizar linhas visíveis de código.
 
 ---
 
-## 3. Regras Anti-Clichê (Obrigatórias)
+## 2. Regras Anti-Clichê & Microcopy (`pt-BR` / `en`)
 
-1. **Sem etiquetas decorativas (`eyebrows`) em caixa alta acima de títulos:** não adicionar pílulas ou rótulos ALL-CAPS genéricos acima de todo cabeçalho.
-2. **Sem setas (`→`) em texto de botões e links:** usar verbos diretos em *sentence case* (`"Abrir projetos"`, `"Explorar comunidade"`, `"Salvar alterações"`, `"Começar gratuitamente"`).
-3. **Sem empilhamento de cartões iguais ("SaaS-card kit"):** preferir grades com divisores contínuos (`divide-x` / `divide-y`), faixas métricas unificadas e listas abertas.
-4. **Marcadores numéricos apenas em sequências reais:** números (`Etapa 01`, `02`, `03`) só aparecem em cronogramas ou passos ordenados.
-5. **Copy em `pt-BR` direta e ativa:** mensagens de erro e estados vazios explicam o que aconteceu e apontam a ação seguinte, sem tom robótico.
-6. **Movimento com propósito:** transições curtas (`150ms–200ms`) apenas em resposta a ações, respeitando integralmente `@media (prefers-reduced-motion: reduce)`.
-
----
-
-## 4. Tipografia e Legibilidade
-
-- **Fonte Principal (`--font-sans`):** `Plus Jakarta Sans` via `next/font/google` (self-hosted em `out/`), usada em títulos, botões, UI social e texto corrido.
-- **Fonte Monoespaçada (`--font-mono`):** `JetBrains Mono` via `next/font/google`, restrita a código-fonte, nomes de arquivo (`index.html`), `@usuário`, versões (`v2`) e cronômetros de chamada (`04:12`).
-- **Comprimento de linha:** textos descritivos devem respeitar limite máximo aproximado de `60ch–68ch`.
-- **Alvos de toque e safe-area:** elementos interativos têm altura mínima de `36px–44px` (`min-h-9` / `min-h-11`), utilizando os utilitários `--codit-safe-{top,right,bottom,left}` em [globals.css](../src/app/globals.css) para compatibilidade com Android Edge-to-Edge e Tauri Desktop.
+1. **Zero `eyebrows` ALL-CAPS decorativos** acima de títulos de página.
+2. **Zero setas (`→`) em rótulos de botões ou links:** usar verbos diretos em *sentence case* (`"Abrir estúdio"`, `"Executar código"`, `"Salvar alterações"`).
+3. **Zero pilhas de cartões repetitivos:** preferir listas contínuas com `divide-y` / `border-b` e painéis integrados.
+4. **Números apenas em sequências reais:** indicadores `01`, `02`, `03` só em etapas ordenadas (wizard do instalador, onboarding, roadmap).
+5. **Copy acionável e honesta:** estados de erro e indisponibilidade (como `service_not_configured` no `code-runner` ou `missing_vapid` no Web Push) explicam exatamente o estado do recurso sem jargão interno nem promessas falsas. Textos de UI compartilhados passam por `src/modules/i18n/dictionaries/{pt-br,en}.ts`.
+6. **Movimento contido:** transições de `150ms–200ms` apenas em feedback interativo, respeitando `@media (prefers-reduced-motion: reduce)`.
 
 ---
 
-## 5. Sistema Leve de Temas e Papéis de Parede
+## 3. Padrões Obrigatórios de Acessibilidade (A11y)
 
-Para permitir personalização completa do aplicativo sem pesar o banco de dados PostgreSQL nem exigir armazenamento de imagens:
+- **Pilha Global de Diálogos (`src/hooks/use-dialog-a11y.ts`):** todo modal, drawer ou popover interativo (`CommandPalette`, `ProjectStudioModal`, `QuickPracticeModal`, `ProfileMediaCropModal`, `ReportBlockModal`, menus `+` e `⋮` do chat) deve registrar-se em `useDialogA11y` para focus trap cíclico, restauração de foco e fechamento por `Escape` apenas no topo da pilha.
+- **Navegação por Teclado em Tabs/Workbenches:** componentes tabulares como `HeroWorkbench` implementam `role="tablist"`, `aria-selected`, `ArrowLeft`/`ArrowRight`/`Home`/`End` e `role="tabpanel"`.
+- **Estados Vazios e Carregamento:** utilizar `EmptyStateCard` (`src/components/ui/empty-state-card.tsx`) com CTA claro e `SkeletonList` (`src/components/ui/skeleton.tsx`) sem layout shift.
 
-- **Renderização 100% CSS + SVG procedural inline (`body::before`):** zero imagens binárias, zero Base64 pesado, zero scripts inline (compatível com CSP estrita do Next.js e Tauri).
-- **Preservação do Padrão Original:** o estado inicial (`DEFAULT_APPEARANCE_PREFS`) mantém o visual padrão oficial do Codit (`colorMode: "system"`, `appTheme: "original"`, `wallpaperPreset: "original"`, `wallpaperIntensity: "balanced"`).
-- **Modos de iluminação (`data-color-mode`):** `system`, `light`, `dark`.
-- **6 Temas globais (`data-ui-theme`):**
-  - `original` — Original Codit (Ardósia Bioluminescente)
-  - `ocean_circuit` — Oceano Circuito
-  - `amber_terminal` — Âmbar Engenharia
-  - `forest_syntax` — Floresta Sintaxe
-  - `nordic_frost` — Gelo Nórdico
-  - `mono_graphite` — Grafite Editorial
-- **8 Papéis de parede (`data-wallpaper`):**
-  - `original` (Padrão Original), `blueprint_grid` (Planta Técnica), `circuit_traces` (Trilhas de Circuito), `topographic_flow` (Mapa Topográfico), `constellation_nodes` (Rede de Nós), `isometric_matrix` (Grade Isométrica), `aurora_mesh` (Nebulosa Boreal) e `minimal_paper` (Liso Puro).
-- **3 Níveis de presença (`data-wallpaper-intensity`):** `subtle`, `balanced` e `vivid`, ajustando a transparência das superfícies (`--surface-alpha`) com preservação de contraste legível.
-- **Persistência com ~52 bytes por usuário:** apenas 4 colunas `VARCHAR` curtas em `public.profiles` (`color_mode`, `app_theme`, `wallpaper_preset`, `wallpaper_intensity`), com fallback automático para `localStorage` e `user_metadata`.
+---
+
+## 4. Sistema de Temas e Papéis de Parede do App (`src/modules/theme/`)
+
+Renderizado 100% via atributos HTML (`data-color-mode`, `data-ui-theme`, `data-wallpaper`, `data-wallpaper-intensity`) + CSS/SVG procedural inline em `body::before` (~52 bytes em `public.profiles`, zero requisições de imagem e compatível com CSP estrita):
+
+- **Modos de cor (`color_mode`):** `system` (padrão), `dark`, `light`.
+- **6 Temas globais (`app_theme` em `appearance-catalog.ts`):**
+  `original` (Original Codit) · `ocean_circuit` (Oceano Circuito) · `amber_terminal` (Âmbar Engenharia) · `forest_syntax` (Floresta Sintaxe) · `nordic_frost` (Gelo Nórdico) · `mono_graphite` (Grafite Editorial).
+- **8 Papéis de parede procedurais (`wallpaper_preset`):**
+  `original` · `blueprint_grid` · `circuit_traces` · `topographic_flow` · `constellation_nodes` · `isometric_matrix` · `aurora_mesh` · `minimal_paper`.
+- **3 Intensidades (`wallpaper_intensity`):** `subtle`, `balanced` (padrão), `vivid`.
+
+---
+
+## 5. Sistema de Personalização Visual de Perfil (`src/modules/profiles/`)
+
+Gravado exclusivamente via RPC `update_profile_customization` (mídia) e `update_profile_status` (status):
+
+- **Mídia com Crop e Remoção de EXIF (`profile-media-processor.ts` + bucket `profile-media`):**
+  - `avatar` (crop `1:1`, máx. `2 MB`), `banner` (crop `3:1`, máx. `3 MB`), `background` (máx. `3 MB` + `background_opacity` `0..1` + scrim automático `computeProfileContentScrimOpacity`), `nameplate` (crop `3:1`, máx. `2 MB`).
+- **6 Presets de Nameplate (`nameplate_preset` em `UserNameplateCard`):**
+  `nebula_glow` · `cyber_grid` · `aurora_wave` · `sunset_synth` · `emerald_circuit` · `royal_gold` (além de `none` ou `image` customizada, sempre com gradiente horizontal protetor sob o texto/badges).
+- **10 Fontes de Perfil Self-Hosted (`profile_font` em `profile-fonts.ts` / `public/fonts/*.woff2`):**
+  - Sans: `default` (Geist), `inter`, `outfit`, `space_grotesk`
+  - Serif: `lora`, `merriweather`
+  - Mono: `jetbrains_mono`, `fira_code`
+  - Manuscritas: `caveat`, `patrick_hand`
+- **Status do Octopy (`OctopyProfileStatus`):** combinação opcional de `status_emoji`, `status_text` curto e `status_gif_url` HTTPS validado.
+
+---
+
+## 6. Navegação
+[[INDEX]] · [[DESIGN]] · [[Frontend]] · [[Arquitetura]] · [[Banco-Dados]] · [[STATE]]

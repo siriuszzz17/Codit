@@ -1,59 +1,97 @@
-﻿# Frontend — Codit (`TCC-Codit`)
+﻿# Frontend, Rotas, Estado & Armadilhas de UI — Codit (`TCC-Codit`)
 
-## 1. Mapa Completo das 14 Rotas (`src/app/`)
+## 1. Mapa Completo das Rotas e Fronteiras (`src/app/`)
 
-| Rota | Arquivo | Função |
+| Rota / Arquivo | Componente Raiz | `<Suspense>`? | Acesso / Guarda | Responsabilidade Técnica |
+| :--- | :--- | :---: | :--- | :--- |
+| `/` (`page.tsx`) | `HeroWorkbench` + seções Bento/Roadmap | Não | Público (adapta CTAs se logado) | Preview interativo com navegação por teclado (`ArrowLeft`/`Right`/`Home`/`End`), atalho de retomada de lição e vitrine real dos módulos. |
+| `/trilhas` (`trilhas/page.tsx`) | `TracksOverview` | Não | Público p/ leitura; progresso se logado | Catálogo de 16 lições JS/Python com filtro `beginner`/`intermediate`, `FirstStepsCard`, fila SM-2 *"Revisar hoje"*, Desafio Diário (`QuickPracticeModal`) e `LearningAnalyticsDrawer`. |
+| `/trilhas/licao` (`trilhas/licao/page.tsx`) | `LessonWorkbench` (`?slug=`) | **Sim** (`useSearchParams`) | Público p/ testar; grava XP se logado | Enunciado Markdown sanitizado (`LessonMarkdownBlocks`), editor CodeMirror 6, `LessonAiAssistant` (Octopy, máx. 3/lição) e correção via `assert-runner` (JS) ou `pyodide-runner` (Python). |
+| `/projetos` (`projetos/page.tsx`) | `ProjectsWorkspace` + `ProjectStudioModal` (`?projeto=`) | **Sim** | Autenticado (redireciona CTA login) | Listagem de projetos próprios/colaborativos e abertura da IDE Multi-Arquivo (15 linguagens, tela cheia, 20 arquivos / 3 níveis, diff de versões, `.zip`, Yjs collab e 4 runners). |
+| `/comunidade` (`comunidade/page.tsx`) | `CommunityHub` | Não | Público / Autenticado | Feed contínuo paginado por cursor (`recent` / `most_liked`), diretório/busca `@username`, `UserNameplateCard`, ranking semanal de amigos e `ProjectViewerModal` (clonar/curtir/comentar). |
+| `/comunidade/perfil` (`comunidade/perfil/page.tsx`) | `PublicProfileView` (`?u=` ou `?id=`) | **Sim** (`useSearchParams`) | Público / Autenticado | Perfil público com banner isolado, fundo com scrim, fonte customizada, `OctopyProfileStatus`, `BadgeList`, vitrine de projetos e `ReportBlockModal`. |
+| `/mensagens` (`mensagens/page.tsx`) | `MessagesWorkspace` (`?conversa=` / `?dm=`) | **Sim** (`useSearchParams`) | Autenticado | Viewport `.codit-messages-viewport`, sidebar com `UserNameplateCard`, chat rico (`text`, `code`, `image`, `file`, `audio`, `project_share`), respostas/edições/recibos/reações, busca e `CallStagePanel` WebRTC. |
+| `/conta` (`conta/page.tsx`) | `AccountWorkspace` | Não | Autenticado | Abas curtas: `ProfileHeroCard`, `ProfileCustomizerPanel`, `ProfileStyleSections` (mídia com `ProfileMediaCropModal`, fontes, status, nameplates), `ProjectsShowcasePanel`, `NotificationPreferencesPanel`, `PrivacyDataPanel` e `AccountSignOutSection`. |
+| `/admin` (`admin/page.tsx`) | `AdminWorkspace` | Não | **Staff only** (`isStaffRole`: `founder` \| `admin`) | `AdminBadgesTab` (CRUD de emblemas, upload em `badge-media` e atribuição a usuários) + `AdminRolesTab` (promoção/remoção de `admin`, visível apenas para `isFounderRole`). |
+| `/privacidade` (`privacidade/page.tsx`) | Página estática LGPD | Não | Público (nunca bloqueada por `PrivacyConsentGate`) | Política de privacidade versionada, bases legais, retenção e instruções de portabilidade/exclusão. |
+| `/auth` (`auth/page.tsx`) | `AuthScreen` | **Sim** | Visitantes (redireciona se logado) | Login, cadastro (com aceite obrigatório LGPD → `record_privacy_consent`), seletor de idioma, Google OAuth PKCE e reenvio de confirmação com cooldown `60s`. |
+| `/auth/callback` (`auth/callback/page.tsx`) | Callback Web/Tauri | **Sim** | Transitório | Troca `code` PKCE (`exchangeCodeForSession`) ou `token_hash` (`verifyOtp`), rejeitando fragmentos implícitos `#access_token`. |
+| `/auth/native-callback` (`auth/native-callback/page.tsx`) | Ponte Android | **Sim** | Transitório (AuthProvider inativo) | Redireciona `code`/`token_hash` via `intent://` (`package=com.codit.app`) ou `com.codit.app://auth/callback` sem consumir o código na WebView/Chrome Custom Tab. |
+| `/offline` (`offline/page.tsx`) & `not-found.tsx` | Fallbacks de rota | Não | Público | Tela offline servida por `public/sw.js` (`codit-shell-v3`) e página 404 com retorno seguro. |
+| `error.tsx` & `global-error.tsx` | Error Boundaries React | Não | Global / Rota | Capturam falhas de renderização em runtime, notificam observabilidade e oferecem recuperação sem tela branca. |
+
+---
+
+## 2. Arquitetura Modular de Componentes & Hooks Críticos
+
+### 2.1 Estúdio Multi-Arquivo & IDE Tela Cheia (`src/components/account/project-studio/*` + `src/components/sandbox/*`)
+- **`project-studio-modal.tsx`:** Orquestrador do Estúdio (auto-save `1.5s` com controle de versão otimista `version`, alternância modal ↔ tela cheia `requestFullscreen` + fallback CSS, atalhos `Ctrl+Enter` executar, `Shift+Alt+F` Prettier, `Ctrl+P` `QuickOpenModal`).
+- **Submódulos em `project-studio/`:**
+  - `project-file-explorer.tsx`: árvore de pastas/arquivos (até 20 arquivos e 3 níveis) com criação, renomeação inline, exclusão e marcação de `entry_file` (`★`) — **implementado com handlers explícitos de teclado/botão, sem `<form>` HTML** para jamais causar submit acidental ou reload de página.
+  - `ide-layout-prefs.ts`: persiste em `localStorage` larguras/alturas redimensionáveis das 4 regiões da IDE (Explorador, Editor, Preview/Console e Painel Octopy lateral) e ordem das abas abertas.
+  - `mobile-code-toolbar.tsx` + `src/hooks/use-visual-viewport.ts`: barra rápida de símbolos (`Tab`, `{}`, `()`, `[]`, `=>`, `;`, `"`, `'`) acoplada acima do teclado virtual mobile, compactando cabeçalho/rodapé e ocultando o Octopy enquanto o teclado está aberto.
+  - `project-studio-versions-drawer.tsx`: lista `sandbox_project_versions` e exibe diff colorido linha a linha (`sandbox-diff.ts`) antes de restaurar uma versão.
+- **Editor & Preview (`src/components/sandbox/`):**
+  - `sandbox-code-editor.tsx`: CodeMirror 6 com `--codit-editor-font-size` dinâmico (`12/13/14/16px`, sem tamanho fixo hardcoded), `tabSize` (`2/4`) aplicado com `Prec.high`, extensões de linguagem e binding colaborativo `yCollab` (`y-codemirror.next`) quando há sessão ativa em `use-project-collaboration.ts`.
+  - `sandbox-preview.tsx`: despacha o código/mapa de arquivos para o runner correspondente (`client_iframe`, `client_pyodide`, `client_sql_wasm` ou `remote-runner`), exibe barra de bootstrap WASM separada do watchdog de execução (`5s`), console unificado e estados de erro acionáveis (*Tentar novamente* vs aviso informativo `service_not_configured`).
+
+### 2.2 Mensagens & Chamadas (`src/components/messaging/*` + `src/modules/messaging/voice-call/*`)
+- **Workspace dividido (`messaging/workspace/`):**
+  - `conversation-list-sidebar.tsx` (renderiza `UserNameplateCard` quando configurado, contadores não lidos e botão nova DM/grupo), `message-thread-panel.tsx` (cabeçalho enxuto com `Voz`, `Vídeo` e menu `⋮` `min-h-11` `z-20`), `message-composer.tsx` (botão único `+` abrindo menu acessível acima da barra para Código, Imagem, Arquivo, Nota de Voz e Compartilhar Projeto), `conversation-search-bar.tsx`, `new-direct-modal.tsx` e `use-conversation-realtime.ts`.
+- **Viewport de Chat (`.codit-messages-viewport` em `src/app/globals.css`):** calcula a altura exata descontando barra mobile/safe-area/teclado virtual, sem `min-h` rígido que gere scroll duplo ou vão vazio inferior.
+- **Voz & Mídia:** `voice-note-recorder.tsx` (`MediaRecorder` cross-browser `audio/webm` ou `audio/mp4`, máx. `120s`, preview antes de enviar) e `chat-audio-attachment.tsx` (player com `1x`/`1.5x`/`2x` e barras de onda).
+
+### 2.3 Acessibilidade, Feedback & Internacionalização
+- **`useDialogA11y` (`src/hooks/use-dialog-a11y.ts`):** pilha global `activeDialogStack` obrigatória para **todos** os modais, drawers e menus popover customizados. Garante focus trap (`Tab`/`Shift+Tab`), restauração de foco ao gatilho original ao fechar e fechamento por `Escape` restrito ao topo da pilha.
+- **Toasts (`src/lib/app-toast.ts`):** `emitAppToast()` e `emitProblemToast()` exibidos em `NotificationToastViewport` (`aria-live="polite"`).
+- **i18n (`src/modules/i18n/`):** dicionários estritamente tipados (`pt-br.ts` define o tipo mestre `TranslationDictionary` implementado por `en.ts`), zero dependências pesadas incompatíveis com `output: "export"`. Qualquer chave nova adicionada em `pt-br.ts` **exige** tradução correspondente em `en.ts` sob pena de falha imediata no `npm run typecheck`.
+
+---
+
+## 3. Chaves `localStorage` & Caches Client-Side
+
+| Chave / Prefixo | Módulo Responsável | Uso |
 | :--- | :--- | :--- |
-| `/` | `src/app/page.tsx` | Landing inicial + `HeroWorkbench` + atalhos para Trilhas, Projetos, Comunidade e Mensagens. |
-| `/trilhas` | `src/app/trilhas/page.tsx` | Catálogo de trilhas JS/Python, progresso, XP/streak/badges, `FirstStepsCard`, fila "Revisar hoje", Desafio diário (`QuickPracticeModal` com runners JS/Pyodide), resumo analítico e botão *Ver funil por lição* (`TracksOverview` + `LearningAnalyticsDrawer` com taxa de retenção). |
-| `/trilhas/licao` | `src/app/trilhas/licao/page.tsx` | Ambiente interativo de lição por `?slug=<lessonSlug>` (`LessonWorkbench` em `<Suspense>`), enunciado em Markdown sanitizado (`LessonMarkdownBlocks` + seções Objetivo/Assinatura/Regras), `LessonAiAssistant` (máx. 3 interações/lição), `failed_case_ids` e runner JS/Pyodide unificado (watchdog 5s). |
-| `/projetos` | `src/app/projetos/page.tsx` | Estúdio Multi-Arquivo de 15 linguagens (`ProjectsWorkspace`, `ProjectStudioModal`, `SandboxCodeEditor` CodeMirror 6, abas `index.html`/`styles.css`/`script.js`, Prettier `Shift+Alt+F`, auto-save 1.5s, histórico de versões) com `SandboxPreview` (`iframe` com handshake `ping`/`ready` + Python em Pyodide Worker). |
-| `/comunidade` | `src/app/comunidade/page.tsx` | Busca `@` e feed de projetos (`CommunityHub`). |
-| `/comunidade/perfil` | `src/app/comunidade/perfil/page.tsx` | Perfil público por `?u=` ou `?id=` (`PublicProfileView` em `<Suspense>`), badges/XP e botão denunciar/bloquear (`ReportBlockModal`). |
-| `/mensagens` | `src/app/mensagens/page.tsx` | Chat rico (`text`, `code`, `image`, `project_share`), reações, busca na conversa, grupos <=10 e palco WebRTC (`MessagesWorkspace` em `<Suspense>`). |
-| `/conta` | `src/app/conta/page.tsx` | Perfil, customização, aparência, projetos, notificações e aba Privacidade & Dados LGPD (`PrivacyDataPanel`). |
-| `/admin` | `src/app/admin/page.tsx` | Painel Administrador (`AdminWorkspace`): CRUD/atribuição de emblemas (`founder`/`admin`) e gestão de admins (somente `founder`), link no menu restrito a staff. |
-| `/privacidade` | `src/app/privacidade/page.tsx` | Política de privacidade, retenção e direitos LGPD. |
-| `/auth` | `src/app/auth/page.tsx` | Login/cadastro (com checkbox obrigatório de termos LGPD), Google OAuth e reenvio (`AuthScreen`). |
-| `/auth/callback` | `src/app/auth/callback/page.tsx` | Callback PKCE e confirmação `token_hash` (`verifyOtp`). |
-| `/auth/native-callback` | `src/app/auth/native-callback/page.tsx` | Ponte HTTPS Android → `intent://` / `com.codit.app://auth/callback`. |
-| `/offline` & `404` | `src/app/offline/page.tsx`, `not-found.tsx` | Fallback offline PWA e página não encontrada. |
+| `codit-supabase-auth` | `src/lib/supabase/client.ts` | Sessão PKCE (`access_token`, `refresh_token`) gerenciada pelo `@supabase/supabase-js`. |
+| `codit:appearance:*` | `src/modules/theme/appearance-service.ts` | Cache instantâneo (anti-FOUC) de tema, modo de cor, papel de parede, intensidade e preferências do editor (`fontSize`, `tabSize`, `lineWrapping`, `lineNumbers`) escopadas por `userId`. |
+| `codit:locale` | `src/modules/i18n/i18n-service.ts` | Preferência de idioma (`system`, `pt-BR`, `en`) sincronizada com `profiles.preferred_locale`. |
+| `codit:ide-layout:*` | `src/components/account/project-studio/ide-layout-prefs.ts` | Dimensões dos painéis da IDE em tela cheia e estado de painéis recolhidos. |
+| `codit:recent-projects:*` | `src/components/layout/command-palette.tsx` | Atalhos rápidos de projetos abertos recentemente na paleta `Ctrl+K`. |
+| Caches Service Worker (`v3`) | `public/sw.js` | `codit-static-v3`, `codit-next-static-v3` (stale-while-revalidate para `/_next/static/`) e `codit-shell-v3` (`/offline`). **Nunca** faz cache de chamadas `*.supabase.co` ou rotas autenticadas. |
 
 ---
 
-## 2. Componentes, Hooks & A11y
+## 4. Regras Anti-Regressão (Armadilhas Conhecidas)
 
-- **Navegação Primária (`src/lib/navigation.ts`, `TopNavbar`):** 6 itens (`Início`, `Trilhas`, `Projetos`, `Comunidade`, `Mensagens`, `Perfil`) + `CommandPalette` (`Ctrl+K`, busca `@`, projetos recentes e modal de atalhos `?`/`Ctrl+/`) + `FriendshipsDrawer`, `AppearanceNavbarControl` e `NotificationsNavbarControl`.
-- **Acessibilidade de Modais (`src/hooks/use-dialog-a11y.ts`):** gerencia pilha global `activeDialogStack` (focus trap com `Tab`/`Shift+Tab`, restauração de foco e fechamento por `Escape` apenas no diálogo do topo).
-- **UI & Feedback (`src/components/ui/`, `src/lib/app-toast.ts`):** `EmptyStateCard`, `SkeletonList` e sistema de toasts de erro/sucesso (`emitAppToast`, `emitProblemToast`) renderizados em `NotificationToastViewport`.
-- **Chat Rico (`src/components/messaging/`):** `MessagesWorkspace` + `workspace/{conversation-list-sidebar,conversation-search-bar,message-thread-panel,message-composer,new-direct-modal,messages-formatters,use-conversation-realtime}`, `CodeMessageBlock`, `ChatImageAttachment`, `ChatFileAttachment`, `ChatAudioAttachment`, `VoiceNoteRecorder`, `CallStagePanel` e `GlobalCallOverlay`.
-- **Estúdio & Providers Modularizados:** `ProjectStudioModal` dividido em `account/project-studio/{types,editor-settings-bar,versions-drawer,metadata-bar,editor-pane}`; `VoiceCallProvider`/`VoiceCallSessionManager` em `modules/messaging/voice-call/*`; `NotificationsProvider` em `modules/notifications/provider/*`; `social-service.ts` como fachada de `social-{types,profiles,friendships,projects,moderation}-service.ts`.
-- **Observabilidade Global (`src/app/layout.tsx`):** `TelemetryErrorObserver` (`src/components/telemetry/telemetry-error-observer.tsx` → `src/lib/telemetry/error-reporter.ts` → `client_error_logs`, telemetria zero-PII + `ProblemDetails`, throttle 5/sessão, apenas autenticados) e `ObservabilityErrorObserver` (`src/components/observability/observability-error-observer.tsx` → `src/lib/error-observability.ts` → `error_events`, eventos estruturados com stack trace, dedup 10s, anônimos e autenticados).
+1. **`useSearchParams()` em Static Export:** Qualquer componente que chame `useSearchParams()` **precisa** estar envolvido em `<Suspense fallback={...}>` na página correspondente, ou `npm run build` (`output: "export"`) falhará na geração estática.
+2. **Proibição de `<form>` Aninhado:** Componentes reutilizáveis renderizados dentro de modais ou painéis de edição (como `ProjectFileExplorer` ou seletores inline) **nunca** devem usar `<form>` HTML; use `<div>` com `onKeyDown` (`Enter`/`Escape` + `e.preventDefault()`) e `<button type="button">`.
+3. **Zero Cores Hardcoded:** Use exclusivamente variáveis CSS semânticas de [[DESIGN]] (`bg-[var(--bg-surface)]`, `text-[var(--text-primary)]`, `border-[var(--border-subtle)]`) para não quebrar os 6 temas e o modo claro/escuro.
+4. **Limpeza de Estado de Execução:** Ao trocar de arquivo, linguagem ou clicar novamente em *Executar* no `SandboxPreview`, sempre limpe erros/saídas anteriores antes de iniciar o novo ciclo do runner.
+5. **Canais Realtime Sempre Privados:** Toda chamada `supabase.channel(topic, { config: { private: true } })` deve incluir `private: true`; canais públicos são rejeitados pela RLS de `realtime.messages`.
 
 ---
 
-## 3. Armadilhas de UI & Convenções
+### Chamadas e cor de destaque
+- Controles de chamada em `messaging/call-controls.tsx`, usados no painel, na barra flutuante e no aviso de chamada recebida.
+- Cor própria (`accentHex`): `modules/theme/accent.ts` + `layout/accent-picker.tsx`; salva localmente e em `user_metadata.codit_accent`.
 
-- **`output: "export"` + `useSearchParams()`:** `/trilhas/licao`, `/comunidade/perfil` e `/mensagens` exigem `<Suspense>`.
-- **Canais Realtime Privados:** sempre instanciar `.channel(topic, { config: { private: true } })` para compatibilidade com as políticas em `realtime.messages`.
-- **Safe-Area Android/Desktop:** preservar `calc(... + var(--codit-safe-*))` em barras, modais e drawers e respeitar as regras visuais de [[design-system]].
+### Assistente, terminal e agentes
+- Barra do editor: `Executar` e o menu `+` (`studio-add-menu.tsx`) com Octopy, Formatar, Saída, novas janelas e, no desktop, Terminal e Agente.
+- `src/components/ai/*`: janela do assistente, painel BYOK em `/conta`; `admin-ai-tab.tsx` no admin.
+- `terminal-view.tsx` (carregado sob demanda) e `agent-view.tsx` só no Tauri; cliente em `modules/workspace/desktop-bridge.ts`.
+- Elementos com `data-captures-keys` recebem `Escape`/`Tab` (`useDialogA11y` e atalhos do estúdio ignoram). `F6` sai do terminal.
+- Texto sobre `--bg-code` usa `.codit-code-surface`.
+- `localStorage`: `codit:ai-excluded:<projeto>`, `codit:agent-resume:<escopo>:<agente>:<pasta>`.
 
-## 4. Navegação
-[[INDEX]] · [[Backend]] · [[Auth-Seguranca]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[design-system]] · [[STATE]]
+---
 
+## 5. Navegação
+[[INDEX]] · [[DESIGN]] · [[design-system]] · [[Arquitetura]] · [[Backend]] · [[Auth-Seguranca]] · [[Capacitor-Android]] · [[STATE]]
 
-## 5. Redesign Completo
-- Referência visual: [[DESIGN]]. Aplicar cores por tokens semânticos `var(--...)`, sem cores hardcoded nos componentes.
-- Shell responsivo único: Sidebar fixa no desktop; Top Bar minimalista e Bottom Tab Bar com safe area no mobile/Capacitor.
-- Refatorar `/`, `/projetos`, `/comunidade`, `/trilhas`, `/mensagens` e `/conta` conforme as diretrizes de cada módulo em `DESIGN.md`.
-- **i18n (`src/modules/i18n/`, Etapa 1):** `I18nProvider` + `useI18n()` com dicionários tipados `pt-BR`/`en`, detecção do dispositivo (`system`), seletor em `AppearanceNavbarControl` e `AuthScreen`, cobrindo navegação, paleta de comandos, autenticação e UI de trilhas/lições.
-- **Logout na aba Perfil (`AccountWorkspace`):** `AccountSignOutSection` no fim de `/conta` com confirmação curta inline, visível no mobile e desktop; em `< lg`, a barra superior (`AuthHeaderControls` `mobile-icon`) mantém apenas atalho para `/conta`.
-- **Fallback de Avatar (`UserAvatar`):** mantém iniciais em caso de erro de imagem e reporta apenas a origem (`extractSafeAvatarOrigin`) via `reportClientError` sem PII.
-- **Perfil (`ProfileHeroCard`, `PublicProfileView`):** banner isolado no topo (`h-32 sm:h-40`, `overflow-hidden`, `object-cover`, `border-b`); background contido apenas no corpo inferior com `blur-[2px]`, `backdrop-blur-[6px]` e scrim escuro/superfície para alto contraste em textos, chips, badges e barras de linguagens.
-- **Nameplates & Emblemas (`UserNameplateCard`, `BadgeList`, `/admin`):** `UserNameplateCard` (`src/components/social/user-nameplate-card.tsx`) renderiza card horizontal compacto (avatar + status + nome + `BadgeList` sobre 6 presets Codit ou imagem customizada com gradiente lateral de leitura), configurável com preview em `/conta` (`ProfileStyleSections`) e aplicado em `/mensagens` (`ConversationListSidebar`) e `/comunidade` (Feed e diretório `Pessoas`); `/admin` (`AdminWorkspace`) gerencia emblemas (`founder`/`admin`) e admins (somente `founder`).
-- **Status do perfil:** texto, emoji ou GIF pequeno do Octopy editáveis no perfil e cartão público; scrim do banner usa transição em gradiente.
-- **Preferências do Editor (`SandboxCodeEditor`):** `fontSize` (12/13/14/16px) aplicado via `--codit-editor-font-size` + tema dinâmico sem `12.5px` fixo; `tabSize` (2/4) com `Prec.high` no CodeMirror e repassado ao Prettier (`formatCodeWithPrettier`).
-- **Mensagens (`/mensagens`, D1–D3):** `MessageComposer` usa botão único `+` com menu acessível (`useDialogA11y`, abre acima da barra); `MessagesWorkspace` usa `.codit-messages-viewport` (`globals.css`) eliminando vão inferior em desktop/mobile/teclado; `MessageThreadPanel` exibe apenas Voz, Vídeo e menu `⋮` (Buscar, Silenciar, Perfil/Membros, Moderar) com alvos `min-h-11` (`44px`) e `z-20`.
-- **Prontidão SaaS (`SandboxPreview`, `NotificationPreferencesPanel`, `HeroWorkbench`, `FirstStepsCard`):** execução remota diferencia `service_not_configured` de erros transitórios (com botão *Tentar novamente* e limpeza de resultado anterior); painel de notificações expõe `webPushConfigStatus` (`configured`/`missing_vapid`/`unsupported`) para não simular Web Push ativo sem chave VAPID; Home (`/`) reflete apenas recursos já disponíveis, `HeroWorkbench` implementa navegação por teclado (`ArrowLeft`/`ArrowRight`/`Home`/`End` + `tabpanel`) e `FirstStepsCard` oferece atalho direto à próxima lição.
+---
 
-- **Estúdio (ProjectFileExplorer):** criação/renomeação usa handlers explícitos, sem formulários aninhados; fronteiras error.tsx/global-error.tsx exibem falhas de renderização.
+## Workspace de janelas do Estúdio
+
+- `src/modules/workspace/run-session-store.ts`: logs por sessão (`<useId>:main|win-N`), fora dos componentes; Python/SQL/remoto também publicam no console.
+- `src/modules/workspace/window-manager.ts`: redutores puros + schema Zod v2, chave `codit:workspace:v2:<projectId|new>`.
+- `src/components/workspace/{console-view,floating-window,workspace-window-layer}.tsx`: janelas não modais dentro do contêiner da tela cheia (`z-[55]`, abaixo dos modais). Preview adicional só para linguagens com live preview.

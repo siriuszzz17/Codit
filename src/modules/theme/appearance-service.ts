@@ -26,6 +26,7 @@ import {
   type EditorPrefs,
   type EditorTabSize,
 } from "@/modules/theme/appearance-catalog";
+import { deriveAccent, normalizeAccentHex } from "@/modules/theme/accent";
 
 const APPEARANCE_GLOBAL_STORAGE_KEY = "codit:appearance:v1";
 const APPEARANCE_USER_STORAGE_PREFIX = "codit:appearance:user:";
@@ -37,6 +38,7 @@ export const appearancePrefsSchema = z.object({
   appTheme: z.enum(APP_THEME_IDS),
   wallpaperPreset: z.enum(WALLPAPER_PRESET_IDS),
   wallpaperIntensity: z.enum(WALLPAPER_INTENSITY_IDS),
+  accentHex: z.string().nullable().optional(),
 });
 
 export class AppearanceServiceError extends Error {
@@ -72,8 +74,10 @@ export function normalizeAppearancePrefs(raw: unknown): AppAppearancePrefs {
     record.wallpaperPreset ?? record.wallpaper_preset;
   const intensityCandidate =
     record.wallpaperIntensity ?? record.wallpaper_intensity;
+  const accentHex = normalizeAccentHex(record.accentHex);
 
   return {
+    ...(accentHex ? { accentHex } : {}),
     colorMode: pickEnumValue<AppColorMode>(
       colorModeCandidate,
       APP_COLOR_MODE_IDS,
@@ -144,6 +148,39 @@ export function writeLocalAppearance(
   }
 }
 
+const ACCENT_VARS = ["primary", "hover", "foreground", "soft"] as const;
+
+function applyAccent(root: HTMLElement, hex: string | null): void {
+  if (!root.style) return;
+  if (hex) root.setAttribute("data-accent", "custom");
+  else root.removeAttribute?.("data-accent");
+  const derived = hex ? deriveAccent(hex) : null;
+  for (const mode of ["dark", "light"] as const) {
+    for (const key of ACCENT_VARS) {
+      const name = `--user-accent-${mode}${key === "primary" ? "" : `-${key}`}`;
+      if (derived) root.style.setProperty(name, derived[mode][key]);
+      else root.style.removeProperty(name);
+    }
+  }
+}
+
+/** A cor própria vive nos metadados da conta: não tem coluna no perfil. */
+export async function persistUserAccent(
+  hex: string | null,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<void> {
+  await client.auth.updateUser({ data: { codit_accent: normalizeAccentHex(hex) ?? "" } });
+}
+
+function resolveAccent(
+  user: Pick<User, "user_metadata">,
+  local: AppAppearancePrefs | null,
+): { accentHex?: string } {
+  const stored: unknown = user.user_metadata?.codit_accent;
+  const hex = normalizeAccentHex(typeof stored === "string" ? stored : local?.accentHex);
+  return hex ? { accentHex: hex } : {};
+}
+
 export function applyAppearanceToDocument(
   prefs: AppAppearancePrefs,
   targetDoc: Document | undefined = typeof document !== "undefined"
@@ -160,6 +197,7 @@ export function applyAppearanceToDocument(
   root.setAttribute("data-ui-theme", normalized.appTheme);
   root.setAttribute("data-wallpaper", normalized.wallpaperPreset);
   root.setAttribute("data-wallpaper-intensity", normalized.wallpaperIntensity);
+  applyAccent(root, normalized.accentHex ?? null);
 }
 
 function readMetadataAppearance(
@@ -200,7 +238,10 @@ export async function fetchUserAppearance(
     return localPrefs ?? metadataPrefs ?? { ...DEFAULT_APPEARANCE_PREFS };
   }
 
-  const normalized = normalizeAppearancePrefs(data);
+  const normalized = {
+    ...normalizeAppearancePrefs(data),
+    ...resolveAccent(user, localPrefs),
+  };
   writeLocalAppearance(normalized, user.id);
   return normalized;
 }

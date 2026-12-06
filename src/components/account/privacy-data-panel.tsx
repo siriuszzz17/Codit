@@ -186,7 +186,13 @@ export function PrivacyDataPanel({
           rpcError?.message ?? "Não foi possível gerar a exportação JSON.",
         );
       }
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
+      const ai = await client.rpc("export_my_ai_data");
+      // PGRST202: projeto ainda sem a migração de IA, logo sem dados de IA.
+      if (ai.error && ai.error.code !== "PGRST202") {
+        throw new Error("Não foi possível incluir os dados de IA na exportação.");
+      }
+      const full = ai.data ? { ...(data as object), ai: ai.data } : data;
+      const blob = new Blob([JSON.stringify(full, null, 2)], {
         type: "application/json;charset=utf-8",
       });
       const url = URL.createObjectURL(blob);

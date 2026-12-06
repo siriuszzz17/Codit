@@ -20,6 +20,7 @@ public class NotificationActionReceiver extends BroadcastReceiver {
     public static final String ACTION_DIRECT_REPLY = "com.codit.app.action.DIRECT_REPLY";
     public static final String ACTION_CALL_TOGGLE_MUTE = "com.codit.app.action.CALL_TOGGLE_MUTE";
     public static final String ACTION_CALL_HANGUP = "com.codit.app.action.CALL_HANGUP";
+    public static final String ACTION_CALL_DECLINE = "com.codit.app.action.CALL_DECLINE";
 
     private static final ExecutorService ACTION_EXECUTOR = Executors.newSingleThreadExecutor();
 
@@ -40,6 +41,15 @@ public class NotificationActionReceiver extends BroadcastReceiver {
                 appContext.startService(updateService);
             }
             MainActivity.dispatchCallActionFromReceiver("toggle-mute", conversationId);
+            return;
+        }
+
+        if (ACTION_CALL_DECLINE.equals(action)) {
+            // Silencia neste aparelho; quem ligou vê a chamada expirar.
+            CoditNotificationHelper.dismissByTag(
+                appContext,
+                safeExtra(intent, CoditNotificationHelper.EXTRA_NOTIFICATION_TAG)
+            );
             return;
         }
 

@@ -1,82 +1,128 @@
-# Banco de Dados — Codit (`TCC-Codit`)
+# Banco de Dados & Modelo Relacional — Codit (`TCC-Codit`)
 
-## 1. Migrações Versionadas (`supabase/migrations/` — 37 arquivos)
+## 1. Histórico Completo das 38 Migrações (`supabase/migrations/`)
 
-1. `20261122000001_init_profiles_and_sandbox_projects.sql` — `profiles`, `sandbox_projects`, RLS base.
-2. `20261123000001_enhance_profiles_and_projects.sql` — customização de perfil e 15 linguagens em `sandbox_projects`.
-3. `20261123000002_add_social_network.sql` — `public_profiles`, `friendships`, `project_likes`, `project_comments`.
-4. `20261123000003_fix_grants_rls_and_username_cooldown.sql` — `GRANT`s mínimos, cooldown de 30d em `username` e anti-impersonação.
-5. `20261124000001_sync_public_profile_customization.sql` — espelhamento visual em `public_profiles`.
-6. `20261124000002_add_embedded_messaging.sql` — `chat_conversations`, `chat_conversation_members`, `chat_messages` e RPCs.
-7. `20261124000003_add_app_appearance_preferences.sql` — 4 colunas de tema/wallpaper em `profiles`.
-8. `20261124000004_add_notifications_system.sql` — `notifications` (poda 60) e `profiles.notification_prefs`.
-9. `20261125000001_add_android_push_notifications.sql` — `push_devices` (poda 10) e triggers `pg_net` → `send-push`.
-10. `20261125000002_add_call_sessions_and_push_reply.sql` — `call_sessions` (`ringing` 60s).
-11. `20261126000001_harden_rls_and_soft_deleted_messages.sql` — anti-enumeração em helpers e redação física de mensagens excluídas.
-12. `20261126000002_harden_realtime_rls_and_security_definers.sql` — políticas em `realtime.messages` para canais privados, `notify_incoming_call`, revogação de `UPDATE` direto em `chat_conversation_members` e fan-out `realtime.send`.
-13. `20261126000004_add_python_track_and_telemetry.sql` — trilha Python (`python-fundamentos`), `client_error_logs`, `learning_lesson_attempts` e `get_learning_retention_analytics`.
-14. `20261126000005_add_learning_mvp_and_gamification.sql` — gamificação (`xp_total`, `current_streak`, `badges`, `onboarding_completed_at`), `user_lesson_progress`, `exercise_submissions`, `record_lesson_attempt`, trilha JS (5 lições) e enriquecimento das 3 lições Python.
-15. `20261126000006_add_rich_chat_moderation_and_lgpd.sql` — `user_blocks`, `moderation_reports`, chat rico (`metadata_json`, `code`/`image`/`project_share`), `chat_message_reactions`, `search_conversation_messages`, bucket `chat-attachments` e RPCs LGPD (`accept_privacy_terms`, `export_my_account_data`, `delete_my_account`).
-16. `20261126000007_add_observability_and_learning_analytics.sql` — `error_events` e `get_learning_analytics_summary()`.
-17. `20261127000001_add_sandbox_multifile_and_versions.sql` — coluna `files` JSONB em `sandbox_projects` e tabela `sandbox_project_versions` com RLS restrito ao dono.
-18. `20261127000002_add_failed_case_ids_to_lesson_attempts.sql` — coluna `failed_case_ids` em `exercise_submissions` e `record_lesson_attempt` com 8º parâmetro opcional `p_failed_case_ids` + badge `python_fundamentals_complete`.
-19. `20261127000003_fix_lesson_markdown_and_precision.sql` — normaliza quebras de linha `\n` reais nos enunciados `content_md` e corrige precisão numérica IEEE 754 na lição `funcoes-e-calculos`.
-20. `20261128000001_security_audit_hardening.sql` — trigger `prevent_profile_role_escalation` (bloqueia forja de XP/streak/badges/email/LGPD), `GRANT SELECT` por coluna em `lessons` (oculta `solution_code`/`hints`), filtro `user_blocks` em `public_portfolio`/`notify_incoming_call` e tabela/RPC `ai_tutor_rate_limits` (`consume_ai_tutor_rate_limit`).
-21. `20261128000002_restore_google_profile_avatars.sql` — permite avatares HTTPS do Google e restaura URLs preservadas em `public_profiles`.
-22. `20261203000001_chat_replies_edits_receipts_files.sql` — respostas, edições, recibos de leitura e anexos de arquivo no chat.
-23. `20261203000002_community_likes_and_weekly_ranking.sql` — `likes_count`, paginação por cursor e ranking semanal de XP entre amigos (`get_friends_weekly_xp_ranking`).
-24. `20261203000003_seed_more_tracks_and_lessons.sql` — ampliação do catálogo para 16 lições JS/Python com `level`.
-25. `20261203000004_add_code_runner_rate_limits.sql` — `runtime_target` com `client_sql_wasm`, tabela `code_runner_rate_limits` e RPC `consume_code_runner_rate_limit`.
-26. `20261203000005_add_web_push_devices.sql` — `push_devices` (`platform = 'web'`, `p256dh`, `auth_secret`) e RPC `register_web_push_device`.
-27. `20261203000006_add_project_collaboration.sql` — `sandbox_project_collaborators`, RPCs de convite/remoção e Realtime `codit:collab:<projectId>`.
-28. `20261203000007_add_spaced_repetition_and_daily_challenge.sql` — `lesson_reviews`, `daily_challenge_completions`, SM-2 e desafio diário.
-29. `20261203000008_add_chat_voice_messages.sql` — mensagens de voz (`message_type = 'audio'`) e políticas de áudio em `chat-attachments`.
-30. `20261203000009_add_profile_preferred_locale.sql` — `profiles.preferred_locale` (`system`, `pt-BR`, `en`).
-31. `20261204000001_add_privacy_consents.sql` — histórico imutável `privacy_consents` e RPC `record_privacy_consent`.
-32. `20261204000002_add_profile_media_and_customization.sql` — bucket `profile-media`, colunas de mídia/fonte e RPC `update_profile_customization`.
-33. `20261204000003_add_custom_profile_status.sql` — status público do Octopy com texto, emoji e GIF HTTPS.
-34. `20261204000004_cleanup_profile_media_on_account_delete.sql` — tentativa inicial de limpeza SQL do Storage, revertida pela migração seguinte.
-35. `20261204000005_remove_unsupported_storage_delete_trigger.sql` — remove trigger incompatível; exclusão de mídia usa Storage API antes da RPC de conta.
-36. `20261204000006_founder_admin_badges_and_nameplates.sql` — `founder`/`admin`, `badges`, `user_badges`, bucket `badge-media` e nameplates.
-37. `20261204000007_fix_admin_list_users_return_types.sql` — cast `TEXT` nas colunas de retorno de `admin_list_users` (fix PG `42804`).
+> **Regra Imutável (`DEC-001`):** Nunca edite migrações já commitadas na `master`. Sempre adicione um novo arquivo `YYYYMMDDHHMMSS_descricao.sql` e espelhe imediatamente os tipos em `src/lib/supabase/database.types.ts`.
 
----
-
-## 2. Catálogo Completo das 21 Tabelas (`public.*`) + Tipagem (`database.types.ts`)
-
-- **Identidade & LGPD:**
-  - `profiles`: PK `id`, PII privada (`email`, `notification_prefs`, `terms_accepted_at`, `privacy_version`, `last_activity_date`, `onboarding_completed_at`), gamificação (`xp_total`, `current_streak`, `badges`), `last_seen_at`, `username` (cooldown 30d), customização e aparência.
-  - `public_profiles`: espelho público sem PII sincronizado por `sync_public_profile()` (inclui `xp_total`, `current_streak`, `badges`, `last_seen_at`).
-- **Currículo, Progresso & Analytics:**
-  - `tracks`: catálogo publicado (`slug` único, `difficulty`, `category`, `level`, `language`, `estimated_minutes`, `order_index`).
-  - `lessons`: lições (`track_id`, `slug`, `summary`, `content_md`, `starter_code`, `solution_code`, `language`, `xp_reward`, `hints`, `test_cases`, `assertions_json`).
-  - `user_lesson_progress`: PK composta `(user_id, lesson_id)`, progresso monotônico (`not_started` → `in_progress` → `completed`), `best_code`, `xp_awarded`.
-  - `exercise_submissions`: histórico imutável de submissões por tentativa (`passed_cases`, `total_cases`, `execution_ms`, `xp_earned`).
-  - `learning_lesson_attempts`: telemetria detalhada de tentativas e asserções falhas para `get_learning_retention_analytics`.
-- **Estúdio & Comunidade:**
-  - `sandbox_projects`: `user_id`, 15 linguagens, `files` JSONB (`index.html`/`styles.css`/`script.js`), `visibility`, lock otimista `version`, `deleted_at` (respeita `user_blocks` em `can_view_sandbox_project`).
-  - `sandbox_project_versions`: histórico de snapshots de versão por projeto (`project_id`, `user_id`, `version`, `source_code`, `files`, `summary`) com RLS estrito ao dono.
-  - `friendships` · `project_likes` · `project_comments` · `user_blocks` (bloqueio bilateral com trigger `on_user_block_inserted` que desfaz amizade) · `moderation_reports` (`user|project|message`).
-- **Mensagens, Chamadas & Alertas:**
-  - `chat_conversations` · `chat_conversation_members` (máx. 10 ativos; escrita apenas via RPC) · `chat_messages` (`text|system|code|image|project_share`, `metadata_json`, redação `[Mensagem removida]` no soft delete) · `chat_message_reactions` (`👍 ❤️ 🔥 🚀 👏 👀`) · `call_sessions` (`ringing` 60s).
-  - `notifications` (poda 60, `entity_key` único) · `push_devices` (poda 10/usuário).
-- **Observabilidade & Rate-Limit:**
-  - `client_error_logs` (erros sanitizados `window_error`/`unhandled_rejection`/`problem_details`/`pyodide_worker`) · `error_events` (eventos front/API/worker) · `ai_tutor_rate_limits` (controle persistente de taxa da Edge Function `lesson-ai-tutor`).
+| # | Arquivo SQL | Entregas Estruturais |
+| ---: | :--- | :--- |
+| 01 | `20261122000001_init_profiles_and_sandbox_projects.sql` | Criação de `profiles`, `sandbox_projects`, trigger `handle_new_user()` e RLS base por `user_id`. |
+| 02 | `20261123000001_enhance_profiles_and_projects.sql` | Customização inicial de perfil e suporte a 15 linguagens (`primary_language`, `runtime_target`, `version`). |
+| 03 | `20261123000002_add_social_network.sql` | `public_profiles` (espelho sem PII), `friendships`, `project_likes`, `project_comments`. |
+| 04 | `20261123000003_fix_grants_rls_and_username_cooldown.sql` | `GRANT`s de privilégio mínimo, cooldown de `30 dias` em `username` e `is_reserved_or_impersonation_username()`. |
+| 05 | `20261124000001_sync_public_profile_customization.sql` | Sincronização de temas/molduras/Octopy em `sync_public_profile()`. |
+| 06 | `20261124000002_add_embedded_messaging.sql` | `chat_conversations`, `chat_conversation_members`, `chat_messages` e RPCs de DM/grupo. |
+| 07 | `20261124000003_add_app_appearance_preferences.sql` | `color_mode`, `app_theme`, `wallpaper_preset`, `wallpaper_intensity` em `profiles`. |
+| 08 | `20261124000004_add_notifications_system.sql` | `notifications` (poda automática em 60 itens/usuário), `profiles.notification_prefs` e triggers sociais. |
+| 09 | `20261125000001_add_android_push_notifications.sql` | `push_devices` (poda em 10/usuário) e triggers `pg_net` → `notify_push_edge_on_event()`. |
+| 10 | `20261125000002_add_call_sessions_and_push_reply.sql` | `call_sessions` (`ringing` 60s, `active`, `missed`, `cancelled`, `ended`). |
+| 11 | `20261126000001_harden_rls_and_soft_deleted_messages.sql` | Anti-enumeração em `are_users_friends`/`is_active_chat_member` e redação física `[Mensagem removida]` no soft-delete. |
+| 12 | `20261126000002_harden_realtime_rls_and_security_definers.sql` | Políticas `codit_realtime_messages_*` em `realtime.messages`, revogação de `UPDATE` direto em `chat_conversation_members` (`codit.chat_rpc`), `notify_incoming_call` e fan-out `realtime.send`. |
+| 13 | `20261126000004_add_python_track_and_telemetry.sql` | `tracks`, `lessons`, trilha Python, `client_error_logs`, `learning_lesson_attempts` e `get_learning_retention_analytics`. |
+| 14 | `20261126000005_add_learning_mvp_and_gamification.sql` | Gamificação (`xp_total`, `current_streak`, `badges`, `onboarding_completed_at`), `user_lesson_progress`, `exercise_submissions`, `record_lesson_attempt` e seed inicial JS/Python. |
+| 15 | `20261126000006_add_rich_chat_moderation_and_lgpd.sql` | `user_blocks`, `moderation_reports`, `chat_message_reactions`, `metadata_json`, `search_conversation_messages`, bucket `chat-attachments` e RPCs LGPD (`accept_privacy_terms`, `export_my_account_data`, `delete_my_account`). |
+| 16 | `20261126000007_add_observability_and_learning_analytics.sql` | `error_events` e `get_learning_analytics_summary()`. |
+| 17 | `20261127000001_add_sandbox_multifile_and_versions.sql` | `sandbox_projects.files` (JSONB) e `sandbox_project_versions` (histórico imutável do dono). |
+| 18 | `20261127000002_add_failed_case_ids_to_lesson_attempts.sql` | `exercise_submissions.failed_case_ids`, 8º parâmetro `p_failed_case_ids` em `record_lesson_attempt` e badge `python_fundamentals_complete`. |
+| 19 | `20261127000003_fix_lesson_markdown_and_precision.sql` | Normalização de `\n` em `lessons.content_md` e precisão IEEE 754 em `funcoes-e-calculos`. |
+| 20 | `20261128000001_security_audit_hardening.sql` | Trigger `prevent_profile_role_escalation` (`codit.profile_rpc`), `GRANT SELECT` por coluna em `lessons` (oculta `solution_code`/`hints`), filtro `user_blocks` e `ai_tutor_rate_limits`. |
+| 21 | `20261128000002_restore_google_profile_avatars.sql` | Libera URLs `googleusercontent.com` na constraint de `avatar_url` e restaura avatares preservados. |
+| 22 | `20261203000001_chat_replies_edits_receipts_files.sql` | `reply_to_message_id`, `edited_at`, `edit_chat_message`, `is_valid_reply_target` e anexos `file` em `chat-attachments`. |
+| 23 | `20261203000002_community_likes_and_weekly_ranking.sql` | `sandbox_projects.likes_count` desnormalizado por trigger, índices de cursor e `get_friends_weekly_xp_ranking()`. |
+| 24 | `20261203000003_seed_more_tracks_and_lessons.sql` | Ampliação para 16 lições JS/Python publicadas com coluna/filtro `level` (`beginner` / `intermediate`). |
+| 25 | `20261203000004_add_code_runner_rate_limits.sql` | `runtime_target` `'client_sql_wasm'`, tabela `code_runner_rate_limits` e RPC `consume_code_runner_rate_limit`. |
+| 26 | `20261203000005_add_web_push_devices.sql` | `push_devices` multi-plataforma (`android` \| `web`, `p256dh`, `auth_secret`) e `register_web_push_device`. |
+| 27 | `20261203000006_add_project_collaboration.sql` | `sandbox_project_collaborators`, RPCs de convite/aceite/remoção, revogação por `user_blocks` e RLS Realtime `codit:collab:<projectId>`. |
+| 28 | `20261203000007_add_spaced_repetition_and_daily_challenge.sql` | `lesson_reviews` (SM-2), `daily_challenge_completions`, `schedule_lesson_review`, `get_daily_challenge` e `complete_daily_challenge`. |
+| 29 | `20261203000008_add_chat_voice_messages.sql` | `message_type = 'audio'`, MIMEs de áudio em `chat-attachments` e política `chat_attachments_delete_own`. |
+| 30 | `20261203000009_add_profile_preferred_locale.sql` | `profiles.preferred_locale` (`'system'`, `'pt-BR'`, `'en'`). |
+| 31 | `20261204000001_add_privacy_consents.sql` | `privacy_consents` imutável, backfill legado e RPC `record_privacy_consent`. |
+| 32 | `20261204000002_add_profile_media_and_customization.sql` | Bucket `profile-media`, colunas `avatar_path`, `banner_path`, `background_path`, `background_preset`, `background_opacity`, `profile_font` e RPC `update_profile_customization`. |
+| 33 | `20261204000003_add_custom_profile_status.sql` | Status público do Octopy (`status_text`, `status_emoji`, `status_gif_url`) e RPC `update_profile_status`. |
+| 34 | `20261204000004_cleanup_profile_media_on_account_delete.sql` | Tentativa inicial de trigger SQL sobre `storage.objects` (substituída na migração 35). |
+| 35 | `20261204000005_remove_unsupported_storage_delete_trigger.sql` | Remove trigger direto em `storage.objects` (bloqueado pelo Supabase Storage); limpeza é feita via Storage API antes da RPC `delete_my_account`. |
+| 36 | `20261204000006_founder_admin_badges_and_nameplates.sql` | Roles `founder`/`admin` (`is_founder()`, `is_staff()`), `badges`, `user_badges`, cache `discord_badges`, bucket `badge-media` e nameplates (`nameplate_type`, `nameplate_preset`, `nameplate_path`, `nameplate_image_url`). |
+| 37 | `20261204000007_fix_admin_list_users_return_types.sql` | Cast explícito `::TEXT` nas colunas retornadas por `admin_list_users` (corrige erro PostgreSQL `42804`). |
+| 38 | `20261204000008_sandbox_multifile_limits.sql` | `entry_file` e trigger `validate_sandbox_project_files()` (20 arquivos, 3 pastas, 200k chars/arq, 1M total, 19 extensões) em `sandbox_projects` e `sandbox_project_versions`. |
 
 ---
 
-## 3. Políticas Realtime & Storage
-- **`realtime.messages`:** `codit_realtime_messages_select_authenticated` e `codit_realtime_messages_insert_authenticated` validam `codit:conv:<uuid>`/`codit:call:<uuid>` via `is_active_chat_member()` e `codit:user-inbox:<uuid>`/`codit:notifications:<uuid>` via `auth.uid()`.
-- **`storage.objects` (`bucket_id = 'chat-attachments'`):** leitura/upload restritos a membros ativos da conversa correspondente ao 1º segmento do path.
+## 2. Catálogo Completo das 31 Tabelas (`public.*`)
+
+### 2.1 Identidade, Governança Staff, Perfil & LGPD (5 tabelas)
+1. **`profiles`** (PK `id UUID → auth.users ON DELETE CASCADE`):
+   - **PII & Preferências Privadas (visíveis apenas ao dono):** `email`, `notification_prefs` (JSONB), `preferred_locale` (`system|pt-BR|en`), `color_mode`, `app_theme`, `wallpaper_preset`, `wallpaper_intensity`, `terms_accepted_at`, `privacy_version`, `last_activity_date`, `onboarding_completed_at`.
+   - **Identidade & Gamificação:** `username` (`UNIQUE`, cooldown `30d`), `display_name`, `bio`, `skills`, `role` (`student|admin|founder`), `xp_total`, `current_streak`, `badges` (legado/conquistas), `discord_badges` (cache JSONB de `user_badges`), `last_seen_at`.
+   - **Mídia, Estilo & Status:** `avatar_url`, `avatar_path`, `banner_preset`, `banner_path`, `background_preset`, `background_path`, `background_opacity` (`0..1`), `profile_font` (10 fontes), `accent_theme`, `avatar_frame`, `octopy_companion`, `nameplate_type` (`none|preset|image`), `nameplate_preset` (6 presets + `none`), `nameplate_path`, `nameplate_image_url`, `status_text`, `status_emoji`, `status_gif_url`.
+   - **Guarda Anti-Escalação (`prevent_profile_role_escalation`):** Bloqueia qualquer `UPDATE` direto via PostgREST em `role`, `email`, `created_at`, `xp_total`, `current_streak`, `last_activity_date`, `badges`, `discord_badges`, `terms_accepted_at`, `privacy_version`, `avatar_path`, `banner_path`, `background_path`, `background_preset`, `background_opacity`, `profile_font` e `nameplate_*` (exige GUC `codit.profile_rpc = '1'` ou `codit.founder_role_rpc = '1'`).
+2. **`public_profiles`** (PK `id UUID`): espelho sem PII mantido automaticamente pelo trigger `sync_public_profile()`. Legível por autenticados/público conforme RLS; **nunca** contém `email` ou `notification_prefs`.
+3. **`privacy_consents`** (PK `id UUID`, `UNIQUE(user_id, document_type, document_version)`): trilha de auditoria LGPD **imutável** (`Update: never`, sem IP/User-Agent). RLS permite apenas `SELECT` pelo próprio titular; inserção ocorre exclusivamente via RPC `record_privacy_consent`.
+4. **`badges`** (PK `id UUID`, `slug UNIQUE`): catálogo de emblemas administrativos (`name`, `description`, `color`, `icon_key`, `icon_url`, `is_system`, `is_founder_exclusive`, `sort_order`). Protegida por `protect_founder_badge()` (impede excluir/alterar o emblema `founder` ou criar outro `is_founder_exclusive = TRUE`).
+5. **`user_badges`** (PK `(user_id, badge_id)`): atribuições de emblemas feitas por `is_staff()`. Triggers `enforce_user_badge_rules()` e `on_user_badges_changed()` impedem atribuir `founder` a terceiros e recompilam `discord_badges` em `profiles` + `public_profiles`.
+
+### 2.2 Currículo, Progresso, SM-2 & Analytics (7 tabelas)
+6. **`tracks`** (PK `id UUID`, `slug UNIQUE`): trilhas publicadas (`language`: `javascript|python`, `difficulty`, `level`, `estimated_minutes`, `order_index`, `is_published`).
+7. **`lessons`** (PK `id UUID`, `UNIQUE(track_id, slug)`): **Segurança de Colunas** — `REVOKE SELECT` na tabela inteira e `GRANT SELECT` explícito apenas nas colunas públicas (`id`, `track_id`, `slug`, `title`, `summary`, `content_md`, `starter_code`, `language`, `level`, `xp_reward`, `test_cases`, `assertions_json`, `order_index`, `is_published`, `created_at`, `updated_at`), ocultando `solution_code` e `hints` de consultas client-side.
+8. **`user_lesson_progress`** (PK `(user_id, lesson_id)`): estado monotônico (`not_started` → `in_progress` → `completed`), `attempts_count`, `best_code`, `xp_awarded`, `completed_at`.
+9. **`exercise_submissions`** (PK `id UUID`): histórico append-only de tentativas (`code`, `passed`, `passed_cases`, `total_cases`, `execution_ms`, `xp_earned`, `failed_case_ids TEXT[]`).
+10. **`learning_lesson_attempts`** (PK `id UUID`): telemetria analítica granular por tentativa usada em `get_learning_retention_analytics`.
+11. **`lesson_reviews`** (PK `(user_id, lesson_id)`): estado SM-2 (`next_review_at`, `interval_days`, `ease_factor`, `repetitions`, `lapses`, `reviews_total`, `reviews_passed`, `last_quality`). Escrita exclusiva via RPC.
+12. **`daily_challenge_completions`** (PK `(user_id, challenge_date)`): garante bônus diário idempotente 1x por data UTC (`lesson_id`, `xp_bonus`, `hint_level_used`).
+
+### 2.3 Estúdio Multi-Arquivo, Versões, Colaboração & Social (8 tabelas)
+13. **`sandbox_projects`** (PK `id UUID`): projetos de 15 linguagens (`primary_language`, `runtime_target`, `source_code`, `files JSONB`, `entry_file VARCHAR(180)`, `visibility` `private|friends|public`, `likes_count`, lock otimista `version`, soft-delete `deleted_at`).
+    - **Trigger `trg_sandbox_projects_validate_files` (`validate_sandbox_project_files`):** máx. **20 arquivos**, máx. **3 níveis de pastas** (4 segmentos), segmento `<= 60` chars, sem path traversal (`..`, `\`, `/`), **19 extensões permitidas** (`.py`, `.js`, `.mjs`, `.ts`, `.jsx`, `.tsx`, `.html`, `.css`, `.json`, `.sql`, `.md`, `.txt`, `.java`, `.cs`, `.cpp`, `.h`, `.go`, `.rs`, `.php`), `<= 200.000` chars/arquivo e `<= 1.000.000` chars totais.
+    - **RLS de Leitura:** dono, colaboradores `accepted` ou `can_view_sandbox_project(id)` (que checa `visibility`, amizade e ausência de `user_blocks`). **RLS de Escrita (`UPDATE`/`DELETE`):** exclusivamente `user_id = auth.uid()`.
+14. **`sandbox_project_versions`** (PK `id UUID`, `UNIQUE(project_id, version)`): snapshots históricos (`source_code`, `files`, `entry_file`, `summary`). RLS estrito ao dono (`user_id = auth.uid()`) e validado pelo mesmo trigger `validate_sandbox_project_files`.
+15. **`sandbox_project_collaborators`** (PK `id UUID`, `UNIQUE(project_id, collaborator_id)`): status `pending|accepted|declined|revoked`, `role = 'editor'`. Apenas `SELECT` direto liberado; mutações somente via RPCs `invite_project_collaborator` / `respond_project_collaborator_invite` / `remove_project_collaborator`.
+16. **`friendships`** (PK `id UUID`): solicitações e amizades (`requester_id`, `addressee_id`, `status`: `pending|accepted|declined`), protegida por `guard_friendship_update()` e bloqueada se existir linha em `user_blocks`.
+17. **`project_likes`** (PK `(project_id, user_id)`): curtidas em projetos visíveis; trigger `sync_sandbox_project_likes_count()` mantém `sandbox_projects.likes_count` e `notify_on_project_like()` gera notificação.
+18. **`project_comments`** (PK `id UUID`): comentários (`1..500` chars) em projetos visíveis; dispara `notify_on_project_comment()`.
+19. **`user_blocks`** (PK `(blocker_id, blocked_id)`): bloqueio bilateral imediato. Triggers `on_user_block_inserted()` e `on_user_block_revoke_project_collab()` removem amizades existentes e revogam colaborações ativas entre os dois usuários.
+20. **`moderation_reports`** (PK `id UUID`): denúncias estruturadas (`target_type`: `user|project|message`, `reason`, `details`, `status`). `INSERT` pelo denunciante autenticado; leitura restrita a moderação/staff.
+
+### 2.4 Mensagens Ricas, Chamadas, Notificações & Push (7 tabelas)
+21. **`chat_conversations`** (PK `id UUID`): `kind` (`direct` com `direct_pair_key` único ou `group` com `title`), `last_message_at`, `last_message_preview`.
+22. **`chat_conversation_members`** (PK `(conversation_id, user_id)`): `role` (`owner|member`), `left_at`, `last_read_at`. **Segurança Crítica:** `UPDATE` direto na tabela é revogado + bloqueado por `guard_chat_member_direct_update()` a menos que `codit.chat_rpc = '1'`; trigger `enforce_chat_member_limits()` impõe máximo de **10 membros ativos**.
+23. **`chat_messages`** (PK `id UUID`): `message_type` (`text|system|code|image|file|audio|project_share`), `content`, `metadata_json`, `reply_to_message_id`, `edited_at`, `deleted_at`.
+    - `INSERT` exige `can_send_chat_message(conversation_id)` (membro ativo + em DMs exige `are_users_friends` e ausência de `user_blocks`).
+    - Soft-delete (`deleted_at IS NOT NULL`) aciona `on_chat_message_soft_deleted()`, que sobrescreve fisicamente `content := '[Mensagem removida]'` e limpa `metadata_json := '{}'::jsonb` no banco para impedir vazamento via RLS/Realtime.
+24. **`chat_message_reactions`** (PK `(message_id, user_id, emoji)`): 6 emojis permitidos (`👍`, `❤️`, `🔥`, `🚀`, `👏`, `👀`) restritos a membros ativos.
+25. **`call_sessions`** (PK `id UUID`): coordena chamadas em toque/ativas (`conversation_id`, `caller_id`, `status`, `has_video`, `answered_by`, `expires_at` +60s).
+26. **`notifications`** (PK `id UUID`, `entity_key` deduplicado): centro de alertas in-app (`recipient_id`, `actor_id`, `category`, `is_read`), podado automaticamente nos **60 registros mais recentes** por destinatário.
+27. **`push_devices`** (PK `id UUID`): tokens FCM (`platform = 'android'`) e inscrições Web Push (`platform = 'web'`, `p256dh`, `auth_secret`), podado nos **10 dispositivos mais recentes** por usuário.
+
+### 2.5 Observabilidade & Rate Limits Persistentes (4 tabelas)
+28. **`client_error_logs`** (PK `id UUID`): telemetria sanitizada zero-PII de usuários autenticados (`source`: `window_error|unhandled_rejection|problem_details|pyodide_worker`, `INSERT` only para `authenticated`).
+29. **`error_events`** (PK `id UUID`): eventos estruturados de observabilidade e diagnósticos WebRTC (`webrtc:*`), aceitando `INSERT` controlado sem `SELECT` público/autenticado.
+30. **`ai_tutor_rate_limits`** (PK `user_id UUID`): janela deslizante/contador da Edge Function `lesson-ai-tutor` (acesso exclusivo `service_role` via RPC).
+31. **`code_runner_rate_limits`** (PK `user_id UUID`): janela/cooldown da Edge Function `code-runner` (acesso exclusivo `service_role` via RPC).
+
+---
+
+## 3. Flags Transacionais Internas (GUC `set_config(..., true)`)
+
+Ao escrever ou auditar RPCs `SECURITY DEFINER` em PL/pgSQL, respeite os 3 guardas transacionais locais (`is_local = true`, sempre limpos em blocos `BEGIN ... EXCEPTION WHEN OTHERS`):
+
+| GUC Setting | Trigger que Inspeciona | Finalidade |
+| :--- | :--- | :--- |
+| `codit.profile_rpc = '1'` | `prevent_profile_role_escalation` (`public.profiles`) | Autoriza RPCs internas (`record_lesson_attempt`, `complete_daily_challenge`, `record_privacy_consent`, `update_profile_customization`, `refresh_user_discord_badges_cache`) a atualizar XP, streak, badges, consentimento e mídia sem abrir brecha no `UPDATE` direto do cliente. |
+| `codit.founder_role_rpc = '1'` | `prevent_profile_role_escalation` (`public.profiles`) | Autoriza exclusivamente `set_user_admin_role()` (após validar `public.is_founder()`) a alternar `role` entre `'student'` e `'admin'`. |
+| `codit.chat_rpc = '1'` | `guard_chat_member_direct_update` (`public.chat_conversation_members`) | Autoriza apenas RPCs oficiais de conversa (`mark_conversation_read`, `add_group_conversation_members`, `remove_or_leave_group_member`, `on_chat_message_inserted`) a modificar membros e `last_read_at`. |
+
+---
+
+## Migração `20261205000002_add_anthropic_byok`
+- Aceita `anthropic` em `ai_provider_credentials` e em `upsert_ai_credential`.
+
+## Migração `20261205000001_add_ai_gateway`
+- Tabelas: `ai_provider_assessments`, `ai_model_catalog`, `ai_provider_credentials` (segredo no Vault), `ai_user_quotas`, `ai_usage_events`, `ai_action_audit`.
+- Regras no banco: modelo habilitado exige avaliação aprovada; `provider_free` exige `training_use` `no` ou `opt_out`; revogar avaliação desabilita modelos.
+- Cotas padrão: 10/min, 40/dia, 600/mês; teto diário global subsidiado de US$ 5.
+
+---
 
 ## 4. Navegação
-- **`20261203000004_add_code_runner_rate_limits.sql`:** amplia `runtime_target` com `'client_sql_wasm'` e cria `public.code_runner_rate_limits` (RLS estrito sem acesso público/autenticado) + RPC `SECURITY DEFINER` `consume_code_runner_rate_limit` (exclusiva `service_role`).
-- **`20261203000006_add_project_collaboration.sql`:** cria `public.sandbox_project_collaborators` (somente `SELECT` direto; mutações via `invite_project_collaborator`, `respond_project_collaborator_invite`, `remove_project_collaborator`), `can_collaborate_on_project()`, trigger de revogação em `user_blocks`, `SELECT` em `sandbox_projects` para colaboradores aceitos e autorização em `realtime.messages` para `codit:collab:<projectId>`.
-- **`20261203000007_add_spaced_repetition_and_daily_challenge.sql`:** cria `public.lesson_reviews` e `public.daily_challenge_completions` (RLS estrita ao dono, escrita apenas via RPC `SECURITY DEFINER`), RPCs `schedule_lesson_review`, `get_daily_challenge`, `complete_daily_challenge`, integra agendamento SM-2 em `record_lesson_attempt` e adiciona `retention_rate` / `due_reviews_count` em `get_learning_retention_analytics`.
+[[INDEX]] · [[Backend]] · [[Auth-Seguranca]] · [[Arquitetura]] · [[Fluxos-Criticos]] · [[STATE]]
 
-- **`20261203000009_add_profile_preferred_locale.sql`:** adiciona `profiles.preferred_locale TEXT NOT NULL DEFAULT 'system'` com `CHECK (preferred_locale IN ('system', 'pt-BR', 'en'))`, protegido pela RLS existente de `public.profiles`.
-- **`20261204000001_add_privacy_consents.sql`:** cria `public.privacy_consents` (histórico imutável, RLS `SELECT` próprio, `UNIQUE (user_id, document_type, document_version)`), RPC `record_privacy_consent` (`codit.profile_rpc`), backfill legado, atualização de `handle_new_user`, `export_my_account_data` e `delete_my_account`.
-
-- **Épico 2 (`20261204000002_add_profile_media_and_customization.sql`):** bucket público-leitura `profile-media` (PNG/JPEG/WebP, máx. 2 MB avatar / 3 MB banner e fundo, escrita restrita à pasta `<auth.uid()>/`), colunas `avatar_path`, `banner_path`, `background_path`, `background_preset`, `background_opacity` (`0..1`) e `profile_font` (10 fontes) em `profiles` + `public_profiles` protegidas em `prevent_profile_role_escalation`, RPC `SECURITY DEFINER` `update_profile_customization`, sincronização em `sync_public_profile()`, inclusão em `export_my_account_data()` e limpeza de arquivos em `delete_my_account()`.
-
-[[INDEX]] · [[Backend]] · [[Auth-Seguranca]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[STATE]]
+- `20261206000001_grant_call_push_access.sql`: `GRANT`s de `service_role` para a `send-push` (`are_users_friends`, `call_sessions`, `user_blocks`, `chat_messages`).

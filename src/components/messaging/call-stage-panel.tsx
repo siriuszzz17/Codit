@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CallButton, CallIcon } from "@/components/messaging/call-controls";
 import { UserAvatar } from "@/components/social/user-avatar";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
 
@@ -102,11 +103,7 @@ function PrimaryVideoCard({
     >
       <div
         className={`relative w-full bg-black ${
-          compact
-            ? "aspect-video max-h-56"
-            : feed.kind === "screen"
-              ? "aspect-video max-h-80 sm:max-h-96"
-              : "aspect-video max-h-72 sm:max-h-88"
+          compact ? "h-[min(15vh,9rem)]" : "h-[min(28vh,18rem)]"
         }`}
       >
         <StreamVideoElement
@@ -117,11 +114,13 @@ function PrimaryVideoCard({
         />
 
         {/* Barra superior translúcida */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-[var(--bg-surface)]/90 px-3 py-2 text-[11px] text-white">
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-black/60 px-3 py-1.5 text-[11px] text-white">
           <span className="flex min-w-0 items-center gap-1.5 font-semibold">
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${
-                feed.kind === "screen" ? "bg-[var(--status-error)]" : "bg-[var(--status-success)]"
+                feed.kind === "screen"
+                  ? "bg-[var(--status-error)]"
+                  : "bg-[var(--status-success)]"
               }`}
             />
             <span className="truncate">{feed.label}</span>
@@ -208,7 +207,10 @@ export function CallStagePanel({
   const speakingSet = new Set(activeCall.speakingUserIds);
   const videoFeeds: VideoFeedItem[] = [];
 
-  for (const [remoteUserId, stream] of activeCall.remoteScreenStreams.entries()) {
+  for (const [
+    remoteUserId,
+    stream,
+  ] of activeCall.remoteScreenStreams.entries()) {
     const participant = activeCall.participants.find(
       (item) => item.userId === remoteUserId,
     );
@@ -237,7 +239,10 @@ export function CallStagePanel({
     });
   }
 
-  for (const [remoteUserId, stream] of activeCall.remoteCameraStreams.entries()) {
+  for (const [
+    remoteUserId,
+    stream,
+  ] of activeCall.remoteCameraStreams.entries()) {
     const participant = activeCall.participants.find(
       (item) => item.userId === remoteUserId,
     );
@@ -273,8 +278,8 @@ export function CallStagePanel({
   );
   const showLocalAsPip = Boolean(
     localCameraFeed &&
-      nonLocalCameraFeeds.length > 0 &&
-      pinnedFeedKey !== "camera:local",
+    nonLocalCameraFeeds.length > 0 &&
+    pinnedFeedKey !== "camera:local",
   );
 
   const stageFeeds = showLocalAsPip ? nonLocalCameraFeeds : videoFeeds;
@@ -285,7 +290,7 @@ export function CallStagePanel({
   const primaryFeed =
     pinnedFeed ??
     (hasScreenFeed
-      ? stageFeeds.find((feed) => feed.kind === "screen") ?? stageFeeds[0]
+      ? (stageFeeds.find((feed) => feed.kind === "screen") ?? stageFeeds[0])
       : stageFeeds.length === 1
         ? stageFeeds[0]
         : null);
@@ -341,123 +346,138 @@ export function CallStagePanel({
         ? "bottom-2.5 left-2.5"
         : "top-10 right-2.5";
 
+  const statusLabel =
+    activeCall.status !== "connected"
+      ? "Conectando sala..."
+      : isWaitingForPeers
+        ? isOutgoingRinging
+          ? "Chamando..."
+          : "Aguardando participante"
+        : activeCall.mediaStatus === "failed"
+          ? "Falha de rede. Tentando de novo..."
+          : activeCall.mediaStatus !== "connected"
+            ? "Conectando áudio..."
+            : callModeLabel;
+
+  const controls = (
+    <div
+      role="toolbar"
+      aria-label="Controles da chamada"
+      className="mx-auto flex max-w-full flex-wrap items-center justify-center gap-2"
+    >
+      <CallButton
+        icon={
+          !activeCall.hasMicrophone || activeCall.isMuted ? "micOff" : "mic"
+        }
+        tone={!activeCall.hasMicrophone || activeCall.isMuted ? "off" : "idle"}
+        label={
+          !activeCall.hasMicrophone
+            ? "Sem microfone"
+            : activeCall.isMuted
+              ? "Ativar microfone"
+              : "Silenciar microfone"
+        }
+        onClick={onToggleMute}
+      />
+      <CallButton
+        icon={activeCall.isDeafened ? "headphonesOff" : "headphones"}
+        tone={activeCall.isDeafened ? "off" : "idle"}
+        label={
+          activeCall.isDeafened ? "Voltar a ouvir" : "Silenciar áudio recebido"
+        }
+        onClick={onToggleDeafen}
+      />
+      <CallButton
+        icon={activeCall.isCameraEnabled ? "camera" : "cameraOff"}
+        tone={activeCall.isCameraEnabled ? "on" : "idle"}
+        label={activeCall.isCameraEnabled ? "Desligar vídeo" : "Ligar vídeo"}
+        disabled={togglingCamera}
+        onClick={() => void handleCameraClick()}
+      />
+      {activeCall.isCameraEnabled ? (
+        <CallButton
+          icon="flip"
+          label="Virar câmera"
+          disabled={switchingCamera}
+          onClick={() => void handleSwitchCameraClick()}
+        />
+      ) : null}
+      <CallButton
+        icon="screen"
+        tone={activeCall.isScreenSharing ? "on" : "idle"}
+        label={activeCall.isScreenSharing ? "Parar tela" : "Compartilhar tela"}
+        onClick={() => void onToggleScreenShare()}
+      />
+      <CallButton
+        icon="hangup"
+        tone="danger"
+        wide
+        label={
+          isWaitingForPeers && isOutgoingRinging
+            ? "Cancelar chamada"
+            : "Encerrar chamada"
+        }
+        onClick={() => void onLeaveCall()}
+      />
+    </div>
+  );
+
   return (
     <section
       aria-label="Painel de chamada de voz, vídeo e tela"
-      className="mx-3 mt-2 space-y-3 border-y border-[var(--status-voice)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)] sm:mx-4"
+      className="mx-3 mt-2 flex max-h-[66vh] shrink-0 flex-col gap-2 overflow-y-auto rounded-xl bg-[var(--bg-code)] p-2.5 text-white sm:mx-4"
     >
-      {/* Topo da chamada */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex min-w-0 items-center gap-2 text-xs">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full ${
               isWaitingForPeers
-                ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
-                : "bg-[var(--status-success)]/15 text-[var(--status-success)]"
+                ? "bg-[var(--accent-primary)] motion-safe:animate-pulse"
+                : "bg-[var(--status-success)]"
             }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full motion-safe:animate-pulse ${
-                isWaitingForPeers ? "bg-[var(--accent-primary)]" : "bg-[var(--status-success)]"
-              }`}
-            />
-            {activeCall.status !== "connected"
-              ? "Conectando sala..."
-              : isWaitingForPeers
-                ? isOutgoingRinging
-                  ? "Chamando..."
-                  : "Aguardando participante"
-                : activeCall.mediaStatus === "failed"
-                  ? "Falha de rede. Tentando de novo..."
-                  : activeCall.mediaStatus !== "connected"
-                    ? "Conectando áudio..."
-                    : callModeLabel}
+          />
+          <span role="status" className="truncate font-semibold">
+            {statusLabel}
           </span>
-
-          <span className="font-mono text-xs font-semibold text-white/90">
-            {formatElapsedTime(activeCall.startedAt, nowMs)}
+          <span className="font-mono tabular-nums text-white/70">
+            {isWaitingForPeers && isOutgoingRinging && ringingDeadlineMs
+              ? formatRemainingSeconds(ringingDeadlineMs, nowMs)
+              : formatElapsedTime(activeCall.startedAt, nowMs)}
           </span>
-
-          {isWaitingForPeers && isOutgoingRinging && ringingDeadlineMs ? (
-            <span className="rounded-lg border border-[var(--accent-primary)]/25 bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--accent-primary)]">
-              Limite {formatRemainingSeconds(ringingDeadlineMs, nowMs)}
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex items-center gap-2">
+        </p>
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
+            aria-label="Diagnóstico da conexão"
+            title="Diagnóstico da conexão"
             aria-expanded={diagnosticsOpen}
-            onClick={() => setDiagnosticsOpen((prev) => !prev)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+            onClick={() => {
+              setDiagnosticsOpen((prev) => !prev);
+              setStageCollapsed(false);
+            }}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/15 ${
               activeCall.diagnostics?.failureHint
-                ? "border-amber-400/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
-                : "border-white/15 bg-white/10 text-white hover:bg-white/20"
+                ? "text-amber-300"
+                : "text-white/70"
             }`}
           >
-            {diagnosticsOpen ? "Ocultar diagnóstico" : "Diagnóstico"}
+            <CallIcon name="signal" size={16} />
           </button>
-          {hasAnyVideo ? (
-            <button
-              type="button"
-              onClick={() => setStageCollapsed((prev) => !prev)}
-              className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/20"
-            >
-              {stageCollapsed ? "Mostrar vídeo" : "Minimizar vídeo"}
-            </button>
-          ) : null}
-          <span className="text-[11px] font-medium text-slate-300">
-            {activeCall.participants.length}{" "}
-            {activeCall.participants.length === 1 ? "pessoa" : "pessoas"}
-          </span>
+          <button
+            type="button"
+            aria-label={
+              stageCollapsed ? "Expandir chamada" : "Minimizar chamada"
+            }
+            title={stageCollapsed ? "Expandir chamada" : "Minimizar chamada"}
+            aria-expanded={!stageCollapsed}
+            onClick={() => setStageCollapsed((prev) => !prev)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/15"
+          >
+            <CallIcon name={stageCollapsed ? "expand" : "collapse"} size={16} />
+          </button>
         </div>
       </div>
-
-      {/* Estado visual de chamada efetuada aguardando atendimento */}
-      {isWaitingForPeers && isOutgoingRinging ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="relative shrink-0">
-              <span
-                aria-hidden="true"
-                className="absolute -inset-1 rounded-full border border-emerald-400/45 motion-safe:animate-ping"
-              />
-              {activeCall.isGroup ? (
-                <span className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-violet-500/30 text-sm font-extrabold text-white">
-                  G
-                </span>
-              ) : (
-                <UserAvatar
-                  name={targetPeer?.fullName ?? activeCall.conversationTitle}
-                  username={targetPeer?.username ?? undefined}
-                  avatarUrl={targetPeer?.avatarUrl ?? null}
-                  size="sm"
-                  className="relative rounded-full ring-2 ring-emerald-400/50"
-                />
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">
-                {activeCall.conversationTitle}
-              </p>
-              <p className="truncate text-xs text-slate-300">
-                {activeCall.isCameraEnabled
-                  ? "Chamando com vídeo..."
-                  : "Chamando... toque ativo"}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void onLeaveCall()}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-rose-400/40 bg-[var(--status-error)]/20 px-3.5 py-1.5 text-xs font-semibold text-rose-100 transition-colors hover:bg-[var(--status-error)]/35"
-          >
-            Cancelar chamada
-          </button>
-        </div>
-      ) : null}
 
       {/* Aviso não-bloqueante de modo escuta */}
       {!activeCall.hasMicrophone && activeCall.micWarning ? (
@@ -497,15 +517,13 @@ export function CallStagePanel({
       ) : null}
 
       {/* B6: Painel recolhível de diagnóstico da chamada (RTCPeerConnection.getStats) */}
-      {diagnosticsOpen ? (
+      {diagnosticsOpen && !stageCollapsed ? (
         <div
           aria-label="Diagnóstico técnico da chamada"
           className="space-y-2 rounded-xl border border-white/15 bg-black/35 p-3 text-xs text-slate-200"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-white">
-              Diagnóstico WebRTC
-            </span>
+            <span className="font-semibold text-white">Diagnóstico WebRTC</span>
             <span
               className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold ${
                 activeCall.diagnostics?.hasTurnConfigured
@@ -649,9 +667,7 @@ export function CallStagePanel({
             {showLocalAsPip && localCameraFeed ? (
               <div
                 className={`absolute z-10 overflow-hidden rounded-xl border border-white/25 bg-black  transition-all ${pipPositionClass} ${
-                  pipExpanded
-                    ? "w-40 sm:w-52"
-                    : "w-28 sm:w-36"
+                  pipExpanded ? "w-40 sm:w-52" : "w-28 sm:w-36"
                 }`}
               >
                 <div className="relative aspect-video w-full">
@@ -702,224 +718,80 @@ export function CallStagePanel({
         </div>
       ) : null}
 
-      {/* Participantes na sala */}
-      <ul className="flex gap-2 overflow-x-auto pb-0.5 codit-no-scrollbar">
-        {activeCall.participants.map((participant) => {
-          const speaking = speakingSet.has(participant.userId);
-          const isLocal = participant.userId === currentUserId;
-          return (
-            <li
-              key={participant.userId}
-              className={`flex min-w-[148px] shrink-0 items-center gap-2 rounded-xl border bg-white/5 px-2.5 py-1.5 transition-all ${
-                speaking
-                  ? "border-emerald-400 ring-2 ring-emerald-400/35"
-                  : "border-white/10"
-              }`}
-            >
-              <UserAvatar
-                name={participant.fullName}
-                username={participant.username}
-                avatarUrl={participant.avatarUrl}
-                size="sm"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-white">
-                  {isLocal ? "Você" : participant.fullName}
-                </p>
-                <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-300">
-                  <span className="truncate font-mono">
-                    @{participant.username}
-                  </span>
-                  {participant.muted ? (
-                    <span className="rounded bg-white/10 px-1 text-[9px] font-semibold text-[var(--accent-primary)]">
-                      Mudo
-                    </span>
-                  ) : null}
-                  {participant.cameraEnabled ? (
-                    <span className="rounded bg-[var(--status-success)]/30 px-1 text-[9px] font-semibold text-[var(--status-success)]">
-                      Vídeo
-                    </span>
-                  ) : null}
-                  {participant.screenSharing ? (
-                    <span className="rounded bg-violet-500/35 px-1 text-[9px] font-semibold text-violet-200">
-                      Tela
-                    </span>
-                  ) : null}
-                </div>
-              </div>
+      {stageCollapsed ? null : (
+        <ul
+          aria-label="Participantes na chamada"
+          className="codit-no-scrollbar flex shrink-0 justify-center gap-3 overflow-x-auto px-1 py-1"
+        >
+          {isWaitingForPeers && isOutgoingRinging ? (
+            <li className="flex w-20 shrink-0 flex-col items-center gap-1">
+              <span className="relative inline-flex">
+                <span
+                  aria-hidden="true"
+                  className="absolute -inset-1 rounded-full border border-white/40 motion-safe:animate-ping"
+                />
+                <UserAvatar
+                  name={targetPeer?.fullName ?? activeCall.conversationTitle}
+                  username={targetPeer?.username ?? undefined}
+                  avatarUrl={targetPeer?.avatarUrl ?? null}
+                  size="md"
+                  className="rounded-full opacity-70"
+                />
+              </span>
+              <span className="w-full truncate text-center text-[11px] text-white/70">
+                {targetPeer?.fullName ?? activeCall.conversationTitle}
+              </span>
             </li>
-          );
-        })}
-      </ul>
+          ) : null}
+          {activeCall.participants.map((participant) => {
+            const speaking = speakingSet.has(participant.userId);
+            const isLocal = participant.userId === currentUserId;
+            const name = isLocal ? "Você" : participant.fullName;
+            const states = [
+              participant.muted ? "sem microfone" : "",
+              participant.screenSharing ? "compartilhando tela" : "",
+              speaking ? "falando" : "",
+            ].filter(Boolean);
+            return (
+              <li
+                key={participant.userId}
+                title={[`@${participant.username}`, ...states].join(" · ")}
+                className="flex w-20 shrink-0 flex-col items-center gap-1"
+              >
+                <span
+                  className={`relative inline-flex rounded-full p-0.5 ring-2 transition-shadow ${
+                    speaking
+                      ? "ring-[var(--status-success)]"
+                      : "ring-transparent"
+                  }`}
+                >
+                  <UserAvatar
+                    name={participant.fullName}
+                    username={participant.username}
+                    avatarUrl={participant.avatarUrl}
+                    size="md"
+                    className="rounded-full"
+                  />
+                  {participant.muted ? (
+                    <span className="absolute -bottom-0.5 -right-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-600">
+                      <CallIcon name="micOff" size={12} />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="w-full truncate text-center text-[11px] font-medium">
+                  {name}
+                </span>
+                {states.length ? (
+                  <span className="sr-only">{states.join(", ")}</span>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-      {/* Controles limpos da chamada */}
-      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-        <button
-          type="button"
-          onClick={onToggleMute}
-          className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-            !activeCall.hasMicrophone || activeCall.isMuted
-              ? "border-amber-400/40 bg-amber-500/20 text-[var(--accent-primary)] hover:bg-amber-500/30"
-              : "border-white/15 bg-white/10 text-white hover:bg-white/20"
-          }`}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-            <line x1="12" x2="12" y1="19" y2="22" />
-          </svg>
-          <span>
-            {!activeCall.hasMicrophone
-              ? "Sem mic"
-              : activeCall.isMuted
-                ? "Ativar mic"
-                : "Microfone"}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleDeafen}
-          className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-            activeCall.isDeafened
-              ? "border-amber-400/40 bg-amber-500/20 text-[var(--accent-primary)] hover:bg-amber-500/30"
-              : "border-white/15 bg-white/10 text-white hover:bg-white/20"
-          }`}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-          </svg>
-          <span>{activeCall.isDeafened ? "Áudio mudo" : "Ouvindo"}</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={togglingCamera}
-          onClick={() => void handleCameraClick()}
-          className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
-            activeCall.isCameraEnabled
-              ? "border-emerald-400/60 bg-[var(--status-success)] text-white hover:bg-[var(--status-success)]"
-              : "border-white/15 bg-white/10 text-white hover:bg-white/20"
-          }`}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
-            <rect x="2" y="6" width="14" height="12" rx="2" />
-          </svg>
-          <span>
-            {activeCall.isCameraEnabled ? "Desligar vídeo" : "Ligar vídeo"}
-          </span>
-        </button>
-
-        {activeCall.isCameraEnabled ? (
-          <button
-            type="button"
-            disabled={switchingCamera}
-            onClick={() => void handleSwitchCameraClick()}
-            title="Alternar entre câmera frontal e traseira"
-            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-60"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-              <path d="M16 16h5v5" />
-            </svg>
-            <span>Virar câmera</span>
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={() => void onToggleScreenShare()}
-          className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-            activeCall.isScreenSharing
-              ? "border-violet-400 bg-violet-600 text-white hover:bg-violet-500"
-              : "border-white/15 bg-white/10 text-white hover:bg-white/20"
-          }`}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <rect width="20" height="14" x="2" y="3" rx="2" />
-            <line x1="8" x2="16" y1="21" y2="21" />
-            <line x1="12" x2="12" y1="17" y2="21" />
-          </svg>
-          <span>
-            {activeCall.isScreenSharing ? "Parar tela" : "Compartilhar tela"}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => void onLeaveCall()}
-          className="ml-auto inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-rose-600 px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[var(--status-error)]"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
-            <line x1="22" x2="2" y1="2" y2="22" />
-          </svg>
-          <span>Encerrar</span>
-        </button>
+      <div className="sticky bottom-0 bg-[var(--bg-code)] pt-0.5">
+        {controls}
       </div>
     </section>
   );

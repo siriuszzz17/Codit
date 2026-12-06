@@ -221,6 +221,7 @@ export function shouldShowTopNavbar(
   const normalizedPath = normalizePathname(pathname);
   return (
     normalizedPath !== "/auth/callback" &&
-    normalizedPath !== "/auth/native-callback"
+    normalizedPath !== "/auth/native-callback" &&
+    normalizedPath !== "/projetos/janela"
   );
 }

@@ -58,9 +58,15 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly ShortcutHelpGroup[] = [
     id: "general",
     title: "Geral",
     items: [
-      { keys: ["Ctrl", "K"], description: "Abrir ou fechar a paleta de comandos" },
+      {
+        keys: ["Ctrl", "K"],
+        description: "Abrir ou fechar a paleta de comandos",
+      },
       { keys: ["?"], description: "Abrir ajuda de atalhos de teclado" },
-      { keys: ["Ctrl", "/"], description: "Alternar ajuda de atalhos de teclado" },
+      {
+        keys: ["Ctrl", "/"],
+        description: "Alternar ajuda de atalhos de teclado",
+      },
       { keys: ["Esc"], description: "Fechar paleta, modal ou gaveta ativa" },
     ],
   },
@@ -69,9 +75,15 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly ShortcutHelpGroup[] = [
     title: "Paleta de comandos",
     items: [
       { keys: ["↑", "↓"], description: "Mover seleção entre resultados" },
-      { keys: ["Enter"], description: "Abrir rota, usuário ou projeto selecionado" },
+      {
+        keys: ["Enter"],
+        description: "Abrir rota, usuário ou projeto selecionado",
+      },
       { keys: ["@"], description: "Buscar usuários da comunidade por @handle" },
-      { keys: ["Tab"], description: "Navegar entre controles dentro do diálogo" },
+      {
+        keys: ["Tab"],
+        description: "Navegar entre controles dentro do diálogo",
+      },
     ],
   },
   {
@@ -79,7 +91,28 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly ShortcutHelpGroup[] = [
     title: "Estúdio de projetos",
     items: [
       { keys: ["Ctrl", "Enter"], description: "Executar código no Sandbox" },
-      { keys: ["Shift", "Alt", "F"], description: "Formatar arquivo com Prettier" },
+      {
+        keys: ["Shift", "Alt", "F"],
+        description: "Formatar arquivo com Prettier",
+      },
+      { keys: ["Ctrl", "S"], description: "Salvar projeto" },
+      { keys: ["Ctrl", "P"], description: "Buscar arquivo" },
+      { keys: ["Ctrl", "F"], description: "Buscar no arquivo" },
+      { keys: ["F5"], description: "Executar código" },
+      {
+        keys: ["Ctrl", "B"],
+        description: "Mostrar ou ocultar a barra lateral",
+      },
+      { keys: ["Ctrl", "J"], description: "Mostrar ou ocultar o painel Saída" },
+      { keys: ["Ctrl", "W"], description: "Fechar aba" },
+      {
+        keys: ["Ctrl", "/"],
+        description: "Comentar linha (com o cursor no editor)",
+      },
+      { keys: ["Alt", "↑/↓"], description: "Mover linha" },
+      { keys: ["Ctrl", "D"], description: "Selecionar próxima ocorrência" },
+      { keys: ["F11"], description: "Tela cheia (também Ctrl+Shift+F)" },
+      { keys: ["F6"], description: "Sair do terminal (desktop)" },
     ],
   },
 ];
@@ -133,18 +166,21 @@ export function isCommandPaletteShortcut(event: {
   );
 }
 
-export function isShortcutsHelpShortcut(
-  event: {
-    key: string;
-    ctrlKey: boolean;
-    metaKey: boolean;
-    altKey: boolean;
-    target?: EventTarget | null;
-  },
-): boolean {
+export function isShortcutsHelpShortcut(event: {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  target?: EventTarget | null;
+}): boolean {
   if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "/") {
-    const targetEl = event.target as { closest?: (s: string) => Element | null } | null;
-    if (typeof targetEl?.closest === "function" && targetEl.closest(".cm-editor, .cm-content")) {
+    const targetEl = event.target as {
+      closest?: (s: string) => Element | null;
+    } | null;
+    if (
+      typeof targetEl?.closest === "function" &&
+      targetEl.closest(".cm-editor, .cm-content")
+    ) {
       return false;
     }
     return true;
@@ -203,15 +239,14 @@ export function filterRecentProjects(
   return matched.slice(0, limit);
 }
 
-type PaletteEntry =
-  | {
-      id: string;
-      group: "routes" | "projects" | "users" | "actions";
-      label: string;
-      subtitle: string;
-      badge?: string;
-      onSelect: () => void;
-    };
+type PaletteEntry = {
+  id: string;
+  group: "routes" | "projects" | "users" | "actions";
+  label: string;
+  subtitle: string;
+  badge?: string;
+  onSelect: () => void;
+};
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -332,7 +367,9 @@ export function CommandPalette({
   // Debounced user search (@handle or 2+ chars)
   const trimmedQuery = query.trim();
   const isHandleQuery = trimmedQuery.startsWith("@");
-  const handleTerm = isHandleQuery ? trimmedQuery.slice(1).trim() : trimmedQuery;
+  const handleTerm = isHandleQuery
+    ? trimmedQuery.slice(1).trim()
+    : trimmedQuery;
   const shouldSearchUsers =
     open &&
     isConfigured &&
@@ -455,7 +492,8 @@ export function CommandPalette({
           id: `project:${project.id}`,
           group: "projects",
           label: project.title,
-          subtitle: project.description?.trim() || `Projeto em ${langMeta.label}`,
+          subtitle:
+            project.description?.trim() || `Projeto em ${langMeta.label}`,
           badge: langMeta.label,
           onSelect: () =>
             navigateTo(`/projetos?projeto=${encodeURIComponent(project.id)}`),
@@ -711,7 +749,11 @@ export function CommandPalette({
               ) : (
                 <div className="space-y-2.5">
                   {groupedSections.map((section) => (
-                    <div key={section.key} role="group" aria-label={section.title}>
+                    <div
+                      key={section.key}
+                      role="group"
+                      aria-label={section.title}
+                    >
                       <div className="px-2.5 pb-1 text-xs font-medium text-[var(--text-muted)]">
                         {section.title}
                       </div>

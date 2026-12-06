@@ -3,11 +3,13 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { LanguageBadge } from "@/components/sandbox/language-icon";
+import { ConsoleView } from "@/components/workspace/console-view";
 import { emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";
@@ -49,12 +51,11 @@ import {
   transpileReactJsx,
   transpileTypeScript,
 } from "@/modules/sandbox/typescript-runner";
-
-interface ConsoleEntry {
-  id: number;
-  level: "log" | "info" | "warn" | "error";
-  text: string;
-}
+import {
+  appendRunLog,
+  appendRunOutput,
+  clearRunLogs,
+} from "@/modules/workspace/run-session-store";
 
 interface SandboxPreviewProps {
   language: SandboxLanguage;
@@ -65,6 +66,8 @@ interface SandboxPreviewProps {
   runTrigger?: number;
   isVisible?: boolean;
   embedded?: boolean;
+  /** Sessão compartilhada com consoles; quem a informa também a descarta. */
+  sessionId?: string;
 }
 
 function getRuntimeLabel(language: SandboxLanguage): string {
@@ -111,10 +114,12 @@ export function SandboxPreview({
   runTrigger = 0,
   isVisible = true,
   embedded = false,
+  sessionId: sharedSessionId,
 }: SandboxPreviewProps) {
   const meta = getLanguageMeta(language);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const nextLogIdRef = useRef(1);
+  const ownSessionId = useId();
+  const sessionId = sharedSessionId ?? ownSessionId;
   const lastExecutedRef = useRef<{ language: SandboxLanguage; sourceCode: string }>({
     language,
     sourceCode,
@@ -133,7 +138,6 @@ export function SandboxPreview({
     runId: string;
     html: string;
   } | null>(null);
-  const [logs, setLogs] = useState<ConsoleEntry[]>([]);
   const [readyRunId, setReadyRunId] = useState<string | null>(null);
   const [timedOutRun, setTimedOutRun] = useState<{
     runId: string;
@@ -149,6 +153,8 @@ export function SandboxPreview({
     isRemoteRunnerLanguage(language);
 
   const scopeKey = `${projectTitle}::${language}`;
+
+  useEffect(() => () => clearRunLogs(ownSessionId), [ownSessionId]);
 
   // Estado Python (Pyodide)
   const [pythonRunning, setPythonRunning] = useState(false);
@@ -218,10 +224,16 @@ export function SandboxPreview({
           setPythonProgressState({ scope: scopeKey, value: progress }),
       });
       setPythonResultState({ scope: scopeKey, value: result });
+      clearRunLogs(sessionId);
+      appendRunOutput(sessionId, {
+        stdout: result.stdout,
+        stderr: result.stderr,
+        error: result.runtimeError,
+      });
     } finally {
       setPythonRunning(false);
     }
-  }, [entryFile, projectFiles, pythonRunning, scopeKey, sourceCode]);
+  }, [entryFile, projectFiles, pythonRunning, scopeKey, sessionId, sourceCode]);
 
   const handleRunSql = useCallback(async () => {
     if (sqlRunning) return;
@@ -234,10 +246,17 @@ export function SandboxPreview({
           setSqlProgressState({ scope: scopeKey, value: progress }),
       });
       setSqlResultState({ scope: scopeKey, value: result });
+      clearRunLogs(sessionId);
+      appendRunOutput(sessionId, {
+        info: result.runtimeError
+          ? null
+          : `SQL concluído em ${result.executionMs} ms · ${result.tables.length} tabela(s) · ${result.rowsModified} linha(s) alterada(s)`,
+        error: result.runtimeError,
+      });
     } finally {
       setSqlRunning(false);
     }
-  }, [scopeKey, sourceCode, sqlRunning]);
+  }, [scopeKey, sessionId, sourceCode, sqlRunning]);
 
   const handleRunRemote = useCallback(async () => {
     if (remoteRunning || !isRemoteRunnerLanguage(language)) return;
@@ -251,6 +270,12 @@ export function SandboxPreview({
         stdin: remoteStdin,
       });
       setRemoteResultState({ scope: scopeKey, value: result });
+      clearRunLogs(sessionId);
+      appendRunOutput(sessionId, {
+        info: result.statusLabel,
+        stdout: result.stdout,
+        stderr: result.stderr,
+      });
     } catch (err) {
       const message =
         err instanceof RemoteRunnerError
@@ -260,6 +285,8 @@ export function SandboxPreview({
       const code: RemoteRunnerErrorCode =
         err instanceof RemoteRunnerError ? err.code : "service_unavailable";
       setRemoteErrorState({ scope: scopeKey, message, code });
+      clearRunLogs(sessionId);
+      appendRunOutput(sessionId, { error: message });
       emitProblemToast(
         createProblemDetails({
           type:
@@ -281,7 +308,7 @@ export function SandboxPreview({
     } finally {
       setRemoteRunning(false);
     }
-  }, [language, remoteRunning, remoteStdin, scopeKey, sourceCode]);
+  }, [language, remoteRunning, remoteStdin, scopeKey, sessionId, sourceCode]);
 
   // Execução imediata quando acionada por atalho (Ctrl+Enter) ou botão externo
   useEffect(() => {
@@ -293,7 +320,7 @@ export function SandboxPreview({
     const timer = window.setTimeout(() => {
       if (meta.supportsLivePreview) {
         lastExecutedRef.current = { language, sourceCode };
-        setLogs([]);
+        clearRunLogs(sessionId);
         setReadyRunId(null);
         setTimedOutRun(null);
         iframeLoadedRunIdRef.current = null;
@@ -330,6 +357,7 @@ export function SandboxPreview({
     language,
     meta.supportsLivePreview,
     runTrigger,
+    sessionId,
     sourceCode,
   ]);
 
@@ -349,7 +377,7 @@ export function SandboxPreview({
     const delayMs = lastExecutedRef.current.language !== language ? 0 : 450;
     const timer = window.setTimeout(() => {
       lastExecutedRef.current = { language, sourceCode };
-      setLogs([]);
+      clearRunLogs(sessionId);
       setReadyRunId(null);
       setTimedOutRun(null);
       iframeLoadedRunIdRef.current = null;
@@ -360,7 +388,7 @@ export function SandboxPreview({
     return () => {
       window.clearTimeout(timer);
     };
-  }, [language, meta.supportsLivePreview, sourceCode]);
+  }, [language, meta.supportsLivePreview, sessionId, sourceCode]);
 
   const activeRunId = `codit-run-${runCounter}`;
   const isTimedOut = timedOutRun?.runId === activeRunId;
@@ -496,10 +524,7 @@ export function SandboxPreview({
           data.level === "info"
             ? data.level
             : "log";
-        const entryId = nextLogIdRef.current;
-        nextLogIdRef.current += 1;
-        const text = data.text;
-        setLogs((current) => [...current.slice(-59), { id: entryId, level, text }]);
+        appendRunLog(sessionId, level, data.text);
       }
     }
 
@@ -510,7 +535,7 @@ export function SandboxPreview({
       }
       window.removeEventListener("message", handleMessage);
     };
-  }, [activeRunId, isVisible, meta.supportsLivePreview]);
+  }, [activeRunId, isVisible, meta.supportsLivePreview, sessionId]);
 
   function handleIframeLoad() {
     iframeLoadedRunIdRef.current = activeRunId;
@@ -530,7 +555,7 @@ export function SandboxPreview({
 
   function handleRerun() {
     lastExecutedRef.current = { language, sourceCode };
-    setLogs([]);
+    clearRunLogs(sessionId);
     setReadyRunId(null);
     setTimedOutRun(null);
     iframeLoadedRunIdRef.current = null;
@@ -1237,7 +1262,9 @@ export function SandboxPreview({
         </div>
       </div>
 
-      <div className="relative min-h-[220px] flex-1 bg-white">
+      <div
+        className={`relative flex-1 bg-white ${embedded ? "min-h-[72px]" : "min-h-[220px]"}`}
+      >
         {isTimedOut ? (
           <div
             role="alert"
@@ -1288,52 +1315,16 @@ export function SandboxPreview({
             sandbox="allow-scripts"
             srcDoc={srcDoc}
             onLoad={handleIframeLoad}
-            className="h-full min-h-[220px] w-full border-0"
+            className={`h-full w-full border-0 ${embedded ? "min-h-0" : "min-h-[220px]"}`}
           />
         )}
       </div>
 
-      <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-code)] text-[var(--text-primary)]">
-        <div className="flex h-8 items-center justify-between border-b border-[var(--border-subtle)] px-3 font-mono text-[11px]">
-          <span className="uppercase tracking-[0.06em] text-[var(--text-secondary)]">
-            console ({logs.length})
-          </span>
-          {logs.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => setLogs([])}
-              className="font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
-            >
-              Limpar
-            </button>
-          ) : null}
-        </div>
-        <div className="max-h-28 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed">
-          {logs.length === 0 ? (
-            <p className="text-[var(--text-muted)]">
-              Nenhuma saída. Use console.log(...) para inspecionar valores.
-            </p>
-          ) : (
-            <ul className="space-y-1">
-              {logs.map((entry) => (
-                <li
-                  key={entry.id}
-                  className={
-                    entry.level === "error"
-                      ? "text-[var(--status-error)]"
-                      : entry.level === "warn"
-                        ? "text-[var(--accent-primary)]"
-                        : "text-[var(--status-success)]"
-                  }
-                >
-                  <span className="mr-1.5 opacity-65">[{entry.level}]</span>
-                  <span className="break-all">{entry.text}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+      <ConsoleView
+        sessionId={sessionId}
+        className="shrink-0 border-t border-[var(--border-subtle)]"
+        bodyClassName="max-h-28"
+      />
     </div>
   );
 }

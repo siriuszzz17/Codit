@@ -1383,6 +1383,174 @@ export type RecordLessonAttemptRpcResult = {
 export type Database = {
   public: {
     Tables: {
+      ai_provider_assessments: {
+        Row: {
+          id: string;
+          provider: string;
+          plan: string;
+          training_use: string;
+          retention: string;
+          regions: string;
+          intl_transfer: string;
+          saas_terms: string;
+          sources: string[];
+          status: string;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          provider?: string;
+          plan?: string;
+          training_use?: string;
+          retention?: string;
+          regions?: string;
+          intl_transfer?: string;
+          saas_terms?: string;
+          sources?: string[];
+          status?: string;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          provider?: string;
+          plan?: string;
+          training_use?: string;
+          retention?: string;
+          regions?: string;
+          intl_transfer?: string;
+          saas_terms?: string;
+          sources?: string[];
+          status?: string;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+        };
+        Relationships: [];
+      };
+      ai_model_catalog: {
+        Row: {
+          id: string;
+          provider: string;
+          model_id: string;
+          display_name: string;
+          tier: string;
+          categories: string[];
+          context_window: number | null;
+          max_output_tokens: number;
+          supports_tools: boolean;
+          input_cost_per_million: number;
+          output_cost_per_million: number;
+          health: string;
+          enabled: boolean;
+          assessment_id: string;
+        };
+        Insert: {
+          id?: string;
+          provider?: string;
+          model_id?: string;
+          display_name?: string;
+          tier?: string;
+          categories?: string[];
+          context_window?: number | null;
+          max_output_tokens?: number;
+          supports_tools?: boolean;
+          input_cost_per_million?: number;
+          output_cost_per_million?: number;
+          health?: string;
+          enabled?: boolean;
+          assessment_id?: string;
+        };
+        Update: {
+          id?: string;
+          provider?: string;
+          model_id?: string;
+          display_name?: string;
+          tier?: string;
+          categories?: string[];
+          context_window?: number | null;
+          max_output_tokens?: number;
+          supports_tools?: boolean;
+          input_cost_per_million?: number;
+          output_cost_per_million?: number;
+          health?: string;
+          enabled?: boolean;
+          assessment_id?: string;
+        };
+        Relationships: [];
+      };
+      ai_provider_credentials: {
+        Row: {
+          user_id: string;
+          provider: string;
+          last4: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id?: string;
+          provider?: string;
+          last4?: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          provider?: string;
+          last4?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      ai_usage_events: {
+        Row: {
+          id: string;
+          user_id: string;
+          provider: string;
+          model_id: string;
+          billing_source: string;
+          status: string;
+          error_code: string | null;
+          input_tokens: number;
+          output_tokens: number;
+          estimated_cost_usd: number;
+          latency_ms: number;
+          tool_calls: number;
+          fallback_from: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          provider?: string;
+          model_id?: string;
+          billing_source?: string;
+          status?: string;
+          error_code?: string | null;
+          input_tokens?: number;
+          output_tokens?: number;
+          estimated_cost_usd?: number;
+          latency_ms?: number;
+          tool_calls?: number;
+          fallback_from?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          provider?: string;
+          model_id?: string;
+          billing_source?: string;
+          status?: string;
+          error_code?: string | null;
+          input_tokens?: number;
+          output_tokens?: number;
+          estimated_cost_usd?: number;
+          latency_ms?: number;
+          tool_calls?: number;
+          fallback_from?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: ProfileRow;
         Insert: ProfileInsert;
@@ -1974,6 +2142,43 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      upsert_ai_credential: {
+        Args: { p_provider: string; p_secret: string };
+        Returns: { provider: string; last4: string };
+      };
+      revoke_ai_credential: {
+        Args: { p_provider: string };
+        Returns: boolean;
+      };
+      record_ai_patch_decision: {
+        Args: { p_project_id: string; p_target: string; p_applied: boolean };
+        Returns: undefined;
+      };
+      export_my_ai_data: {
+        Args: Record<PropertyKey, never>;
+        Returns: Record<string, unknown>;
+      };
+      review_ai_provider_assessment: {
+        Args: { p_id: string; p_status: string };
+        Returns: undefined;
+      };
+      admin_ai_usage_summary: {
+        Args: { p_days?: number };
+        Returns: {
+          provider: string;
+          model_id: string;
+          billing_source: string;
+          requests: number;
+          errors: number;
+          users: number;
+          input_tokens: number;
+          output_tokens: number;
+          estimated_cost_usd: number;
+          avg_latency_ms: number;
+          fallbacks: number;
+          tool_calls: number;
+        }[];
+      };
       get_profile_friend_count: {
         Args: {
           p_user_id: string;

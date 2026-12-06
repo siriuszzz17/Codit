@@ -93,6 +93,13 @@ export function useDialogA11y({
       if (!container) {
         return;
       }
+      // Terminais precisam receber Escape e Tab; eles oferecem saída própria.
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-captures-keys]")
+      ) {
+        return;
+      }
 
       if (event.key === "Escape") {
         if (onCloseRef.current) {
