@@ -6,6 +6,8 @@ import type {
   AdminListedUserRow,
   AdminModerationReportRow,
   BadgeRow,
+  LessonRow,
+  TrackRow,
   ModerationReportStatus,
   SetUserAdminRoleResult,
 } from "@/lib/supabase/database.types";
@@ -21,6 +23,7 @@ import {
   validateBadgeIconFile,
   type BadgeFormInput,
 } from "@/modules/admin/admin-schemas";
+import type { AdminLessonFormOutput } from "@/modules/admin/admin-lesson-schemas";
 import { uuidSchema } from "@/modules/social/social-schemas";
 
 export class AdminServiceError extends Error {
@@ -444,4 +447,67 @@ export async function resolveModerationReport(
   if (!data) {
     throw new AdminServiceError("Denúncia não encontrada.");
   }
+}
+
+export async function listAdminTracks(
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<TrackRow[]> {
+  const { data, error, status } = await client.rpc("admin_list_tracks");
+  if (error) {
+    throw toAdminServiceError(error, {
+      status,
+      table: "tracks",
+      operation: "admin_list_tracks",
+    });
+  }
+  return (data ?? []) as TrackRow[];
+}
+
+export async function listAdminLessons(
+  trackId: string | null = null,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<LessonRow[]> {
+  const { data, error, status } = await client.rpc("admin_list_lessons", {
+    p_track_id: trackId,
+  });
+  if (error) {
+    throw toAdminServiceError(error, {
+      status,
+      table: "lessons",
+      operation: "admin_list_lessons",
+    });
+  }
+  return (data ?? []) as LessonRow[];
+}
+
+export async function upsertAdminLesson(
+  input: AdminLessonFormOutput,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<string> {
+  const { data, error, status } = await client.rpc("admin_upsert_lesson", {
+    p_id: input.id,
+    p_track_id: input.trackId,
+    p_slug: input.slug,
+    p_title: input.title,
+    p_summary: input.summary,
+    p_content_md: input.contentMd,
+    p_starter_code: input.starterCode,
+    p_solution_code: input.solutionCode,
+    p_language: input.language,
+    p_order_index: input.orderIndex,
+    p_xp_reward: input.xpReward,
+    p_estimated_minutes: input.estimatedMinutes,
+    p_hints: input.hints,
+    p_test_cases: input.testCases,
+    p_assertions: input.assertions,
+    p_is_published: input.isPublished,
+  });
+  if (error) {
+    throw toAdminServiceError(error, {
+      status,
+      table: "lessons",
+      operation: "admin_upsert_lesson",
+    });
+  }
+  return data as string;
 }

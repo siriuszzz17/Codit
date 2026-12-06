@@ -134,3 +134,7 @@ O banco remoto não tem histórico do Supabase CLI: **nunca rodar `supabase db p
 ## Fila de moderação (`20261207000002`)
 
 `moderation_reports` ganhou `resolved_by`, `resolved_at` e `resolution_note` (<= 500). Staff (`is_staff()`) usa as RPCs `SECURITY DEFINER` `admin_list_moderation_reports(p_status, p_limit)` e `admin_resolve_moderation_report(p_report_id, p_status, p_note)` (status `reviewing`/`resolved`/`dismissed`); UI em `/admin` aba `Denúncias` (`admin-reports-tab.tsx`). O denunciante segue vendo só as próprias denúncias (RLS inalterada).
+
+## Autoria de lições (`20261207000003`)
+
+Staff cria e edita lições pelas RPCs `SECURITY DEFINER` `admin_list_tracks`, `admin_list_lessons(p_track_id)` e `admin_upsert_lesson(...)` (valida slug, limites, linguagem `javascript`/`python`; só publica com ao menos 1 teste/asserção). `lessons`/`tracks` continuam sem política de escrita; alunos só leem publicadas. UI em `/admin` aba `Lições` (`admin-lessons-tab.tsx`, `admin-lesson-schemas.ts`).

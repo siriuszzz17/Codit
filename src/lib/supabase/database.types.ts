@@ -148,25 +148,12 @@ export type ProfileBannerPreset =
   | "cyber_ocean";
 
 export type ProfileAccentTheme =
-  | "violet"
-  | "cyan"
-  | "emerald"
-  | "amber"
-  | "rose"
-  | "indigo";
+  "violet" | "cyan" | "emerald" | "amber" | "rose" | "indigo";
 
 export type ProfileAvatarFrame =
-  | "none"
-  | "glow"
-  | "pixel"
-  | "gradient"
-  | "emerald";
+  "none" | "glow" | "pixel" | "gradient" | "emerald";
 
-export type OctopyCompanionMood =
-  | "default"
-  | "coding"
-  | "headphones"
-  | "happy";
+export type OctopyCompanionMood = "default" | "coding" | "headphones" | "happy";
 
 export type ProfileBackgroundPreset = "none" | WallpaperPresetId;
 
@@ -207,10 +194,7 @@ export type SandboxRuntimeTarget =
   | "remote_piston";
 
 export type SandboxVisibility =
-  | "private"
-  | "friends"
-  | "unlisted"
-  | "public_portfolio";
+  "private" | "friends" | "unlisted" | "public_portfolio";
 
 export type FriendshipStatus = "pending" | "accepted";
 
@@ -219,13 +203,7 @@ export type ChatConversationKind = "direct" | "group";
 export type ChatMemberRole = "owner" | "member";
 
 export type ChatMessageType =
-  | "text"
-  | "system"
-  | "code"
-  | "image"
-  | "file"
-  | "audio"
-  | "project_share";
+  "text" | "system" | "code" | "image" | "file" | "audio" | "project_share";
 
 export type ChatReactionEmoji = "👍" | "❤️" | "🔥" | "😂" | "🚀" | "👀";
 
@@ -240,15 +218,10 @@ export type ModerationReportReason =
   | "other";
 
 export type ModerationReportStatus =
-  | "open"
-  | "reviewing"
-  | "resolved"
-  | "dismissed";
+  "open" | "reviewing" | "resolved" | "dismissed";
 
 export type PrivacyConsentDocumentType =
-  | "privacy_and_terms"
-  | "privacy"
-  | "terms";
+  "privacy_and_terms" | "privacy" | "terms";
 
 export type PrivacyConsentChannel =
   | "email_signup"
@@ -723,10 +696,7 @@ export type SandboxProjectVersionUpdate = {
 };
 
 export type ProjectCollaboratorStatus =
-  | "pending"
-  | "accepted"
-  | "declined"
-  | "revoked";
+  "pending" | "accepted" | "declined" | "revoked";
 
 export type ProjectCollaboratorRole = "editor";
 
@@ -994,11 +964,7 @@ export type PushDeviceUpdate = {
 };
 
 export type CallSessionStatus =
-  | "ringing"
-  | "active"
-  | "ended"
-  | "missed"
-  | "cancelled";
+  "ringing" | "active" | "ended" | "missed" | "cancelled";
 
 export type CallSessionRow = {
   id: string;
@@ -2448,6 +2414,35 @@ export type Database = {
           p_is_admin: boolean;
         };
         Returns: SetUserAdminRoleResult[];
+      };
+      admin_list_lessons: {
+        Args: { p_track_id?: string | null };
+        Returns: LessonRow[];
+      };
+      admin_list_tracks: {
+        Args: Record<string, never>;
+        Returns: TrackRow[];
+      };
+      admin_upsert_lesson: {
+        Args: {
+          p_id: string | null;
+          p_track_id: string;
+          p_slug: string;
+          p_title: string;
+          p_summary: string;
+          p_content_md: string;
+          p_starter_code: string;
+          p_solution_code: string;
+          p_language: string;
+          p_order_index: number;
+          p_xp_reward: number;
+          p_estimated_minutes: number;
+          p_hints: LessonHintJson[];
+          p_test_cases: LessonTestCaseJson[];
+          p_assertions: unknown[];
+          p_is_published: boolean;
+        };
+        Returns: string;
       };
       admin_list_moderation_reports: {
         Args: {
