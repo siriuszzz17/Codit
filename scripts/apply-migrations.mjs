@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Aplica migrações pendentes registrando-as em codit_internal.applied_migrations.
 // Nunca use `supabase db push` no banco remoto (não há histórico do CLI).
+// Requer `supabase login` e `supabase link` (usa `supabase db query --remote`).
 //
-// Uso (DATABASE_URL = string de conexão Postgres do projeto):
 //   node scripts/apply-migrations.mjs status
 //   node scripts/apply-migrations.mjs baseline --through <versao>   # marca como aplicadas, sem executar
 //   node scripts/apply-migrations.mjs apply [--yes]                 # executa as pendentes, cada uma em transação
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,21 +24,32 @@ REVOKE ALL ON ALL TABLES IN SCHEMA codit_internal FROM PUBLIC, anon, authenticat
 `;
 
 const [command = "status", ...rest] = process.argv.slice(2);
-const databaseUrl = process.env.DATABASE_URL;
 
 function fail(message) {
   console.error(message);
   process.exit(1);
 }
 
-function psql(args, input) {
-  const result = spawnSync("psql", [databaseUrl, "-v", "ON_ERROR_STOP=1", "-X", "-q", ...args], {
-    input,
+function runSupabase(args) {
+  const result = spawnSync("npx", ["supabase", "db", "query", "--remote", ...args], {
     encoding: "utf8",
+    shell: process.platform === "win32",
   });
-  if (result.error) fail(`Falha ao executar psql: ${result.error.message}`);
-  if (result.status !== 0) fail(result.stderr.trim() || "psql terminou com erro.");
+  if (result.error) fail(`Falha ao executar supabase: ${result.error.message}`);
+  if (result.status !== 0) fail(`${result.stdout}
+${result.stderr}`.trim() || "supabase terminou com erro.");
   return result.stdout;
+}
+
+function runFile(sql, readOnly = false) {
+  const dir = mkdtempSync(join(tmpdir(), "codit-mig-"));
+  const file = join(dir, "migration.sql");
+  try {
+    writeFileSync(file, sql);
+    return runSupabase([readOnly ? "--read-only" : "--yes", "--file", file]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function localMigrations() {
@@ -48,17 +60,17 @@ function localMigrations() {
 }
 
 function appliedVersions() {
-  psql(["-c", LEDGER_DDL]);
-  const out = psql(["-At", "-c", "SELECT version FROM codit_internal.applied_migrations ORDER BY version"]);
-  return new Set(out.split(/\r?\n/).filter(Boolean));
+  runFile(LEDGER_DDL);
+  const out = runFile("SELECT version FROM codit_internal.applied_migrations ORDER BY version", true);
+  const start = out.indexOf("{");
+  const parsed = JSON.parse(out.slice(start, out.lastIndexOf("}") + 1));
+  return new Set((parsed.rows ?? []).map((row) => row.version));
 }
 
 function flag(name) {
   const index = rest.indexOf(name);
   return index === -1 ? undefined : (rest[index + 1] ?? "");
 }
-
-if (!databaseUrl) fail("Defina DATABASE_URL (conexão Postgres do projeto).");
 
 const all = localMigrations();
 const applied = appliedVersions();
@@ -69,11 +81,11 @@ if (command === "status") {
   for (const version of pending) console.log(`  pendente  ${version}`);
 } else if (command === "baseline") {
   const through = flag("--through");
-  if (!through) fail("Informe --through <versao> (ex.: 20261205000002_add_anthropic_byok).");
+  if (!through) fail("Informe --through <versao> (ex.: 20261206000001_grant_call_push_access).");
   const targets = pending.filter((version) => version <= through);
   if (targets.length === 0) fail("Nada a marcar.");
   const values = targets.map((version) => `('${version.replace(/'/g, "''")}')`).join(",");
-  psql(["-c", `INSERT INTO codit_internal.applied_migrations (version) VALUES ${values} ON CONFLICT DO NOTHING`]);
+  runFile(`INSERT INTO codit_internal.applied_migrations (version) VALUES ${values} ON CONFLICT DO NOTHING;`);
   console.log(`Marcadas como aplicadas (sem executar): ${targets.length}`);
 } else if (command === "apply") {
   if (pending.length === 0) {
@@ -85,8 +97,7 @@ if (command === "status") {
     for (const version of pending) {
       const sql = readFileSync(join(MIGRATIONS_DIR, `${version}.sql`), "utf8");
       const escaped = version.replace(/'/g, "''");
-      psql(
-        [],
+      runFile(
         `BEGIN;\n${sql}\nINSERT INTO codit_internal.applied_migrations (version) VALUES ('${escaped}') ON CONFLICT DO NOTHING;\nCOMMIT;\n`,
       );
       console.log(`aplicada  ${version}`);

@@ -129,4 +129,4 @@ Ao escrever ou auditar RPCs `SECURITY DEFINER` em PL/pgSQL, respeite os 3 guarda
 
 ## Ledger de migrações (`20261207000001`)
 
-O banco remoto não tem histórico do Supabase CLI: **nunca rodar `supabase db push`**. O ledger privado `codit_internal.applied_migrations` (fora do PostgREST, sem grants) é gerenciado por `scripts/apply-migrations.mjs` com `DATABASE_URL`: `status` lista pendentes, `baseline --through <versao>` marca as já aplicadas manualmente sem executar, e `apply --yes` executa cada pendente em transação.
+O banco remoto não tem histórico do Supabase CLI: **nunca rodar `supabase db push`**. O ledger privado `codit_internal.applied_migrations` (fora do PostgREST, sem grants) é gerenciado por `scripts/apply-migrations.mjs` com `supabase link`: `status` lista pendentes, `baseline --through <versao>` marca as já aplicadas manualmente sem executar, e `apply --yes` executa cada pendente em transação.
