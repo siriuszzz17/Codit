@@ -3,12 +3,14 @@
 import Link from "next/link";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
   type KeyboardEvent,
   type RefObject,
 } from "react";
+import { splitMentions } from "@/components/messaging/workspace/mentions";
 import { CallStagePanel } from "@/components/messaging/call-stage-panel";
 import { ChatAudioAttachment } from "@/components/messaging/chat-audio-attachment";
 import { ChatFileAttachment } from "@/components/messaging/chat-file-attachment";
@@ -229,6 +231,16 @@ export function MessageThreadPanel({
       items[items.length - 1]?.focus();
     }
   }
+
+  const mentionUsernames = useMemo(
+    () =>
+      new Set(
+        selectedSummary.members.map((item) =>
+          item.profile.username.toLowerCase(),
+        ),
+      ),
+    [selectedSummary.members],
+  );
 
   return (
     <>
@@ -1086,7 +1098,19 @@ export function MessageThreadPanel({
                         }`}
                       >
                         <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-                          {message.content}
+                          {splitMentions(message.content, mentionUsernames).map(
+                            (segment, segmentIndex) =>
+                              segment.isMention ? (
+                                <strong
+                                  key={segmentIndex}
+                                  className="rounded bg-black/10 px-0.5 font-semibold"
+                                >
+                                  {segment.text}
+                                </strong>
+                              ) : (
+                                segment.text
+                              ),
+                          )}
                         </p>
                       </div>
                     )}

@@ -10,6 +10,11 @@ import {
   type RefObject,
 } from "react";
 import { VoiceNoteRecorder } from "@/components/messaging/voice-note-recorder";
+import {
+  applyMention,
+  findMentionQuery,
+  type MentionQuery,
+} from "@/components/messaging/workspace/mentions";
 import { QUICK_EMOJIS } from "@/components/messaging/workspace/messages-formatters";
 import { SANDBOX_LANGUAGE_LABELS } from "@/components/social/social-labels";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
@@ -110,6 +115,42 @@ export function MessageComposer({
   onAttachmentFileSelected,
 }: MessageComposerProps) {
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
+  const [mention, setMention] = useState<MentionQuery | null>(null);
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const mentionCandidates = mention
+    ? selectedSummary.members
+        .filter(
+          (item) =>
+            item.member.left_at === null &&
+            item.profile.id !== selectedSummary.currentMember.user_id &&
+            item.profile.username
+              .toLowerCase()
+              .startsWith(mention.query.toLowerCase()),
+        )
+        .slice(0, 5)
+    : [];
+  const mentionOpen = mentionCandidates.length > 0;
+  const activeMentionIndex = Math.min(
+    mentionIndex,
+    Math.max(mentionCandidates.length - 1, 0),
+  );
+
+  function updateMentionFromTextarea(target: HTMLTextAreaElement) {
+    setMention(findMentionQuery(target.value, target.selectionStart ?? 0));
+  }
+
+  function pickMention(username: string) {
+    const textarea = composerRef.current;
+    if (!mention || !textarea) return;
+    const caret = textarea.selectionStart ?? messageInput.length;
+    const result = applyMention(messageInput, mention, caret, username);
+    onMessageInputChange(result.text);
+    setMention(null);
+    window.requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(result.caret, result.caret);
+    });
+  }
   const attachmentTriggerRef = useRef<HTMLButtonElement | null>(null);
   const attachmentMenuRef = useRef<HTMLDivElement | null>(null);
   const isUploadingAttachment =
@@ -575,6 +616,41 @@ export function MessageComposer({
               </div>
             ) : null}
 
+            {mentionOpen ? (
+              <ul
+                id="codit-mention-list"
+                role="listbox"
+                aria-label="Mencionar participante"
+                className="mb-1.5 overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
+              >
+                {mentionCandidates.map((item, index) => (
+                  <li
+                    key={item.profile.id}
+                    role="option"
+                    aria-selected={index === activeMentionIndex}
+                  >
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pickMention(item.profile.username)}
+                      className={`flex min-h-9 w-full items-center gap-2 px-3 py-1.5 text-left text-xs ${
+                        index === activeMentionIndex
+                          ? "bg-accent-soft text-accent-strong"
+                          : "text-foreground hover:bg-surface-muted"
+                      }`}
+                    >
+                      <span className="font-medium">
+                        @{item.profile.username}
+                      </span>
+                      <span className="truncate text-muted">
+                        {item.profile.full_name}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
             <form
               onSubmit={onSendMessage}
               className="flex items-end gap-1.5 rounded-lg border border-border bg-surface-muted/65 px-2 py-1.5 focus-within:border-accent"
@@ -626,8 +702,40 @@ export function MessageComposer({
                 rows={1}
                 maxLength={MAX_MESSAGE_LENGTH}
                 value={messageInput}
-                onChange={(event) => onMessageInputChange(event.target.value)}
-                onKeyDown={onComposerKeyDown}
+                onChange={(event) => {
+                  onMessageInputChange(event.target.value);
+                  updateMentionFromTextarea(event.target);
+                }}
+                onClick={(event) =>
+                  updateMentionFromTextarea(event.currentTarget)
+                }
+                onKeyDown={(event) => {
+                  if (mentionOpen) {
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      const step = event.key === "ArrowDown" ? 1 : -1;
+                      setMentionIndex(
+                        (activeMentionIndex + step + mentionCandidates.length) %
+                          mentionCandidates.length,
+                      );
+                      return;
+                    }
+                    if (event.key === "Enter" || event.key === "Tab") {
+                      event.preventDefault();
+                      const chosen = mentionCandidates[activeMentionIndex];
+                      if (chosen) pickMention(chosen.profile.username);
+                      return;
+                    }
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      setMention(null);
+                      return;
+                    }
+                  }
+                  onComposerKeyDown(event);
+                }}
+                aria-autocomplete="list"
+                aria-controls={mentionOpen ? "codit-mention-list" : undefined}
                 disabled={!isOnline || sendingMessage}
                 placeholder={
                   isOnline ? "Mensagem..." : "Sem conexão com a internet..."
