@@ -99,3 +99,7 @@
 ## Chaves de `localStorage` (prefixo `codit:`)
 
 `codit:ide-layout:v1` (painéis do IDE) · `codit:locale:v1` · `codit:appearance:v1` · `codit:editor-prefs:v1` · `codit:notifications:prefs:v1` · `codit:native-notification-prompted:v2:<userId|guest>` · `codit:android-push-token` · `codit:web-push-endpoint` · `codit:ai-model` · `codit:dismissed-update-version` · `codit:native-oauth-pending-ts`. Chaves por usuário recebem sufixo `:<userId>`. Não renomear sem migração de leitura: reseta preferências.
+
+## Busca e substituição no projeto (IDE)
+
+`Ctrl+Shift+H` (ou botão `Buscar`) abre `ProjectSearchModal` (`src/components/account/project-studio/`), que usa `src/modules/sandbox/sandbox-search.ts` (literal ou regex, `Aa`, limite de 300 resultados). `Substituir tudo` fica desabilitado durante colaboração em tempo real (não sincroniza com o Yjs). `Ctrl+Shift+F` continua alternando tela cheia.

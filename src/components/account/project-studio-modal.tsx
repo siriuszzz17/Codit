@@ -39,6 +39,7 @@ import {
 } from "@/components/account/project-studio/project-studio-types";
 import { ProjectStudioVersionsDrawer } from "@/components/account/project-studio/project-studio-versions-drawer";
 import { useStudioVersionHistory } from "@/components/account/project-studio/use-studio-version-history";
+import { ProjectSearchModal } from "@/components/account/project-studio/project-search-modal";
 import { QuickOpenModal } from "@/components/account/project-studio/quick-open-modal";
 import { CollabPresenceBar } from "@/components/sandbox/collab-presence-bar";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
@@ -213,6 +214,7 @@ export function ProjectStudioModal({
     readIdeLayoutPrefs(),
   );
   const [quickOpenVisible, setQuickOpenVisible] = useState(false);
+  const [searchVisible, setSearchVisible] = useState(false);
 
   const sessionScope = useId();
   const workspaceKey = editingProject?.id ?? "new";
@@ -471,6 +473,10 @@ export function ProjectStudioModal({
       setQuickOpenVisible(false);
       return;
     }
+    if (searchVisible) {
+      setSearchVisible(false);
+      return;
+    }
     if (isFullscreen) {
       handleExitFullscreen();
       return;
@@ -483,6 +489,7 @@ export function ProjectStudioModal({
     mobileMenuOpen,
     onClose,
     quickOpenVisible,
+    searchVisible,
   ]);
 
   useDialogA11y({
@@ -594,6 +601,12 @@ export function ProjectStudioModal({
       if (event.key === "F11") {
         event.preventDefault();
         handleToggleFullscreen();
+        return;
+      }
+
+      if (mod && event.shiftKey && event.key.toLowerCase() === "h") {
+        event.preventDefault();
+        setSearchVisible((prev) => !prev);
         return;
       }
 
@@ -1585,6 +1598,15 @@ export function ProjectStudioModal({
 
             <button
               type="button"
+              onClick={() => setSearchVisible(true)}
+              title="Buscar e substituir no projeto (Ctrl+Shift+H)"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+            >
+              Buscar
+            </button>
+
+            <button
+              type="button"
               onClick={() => importInputRef.current?.click()}
               title="Importar arquivos ou pacote .zip"
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
@@ -1976,6 +1998,24 @@ export function ProjectStudioModal({
           activeFile={activeFile}
           onSelectFile={handleSelectFile}
           onClose={() => setQuickOpenVisible(false)}
+        />
+
+        <ProjectSearchModal
+          open={searchVisible}
+          files={files}
+          canReplace={!isCollaboratorMode && !hasAcceptedCollaborator}
+          onOpenFile={handleSelectFile}
+          onReplaceAll={(nextFiles, replacements) => {
+            setFiles(nextFiles);
+            setSearchVisible(false);
+            emitAppToast({
+              tone: "success",
+              title: "Substituição concluída",
+              detail: `${replacements} ocorrência(s) alterada(s).`,
+              durationMs: 2500,
+            });
+          }}
+          onClose={() => setSearchVisible(false)}
         />
 
         {editingProject && isOwner && userId ? (
