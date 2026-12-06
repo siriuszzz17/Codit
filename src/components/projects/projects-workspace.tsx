@@ -1,11 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import {
-  ProjectStudioModal,
-  type ProjectStudioSubmitPayload,
-} from "@/components/account/project-studio-modal";
+import type { ProjectStudioSubmitPayload } from "@/components/account/project-studio-modal";
 import { ProjectsShowcasePanel } from "@/components/account/projects-showcase-panel";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
@@ -58,6 +56,15 @@ function sortProjects(items: SandboxProjectRow[]): SandboxProjectRow[] {
     return Date.parse(b.updated_at) - Date.parse(a.updated_at);
   });
 }
+
+// CodeMirror, Yjs e demais dependências do IDE só são baixados ao abrir o estúdio.
+const ProjectStudioModal = dynamic(
+  () =>
+    import("@/components/account/project-studio-modal").then(
+      (module) => module.ProjectStudioModal,
+    ),
+  { ssr: false },
+);
 
 export function ProjectsWorkspace() {
   const isOnline = useIsOnline();
