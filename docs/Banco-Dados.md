@@ -138,3 +138,7 @@ O banco remoto não tem histórico do Supabase CLI: **nunca rodar `supabase db p
 ## Autoria de lições (`20261207000003`)
 
 Staff cria e edita lições pelas RPCs `SECURITY DEFINER` `admin_list_tracks`, `admin_list_lessons(p_track_id)` e `admin_upsert_lesson(...)` (valida slug, limites, linguagem `javascript`/`python`; só publica com ao menos 1 teste/asserção). `lessons`/`tracks` continuam sem política de escrita; alunos só leem publicadas. UI em `/admin` aba `Lições` (`admin-lessons-tab.tsx`, `admin-lesson-schemas.ts`).
+
+## Mensagem fixada (`20261207000004`)
+
+`chat_conversations` ganhou `pinned_message_id`, `pinned_preview` (<= 160), `pinned_by`, `pinned_at`. Membros ativos usam a RPC `set_chat_pinned_message(p_conversation_id, p_message_id)` (`NULL` desafixa); não há UPDATE direto. O trigger `trg_chat_messages_clear_pin` limpa o pin quando a mensagem é apagada. UI: botão `Fixar`/`Desafixar` e faixa `Fixada` em `message-thread-panel.tsx`.

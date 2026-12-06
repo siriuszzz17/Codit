@@ -102,6 +102,7 @@ interface MessageThreadPanelProps {
   onToggleReactionPicker: (messageId: string) => void;
   onToggleReaction: (messageId: string, emoji: ChatReactionEmoji) => void;
   onDeleteMessage: (messageId: string) => void;
+  onPinMessage: (messageId: string | null) => void;
 }
 
 export function MessageThreadPanel({
@@ -160,6 +161,7 @@ export function MessageThreadPanel({
   onToggleReactionPicker,
   onToggleReaction,
   onDeleteMessage,
+  onPinMessage,
 }: MessageThreadPanelProps) {
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const headerMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -305,9 +307,7 @@ export function MessageThreadPanel({
               <button
                 type="button"
                 disabled={
-                  isJoiningCall ||
-                  !selectedSummary.canSendMessages ||
-                  !isOnline
+                  isJoiningCall || !selectedSummary.canSendMessages || !isOnline
                 }
                 onClick={() => onJoinVoiceCall()}
                 title="Iniciar chamada de voz"
@@ -335,9 +335,7 @@ export function MessageThreadPanel({
               <button
                 type="button"
                 disabled={
-                  isJoiningCall ||
-                  !selectedSummary.canSendMessages ||
-                  !isOnline
+                  isJoiningCall || !selectedSummary.canSendMessages || !isOnline
                 }
                 onClick={() => onJoinVoiceCall({ withVideo: true })}
                 title="Iniciar chamada de vídeo"
@@ -593,6 +591,35 @@ export function MessageThreadPanel({
           </div>
         </div>
       </header>
+
+      {selectedSummary.conversation.pinned_message_id ? (
+        <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs">
+          <button
+            type="button"
+            onClick={() =>
+              onScrollToMessage(
+                selectedSummary.conversation.pinned_message_id ?? "",
+              )
+            }
+            className="min-w-0 flex-1 truncate text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            aria-label="Ir para a mensagem fixada"
+          >
+            <span className="mr-1.5 font-semibold text-[var(--text-primary)]">
+              Fixada
+            </span>
+            {selectedSummary.conversation.pinned_preview ?? "Mensagem fixada"}
+          </button>
+          {selectedSummary.canSendMessages ? (
+            <button
+              type="button"
+              onClick={() => onPinMessage(null)}
+              className="shrink-0 font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline"
+            >
+              Desafixar
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Busca textual dentro da conversa */}
       {searchOpen ? (
@@ -1072,7 +1099,9 @@ export function MessageThreadPanel({
                             <button
                               key={emoji}
                               type="button"
-                              onClick={() => onToggleReaction(message.id, emoji)}
+                              onClick={() =>
+                                onToggleReaction(message.id, emoji)
+                              }
                               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
                                 info.byMe
                                   ? "border-accent bg-accent-soft text-accent-strong"
@@ -1080,7 +1109,9 @@ export function MessageThreadPanel({
                               }`}
                             >
                               <span>{emoji}</span>
-                              <span className="font-semibold">{info.count}</span>
+                              <span className="font-semibold">
+                                {info.count}
+                              </span>
                             </button>
                           ),
                         )}
@@ -1127,6 +1158,23 @@ export function MessageThreadPanel({
                             className="font-medium hover:text-foreground hover:underline"
                           >
                             Responder
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onPinMessage(
+                                selectedSummary.conversation
+                                  .pinned_message_id === message.id
+                                  ? null
+                                  : message.id,
+                              )
+                            }
+                            className="font-medium hover:text-foreground hover:underline"
+                          >
+                            {selectedSummary.conversation.pinned_message_id ===
+                            message.id
+                              ? "Desafixar"
+                              : "Fixar"}
                           </button>
                           <button
                             type="button"

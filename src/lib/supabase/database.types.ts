@@ -745,6 +745,10 @@ export type ChatConversationRow = {
   direct_pair_key: string | null;
   last_message_at: string | null;
   last_message_preview: string | null;
+  pinned_message_id: string | null;
+  pinned_preview: string | null;
+  pinned_by: string | null;
+  pinned_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -2358,6 +2362,13 @@ export type Database = {
           p_limit?: number;
         };
         Returns: ChatMessageRow[];
+      };
+      set_chat_pinned_message: {
+        Args: {
+          p_conversation_id: string;
+          p_message_id?: string | null;
+        };
+        Returns: undefined;
       };
       edit_chat_message: {
         Args: {

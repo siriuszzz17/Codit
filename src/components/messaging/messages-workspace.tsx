@@ -60,6 +60,7 @@ import {
   sendFileConversationMessage,
   sendImageConversationMessage,
   sendProjectShareConversationMessage,
+  setConversationPinnedMessage,
   softDeleteConversationMessage,
   toggleMessageReaction,
   type ChatMessageItem,
@@ -83,12 +84,7 @@ export function MessagesWorkspace() {
   const requestedDirectFriendId = searchParams.get("dm");
 
   const isOnline = useIsOnline();
-  const {
-    user,
-    profile,
-    isLoading: isAuthLoading,
-    isConfigured,
-  } = useAuth();
+  const { user, profile, isLoading: isAuthLoading, isConfigured } = useAuth();
   const userId = user?.id ?? null;
 
   const {
@@ -124,7 +120,8 @@ export function MessagesWorkspace() {
   const [messageInput, setMessageInput] = useState("");
   const [showEmojiTray, setShowEmojiTray] = useState(false);
 
-  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(isConfigured);
+  const [isInitialLoading, setIsInitialLoading] =
+    useState<boolean>(isConfigured);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [creatingDirect, setCreatingDirect] = useState(false);
@@ -515,8 +512,7 @@ export function MessagesWorkspace() {
 
     const existingDm = conversations.find(
       (item) =>
-        item.conversation.kind === "direct" &&
-        item.directPeer?.id === friendId,
+        item.conversation.kind === "direct" && item.directPeer?.id === friendId,
     );
     if (existingDm) {
       setNewDirectModalOpen(false);
@@ -723,6 +719,32 @@ export function MessagesWorkspace() {
         error instanceof Error
           ? error.message
           : "Não foi possível apagar esta mensagem.",
+      );
+    }
+  }
+
+  async function handlePinMessage(messageId: string | null) {
+    const conversationId = selectedSummary?.conversation.id;
+    if (!userId || !isOnline || !conversationId) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    try {
+      await setConversationPinnedMessage(
+        userId,
+        conversationId,
+        messageId,
+        client,
+      );
+      await refreshWorkspace();
+    } catch (error) {
+      setWorkspaceError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível fixar esta mensagem.",
       );
     }
   }
@@ -1181,10 +1203,11 @@ export function MessagesWorkspace() {
         <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-6 text-sm text-foreground">
           <h1 className="text-lg font-bold">Mensagens indisponíveis</h1>
           <p className="mt-1 text-xs text-muted sm:text-sm">
-            Configure <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code>{" "}
-            e <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
-            no <code className="font-mono">.env.local</code> para habilitar o
-            chat entre amigos, grupos e chamadas de voz.
+            Configure{" "}
+            <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> e{" "}
+            <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> no{" "}
+            <code className="font-mono">.env.local</code> para habilitar o chat
+            entre amigos, grupos e chamadas de voz.
           </p>
         </div>
       </main>
@@ -1330,7 +1353,9 @@ export function MessagesWorkspace() {
 
         <div
           className={`flex min-h-0 flex-1 flex-col ${
-            mobileView === "list" || !selectedSummary ? "hidden md:flex" : "flex"
+            mobileView === "list" || !selectedSummary
+              ? "hidden md:flex"
+              : "flex"
           }`}
         >
           {!selectedSummary ? (
@@ -1443,7 +1468,9 @@ export function MessagesWorkspace() {
                   setEditingMessageId(null);
                   setEditingDraft("");
                 }}
-                onSaveEdit={(messageId) => void handleSaveMessageEdit(messageId)}
+                onSaveEdit={(messageId) =>
+                  void handleSaveMessageEdit(messageId)
+                }
                 onStartEdit={handleStartEditMessage}
                 onReplyToMessage={(item) => {
                   setReplyTarget(item);
@@ -1460,6 +1487,7 @@ export function MessagesWorkspace() {
                 onDeleteMessage={(messageId) =>
                   void handleDeleteMessage(messageId)
                 }
+                onPinMessage={(messageId) => void handlePinMessage(messageId)}
               />
 
               <MessageComposer
@@ -1614,7 +1642,9 @@ export function MessagesWorkspace() {
               client,
             );
             setMembersModalOpen(false);
-            if (activeCall?.conversationId === selectedSummary.conversation.id) {
+            if (
+              activeCall?.conversationId === selectedSummary.conversation.id
+            ) {
               await leaveVoiceCall();
             }
             setSelectedId(null);

@@ -1911,3 +1911,39 @@ export async function touchUserLastSeen(
     // Indicador de atividade não deve interromper o fluxo do usuário.
   }
 }
+
+/** Fixa (ou desafixa com `messageId = null`) uma mensagem na conversa. */
+export async function setConversationPinnedMessage(
+  userId: string,
+  conversationId: string,
+  messageId: string | null,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<void> {
+  const validUserId = assertValidUuid(userId, "Identificador do usuário");
+  const validConversationId = assertValidUuid(
+    conversationId,
+    "Identificador da conversa",
+  );
+  const validMessageId = messageId
+    ? assertValidUuid(messageId, "Identificador da mensagem")
+    : null;
+
+  await assertAuthenticatedUserMatches(validUserId, client, (message) => {
+    return new MessagingServiceError(message, {
+      code: "AUTH_USER_MISMATCH",
+      status: 403,
+    });
+  });
+
+  const { error } = await client.rpc("set_chat_pinned_message", {
+    p_conversation_id: validConversationId,
+    p_message_id: validMessageId,
+  });
+
+  if (error) {
+    throw toMessagingServiceError(error, {
+      table: "chat_conversations",
+      operation: "setConversationPinnedMessage",
+    });
+  }
+}

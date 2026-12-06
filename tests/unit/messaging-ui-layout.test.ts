@@ -17,6 +17,10 @@ function createDirectSummary(): ConversationSummary {
       created_by: "user-1",
       last_message_at: "2026-12-03T12:00:00.000Z",
       last_message_preview: "Oi!",
+      pinned_message_id: null,
+      pinned_preview: null,
+      pinned_by: null,
+      pinned_at: null,
       created_at: "2026-12-03T12:00:00.000Z",
       updated_at: "2026-12-03T12:00:00.000Z",
     },
@@ -246,6 +250,7 @@ describe("D3: Cabeçalho da conversa limpo com menu de três pontos e alvos >= 4
         onToggleReactionPicker: vi.fn(),
         onToggleReaction: vi.fn(),
         onDeleteMessage: vi.fn(),
+        onPinMessage: vi.fn(),
       }),
     );
 

@@ -366,6 +366,10 @@ describe("messaging-service", () => {
       direct_pair_key: `${USER_A}:${USER_B}`,
       last_message_at: "2026-11-24T10:05:00.000Z",
       last_message_preview: "Oi!",
+      pinned_message_id: null,
+      pinned_preview: null,
+      pinned_by: null,
+      pinned_at: null,
       created_at: "2026-11-24T10:00:00.000Z",
       updated_at: "2026-11-24T10:05:00.000Z",
     };
