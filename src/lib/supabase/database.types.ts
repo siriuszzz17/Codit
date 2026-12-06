@@ -895,6 +895,24 @@ export type ModerationReportRow = {
   status: ModerationReportStatus;
   created_at: string;
   updated_at: string;
+  resolved_by: string | null;
+  resolved_at: string | null;
+  resolution_note: string | null;
+};
+
+export type AdminModerationReportRow = {
+  id: string;
+  reporter_id: string;
+  reporter_username: string | null;
+  target_type: ModerationTargetType;
+  target_id: string;
+  reason: ModerationReportReason;
+  details: string | null;
+  status: ModerationReportStatus;
+  created_at: string;
+  resolved_at: string | null;
+  resolved_by_username: string | null;
+  resolution_note: string | null;
 };
 
 export type ModerationReportInsert = {
@@ -2430,6 +2448,21 @@ export type Database = {
           p_is_admin: boolean;
         };
         Returns: SetUserAdminRoleResult[];
+      };
+      admin_list_moderation_reports: {
+        Args: {
+          p_status?: ModerationReportStatus | null;
+          p_limit?: number;
+        };
+        Returns: AdminModerationReportRow[];
+      };
+      admin_resolve_moderation_report: {
+        Args: {
+          p_report_id: string;
+          p_status: Exclude<ModerationReportStatus, "open">;
+          p_note?: string | null;
+        };
+        Returns: boolean;
       };
       admin_list_users: {
         Args: {

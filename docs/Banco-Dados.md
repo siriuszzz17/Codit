@@ -130,3 +130,7 @@ Ao escrever ou auditar RPCs `SECURITY DEFINER` em PL/pgSQL, respeite os 3 guarda
 ## Ledger de migrações (`20261207000001`)
 
 O banco remoto não tem histórico do Supabase CLI: **nunca rodar `supabase db push`**. O ledger privado `codit_internal.applied_migrations` (fora do PostgREST, sem grants) é gerenciado por `scripts/apply-migrations.mjs` com `supabase link`: `status` lista pendentes, `baseline --through <versao>` marca as já aplicadas manualmente sem executar, e `apply --yes` executa cada pendente em transação.
+
+## Fila de moderação (`20261207000002`)
+
+`moderation_reports` ganhou `resolved_by`, `resolved_at` e `resolution_note` (<= 500). Staff (`is_staff()`) usa as RPCs `SECURITY DEFINER` `admin_list_moderation_reports(p_status, p_limit)` e `admin_resolve_moderation_report(p_report_id, p_status, p_note)` (status `reviewing`/`resolved`/`dismissed`); UI em `/admin` aba `Denúncias` (`admin-reports-tab.tsx`). O denunciante segue vendo só as próprias denúncias (RLS inalterada).

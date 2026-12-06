@@ -4,7 +4,9 @@ import {
 } from "@/lib/supabase/client";
 import type {
   AdminListedUserRow,
+  AdminModerationReportRow,
   BadgeRow,
+  ModerationReportStatus,
   SetUserAdminRoleResult,
 } from "@/lib/supabase/database.types";
 import {
@@ -25,7 +27,10 @@ export class AdminServiceError extends Error {
   readonly code?: string;
   readonly status?: number | null;
 
-  constructor(message: string, details?: { code?: string; status?: number | null }) {
+  constructor(
+    message: string,
+    details?: { code?: string; status?: number | null },
+  ) {
     super(message);
     this.name = "AdminServiceError";
     this.code = details?.code;
@@ -47,12 +52,11 @@ function toAdminServiceError(
       : "";
 
   // Preserve friendly Portuguese domain exceptions raised by SQL triggers/RPCs
-  if (
-    meta.code === "42501" ||
-    meta.code === "22023" ||
-    meta.code === "P0002"
-  ) {
-    if (rawMessage && /[áàâãéêíóôõúç]|founder|emblema|administrador|usuário/i.test(rawMessage)) {
+  if (meta.code === "42501" || meta.code === "22023" || meta.code === "P0002") {
+    if (
+      rawMessage &&
+      /[áàâãéêíóôõúç]|founder|emblema|administrador|usuário/i.test(rawMessage)
+    ) {
       return new AdminServiceError(rawMessage, {
         code: meta.code,
         status: meta.status,
@@ -142,7 +146,9 @@ export async function uploadBadgeIcon(
     .getPublicUrl(objectPath);
 
   if (!data?.publicUrl) {
-    throw new AdminServiceError("Não foi possível obter a URL pública do ícone.");
+    throw new AdminServiceError(
+      "Não foi possível obter a URL pública do ícone.",
+    );
   }
 
   return data.publicUrl;
@@ -301,7 +307,10 @@ export async function assignBadgeToUser(
   assignedBy: string,
   client: CoditSupabaseClient = requireSupabaseClient(),
 ): Promise<void> {
-  if (!uuidSchema.safeParse(userId).success || !uuidSchema.safeParse(badgeId).success) {
+  if (
+    !uuidSchema.safeParse(userId).success ||
+    !uuidSchema.safeParse(badgeId).success
+  ) {
     throw new AdminServiceError("Usuário ou emblema inválido.");
   }
 
@@ -325,7 +334,10 @@ export async function removeBadgeFromUser(
   badgeId: string,
   client: CoditSupabaseClient = requireSupabaseClient(),
 ): Promise<void> {
-  if (!uuidSchema.safeParse(userId).success || !uuidSchema.safeParse(badgeId).success) {
+  if (
+    !uuidSchema.safeParse(userId).success ||
+    !uuidSchema.safeParse(badgeId).success
+  ) {
     throw new AdminServiceError("Usuário ou emblema inválido.");
   }
 
@@ -369,8 +381,67 @@ export async function setUserAdminRole(
   const rows = (data ?? []) as SetUserAdminRoleResult[];
   const updated = rows[0];
   if (!updated) {
-    throw new AdminServiceError("Não foi possível confirmar a alteração de papel.");
+    throw new AdminServiceError(
+      "Não foi possível confirmar a alteração de papel.",
+    );
   }
 
   return updated;
+}
+
+export async function listModerationReports(
+  status: ModerationReportStatus | null = null,
+  limit = 50,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<AdminModerationReportRow[]> {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit) || 50, 1), 100);
+  const {
+    data,
+    error,
+    status: httpStatus,
+  } = await client.rpc("admin_list_moderation_reports", {
+    p_status: status,
+    p_limit: safeLimit,
+  });
+
+  if (error) {
+    throw toAdminServiceError(error, {
+      status: httpStatus,
+      table: "moderation_reports",
+      operation: "admin_list_moderation_reports",
+    });
+  }
+
+  return (data ?? []) as AdminModerationReportRow[];
+}
+
+export async function resolveModerationReport(
+  reportId: string,
+  decision: Exclude<ModerationReportStatus, "open">,
+  note: string | null,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<void> {
+  if (!uuidSchema.safeParse(reportId).success) {
+    throw new AdminServiceError("Denúncia inválida.");
+  }
+  const cleanNote = note?.trim() ? note.trim() : null;
+  if (cleanNote && cleanNote.length > 500) {
+    throw new AdminServiceError("A nota deve ter no máximo 500 caracteres.");
+  }
+
+  const { data, error, status } = await client.rpc(
+    "admin_resolve_moderation_report",
+    { p_report_id: reportId, p_status: decision, p_note: cleanNote },
+  );
+
+  if (error) {
+    throw toAdminServiceError(error, {
+      status,
+      table: "moderation_reports",
+      operation: "admin_resolve_moderation_report",
+    });
+  }
+  if (!data) {
+    throw new AdminServiceError("Denúncia não encontrada.");
+  }
 }

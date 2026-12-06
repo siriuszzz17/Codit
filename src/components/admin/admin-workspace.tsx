@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { AdminAiTab } from "@/components/admin/admin-ai-tab";
 import { AdminBadgesTab } from "@/components/admin/admin-badges-tab";
+import { AdminReportsTab } from "@/components/admin/admin-reports-tab";
 import { AdminRolesTab } from "@/components/admin/admin-roles-tab";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { getRoleDisplayLabel } from "@/modules/auth/role-guards";
 
-type AdminTabId = "badges" | "admins" | "ai";
+type AdminTabId = "badges" | "admins" | "reports" | "ai";
 
 export function AdminWorkspace() {
   const {
@@ -152,6 +153,19 @@ export function AdminWorkspace() {
 
           <button
             type="button"
+            onClick={() => setActiveTab("reports")}
+            aria-current={effectiveTab === "reports" ? "page" : undefined}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+              effectiveTab === "reports"
+                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            Denúncias
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab("ai")}
             aria-current={effectiveTab === "ai" ? "page" : undefined}
             className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
@@ -167,6 +181,8 @@ export function AdminWorkspace() {
 
       {effectiveTab === "ai" ? (
         <AdminAiTab isFounder={isFounder} />
+      ) : effectiveTab === "reports" ? (
+        <AdminReportsTab />
       ) : effectiveTab === "badges" ? (
         <AdminBadgesTab
           actorId={user.id}
