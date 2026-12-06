@@ -127,7 +127,8 @@ async function extractInvokeError(error: unknown): Promise<RemoteRunnerError> {
     const ctx = (error as { context?: unknown }).context;
     if (ctx && typeof (ctx as Response).json === "function") {
       const response = ctx as Response;
-      const status = typeof response.status === "number" ? response.status : 500;
+      const status =
+        typeof response.status === "number" ? response.status : 500;
       try {
         const body = (await response.clone().json()) as {
           code?: unknown;
@@ -228,10 +229,49 @@ async function ensureFreshSessionIfExpiring(
   return refreshRemoteSessionToken(supabase);
 }
 
+const NOT_CONFIGURED_TTL_MS = 5 * 60 * 1000;
+const NOT_CONFIGURED_MESSAGE =
+  "A execução remota de linguagens compiladas ainda não está configurada neste ambiente.";
+let notConfiguredSince: number | null = null;
+
+/** Limpa o cache de "serviço não configurado" (uso em testes). */
+export function resetRemoteRunnerAvailabilityCache(): void {
+  notConfiguredSince = null;
+}
+
 /**
  * Envia código para a Edge Function autenticada `code-runner` (nunca direto ao Judge0/Piston).
+ * Após um `service_not_configured`, evita novas chamadas de rede por 5 minutos.
  */
 export async function runRemoteCode(
+  input: RemoteExecInput,
+  client?: CoditSupabaseClient,
+): Promise<RemoteExecResult> {
+  if (
+    notConfiguredSince !== null &&
+    Date.now() - notConfiguredSince < NOT_CONFIGURED_TTL_MS
+  ) {
+    throw new RemoteRunnerError(
+      NOT_CONFIGURED_MESSAGE,
+      503,
+      null,
+      "service_not_configured",
+    );
+  }
+  try {
+    return await executeRemoteCode(input, client);
+  } catch (err) {
+    if (
+      err instanceof RemoteRunnerError &&
+      err.code === "service_not_configured"
+    ) {
+      notConfiguredSince = Date.now();
+    }
+    throw err;
+  }
+}
+
+async function executeRemoteCode(
   input: RemoteExecInput,
   client?: CoditSupabaseClient,
 ): Promise<RemoteExecResult> {
@@ -243,10 +283,7 @@ export async function runRemoteCode(
   }
 
   if (!input.code.trim()) {
-    throw new RemoteRunnerError(
-      "Escreva algum código antes de executar.",
-      400,
-    );
+    throw new RemoteRunnerError("Escreva algum código antes de executar.", 400);
   }
 
   if (utf8Bytes(input.code) > REMOTE_RUNNER_MAX_CODE_BYTES) {

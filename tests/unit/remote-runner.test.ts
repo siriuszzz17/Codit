@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import {
   RemoteRunnerError,
+  resetRemoteRunnerAvailabilityCache,
   runRemoteCode,
 } from "@/modules/sandbox/remote-runner";
 
@@ -43,6 +44,10 @@ function createMockSupabase(options: {
 }
 
 describe("remote-runner client", () => {
+  beforeEach(() => {
+    resetRemoteRunnerAvailabilityCache();
+  });
+
   it("executa código via Edge Function code-runner com stdin", async () => {
     const supabase = createMockSupabase({ authenticated: true });
     const result = await runRemoteCode(
@@ -137,6 +142,27 @@ describe("remote-runner client", () => {
       status: 503,
       code: "service_not_configured",
     });
+  });
+
+  it("não chama a rede de novo após service_not_configured (cache de 5 min)", async () => {
+    const mockResponse = new Response(
+      JSON.stringify({ code: "service_not_configured", error: "x" }),
+      { status: 503, headers: { "Content-Type": "application/json" } },
+    );
+    const supabase = createMockSupabase({
+      authenticated: true,
+      invokeResult: { data: null, error: { context: mockResponse } },
+    });
+
+    await expect(
+      runRemoteCode({ language: "java", code: "class Main {}" }, supabase),
+    ).rejects.toMatchObject({ code: "service_not_configured" });
+    expect(supabase.functions.invoke).toHaveBeenCalledTimes(1);
+
+    await expect(
+      runRemoteCode({ language: "java", code: "class Main {}" }, supabase),
+    ).rejects.toMatchObject({ status: 503, code: "service_not_configured" });
+    expect(supabase.functions.invoke).toHaveBeenCalledTimes(1);
   });
 
   it("identifica serviço indisponível (503) e timeout (504)", async () => {
