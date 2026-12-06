@@ -458,7 +458,7 @@ export function CallStagePanel({
             }}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/15 ${
               activeCall.diagnostics?.failureHint
-                ? "text-amber-300"
+                ? "text-[var(--status-warning)]"
                 : "text-white/70"
             }`}
           >
@@ -492,7 +492,7 @@ export function CallStagePanel({
             type="button"
             disabled={retryingMic}
             onClick={() => void handleRetryMicClick()}
-            className="shrink-0 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-60"
+            className="shrink-0 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-[var(--status-warning)] disabled:opacity-60"
           >
             {retryingMic ? "Verificando..." : "Ativar microfone"}
           </button>
@@ -503,7 +503,7 @@ export function CallStagePanel({
       {callError ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-2 rounded-xl border border-rose-400/40 bg-[var(--status-error)]/15 px-3 py-2 text-xs text-rose-100"
+          className="flex items-center justify-between gap-2 rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/15 px-3 py-2 text-xs text-[var(--status-error)]"
         >
           <span>{callError}</span>
           <button
@@ -527,8 +527,8 @@ export function CallStagePanel({
             <span
               className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold ${
                 activeCall.diagnostics?.hasTurnConfigured
-                  ? "bg-emerald-500/20 text-emerald-300"
-                  : "bg-amber-500/20 text-amber-300"
+                  ? "bg-[var(--status-success)]/20 text-[var(--status-success)]"
+                  : "bg-[var(--status-warning)]/20 text-[var(--status-warning)]"
               }`}
             >
               TURN:{" "}
@@ -541,7 +541,7 @@ export function CallStagePanel({
           {activeCall.diagnostics?.failureHint ? (
             <p
               role="status"
-              className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 text-[11px] text-amber-100"
+              className="rounded-lg border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/15 px-2.5 py-1.5 text-[11px] text-[var(--status-warning)]"
             >
               {activeCall.diagnostics.failureHint}
             </p>
@@ -773,7 +773,7 @@ export function CallStagePanel({
                     className="rounded-full"
                   />
                   {participant.muted ? (
-                    <span className="absolute -bottom-0.5 -right-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-600">
+                    <span className="absolute -bottom-0.5 -right-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--status-error)]">
                       <CallIcon name="micOff" size={12} />
                     </span>
                   ) : null}

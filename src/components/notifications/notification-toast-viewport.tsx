@@ -33,14 +33,14 @@ const APP_TOAST_TONE_STYLES: Record<
   { badge: string; label: string; border: string }
 > = {
   error: {
-    badge: "bg-red-500/15 text-red-700 dark:text-red-300",
+    badge: "bg-[var(--status-error)]/15 text-[var(--status-error)] dark:text-[var(--status-error)]",
     label: "Erro",
-    border: "border-red-500/35",
+    border: "border-[var(--status-error)]/35",
   },
   warning: {
-    badge: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+    badge: "bg-[var(--status-warning)]/15 text-[var(--status-warning)] dark:text-[var(--status-warning)]",
     label: "Atenção",
-    border: "border-amber-500/35",
+    border: "border-[var(--status-warning)]/35",
   },
   info: {
     badge: "bg-accent-soft text-accent-strong",
@@ -48,9 +48,9 @@ const APP_TOAST_TONE_STYLES: Record<
     border: "border-border",
   },
   success: {
-    badge: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+    badge: "bg-[var(--status-success)]/15 text-[var(--status-success)] dark:text-[var(--status-success)]",
     label: "Concluído",
-    border: "border-emerald-500/35",
+    border: "border-[var(--status-success)]/35",
   },
 };
 

@@ -77,3 +77,7 @@ Gravado exclusivamente via RPC `update_profile_customization` (mídia) e `update
 
 ## 6. Navegação
 [[INDEX]] · [[DESIGN]] · [[Frontend]] · [[Arquitetura]] · [[Banco-Dados]] · [[STATE]]
+
+## Tokens de status
+
+Use `var(--status-success)`, `var(--status-error)` e `var(--status-warning)` (com modificador de opacidade, ex.: `bg-[var(--status-error)]/10`). Valores escuros no modo claro garantem contraste AA. Classes Tailwind `red|green|amber-*` são bloqueadas por `tests/unit/design-tokens.test.ts`; exceção: `code-message-block.tsx` (paleta de sintaxe em fundo sempre escuro).

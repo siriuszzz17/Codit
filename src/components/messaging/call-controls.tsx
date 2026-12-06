@@ -77,10 +77,10 @@ export type CallTone = "idle" | "off" | "on" | "danger" | "accept";
 
 const TONES: Record<CallTone, string> = {
   idle: "bg-white/10 text-white hover:bg-white/20",
-  off: "bg-red-500/20 text-red-300 hover:bg-red-500/30",
+  off: "bg-[var(--status-error)]/20 text-[var(--status-error)] hover:bg-[var(--status-error)]/30",
   on: "bg-white text-neutral-900 hover:bg-white/85",
-  danger: "bg-red-600 text-white hover:bg-red-500",
-  accept: "bg-green-700 text-white hover:bg-green-600",
+  danger: "bg-[var(--status-error)] text-white hover:bg-[var(--status-error)]",
+  accept: "bg-[var(--status-success)] text-white hover:bg-[var(--status-success)]",
 };
 
 export function callButtonClass(tone: CallTone, wide = false): string {

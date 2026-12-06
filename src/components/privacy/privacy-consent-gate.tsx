@@ -212,7 +212,7 @@ export function PrivacyConsentGate() {
             {error ? (
               <p
                 role="alert"
-                className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
+                className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
               >
                 {error}
               </p>
@@ -256,7 +256,7 @@ export function PrivacyConsentGate() {
                   setConfirmUsername("");
                   setDeleteStep(true);
                 }}
-                className="font-semibold text-red-500 underline-offset-2 hover:underline disabled:opacity-60"
+                className="font-semibold text-[var(--status-error)] underline-offset-2 hover:underline disabled:opacity-60"
               >
                 {t("privacyConsent.deleteAccountLink")}
               </button>
@@ -282,7 +282,7 @@ export function PrivacyConsentGate() {
             {error ? (
               <p
                 role="alert"
-                className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
+                className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
               >
                 {error}
               </p>
@@ -303,7 +303,7 @@ export function PrivacyConsentGate() {
                 value={confirmUsername}
                 onChange={(event) => setConfirmUsername(event.target.value)}
                 placeholder={`@${profile.username}`}
-                className="min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus:border-red-500 focus:outline-none"
+                className="min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus:border-[var(--status-error)] focus:outline-none"
               />
             </div>
 
@@ -322,7 +322,7 @@ export function PrivacyConsentGate() {
               <button
                 type="submit"
                 disabled={deleting || !canConfirmDelete || !isOnline}
-                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--status-error)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--status-error)] disabled:opacity-50"
               >
                 {deleting
                   ? t("privacyConsent.deleting")

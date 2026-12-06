@@ -78,7 +78,7 @@ export default function NativeAuthCallbackPage() {
         {handoff.errorMessage ? (
           <div className="space-y-4">
             <div className="space-y-2">
-              <span className="inline-block rounded-full bg-red-500/15 px-3 py-1 text-xs font-semibold text-red-500">
+              <span className="inline-block rounded-full bg-[var(--status-error)]/15 px-3 py-1 text-xs font-semibold text-[var(--status-error)]">
                 Retorno de autenticação
               </span>
               <h1 className="text-xl font-bold text-foreground">

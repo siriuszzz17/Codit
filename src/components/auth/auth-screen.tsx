@@ -556,7 +556,7 @@ export function AuthScreen() {
           {!isConfigured ? (
             <div
               role="status"
-              className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-foreground"
+              className="mb-4 rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-4 py-3 text-xs leading-relaxed text-foreground"
             >
               <p className="font-semibold">Configuração do Supabase pendente</p>
               <p className="mt-1 text-muted">
@@ -577,7 +577,7 @@ export function AuthScreen() {
           {!isOnline ? (
             <div
               role="status"
-              className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-foreground"
+              className="mb-4 rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-4 py-3 text-xs leading-relaxed text-foreground"
             >
               Você está offline no momento. Conecte-se à internet para entrar ou
               criar sua conta.
@@ -587,7 +587,7 @@ export function AuthScreen() {
           {authError ? (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs leading-relaxed text-foreground"
+              className="mb-4 rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-3 text-xs leading-relaxed text-foreground"
             >
               {authError}
             </div>
@@ -621,7 +621,7 @@ export function AuthScreen() {
               {successMessage ? (
                 <p
                   role="status"
-                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                  className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
                 >
                   {successMessage}
                 </p>
@@ -766,7 +766,7 @@ export function AuthScreen() {
                       {fieldErrors.fullName ? (
                         <p
                           id="codit-auth-fullname-error"
-                          className="text-xs font-medium text-red-500"
+                          className="text-xs font-medium text-[var(--status-error)]"
                         >
                           {fieldErrors.fullName}
                         </p>
@@ -815,7 +815,7 @@ export function AuthScreen() {
                       ) : (
                         <p
                           id="codit-auth-username-error"
-                          className="text-xs font-medium text-red-500"
+                          className="text-xs font-medium text-[var(--status-error)]"
                         >
                           {fieldErrors.username}
                         </p>
@@ -849,7 +849,7 @@ export function AuthScreen() {
                   {fieldErrors.email ? (
                     <p
                       id="codit-auth-email-error"
-                      className="text-xs font-medium text-red-500"
+                      className="text-xs font-medium text-[var(--status-error)]"
                     >
                       {fieldErrors.email}
                     </p>
@@ -907,7 +907,7 @@ export function AuthScreen() {
                   {fieldErrors.password ? (
                     <p
                       id="codit-auth-password-error"
-                      className="text-xs font-medium text-red-500"
+                      className="text-xs font-medium text-[var(--status-error)]"
                     >
                       {fieldErrors.password}
                     </p>
@@ -943,7 +943,7 @@ export function AuthScreen() {
                     {fieldErrors.confirmPassword ? (
                       <p
                         id="codit-auth-confirm-password-error"
-                        className="text-xs font-medium text-red-500"
+                        className="text-xs font-medium text-[var(--status-error)]"
                       >
                         {fieldErrors.confirmPassword}
                       </p>
@@ -974,7 +974,7 @@ export function AuthScreen() {
                         </span>
                       </label>
                       {fieldErrors.acceptedTerms ? (
-                        <p className="text-xs font-medium text-red-500">
+                        <p className="text-xs font-medium text-[var(--status-error)]">
                           {fieldErrors.acceptedTerms}
                         </p>
                       ) : null}
@@ -985,7 +985,7 @@ export function AuthScreen() {
                 {formError ? (
                   <p
                     role="alert"
-                    className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                    className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
                   >
                     {formError}
                   </p>
@@ -994,7 +994,7 @@ export function AuthScreen() {
                 {successMessage ? (
                   <p
                     role="status"
-                    className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                    className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
                   >
                     {successMessage}
                   </p>
@@ -1003,7 +1003,7 @@ export function AuthScreen() {
                 {alreadyRegisteredNotice && pendingConfirmationEmail ? (
                   <div
                     role="status"
-                    className="space-y-2.5 rounded-xl border border-amber-500/45 bg-amber-500/10 px-3.5 py-3 text-xs leading-relaxed text-foreground"
+                    className="space-y-2.5 rounded-xl border border-[var(--status-warning)]/45 bg-[var(--status-warning)]/10 px-3.5 py-3 text-xs leading-relaxed text-foreground"
                   >
                     <p className="font-semibold">
                       Este e-mail já possui uma conta vinculada no Codit
@@ -1099,7 +1099,7 @@ export function AuthScreen() {
                 {resendError ? (
                   <p
                     role="alert"
-                    className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                    className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
                   >
                     {resendError}
                   </p>
@@ -1108,7 +1108,7 @@ export function AuthScreen() {
                 {resendSuccess ? (
                   <p
                     role="status"
-                    className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                    className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
                   >
                     {resendSuccess}
                   </p>

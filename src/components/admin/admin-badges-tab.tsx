@@ -714,7 +714,7 @@ export function AdminBadgesTab({
                             {badge.slug}
                           </span>
                           {badge.is_founder_exclusive ? (
-                            <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-500">
+                            <span className="rounded-full border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--status-warning)]">
                               Exclusivo Fundador
                             </span>
                           ) : badge.is_system ? (

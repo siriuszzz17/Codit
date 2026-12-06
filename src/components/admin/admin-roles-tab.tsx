@@ -181,7 +181,7 @@ export function AdminRolesTab() {
                             <span
                               className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                                 isFounderRow
-                                  ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+                                  ? "border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 text-[var(--status-warning)]"
                                   : "border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]"
                               }`}
                             >
@@ -198,7 +198,7 @@ export function AdminRolesTab() {
                       </div>
 
                       {isFounderRow ? (
-                        <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-500">
+                        <span className="rounded-md border border-[var(--status-warning)]/30 bg-[var(--status-warning)]/10 px-2.5 py-1 text-xs font-medium text-[var(--status-warning)]">
                           Papel imutável
                         </span>
                       ) : (

@@ -220,7 +220,7 @@ export default function AuthCallbackPage() {
         {errorMessage ? (
           <div className="space-y-4">
             <div className="space-y-2">
-              <span className="inline-block rounded-lg bg-red-500/15 px-3 py-1 text-xs font-semibold text-red-500">
+              <span className="inline-block rounded-lg bg-[var(--status-error)]/15 px-3 py-1 text-xs font-semibold text-[var(--status-error)]">
                 Falha na autenticação
               </span>
               <h1 className="text-xl font-bold text-foreground">

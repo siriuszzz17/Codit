@@ -315,7 +315,7 @@ export function ProfileStyleSections({
                     avatarUrl: "",
                   }))
                 }
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500 transition-colors hover:bg-rose-500/15"
+                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15"
               >
                 {t("profileCustom.photo.remove")}
               </button>
@@ -455,7 +455,7 @@ export function ProfileStyleSections({
                       bannerPath: null,
                     }))
                   }
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500 transition-colors hover:bg-rose-500/15"
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15"
                 >
                   {t("profileCustom.banner.remove")}
                 </button>
@@ -555,7 +555,7 @@ export function ProfileStyleSections({
                     backgroundPath: null,
                   }))
                 }
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500 transition-colors hover:bg-rose-500/15"
+                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15"
               >
                 {t("profileCustom.background.remove")}
               </button>

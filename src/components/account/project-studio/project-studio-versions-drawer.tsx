@@ -117,10 +117,10 @@ export function ProjectStudioVersionsDrawer({
                     <span>{fileDiff.fileName}</span>
                     {fileDiff.hasChanges ? (
                       <span className="text-[10px]">
-                        <span className="text-emerald-500">
+                        <span className="text-[var(--status-success)]">
                           +{fileDiff.added}
                         </span>{" "}
-                        <span className="text-rose-500">
+                        <span className="text-[var(--status-error)]">
                           -{fileDiff.removed}
                         </span>
                       </span>
@@ -142,10 +142,10 @@ export function ProjectStudioVersionsDrawer({
                   {activeDiff.fileName}
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="text-emerald-500">
+                  <span className="text-[var(--status-success)]">
                     +{activeDiff.added} linha(s)
                   </span>
-                  <span className="text-rose-500">
+                  <span className="text-[var(--status-error)]">
                     -{activeDiff.removed} linha(s)
                   </span>
                 </span>
@@ -160,9 +160,9 @@ export function ProjectStudioVersionsDrawer({
                   {activeDiff.lines.map((line, idx) => {
                     const rowClass =
                       line.type === "added"
-                        ? "bg-emerald-500/15 text-emerald-200"
+                        ? "bg-[var(--status-success)]/15 text-[var(--status-success)]"
                         : line.type === "removed"
-                          ? "bg-rose-500/15 text-rose-200"
+                          ? "bg-[var(--status-error)]/15 text-[var(--status-error)]"
                           : "text-[#C5CAD6]";
                     const marker =
                       line.type === "added"

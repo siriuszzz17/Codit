@@ -232,7 +232,7 @@ export function GroupMembersModal({
           {modalError ? (
             <p
               role="alert"
-              className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+              className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
             >
               {modalError}
             </p>
@@ -241,7 +241,7 @@ export function GroupMembersModal({
           {modalNotice ? (
             <p
               role="status"
-              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+              className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
             >
               {modalNotice}
             </p>
@@ -328,7 +328,7 @@ export function GroupMembersModal({
                         type="button"
                         disabled={busyAction !== null || !isOnline}
                         onClick={() => void handleRemove(member.user_id)}
-                        className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-xl border border-red-500/35 bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-red-500/20 disabled:opacity-60"
+                        className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-xl border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-[var(--status-error)]/20 disabled:opacity-60"
                       >
                         {busyAction === `remove:${member.user_id}`
                           ? "..."
@@ -352,7 +352,7 @@ export function GroupMembersModal({
             </div>
 
             {remainingSlots === 0 ? (
-              <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-foreground">
+              <p className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-3.5 py-2.5 text-xs text-foreground">
                 Este grupo atingiu o limite máximo de {MAX_GROUP_MEMBERS} pessoas.
               </p>
             ) : availableFriends.length === 0 ? (
@@ -433,7 +433,7 @@ export function GroupMembersModal({
                 type="button"
                 disabled={busyAction !== null || !isOnline}
                 onClick={() => void handleLeave()}
-                className="inline-flex min-h-9 items-center justify-center rounded-xl bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[var(--status-error)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--status-error)] disabled:opacity-60"
               >
                 {busyAction === "leave" ? "Saindo..." : "Confirmar saída"}
               </button>
@@ -449,7 +449,7 @@ export function GroupMembersModal({
             <button
               type="button"
               onClick={() => setConfirmLeave(true)}
-              className="inline-flex min-h-9 items-center justify-center rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-red-500/20"
+              className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-[var(--status-error)]/20"
             >
               Sair do grupo
             </button>

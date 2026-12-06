@@ -204,7 +204,7 @@ export function ReportBlockModal({
           {error ? (
             <p
               role="alert"
-              className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+              className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
             >
               {error}
             </p>
@@ -213,7 +213,7 @@ export function ReportBlockModal({
           {feedback ? (
             <p
               role="status"
-              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+              className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
             >
               {feedback}
             </p>
@@ -290,7 +290,7 @@ export function ReportBlockModal({
                 className={`inline-flex min-h-10 w-full items-center justify-center rounded-xl border px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
                   blockedState
                     ? "border-border bg-surface-muted text-foreground hover:border-accent"
-                    : "border-red-500/40 bg-red-500/10 text-red-500 hover:bg-red-500/20"
+                    : "border-[var(--status-error)]/40 bg-[var(--status-error)]/10 text-[var(--status-error)] hover:bg-[var(--status-error)]/20"
                 }`}
               >
                 {submittingBlock

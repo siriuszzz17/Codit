@@ -24,6 +24,7 @@
   /* Semântica Estrita (Nunca usar como decoração) */
   --status-success: #22C55E;
   --status-error: #EF4444;
+  --status-warning: #FBBF24;
   --status-voice: #38BDF8;
   --octopy-accent: #10B981;
 
@@ -101,6 +102,10 @@
   --accent-primary-fg: #FFFFFF;
   --accent-soft: rgba(217, 119, 6, 0.10);
 
+  --status-success: #15803D;
+  --status-error: #DC2626;
+  --status-warning: #B45309;
+
   --wp-canvas-overlay: rgba(248, 248, 246, 0.35);
   --wp-stroke: rgba(20, 21, 24, 0.08);
   --wp-stroke-strong: rgba(217, 119, 6, 0.16);
@@ -126,6 +131,10 @@
     --accent-primary-hover: #B45309;
     --accent-primary-fg: #FFFFFF;
     --accent-soft: rgba(217, 119, 6, 0.10);
+
+    --status-success: #15803D;
+    --status-error: #DC2626;
+    --status-warning: #B45309;
 
     --wp-canvas-overlay: rgba(248, 248, 246, 0.35);
     --wp-stroke: rgba(20, 21, 24, 0.08);
@@ -415,6 +424,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-status-success: var(--status-success);
   --color-status-error: var(--status-error);
+  --color-status-warning: var(--status-warning);
   --color-status-voice: var(--status-voice);
   --color-octopy-accent: var(--octopy-accent);
 

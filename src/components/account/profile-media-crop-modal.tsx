@@ -238,7 +238,7 @@ function ProfileMediaCropDialog({
         {error ? (
           <p
             role="alert"
-            className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-500"
+            className="rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-medium text-[var(--status-error)]"
           >
             {error}
           </p>

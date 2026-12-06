@@ -99,7 +99,7 @@ export function NotificationPreferencesPanel({
       <div
         className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 transition-colors ${
           prefs.muteAll
-            ? "border-amber-500/50 bg-amber-500/10"
+            ? "border-[var(--status-warning)]/50 bg-[var(--status-warning)]/10"
             : "border-border bg-surface-muted/50"
         }`}
       >
@@ -188,7 +188,7 @@ export function NotificationPreferencesPanel({
                   !prefs.muteAll &&
                   browserPermission === "granted" &&
                   webPushLastError ? (
-                  <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                  <span className="rounded-md bg-[var(--status-warning)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--status-warning)] dark:text-[var(--status-warning)]">
                     Inscrição Web Push pendente
                   </span>
                 ) : null}

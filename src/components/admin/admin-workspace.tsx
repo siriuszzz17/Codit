@@ -105,7 +105,7 @@ export function AdminWorkspace() {
             <span
               className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                 isFounder
-                  ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+                  ? "border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 text-[var(--status-warning)]"
                   : "border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]"
               }`}
             >

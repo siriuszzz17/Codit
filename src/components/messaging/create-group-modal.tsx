@@ -174,7 +174,7 @@ export function CreateGroupModal({
               <span
                 className={`rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold ${
                   limitReached
-                    ? "border-amber-500/40 bg-amber-500/10 text-foreground"
+                    ? "border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 text-foreground"
                     : "border-border bg-surface-muted text-accent-strong"
                 }`}
               >
@@ -267,7 +267,7 @@ export function CreateGroupModal({
             {localError || error ? (
               <p
                 role="alert"
-                className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
               >
                 {localError ?? error}
               </p>
