@@ -107,3 +107,7 @@
 ## Serviço de mensagens (divisão)
 
 `src/modules/messaging/messaging-service.ts` é fachada que reexporta `messaging-service-core` (tipos, erros, helpers), `messaging-conversations-service`, `messaging-messages-service` e `messaging-attachments-service`. Importe sempre pela fachada. Menções `@` no chat: `components/messaging/workspace/mentions.ts`.
+
+## Tentativas offline (lições)
+
+`src/modules/learning/offline-attempt-queue.ts`: sem conexão, `lesson-workbench.tsx` guarda a tentativa em `localStorage` (`codit:offline-lesson-attempts:v1`, máx. 50, por usuário) e reenvia em ordem ao voltar a conexão (evento `online` e ao abrir a lição). O XP é calculado no servidor ao reenviar. O conteúdo da lição em si só funciona offline se já estiver em cache do navegador.

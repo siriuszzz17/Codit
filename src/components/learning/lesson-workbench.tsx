@@ -16,9 +16,7 @@ import {
   runLessonAssertions,
   type AssertRunSummary,
 } from "@/modules/learning/assert-runner";
-import {
-  extractFailedCasesForAi,
-} from "@/modules/learning/lesson-ai-tutor-service";
+import { extractFailedCasesForAi } from "@/modules/learning/lesson-ai-tutor-service";
 import {
   extractFunctionSignature,
   splitLessonSections,
@@ -30,6 +28,10 @@ import {
 } from "@/modules/sandbox/pyodide-runner";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import {
+  enqueueOfflineAttempt,
+  flushOfflineAttempts,
+} from "@/modules/learning/offline-attempt-queue";
+import {
   getLessonBySlug,
   LearningServiceError,
   recordLessonAttempt,
@@ -40,8 +42,12 @@ export function LessonWorkbench() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug")?.trim() ?? "";
 
-  const { user, isLoading: isAuthLoading, isConfigured, refreshProfile } =
-    useAuth();
+  const {
+    user,
+    isLoading: isAuthLoading,
+    isConfigured,
+    refreshProfile,
+  } = useAuth();
   const { t } = useI18n();
   const userId = user?.id ?? null;
 
@@ -61,6 +67,29 @@ export function LessonWorkbench() {
 
   const loading =
     Boolean(slug) && isConfigured && (isAuthLoading || loadedSlug !== slug);
+
+  useEffect(() => {
+    if (!user) return;
+    const userId = user.id;
+    async function flush() {
+      const client = getSupabaseClient();
+      if (!client || !navigator.onLine) return;
+      const sent = await flushOfflineAttempts(userId, (input) =>
+        recordLessonAttempt(input, client),
+      );
+      if (sent > 0) {
+        emitAppToast({
+          tone: "success",
+          title: "Progresso sincronizado",
+          detail: `${sent} tentativa(s) feitas offline foram salvas.`,
+        });
+        await refreshProfile();
+      }
+    }
+    void flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [user, refreshProfile]);
 
   useEffect(() => {
     if (!isConfigured || isAuthLoading || !slug) {
@@ -150,19 +179,27 @@ export function LessonWorkbench() {
             const failedCaseIds = summary.results
               .filter((r) => !r.passed)
               .map((r) => r.id);
-            const rpcResult = await recordLessonAttempt(
-              {
-                lessonId: bundle.lesson.id,
-                code,
-                passed: summary.passed,
-                passedCases: summary.passedCount,
-                totalCases: summary.totalCount,
-                executionMs: summary.executionMs,
-                hintLevelUsed,
-                failedCaseIds,
-              },
-              client,
-            );
+            const attemptInput = {
+              lessonId: bundle.lesson.id,
+              code,
+              passed: summary.passed,
+              passedCases: summary.passedCount,
+              totalCases: summary.totalCount,
+              executionMs: summary.executionMs,
+              hintLevelUsed,
+              failedCaseIds,
+            };
+            if (!navigator.onLine) {
+              enqueueOfflineAttempt(user.id, attemptInput);
+              emitAppToast({
+                tone: "info",
+                title: "Sem conexão",
+                detail:
+                  "Seu resultado foi guardado e será salvo quando a internet voltar.",
+              });
+              return;
+            }
+            const rpcResult = await recordLessonAttempt(attemptInput, client);
             setLastRpcResult(rpcResult);
 
             if (summary.passed) {
@@ -191,7 +228,8 @@ export function LessonWorkbench() {
               emitAppToast({
                 tone: "error",
                 title: "Erro ao registrar tentativa",
-                detail: "Os testes rodaram, mas o progresso não pôde ser salvo.",
+                detail:
+                  "Os testes rodaram, mas o progresso não pôde ser salvo.",
               });
             }
           } finally {
@@ -348,7 +386,9 @@ export function LessonWorkbench() {
 
               {lessonSections.objectiveBlocks.length > 0 ? (
                 <div className="mt-3">
-                  <LessonMarkdownBlocks blocks={lessonSections.objectiveBlocks} />
+                  <LessonMarkdownBlocks
+                    blocks={lessonSections.objectiveBlocks}
+                  />
                 </div>
               ) : null}
             </div>
