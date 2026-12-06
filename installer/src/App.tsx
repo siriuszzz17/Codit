@@ -28,7 +28,7 @@ import type {
   InstallEventPayload,
 } from "./types/installer";
 
-const INSTALLER_VERSION = "0.1.34";
+const INSTALLER_VERSION = "0.1.35";
 
 export function App() {
   const [step, setStep] = useState<WizardStep>(1);
