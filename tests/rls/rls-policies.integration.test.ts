@@ -1723,4 +1723,179 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
       .list(owner.id);
     expect(remainingFiles ?? []).toHaveLength(0);
   });
+
+  it("enforces classroom isolation: join by code, owner-only progress, no direct writes (turmas)", async () => {
+    const { data: classroomId, error: createError } = await userA.client.rpc(
+      "create_classroom",
+      { p_name: "Turma RLS" },
+    );
+    expect(createError).toBeNull();
+    expect(classroomId).toBeTruthy();
+
+    // Escrita direta é negada para qualquer usuário autenticado
+    const { error: directInsert } = await userB.client.from("classrooms").insert({
+      owner_id: userB.id,
+      name: "Direta",
+      invite_code: "DIRETA01",
+    });
+    expect(directInsert).not.toBeNull();
+
+    // Quem não participa não enxerga a turma nem seu progresso
+    const { data: cSees } = await userC.client
+      .from("classrooms")
+      .select("id")
+      .eq("id", classroomId as string);
+    expect(cSees ?? []).toHaveLength(0);
+
+    const { error: cProgress } = await userC.client.rpc("get_classroom_progress", {
+      p_classroom_id: classroomId as string,
+    });
+    expect(cProgress).not.toBeNull();
+
+    // Código inválido falha; código válido entra e passa a enxergar a turma
+    const { data: mine } = await userA.client.rpc("list_my_classrooms");
+    const code = (mine as Array<{ id: string; invite_code: string | null }>).find(
+      (row) => row.id === classroomId,
+    )?.invite_code;
+    expect(code).toMatch(/^[A-Z0-9]{8}$/);
+
+    const { error: badCode } = await userB.client.rpc("join_classroom", {
+      p_code: "00000000",
+    });
+    expect(badCode).not.toBeNull();
+
+    const { error: joinError } = await userB.client.rpc("join_classroom", {
+      p_code: code,
+    });
+    expect(joinError).toBeNull();
+
+    const { data: bSees } = await userB.client
+      .from("classrooms")
+      .select("id")
+      .eq("id", classroomId as string);
+    expect(bSees ?? []).toHaveLength(1);
+
+    // Aluno não vê o código de convite nem o progresso; dono vê o progresso
+    const { data: bList } = await userB.client.rpc("list_my_classrooms");
+    const bRow = (bList as Array<{ id: string; invite_code: string | null }>).find(
+      (row) => row.id === classroomId,
+    );
+    expect(bRow?.invite_code).toBeNull();
+
+    const { error: bProgress } = await userB.client.rpc("get_classroom_progress", {
+      p_classroom_id: classroomId as string,
+    });
+    expect(bProgress).not.toBeNull();
+
+    const { data: ownerProgress, error: ownerProgressError } =
+      await userA.client.rpc("get_classroom_progress", {
+        p_classroom_id: classroomId as string,
+      });
+    expect(ownerProgressError).toBeNull();
+    expect((ownerProgress as Array<{ user_id: string }>).map((r) => r.user_id)).toEqual([
+      userB.id,
+    ]);
+
+    // Aluno não atribui trilhas nem exclui a turma
+    const { error: bDelete } = await userB.client.rpc("delete_classroom", {
+      p_classroom_id: classroomId as string,
+    });
+    expect(bDelete).not.toBeNull();
+  });
+
+  it("restricts moderation queue and lesson authoring RPCs to staff (is_staff)", async () => {
+    const { error: reportsError } = await userA.client.rpc(
+      "admin_list_moderation_reports",
+      { p_status: null, p_limit: 10 },
+    );
+    expect(reportsError).not.toBeNull();
+
+    const { error: resolveError } = await userA.client.rpc(
+      "admin_resolve_moderation_report",
+      {
+        p_report_id: "00000000-0000-4000-8000-000000000000",
+        p_status: "resolved",
+        p_note: null,
+      },
+    );
+    expect(resolveError).not.toBeNull();
+
+    const { error: lessonsError } = await userA.client.rpc("admin_list_lessons", {
+      p_track_id: null,
+    });
+    expect(lessonsError).not.toBeNull();
+
+    const { error: upsertError } = await userA.client.rpc("admin_upsert_lesson", {
+      p_id: null,
+      p_track_id: "00000000-0000-4000-8000-000000000000",
+      p_slug: "tentativa-idor",
+      p_title: "Tentativa",
+      p_summary: "",
+      p_content_md: "",
+      p_starter_code: "",
+      p_solution_code: "",
+      p_language: "javascript",
+      p_order_index: 1,
+      p_xp_reward: 10,
+      p_estimated_minutes: 5,
+      p_hints: [],
+      p_test_cases: [],
+      p_assertions: [],
+      p_is_published: false,
+    });
+    expect(upsertError).not.toBeNull();
+  });
+
+  it("allows only active members to pin messages and blocks direct conversation updates", async () => {
+    // Garante amizade aceita (idempotente: ignora conflito se já existir).
+    await admin.from("friendships").insert({
+      requester_id: userA.id,
+      addressee_id: userB.id,
+      status: "accepted",
+    });
+
+    const { data: conversationId, error: dmError } = await userA.client.rpc(
+      "get_or_create_direct_conversation",
+      { p_friend_id: userB.id },
+    );
+    expect(dmError).toBeNull();
+    expect(conversationId).toBeTruthy();
+
+    const { data: message } = await userA.client
+      .from("chat_messages")
+      .insert({
+        conversation_id: conversationId as string,
+        sender_id: userA.id,
+        content: "Mensagem para fixar",
+        message_type: "text",
+      })
+      .select("id")
+      .single();
+
+    const { error: outsiderPin } = await userC.client.rpc("set_chat_pinned_message", {
+      p_conversation_id: conversationId as string,
+      p_message_id: message?.id ?? null,
+    });
+    expect(outsiderPin).not.toBeNull();
+
+    const { error: memberPin } = await userA.client.rpc("set_chat_pinned_message", {
+      p_conversation_id: conversationId as string,
+      p_message_id: message?.id ?? null,
+    });
+    expect(memberPin).toBeNull();
+
+    const { data: pinned } = await userB.client
+      .from("chat_conversations")
+      .select("pinned_message_id, pinned_preview")
+      .eq("id", conversationId as string)
+      .single();
+    expect(pinned?.pinned_message_id).toBe(message?.id);
+
+    const { data: directUpdate } = await userA.client
+      .from("chat_conversations")
+      .update({ pinned_preview: "forjado" })
+      .eq("id", conversationId as string)
+      .select("id");
+    expect(directUpdate ?? []).toHaveLength(0);
+  });
 });
