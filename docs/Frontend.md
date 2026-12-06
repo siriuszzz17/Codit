@@ -95,3 +95,7 @@
 - `src/modules/workspace/run-session-store.ts`: logs por sessão (`<useId>:main|win-N`), fora dos componentes; Python/SQL/remoto também publicam no console.
 - `src/modules/workspace/window-manager.ts`: redutores puros + schema Zod v2, chave `codit:workspace:v2:<projectId|new>`.
 - `src/components/workspace/{console-view,floating-window,workspace-window-layer}.tsx`: janelas não modais dentro do contêiner da tela cheia (`z-[55]`, abaixo dos modais). Preview adicional só para linguagens com live preview.
+
+## Chaves de `localStorage` (prefixo `codit:`)
+
+`codit:ide-layout:v1` (painéis do IDE) · `codit:locale:v1` · `codit:appearance:v1` · `codit:editor-prefs:v1` · `codit:notifications:prefs:v1` · `codit:native-notification-prompted:v2:<userId|guest>` · `codit:android-push-token` · `codit:web-push-endpoint` · `codit:ai-model` · `codit:dismissed-update-version` · `codit:native-oauth-pending-ts`. Chaves por usuário recebem sufixo `:<userId>`. Não renomear sem migração de leitura: reseta preferências.
