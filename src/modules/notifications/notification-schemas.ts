@@ -75,7 +75,29 @@ export const NOTIFICATION_CATEGORY_CATALOG: ReadonlyArray<NotificationCategoryMe
   ];
 
 export const DEFAULT_DAILY_REMINDER_TIME = "19:00";
+export const DEFAULT_QUIET_HOURS_START = "22:00";
+export const DEFAULT_QUIET_HOURS_END = "07:00";
 const DAILY_REMINDER_TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/** Aceita apenas fusos IANA válidos (verificado com Intl); caso contrário usa o fallback. */
+export function normalizeTimezone(
+  candidate: unknown,
+  fallback = "UTC",
+): string {
+  if (
+    typeof candidate !== "string" ||
+    candidate.length === 0 ||
+    candidate.length > 64
+  ) {
+    return fallback;
+  }
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: candidate });
+    return candidate;
+  } catch {
+    return fallback;
+  }
+}
 
 export function normalizeDailyReminderTime(
   candidate: unknown,
@@ -95,6 +117,11 @@ export interface NotificationPreferences {
   hidePushPreview: boolean;
   dailyReminderEnabled: boolean;
   dailyReminderTime: string;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  /** Fuso IANA usado pelo servidor para avaliar o horário de silêncio. */
+  quietHoursTimezone: string;
   categories: Record<NotificationPreferenceCategoryKey, boolean>;
   mutedConversationIds: string[];
 }
@@ -108,6 +135,10 @@ export function createDefaultNotificationPreferences(): NotificationPreferences 
     hidePushPreview: false,
     dailyReminderEnabled: false,
     dailyReminderTime: DEFAULT_DAILY_REMINDER_TIME,
+    quietHoursEnabled: false,
+    quietHoursStart: DEFAULT_QUIET_HOURS_START,
+    quietHoursEnd: DEFAULT_QUIET_HOURS_END,
+    quietHoursTimezone: "UTC",
     categories: {
       messages: true,
       voice_calls: true,
@@ -132,6 +163,10 @@ export const notificationPreferencesSchema = z.object({
   hidePushPreview: z.boolean(),
   dailyReminderEnabled: z.boolean(),
   dailyReminderTime: z.string().regex(DAILY_REMINDER_TIME_RE),
+  quietHoursEnabled: z.boolean(),
+  quietHoursStart: z.string().regex(DAILY_REMINDER_TIME_RE),
+  quietHoursEnd: z.string().regex(DAILY_REMINDER_TIME_RE),
+  quietHoursTimezone: z.string().min(1).max(64),
   categories: z.object({
     messages: z.boolean(),
     voice_calls: z.boolean(),
@@ -141,9 +176,7 @@ export const notificationPreferencesSchema = z.object({
     friend_accepted: z.boolean(),
     group_invites: z.boolean(),
   }),
-  mutedConversationIds: z
-    .array(uuidSchema)
-    .max(MAX_MUTED_CONVERSATIONS),
+  mutedConversationIds: z.array(uuidSchema).max(MAX_MUTED_CONVERSATIONS),
 });
 
 export const messageNotifyPayloadSchema = z.object({
@@ -226,8 +259,27 @@ export function normalizeNotificationPreferences(
       record.dailyReminderTime ?? record.daily_reminder_time,
       defaults.dailyReminderTime,
     ),
+    quietHoursEnabled: pickBoolean(
+      record.quietHoursEnabled ?? record.quiet_hours_enabled,
+      defaults.quietHoursEnabled,
+    ),
+    quietHoursStart: normalizeDailyReminderTime(
+      record.quietHoursStart ?? record.quiet_hours_start,
+      defaults.quietHoursStart,
+    ),
+    quietHoursEnd: normalizeDailyReminderTime(
+      record.quietHoursEnd ?? record.quiet_hours_end,
+      defaults.quietHoursEnd,
+    ),
+    quietHoursTimezone: normalizeTimezone(
+      record.quietHoursTimezone ?? record.quiet_hours_timezone,
+      defaults.quietHoursTimezone,
+    ),
     categories: {
-      messages: pickBoolean(rawCategories.messages, defaults.categories.messages),
+      messages: pickBoolean(
+        rawCategories.messages,
+        defaults.categories.messages,
+      ),
       voice_calls: pickBoolean(
         rawCategories.voice_calls,
         defaults.categories.voice_calls,
@@ -271,6 +323,10 @@ export function toDatabaseNotificationPrefs(
     hide_push_preview: normalized.hidePushPreview,
     daily_reminder_enabled: normalized.dailyReminderEnabled,
     daily_reminder_time: normalized.dailyReminderTime,
+    quiet_hours_enabled: normalized.quietHoursEnabled,
+    quiet_hours_start: normalized.quietHoursStart,
+    quiet_hours_end: normalized.quietHoursEnd,
+    quiet_hours_timezone: normalized.quietHoursTimezone,
     categories: {
       messages: normalized.categories.messages,
       voice_calls: normalized.categories.voice_calls,
@@ -369,6 +425,9 @@ export function isDefaultNotificationPreferences(
     prefs.hidePushPreview === defaults.hidePushPreview &&
     prefs.dailyReminderEnabled === defaults.dailyReminderEnabled &&
     prefs.dailyReminderTime === defaults.dailyReminderTime &&
+    prefs.quietHoursEnabled === defaults.quietHoursEnabled &&
+    prefs.quietHoursStart === defaults.quietHoursStart &&
+    prefs.quietHoursEnd === defaults.quietHoursEnd &&
     prefs.mutedConversationIds.length === 0 &&
     NOTIFICATION_CATEGORY_KEYS.every(
       (key) => prefs.categories[key] === defaults.categories[key],

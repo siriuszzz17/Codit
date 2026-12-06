@@ -26,9 +26,7 @@ function ToggleSwitch({
       disabled={disabled}
       onClick={onChange}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-        checked
-          ? "border-accent bg-accent"
-          : "border-border bg-surface-muted"
+        checked ? "border-accent bg-accent" : "border-border bg-surface-muted"
       }`}
     >
       <span
@@ -201,7 +199,9 @@ export function NotificationPreferencesPanel({
                     : webPushConfigStatus === "missing_vapid"
                       ? "Alertas locais funcionam enquanto o Codit estiver aberto. Push com a aba fechada (Web Push) não está configurado neste ambiente."
                       : webPushSupported
-                        ? webPushLastError && prefs.browserPushEnabled && !prefs.muteAll
+                        ? webPushLastError &&
+                          prefs.browserPushEnabled &&
+                          !prefs.muteAll
                           ? "Não foi possível concluir a inscrição de Web Push agora. Os alertas locais continuam ativos com o app aberto."
                           : "Receba mensagens, chamadas e avisos mesmo com a aba do navegador fechada."
                         : "Mostra avisos fora do Codit quando o app estiver em segundo plano."}
@@ -299,6 +299,62 @@ export function NotificationPreferencesPanel({
                 />
               </div>
             ) : null}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2">
+              <label
+                htmlFor="codit-quiet-hours-toggle"
+                className="flex items-center gap-2 text-xs font-medium text-foreground"
+              >
+                <input
+                  id="codit-quiet-hours-toggle"
+                  type="checkbox"
+                  checked={prefs.quietHoursEnabled}
+                  disabled={prefs.muteAll}
+                  onChange={(event) =>
+                    updatePrefs({
+                      quietHoursEnabled: event.target.checked,
+                      quietHoursTimezone:
+                        Intl.DateTimeFormat().resolvedOptions().timeZone ||
+                        "UTC",
+                    })
+                  }
+                />
+                Horário de silêncio (push); chamadas de voz continuam tocando
+              </label>
+              {prefs.quietHoursEnabled && !prefs.muteAll ? (
+                <div className="flex items-center gap-2 font-mono text-xs text-foreground">
+                  <label htmlFor="codit-quiet-hours-start" className="sr-only">
+                    Início do horário de silêncio
+                  </label>
+                  <input
+                    id="codit-quiet-hours-start"
+                    type="time"
+                    value={prefs.quietHoursStart}
+                    onChange={(event) => {
+                      if (event.target.value) {
+                        updatePrefs({ quietHoursStart: event.target.value });
+                      }
+                    }}
+                    className="min-h-8 rounded-lg border border-border bg-surface-muted px-2.5 py-1 focus:border-accent focus:outline-none"
+                  />
+                  <span aria-hidden="true">até</span>
+                  <label htmlFor="codit-quiet-hours-end" className="sr-only">
+                    Fim do horário de silêncio
+                  </label>
+                  <input
+                    id="codit-quiet-hours-end"
+                    type="time"
+                    value={prefs.quietHoursEnd}
+                    onChange={(event) => {
+                      if (event.target.value) {
+                        updatePrefs({ quietHoursEnd: event.target.value });
+                      }
+                    }}
+                    className="min-h-8 rounded-lg border border-border bg-surface-muted px-2.5 py-1 focus:border-accent focus:outline-none"
+                  />
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
       </div>

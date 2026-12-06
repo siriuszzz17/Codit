@@ -6,6 +6,7 @@ import {
   CALL_RINGING_TIMEOUT_MS,
   CALL_RINGING_TIMEOUT_SECONDS,
   CallRingingRegistry,
+  isWithinQuietHours,
   sanitizeAvatarUrl,
   shouldHidePushPreview,
   validateQuickReplyInput,
@@ -417,5 +418,40 @@ describe("send-push backend helpers", () => {
     expect(expiredRes.ok).toBe(false);
     expect(expiredRes.status).toBe(410);
     expect(expiredRes.expired).toBe(true);
+  });
+});
+
+describe("isWithinQuietHours", () => {
+  const prefs = {
+    quiet_hours_enabled: true,
+    quiet_hours_start: "22:00",
+    quiet_hours_end: "07:00",
+    quiet_hours_timezone: "America/Sao_Paulo",
+  };
+
+  it("silencia dentro da janela que cruza a meia-noite no fuso do usuário", () => {
+    // 01:30 UTC = 22:30 em São Paulo (UTC-3)
+    expect(isWithinQuietHours(prefs, new Date("2026-12-07T01:30:00Z"))).toBe(true);
+    // 08:00 UTC = 05:00 em São Paulo
+    expect(isWithinQuietHours(prefs, new Date("2026-12-07T08:00:00Z"))).toBe(true);
+  });
+
+  it("não silencia fora da janela", () => {
+    // 15:00 UTC = 12:00 em São Paulo
+    expect(isWithinQuietHours(prefs, new Date("2026-12-07T15:00:00Z"))).toBe(false);
+  });
+
+  it("falha aberta com dados ausentes ou inválidos", () => {
+    expect(isWithinQuietHours(null)).toBe(false);
+    expect(isWithinQuietHours({ ...prefs, quiet_hours_enabled: false })).toBe(false);
+    expect(isWithinQuietHours({ ...prefs, quiet_hours_timezone: "Nope/Zone" })).toBe(false);
+    expect(isWithinQuietHours({ ...prefs, quiet_hours_start: "25:00" })).toBe(false);
+    expect(isWithinQuietHours({ ...prefs, quiet_hours_end: "22:00" })).toBe(false);
+  });
+
+  it("suporta janela no mesmo dia", () => {
+    const day = { ...prefs, quiet_hours_start: "13:00", quiet_hours_end: "14:00", quiet_hours_timezone: "UTC" };
+    expect(isWithinQuietHours(day, new Date("2026-12-07T13:30:00Z"))).toBe(true);
+    expect(isWithinQuietHours(day, new Date("2026-12-07T14:00:00Z"))).toBe(false);
   });
 });

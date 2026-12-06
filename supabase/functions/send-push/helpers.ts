@@ -445,3 +445,55 @@ export function buildRealtimeBroadcastBody(
     })),
   };
 }
+
+const QUIET_TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function minutesOfDay(value: unknown): number | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const match = QUIET_TIME_RE.exec(value);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+function localMinutesOfDay(now: Date, timeZone: string): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(now);
+    const hour = Number(parts.find((part) => part.type === "hour")?.value);
+    const minute = Number(parts.find((part) => part.type === "minute")?.value);
+    return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Horário de silêncio do destinatário (`quiet_hours_*` em `notification_prefs`).
+ * Janela que cruza a meia-noite (ex.: 22:00-07:00) é suportada. Dados inválidos
+ * nunca silenciam (falha aberta).
+ */
+export function isWithinQuietHours(rawPrefs: unknown, now: Date = new Date()): boolean {
+  if (!rawPrefs || typeof rawPrefs !== "object") {
+    return false;
+  }
+  const record = rawPrefs as Record<string, unknown>;
+  if ((record.quiet_hours_enabled ?? record.quietHoursEnabled) !== true) {
+    return false;
+  }
+  const start = minutesOfDay(record.quiet_hours_start ?? record.quietHoursStart);
+  const end = minutesOfDay(record.quiet_hours_end ?? record.quietHoursEnd);
+  const zone = record.quiet_hours_timezone ?? record.quietHoursTimezone;
+  if (start === null || end === null || start === end || typeof zone !== "string") {
+    return false;
+  }
+  const current = localMinutesOfDay(now, zone);
+  if (current === null) {
+    return false;
+  }
+  return start < end ? current >= start && current < end : current >= start || current < end;
+}

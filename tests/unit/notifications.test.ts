@@ -85,6 +85,10 @@ describe("notifications preferences & delivery logic", () => {
       hidePushPreview: false,
       dailyReminderEnabled: false,
       dailyReminderTime: "19:00",
+      quietHoursEnabled: false,
+      quietHoursStart: "22:00",
+      quietHoursEnd: "07:00",
+      quietHoursTimezone: "UTC",
       categories: {
         messages: true,
         voice_calls: false,
@@ -106,6 +110,10 @@ describe("notifications preferences & delivery logic", () => {
       hide_push_preview: false,
       daily_reminder_enabled: false,
       daily_reminder_time: "19:00",
+      quiet_hours_enabled: false,
+      quiet_hours_start: "22:00",
+      quiet_hours_end: "07:00",
+      quiet_hours_timezone: "UTC",
       categories: {
         messages: true,
         voice_calls: false,
@@ -119,6 +127,20 @@ describe("notifications preferences & delivery logic", () => {
     });
 
     expect(normalizeNotificationPreferences("corrupted")).toEqual(defaults);
+  });
+
+  it("normalizes quiet hours and rejects invalid timezones", () => {
+    const parsed = normalizeNotificationPreferences({
+      quiet_hours_enabled: true,
+      quiet_hours_start: "23:30",
+      quiet_hours_end: "99:99",
+      quiet_hours_timezone: "Nope/Zone",
+    });
+    expect(parsed.quietHoursEnabled).toBe(true);
+    expect(parsed.quietHoursStart).toBe("23:30");
+    expect(parsed.quietHoursEnd).toBe("07:00");
+    expect(parsed.quietHoursTimezone).toBe("UTC");
+    expect(isDefaultNotificationPreferences(parsed)).toBe(false);
   });
 
   it("applies muteAll, category mutes, channel toggles and per-conversation mute", () => {

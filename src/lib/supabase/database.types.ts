@@ -283,6 +283,10 @@ export type NotificationPreferencesJson = {
   hide_push_preview?: boolean;
   daily_reminder_enabled?: boolean;
   daily_reminder_time?: string;
+  quiet_hours_enabled?: boolean;
+  quiet_hours_start?: string;
+  quiet_hours_end?: string;
+  quiet_hours_timezone?: string;
   categories?: {
     messages?: boolean;
     voice_calls?: boolean;

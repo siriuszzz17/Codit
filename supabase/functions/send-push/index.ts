@@ -21,6 +21,7 @@ import {
   CALL_RINGING_TIMEOUT_MS,
   CALL_RINGING_TIMEOUT_SECONDS,
   CallRingingRegistry,
+  isWithinQuietHours,
   type PushMessageSpec,
   type PushNotificationCategory,
   type RealtimeBroadcastEventInput,
@@ -526,6 +527,11 @@ function shouldSendPushForPrefs(
 
   const pushEnabled = record.browser_push_enabled ?? record.browserPushEnabled;
   if (pushEnabled === false) {
+    return false;
+  }
+
+  // Chamadas de voz tocam mesmo no horário de silêncio.
+  if (prefKey !== "voice_calls" && isWithinQuietHours(record)) {
     return false;
   }
 

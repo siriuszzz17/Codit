@@ -111,3 +111,7 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 
 ## 6. Navegação
 [[INDEX]] · [[Banco-Dados]] · [[Arquitetura]] · [[Auth-Seguranca]] · [[Frontend]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[STATE]]
+
+## Horário de silêncio (push)
+
+`profiles.notification_prefs` aceita `quiet_hours_enabled`, `quiet_hours_start`/`quiet_hours_end` (`HH:MM`) e `quiet_hours_timezone` (IANA). `send-push` (`isWithinQuietHours` em `helpers.ts`) suprime pushes dentro da janela (cruzando a meia-noite), exceto `voice_calls`; dados inválidos nunca silenciam. Configurável em `/conta` > Notificações. Função publicada em produção.
