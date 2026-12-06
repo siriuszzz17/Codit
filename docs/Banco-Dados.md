@@ -126,3 +126,7 @@ Ao escrever ou auditar RPCs `SECURITY DEFINER` em PL/pgSQL, respeite os 3 guarda
 [[INDEX]] · [[Backend]] · [[Auth-Seguranca]] · [[Arquitetura]] · [[Fluxos-Criticos]] · [[STATE]]
 
 - `20261206000001_grant_call_push_access.sql`: `GRANT`s de `service_role` para a `send-push` (`are_users_friends`, `call_sessions`, `user_blocks`, `chat_messages`).
+
+## Ledger de migrações (`20261207000001`)
+
+O banco remoto não tem histórico do Supabase CLI: **nunca rodar `supabase db push`**. O ledger privado `codit_internal.applied_migrations` (fora do PostgREST, sem grants) é gerenciado por `scripts/apply-migrations.mjs` com `DATABASE_URL`: `status` lista pendentes, `baseline --through <versao>` marca as já aplicadas manualmente sem executar, e `apply --yes` executa cada pendente em transação.
