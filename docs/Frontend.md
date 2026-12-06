@@ -103,3 +103,7 @@
 ## Busca e substituição no projeto (IDE)
 
 `Ctrl+Shift+H` (ou botão `Buscar`) abre `ProjectSearchModal` (`src/components/account/project-studio/`), que usa `src/modules/sandbox/sandbox-search.ts` (literal ou regex, `Aa`, limite de 300 resultados). `Substituir tudo` fica desabilitado durante colaboração em tempo real (não sincroniza com o Yjs). `Ctrl+Shift+F` continua alternando tela cheia.
+
+## Serviço de mensagens (divisão)
+
+`src/modules/messaging/messaging-service.ts` é fachada que reexporta `messaging-service-core` (tipos, erros, helpers), `messaging-conversations-service`, `messaging-messages-service` e `messaging-attachments-service`. Importe sempre pela fachada. Menções `@` no chat: `components/messaging/workspace/mentions.ts`.

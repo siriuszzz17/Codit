@@ -72,10 +72,7 @@ export const CALL_RINGING_TIMEOUT_MS = CALL_RINGING_TIMEOUT_SECONDS * 1000;
 
 export const DEFAULT_WEBRTC_ICE_SERVERS: ReadonlyArray<RTCIceServer> = [
   {
-    urls: [
-      "stun:stun.l.google.com:19302",
-      "stun:stun1.l.google.com:19302",
-    ],
+    urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
   },
   {
     urls: "stun:stun.cloudflare.com:3478",
@@ -138,12 +135,7 @@ export const sendCodeMessageSchema = z.object({
       MAX_CODE_MESSAGE_LENGTH,
       `O bloco de código pode ter no máximo ${MAX_CODE_MESSAGE_LENGTH} caracteres.`,
     ),
-  language: z
-    .string()
-    .trim()
-    .min(1)
-    .max(32)
-    .default("javascript"),
+  language: z.string().trim().min(1).max(32).default("javascript"),
   filename: z
     .string()
     .trim()
@@ -230,8 +222,7 @@ export function validateChatAttachmentFile(file: {
   const rawName = (file.name ?? "").trim();
   const baseName = rawName.split(/[\\/]/).pop() ?? "";
   const dotIdx = baseName.lastIndexOf(".");
-  const rawExt =
-    dotIdx > 0 ? baseName.slice(dotIdx + 1).toLowerCase() : "";
+  const rawExt = dotIdx > 0 ? baseName.slice(dotIdx + 1).toLowerCase() : "";
 
   if (
     !ALLOWED_CHAT_FILE_EXTENSIONS.includes(rawExt as AllowedChatFileExtension)
@@ -336,14 +327,12 @@ export function sanitizeAudioWaveform(
   if (!Array.isArray(waveform) || waveform.length === 0) {
     return [];
   }
-  return waveform
-    .slice(0, MAX_AUDIO_WAVEFORM_BARS)
-    .map((value) => {
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        return 12;
-      }
-      return Math.round(Math.max(6, Math.min(100, value)));
-    });
+  return waveform.slice(0, MAX_AUDIO_WAVEFORM_BARS).map((value) => {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return 12;
+    }
+    return Math.round(Math.max(6, Math.min(100, value)));
+  });
 }
 
 export function formatAudioDuration(durationMs?: number | null): string {
@@ -376,7 +365,8 @@ export function validateChatAudioFile(file: {
   if (!mimeType) {
     return {
       ok: false,
-      message: "Formato de áudio não suportado. Use WEBM, M4A/MP4, OGG, MP3 ou WAV.",
+      message:
+        "Formato de áudio não suportado. Use WEBM, M4A/MP4, OGG, MP3 ou WAV.",
     };
   }
   if (!Number.isFinite(file.size) || file.size <= 0) {
@@ -442,8 +432,7 @@ export const createGroupConversationSchema = z.object({
 });
 
 export type GroupAdditionValidationResult =
-  | { ok: true; newMemberIds: string[] }
-  | { ok: false; message: string };
+  { ok: true; newMemberIds: string[] } | { ok: false; message: string };
 
 export function validateGroupMemberAddition(
   currentActiveCount: number,
@@ -584,10 +573,7 @@ export type CallTimeoutNotice = z.infer<typeof callTimeoutNoticeSchema>;
 const iceUrlSchema = z
   .string()
   .trim()
-  .refine(
-    (value) => /^(?:stuns?|turns?):/i.test(value),
-    "URL ICE inválida.",
-  );
+  .refine((value) => /^(?:stuns?|turns?):/i.test(value), "URL ICE inválida.");
 
 const iceServerEntrySchema = z.object({
   urls: z.union([iceUrlSchema, z.array(iceUrlSchema).min(1)]),
@@ -640,8 +626,6 @@ export function parseIceServersPayload(
   return validated.data.map((entry) => ({
     urls: entry.urls,
     ...(entry.username !== undefined ? { username: entry.username } : {}),
-    ...(entry.credential !== undefined
-      ? { credential: entry.credential }
-      : {}),
+    ...(entry.credential !== undefined ? { credential: entry.credential } : {}),
   }));
 }
