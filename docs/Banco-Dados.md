@@ -146,3 +146,7 @@ Staff cria e edita lições pelas RPCs `SECURITY DEFINER` `admin_list_tracks`, `
 ## Turmas (`20261207000005`)
 
 Tabelas `classrooms`, `classroom_members`, `classroom_assignments` (RLS: dono ou membro só lê; **sem escrita direta**). RPCs `SECURITY DEFINER`: `create_classroom` (máx. 5 por dono), `join_classroom(p_code)` (máx. 100 alunos), `leave_classroom`, `remove_classroom_member`, `delete_classroom`, `assign_track_to_classroom`, `unassign_track_from_classroom`, `list_my_classrooms` e `get_classroom_progress` (só o dono; devolve @usuário, nome e contagem de lições concluídas, nunca e-mail). Helpers `is_classroom_owner/member`. Rota `/turmas` (`classrooms-workspace.tsx`, `src/modules/classroom/`), acessível pelo botão `Turmas` em `/trilhas`.
+
+## Lições TypeScript (`20261207000006`, `20261207000007`)
+
+`admin_upsert_lesson` aceita `language = 'typescript'`; o cliente transpila com Sucrase e valida como JavaScript. Trilha semeada `typescript-essencial` (3 lições).
