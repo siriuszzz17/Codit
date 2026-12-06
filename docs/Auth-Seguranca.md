@@ -71,3 +71,7 @@ Implementada em `20261204000006_founder_admin_badges_and_nameplates.sql` + `src/
 
 ## 5. Navegação
 [[INDEX]] · [[Banco-Dados]] · [[Backend]] · [[Arquitetura]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[STATE]]
+
+## Verificação em duas etapas (TOTP)
+
+`src/modules/auth/mfa-service.ts` usa `supabase.auth.mfa` (`enroll`/`challengeAndVerify`/`unenroll`). `SecurityPanel` em `/conta` ativa e desativa; `MfaGate` (layout) bloqueia a UI com um modal de código quando a conta tem fator verificado e a sessão está em `aal1` (e-mail/senha e Google). Observação: o gate é de interface; as políticas RLS não exigem `aal2`. Requer MFA TOTP habilitado no projeto Supabase (Auth > Multi-Factor); sem isso o painel mostra erro amigável e o gate não bloqueia.

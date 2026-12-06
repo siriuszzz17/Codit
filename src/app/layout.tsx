@@ -6,6 +6,7 @@ import { AppUpdateModal } from "@/components/native/app-update-modal";
 import { NativeInsetsSync } from "@/components/native/native-insets-sync";
 import { NotificationToastViewport } from "@/components/notifications/notification-toast-viewport";
 import { ObservabilityErrorObserver } from "@/components/observability/observability-error-observer";
+import { MfaGate } from "@/components/auth/mfa-gate";
 import { PrivacyConsentGate } from "@/components/privacy/privacy-consent-gate";
 import { OfflineBanner } from "@/components/pwa/offline-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
@@ -103,6 +104,7 @@ export default function RootLayout({
                     <OfflineBanner />
                     <AppUpdateModal />
                     <PrivacyConsentGate />
+                    <MfaGate />
                     <NotificationToastViewport />
                     <GlobalCallOverlay />
                     <AppShell>{children}</AppShell>
