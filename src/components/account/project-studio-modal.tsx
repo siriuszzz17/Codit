@@ -38,6 +38,7 @@ import {
   type ProjectStudioSubmitPayload,
 } from "@/components/account/project-studio/project-studio-types";
 import { ProjectStudioVersionsDrawer } from "@/components/account/project-studio/project-studio-versions-drawer";
+import { useStudioVersionHistory } from "@/components/account/project-studio/use-studio-version-history";
 import { QuickOpenModal } from "@/components/account/project-studio/quick-open-modal";
 import { CollabPresenceBar } from "@/components/sandbox/collab-presence-bar";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
@@ -64,7 +65,6 @@ import {
   formatCodeWithPrettier,
   type PrettierTargetLanguage,
 } from "@/modules/sandbox/prettier-formatter";
-import { computeProjectVersionDiff } from "@/modules/sandbox/sandbox-diff";
 import {
   ALLOWED_PROJECT_FILE_EXTENSIONS,
   buildProjectZipFileName,
@@ -87,7 +87,6 @@ import {
 } from "@/modules/sandbox/sandbox-files-config";
 import {
   buildSandboxProblemDetails,
-  listSandboxProjectVersions,
   SandboxProjectConflictError,
 } from "@/modules/sandbox/sandbox-project-service";
 import { DEFAULT_EDITOR_PREFS } from "@/modules/theme/appearance-catalog";
@@ -160,25 +159,20 @@ export function ProjectStudioModal({
   const startingCode =
     editingProject?.source_code ??
     LANGUAGE_CATALOG[startingLanguage].starterCode;
-  const startingFiles = useMemo(
-    () =>
-      resolveProjectFiles(
-        startingLanguage,
-        startingCode,
-        editingProject?.files ?? null,
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+  // Valores iniciais calculados uma única vez (props mudam só com novo `key`).
+  const [startingFiles] = useState(() =>
+    resolveProjectFiles(
+      startingLanguage,
+      startingCode,
+      editingProject?.files ?? null,
+    ),
   );
-  const startingEntry = useMemo(
-    () =>
-      resolveEntryFile(
-        startingLanguage,
-        startingFiles,
-        editingProject?.entry_file ?? null,
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+  const [startingEntry] = useState(() =>
+    resolveEntryFile(
+      startingLanguage,
+      startingFiles,
+      editingProject?.entry_file ?? null,
+    ),
   );
 
   const [title, setTitle] = useState(editingProject?.title ?? "");
@@ -242,15 +236,6 @@ export function ProjectStudioModal({
   const [autoSaveStatus, setAutoSaveStatus] = useState<AutoSaveStatus>(
     editingProject ? "saved" : "idle",
   );
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [versions, setVersions] = useState<SandboxProjectVersionRow[]>([]);
-  const [loadingVersions, setLoadingVersions] = useState(false);
-  const [restoringVersionId, setRestoringVersionId] = useState<string | null>(
-    null,
-  );
-  const [comparingSnapshot, setComparingSnapshot] =
-    useState<SandboxProjectVersionRow | null>(null);
-  const [diffFileIndex, setDiffFileIndex] = useState(0);
   const [editorSettingsOpen, setEditorSettingsOpen] = useState(false);
   const [collabModalOpen, setCollabModalOpen] = useState(false);
   const [collaborators, setCollaborators] = useState<
@@ -965,74 +950,28 @@ export function ProjectStudioModal({
     [activeFile, entryFile, files],
   );
 
-  const loadVersionHistory = useCallback(async () => {
-    if (!editingProject || !userId) {
-      return;
-    }
-    const client = getSupabaseClient();
-    if (!client) {
-      return;
-    }
-    setLoadingVersions(true);
-    try {
-      const items = await listSandboxProjectVersions(
-        userId,
-        editingProject.id,
-        20,
-        client,
-      );
-      setVersions(items);
-    } catch (err) {
-      emitProblemToast(
-        buildSandboxProblemDetails(
-          err,
-          "Não foi possível carregar o histórico de versões",
-        ),
-      );
-    } finally {
-      setLoadingVersions(false);
-    }
-  }, [editingProject, userId]);
-
-  function handleToggleHistory() {
-    setHistoryOpen((current) => {
-      const next = !current;
-      if (next) {
-        void loadVersionHistory();
-      } else {
-        setComparingSnapshot(null);
-      }
-      return next;
-    });
-  }
-
-  const versionDiffFiles = useMemo(() => {
-    if (!comparingSnapshot) {
-      return [];
-    }
-    return computeProjectVersionDiff(
-      {
-        language,
-        sourceCode: effectiveSourceCode,
-        files,
-      },
-      comparingSnapshot,
-    );
-  }, [comparingSnapshot, effectiveSourceCode, files, language]);
-
-  function handleOpenVersionDiff(snapshot: SandboxProjectVersionRow) {
-    const diffs = computeProjectVersionDiff(
-      {
-        language,
-        sourceCode: effectiveSourceCode,
-        files,
-      },
-      snapshot,
-    );
-    const firstChangedIdx = diffs.findIndex((item) => item.hasChanges);
-    setComparingSnapshot(snapshot);
-    setDiffFileIndex(firstChangedIdx >= 0 ? firstChangedIdx : 0);
-  }
+  const {
+    historyOpen,
+    setHistoryOpen,
+    versions,
+    loadingVersions,
+    restoringVersionId,
+    setRestoringVersionId,
+    comparingSnapshot,
+    setComparingSnapshot,
+    diffFileIndex,
+    setDiffFileIndex,
+    loadVersionHistory,
+    toggleHistory: handleToggleHistory,
+    versionDiffFiles,
+    openVersionDiff: handleOpenVersionDiff,
+  } = useStudioVersionHistory({
+    userId,
+    projectId: editingProject?.id ?? null,
+    language,
+    sourceCode: effectiveSourceCode,
+    files,
+  });
 
   function handleExportProjectZip() {
     try {
