@@ -75,3 +75,9 @@ GoogleService-Info.plist
 docs/.obsidian/workspace.json
 docs/.obsidian/workspace-mobile.json
 supabase/.temp/
+
+# Local scratch / agent artifacts
+tmp/
+output/
+.claude/settings.local.json
+*.patch
