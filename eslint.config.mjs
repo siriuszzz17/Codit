@@ -28,8 +28,19 @@ const eslintConfig = defineConfig([
       },
     },
   },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/logger.ts"],
+    rules: {
+      "no-console": "error",
+    },
+  },
   globalIgnores([
     ".next/**",
+    ".claude/**",
+    ".github/skills/**",
+    "tmp/**",
+    "output/**",
     "out/**",
     "build/**",
     "coverage/**",

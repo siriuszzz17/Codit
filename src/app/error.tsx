@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { logError } from "@/lib/logger";
+
 /**
  * Fronteira de erro das rotas. Sem ela, qualquer exceção de renderização
  * (ex.: dentro do estúdio de projetos) derruba o app inteiro e o usuário
@@ -15,7 +17,10 @@ export default function RouteError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[Codit] Erro de renderização:", error);
+    logError("route_render_error", {
+      message: error.message,
+      digest: error.digest,
+    });
   }, [error]);
 
   return (
@@ -39,6 +44,8 @@ export default function RouteError({
         >
           Tentar novamente
         </button>
+        {/* Navegação completa de propósito: descarta o estado de cliente quebrado. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/"
           className="inline-flex min-h-9 items-center rounded-md border border-[var(--border-subtle)] px-4 text-xs font-medium text-[var(--text-primary)]"
