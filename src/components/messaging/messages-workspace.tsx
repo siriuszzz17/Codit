@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useSharedProjectViewer } from "@/components/messaging/workspace/use-shared-project-viewer";
+import { useMessageSearch } from "@/components/messaging/workspace/use-message-search";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -53,7 +55,6 @@ import {
   markConversationRead,
   MessagingServiceError,
   renameGroupConversation,
-  searchConversationMessages,
   sendAudioConversationMessage,
   sendCodeConversationMessage,
   sendConversationMessage,
@@ -71,9 +72,7 @@ import type { VoiceRecordingResult } from "@/modules/messaging/voice-recorder";
 import { useNotificationsOptional } from "@/modules/notifications/notifications-provider";
 import { listUserSandboxProjects } from "@/modules/sandbox/sandbox-project-service";
 import {
-  getCommunityProjectCardById,
   listUserFriendships,
-  type CommunityProjectCard,
   type FriendshipListItem,
 } from "@/modules/social/social-service";
 
@@ -132,11 +131,6 @@ export function MessagesWorkspace() {
   const [createGroupModalOpen, setCreateGroupModalOpen] = useState(false);
   const [membersModalOpen, setMembersModalOpen] = useState(false);
 
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<ChatMessageItem[]>([]);
-  const [searchingMessages, setSearchingMessages] = useState(false);
-
   const [codeComposerOpen, setCodeComposerOpen] = useState(false);
   const [codeLanguage, setCodeLanguage] = useState("javascript");
   const [codeFilename, setCodeFilename] = useState("");
@@ -145,11 +139,6 @@ export function MessagesWorkspace() {
   const [projectPickerOpen, setProjectPickerOpen] = useState(false);
   const [myProjects, setMyProjects] = useState<SandboxProjectRow[]>([]);
   const [loadingMyProjects, setLoadingMyProjects] = useState(false);
-  const [viewingSharedProject, setViewingSharedProject] =
-    useState<CommunityProjectCard | null>(null);
-  const [loadingSharedProjectId, setLoadingSharedProjectId] = useState<
-    string | null
-  >(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [voiceRecorderOpen, setVoiceRecorderOpen] = useState(false);
@@ -306,6 +295,28 @@ export function MessagesWorkspace() {
       conversations.find((item) => item.conversation.id === selectedId) ?? null,
     [conversations, selectedId],
   );
+
+  const {
+    searchOpen,
+    searchQuery,
+    setSearchQuery,
+    searchResults,
+    searchingMessages,
+    handleSearchMessages,
+    toggleSearch,
+  } = useMessageSearch({
+    userId,
+    conversationId: selectedSummary?.conversation.id ?? null,
+    isOnline,
+    onError: setWorkspaceError,
+  });
+
+  const {
+    viewingSharedProject,
+    setViewingSharedProject,
+    loadingSharedProjectId,
+    handleOpenSharedProject,
+  } = useSharedProjectViewer(userId, setWorkspaceError);
 
   const lastOwnMessageId = useMemo(() => {
     if (!userId) {
@@ -828,41 +839,6 @@ export function MessagesWorkspace() {
     }, 1800);
   }
 
-  async function handleSearchMessages(event?: FormEvent<HTMLFormElement>) {
-    event?.preventDefault();
-    if (!userId || !selectedSummary || !isOnline) {
-      return;
-    }
-    const trimmed = searchQuery.trim();
-    if (!trimmed) {
-      setSearchResults([]);
-      return;
-    }
-    const client = getSupabaseClient();
-    if (!client) {
-      return;
-    }
-    setSearchingMessages(true);
-    try {
-      const results = await searchConversationMessages(
-        userId,
-        selectedSummary.conversation.id,
-        trimmed,
-        30,
-        client,
-      );
-      setSearchResults(results);
-    } catch (error) {
-      setWorkspaceError(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível pesquisar mensagens.",
-      );
-    } finally {
-      setSearchingMessages(false);
-    }
-  }
-
   async function handleSendCodeMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!userId || !selectedSummary || !isOnline || sendingMessage) {
@@ -1110,33 +1086,6 @@ export function MessagesWorkspace() {
       );
     } finally {
       setSendingMessage(false);
-    }
-  }
-
-  async function handleOpenSharedProject(projectId: string) {
-    const client = getSupabaseClient();
-    if (!client) {
-      return;
-    }
-    setLoadingSharedProjectId(projectId);
-    setWorkspaceError(null);
-    try {
-      const card = await getCommunityProjectCardById(projectId, userId, client);
-      if (!card) {
-        setWorkspaceError(
-          "Este mini-projeto não está mais disponível ou é privado.",
-        );
-        return;
-      }
-      setViewingSharedProject(card);
-    } catch (error) {
-      setWorkspaceError(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível abrir o mini-projeto compartilhado.",
-      );
-    } finally {
-      setLoadingSharedProjectId(null);
     }
   }
 
@@ -1431,13 +1380,7 @@ export function MessagesWorkspace() {
                 messagesContainerRef={messagesContainerRef}
                 messagesEndRef={messagesEndRef}
                 onBackToList={() => setMobileView("list")}
-                onToggleSearch={() => {
-                  setSearchOpen((prev) => !prev);
-                  if (searchOpen) {
-                    setSearchQuery("");
-                    setSearchResults([]);
-                  }
-                }}
+                onToggleSearch={toggleSearch}
                 onSearchQueryChange={setSearchQuery}
                 onSubmitSearch={(event) => void handleSearchMessages(event)}
                 onToggleConversationMute={() =>

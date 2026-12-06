@@ -38,7 +38,9 @@ export function ChatAudioAttachment({
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTimeSec, setCurrentTimeSec] = useState(0);
   const [totalDurationSec, setTotalDurationSec] = useState<number>(
-    typeof durationMs === "number" && Number.isFinite(durationMs) && durationMs > 0
+    typeof durationMs === "number" &&
+      Number.isFinite(durationMs) &&
+      durationMs > 0
       ? durationMs / 1000
       : 0,
   );
@@ -209,7 +211,9 @@ export function ChatAudioAttachment({
         type="button"
         disabled={!resolvedUrl}
         onClick={() => void handleTogglePlay()}
-        aria-label={isPlaying ? "Pausar mensagem de voz" : "Reproduzir mensagem de voz"}
+        aria-label={
+          isPlaying ? "Pausar mensagem de voz" : "Reproduzir mensagem de voz"
+        }
         className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
           isOwn
             ? "bg-white/20 text-accent-foreground hover:bg-white/30"

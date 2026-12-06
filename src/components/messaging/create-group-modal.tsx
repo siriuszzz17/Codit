@@ -188,9 +188,9 @@ export function CreateGroupModal({
                   Você ainda não tem amigos aceitos para convidar.
                 </p>
                 <p className="text-xs text-muted">
-                  Adicione colegas por <code className="font-mono">@usuário</code>{" "}
-                  para conversar ou criar grupos de até {MAX_GROUP_MEMBERS}{" "}
-                  pessoas.
+                  Adicione colegas por{" "}
+                  <code className="font-mono">@usuário</code> para conversar ou
+                  criar grupos de até {MAX_GROUP_MEMBERS} pessoas.
                 </p>
                 <button
                   type="button"

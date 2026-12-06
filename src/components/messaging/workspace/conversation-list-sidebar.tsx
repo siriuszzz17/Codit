@@ -59,7 +59,9 @@ export function ConversationListSidebar({
   return (
     <aside
       className={`flex min-h-0 flex-1 flex-col border-border md:border-r ${
-        mobileView === "thread" && hasSelectedSummary ? "hidden md:flex" : "flex"
+        mobileView === "thread" && hasSelectedSummary
+          ? "hidden md:flex"
+          : "flex"
       }`}
     >
       {/* Topo do Inbox */}

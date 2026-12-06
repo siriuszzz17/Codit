@@ -48,11 +48,7 @@ export function NewDirectModal({
       aria-labelledby="codit-new-direct-title"
       className="codit-safe-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs"
     >
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className="fixed inset-0"
-      />
+      <div aria-hidden="true" onClick={onClose} className="fixed inset-0" />
 
       <div
         ref={dialogRef}

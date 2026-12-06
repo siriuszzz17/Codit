@@ -188,7 +188,9 @@ export function GroupMembersModal({
       await onLeaveGroup();
     } catch (error) {
       setModalError(
-        error instanceof Error ? error.message : "Não foi possível sair do grupo.",
+        error instanceof Error
+          ? error.message
+          : "Não foi possível sair do grupo.",
       );
       setBusyAction(null);
     }
@@ -353,7 +355,8 @@ export function GroupMembersModal({
 
             {remainingSlots === 0 ? (
               <p className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-3.5 py-2.5 text-xs text-foreground">
-                Este grupo atingiu o limite máximo de {MAX_GROUP_MEMBERS} pessoas.
+                Este grupo atingiu o limite máximo de {MAX_GROUP_MEMBERS}{" "}
+                pessoas.
               </p>
             ) : availableFriends.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border bg-surface-muted/35 p-3.5 text-center text-xs text-muted">

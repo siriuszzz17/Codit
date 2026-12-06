@@ -30,9 +30,9 @@ export function VoiceNoteRecorder({
   onSend,
 }: VoiceNoteRecorderProps) {
   const activeRef = useRef<ActiveVoiceRecording | null>(null);
-  const [phase, setPhase] = useState<"starting" | "recording" | "preview" | "error">(
-    "starting",
-  );
+  const [phase, setPhase] = useState<
+    "starting" | "recording" | "preview" | "error"
+  >("starting");
   const [elapsedMs, setElapsedMs] = useState(0);
   const [liveBars, setLiveBars] = useState<number[]>([]);
   const [preview, setPreview] = useState<VoiceRecordingResult | null>(null);
@@ -276,7 +276,9 @@ export function VoiceNoteRecorder({
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <p className="text-danger">{errorMessage ?? "Não foi possível gravar."}</p>
+          <p className="text-danger">
+            {errorMessage ?? "Não foi possível gravar."}
+          </p>
           <div className="flex items-center gap-1.5">
             <button
               type="button"

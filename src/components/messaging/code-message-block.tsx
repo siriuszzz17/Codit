@@ -92,11 +92,7 @@ export function tokenizeCodeLine(line: string): HighlightToken[] {
 
     const raw = match[0];
     let kind: TokenKind = "plain";
-    if (
-      raw.startsWith("//") ||
-      raw.startsWith("/*") ||
-      raw.startsWith("#")
-    ) {
+    if (raw.startsWith("//") || raw.startsWith("/*") || raw.startsWith("#")) {
       kind = "comment";
     } else if (
       raw.startsWith('"') ||
@@ -163,7 +159,9 @@ export function CodeMessageBlock({
             {language}
           </span>
           {filename ? (
-            <span className="truncate font-mono text-slate-300">{filename}</span>
+            <span className="truncate font-mono text-slate-300">
+              {filename}
+            </span>
           ) : null}
         </div>
         <button

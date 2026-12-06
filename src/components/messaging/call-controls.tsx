@@ -80,7 +80,8 @@ const TONES: Record<CallTone, string> = {
   off: "bg-[var(--status-error)]/20 text-[var(--status-error)] hover:bg-[var(--status-error)]/30",
   on: "bg-white text-neutral-900 hover:bg-white/85",
   danger: "bg-[var(--status-error)] text-white hover:bg-[var(--status-error)]",
-  accept: "bg-[var(--status-success)] text-white hover:bg-[var(--status-success)]",
+  accept:
+    "bg-[var(--status-success)] text-white hover:bg-[var(--status-success)]",
 };
 
 export function callButtonClass(tone: CallTone, wide = false): string {
