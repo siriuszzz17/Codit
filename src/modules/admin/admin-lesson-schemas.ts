@@ -42,7 +42,7 @@ export const adminLessonFormSchema = z.object({
   contentMd: z.string().max(30000),
   starterCode: z.string().max(20000),
   solutionCode: z.string().max(20000),
-  language: z.enum(["javascript", "python"]),
+  language: z.enum(["javascript", "python", "typescript"]),
   orderIndex: z.coerce.number().int().min(0),
   xpReward: z.coerce.number().int().min(1).max(1000),
   estimatedMinutes: z.coerce.number().int().min(1).max(240),

@@ -26,6 +26,7 @@ import {
   runPythonLessonAssertions,
   type PyodideLoadProgress,
 } from "@/modules/sandbox/pyodide-runner";
+import { transpileTypeScript } from "@/modules/sandbox/typescript-runner";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import {
   enqueueOfflineAttempt,
@@ -37,6 +38,14 @@ import {
   recordLessonAttempt,
   type LessonDetailBundle,
 } from "@/modules/learning/learning-service";
+
+async function transpileLessonCode(source: string): Promise<string> {
+  const result = await transpileTypeScript(source);
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
+  return result.code;
+}
 
 export function LessonWorkbench() {
   const searchParams = useSearchParams();
@@ -150,12 +159,17 @@ export function LessonWorkbench() {
     setRunning(true);
     try {
       const isPython = bundle.lesson.language.toLowerCase() === "python";
+      const isTypeScript =
+        bundle.lesson.language.toLowerCase() === "typescript";
       const summary = isPython
         ? await runPythonLessonAssertions(code, bundle.lesson.test_cases, {
             timeoutMs: PYODIDE_EXECUTION_TIMEOUT_MS,
             onProgress: (progress) => setPyodideProgress(progress),
           })
-        : await runLessonAssertions(code, bundle.lesson.test_cases);
+        : await runLessonAssertions(
+            isTypeScript ? await transpileLessonCode(code) : code,
+            bundle.lesson.test_cases,
+          );
       setRunSummary(summary);
       if (isPython) {
         setPyodideProgress(null);
@@ -243,6 +257,12 @@ export function LessonWorkbench() {
           detail: "Entre na sua conta para salvar o progresso e ganhar XP.",
         });
       }
+    } catch (err) {
+      emitAppToast({
+        tone: "error",
+        title: "Não foi possível executar o código",
+        detail: err instanceof Error ? err.message : "Erro inesperado.",
+      });
     } finally {
       setRunning(false);
     }
@@ -290,6 +310,7 @@ export function LessonWorkbench() {
   }
 
   const isPythonLesson = bundle.lesson.language.toLowerCase() === "python";
+  const isTsLesson = bundle.lesson.language.toLowerCase() === "typescript";
   const lessonSections = splitLessonSections(bundle.lesson.content_md);
   const functionSignature = extractFunctionSignature(
     bundle.lesson.starter_code,
@@ -364,7 +385,11 @@ export function LessonWorkbench() {
                 </h2>
                 <div className="flex items-center gap-2 font-mono text-[11px]">
                   <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-medium text-[var(--text-primary)]">
-                    {isPythonLesson ? "Python" : "JavaScript"}
+                    {isPythonLesson
+                      ? "Python"
+                      : isTsLesson
+                        ? "TypeScript"
+                        : "JavaScript"}
                   </span>
                   {alreadyCompleted ? (
                     <span className="rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2 py-0.5 font-medium text-[var(--status-success)]">
@@ -570,10 +595,14 @@ export function LessonWorkbench() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
               <div className="flex items-center gap-2 font-mono text-xs">
                 <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                  {isPythonLesson ? "PY" : "JS"}
+                  {isPythonLesson ? "PY" : isTsLesson ? "TS" : "JS"}
                 </span>
                 <span className="text-[var(--text-primary)]">
-                  {isPythonLesson ? "solucao.py" : "solucao.js"}
+                  {isPythonLesson
+                    ? "solucao.py"
+                    : isTsLesson
+                      ? "solucao.ts"
+                      : "solucao.js"}
                 </span>
               </div>
 

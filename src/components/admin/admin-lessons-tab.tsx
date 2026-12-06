@@ -50,7 +50,10 @@ function formFromLesson(lesson: LessonRow): AdminLessonFormInput {
     contentMd: lesson.content_md,
     starterCode: lesson.starter_code,
     solutionCode: lesson.solution_code,
-    language: lesson.language === "python" ? "python" : "javascript",
+    language:
+      lesson.language === "python" || lesson.language === "typescript"
+        ? lesson.language
+        : "javascript",
     orderIndex: String(lesson.order_index),
     xpReward: String(lesson.xp_reward),
     estimatedMinutes: String(lesson.estimated_minutes),
@@ -199,12 +202,13 @@ export function AdminLessonsTab() {
               onChange={(event) =>
                 update(
                   "language",
-                  event.target.value as "javascript" | "python",
+                  event.target.value as "javascript" | "python" | "typescript",
                 )
               }
             >
               <option value="javascript">JavaScript</option>
               <option value="python">Python</option>
+              <option value="typescript">TypeScript</option>
             </select>
           </label>
           <label className={LABEL_CLASS}>
