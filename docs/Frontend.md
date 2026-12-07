@@ -110,4 +110,12 @@
 
 ## Tentativas offline (lições)
 
-`src/modules/learning/offline-attempt-queue.ts`: sem conexão, `lesson-workbench.tsx` guarda a tentativa em `localStorage` (`codit:offline-lesson-attempts:v1`, máx. 50, por usuário) e reenvia em ordem ao voltar a conexão (evento `online` e ao abrir a lição). O XP é calculado no servidor ao reenviar. O conteúdo da lição em si só funciona offline se já estiver em cache do navegador.
+`src/modules/learning/offline-attempt-queue.ts`: sem conexão, `lesson-workbench.tsx` guarda a tentativa em `localStorage` (`codit:offline-lesson-attempts:v1`, máx. 50, por usuário) e reenvia em ordem ao voltar a conexão (evento `online` e ao abrir a lição). O XP é calculado no servidor ao reenviar. A política de reenvio descarta a tentativa em erro permanente e para após 3 falhas transitórias. `lesson-offline-cache.ts` guarda cada lição aberta (e pré-carrega a próxima) em `codit:offline-lessons:v1` (máx. 60); sem rede, o workbench abre a cópia local.
+
+## Linguagens de lição
+
+`lesson-language-meta.ts` (rótulos, sem runners) e `lesson-language-runner.ts` (`runLessonForLanguage`, runners carregados sob demanda): JavaScript, TypeScript (Sucrase), Python (Pyodide), SQL (sql.js) e HTML (iframe sandbox com o HTML do aluno no `body`). O admin edita casos de teste, dicas e asserções em `admin-lesson-rows-editor.tsx` e testa a solução antes de salvar.
+
+## Turmas, chat e admin
+
+`/turmas` usa i18n (`classroom.*`), `components/ui/confirm-dialog.tsx` (no lugar de `window.confirm`), exportação CSV (`buildProgressCsv`, `;` + BOM, fórmulas neutralizadas) e situação de prazo (`describeDueDate`). Chat: encaminhar mensagem de texto/código (`workspace/forward-message-modal.tsx`). Admin: aba Saúde (`admin-health-tab.tsx`, RPC `admin_health_summary`). `npm run analyze` abre o analisador de bundle do Turbopack.

@@ -154,3 +154,15 @@ Tabelas `classrooms`, `classroom_members`, `classroom_assignments` (RLS: dono ou
 ## Lições SQL (`20261207000008`, `20261207000009`)
 
 `admin_upsert_lesson` aceita `language = 'sql'`. Em lições SQL, `test_cases[].expression` é o SQL de preparação e `expected` são as linhas da última consulta (`src/modules/learning/sql-lesson-runner.ts`, sql.js). Trilha semeada `sql-na-pratica` (3 lições). Banco de cada execução é novo; use tabelas com nomes próprios (`*_lab`).
+
+## Segurança e lições HTML (`20261207000010`, `20261207000011`)
+
+`refresh_user_discord_badges_cache` sem `EXECUTE` para clientes. `join_classroom` grava falhas em `codit_internal.classroom_join_failures` e bloqueia após 10 códigos inválidos por hora (código inválido retorna `NULL`). `is_staff()` exige `aal2` quando o usuário tem fator MFA verificado. `admin_upsert_lesson` aceita `language = 'html'`; nas lições HTML a `expression` roda sobre `document` (trilha `html-css-pratica`, 3 lições).
+
+## Menções em grupos (`20261207000012`)
+
+Trigger `trg_chat_message_mention_notify` em `chat_messages`: `@usuario` de membro ativo de grupo gera notificação `message` (pref. `messages`, `entity_key = mention:<id>`), no máximo 5 por mensagem.
+
+## Painel de saúde (`20261207000013`)
+
+RPC `admin_health_summary(p_hours)` (só `is_staff()`): agregados de `client_error_logs`, `call_sessions`, `push_devices`, `notifications` e `learning_lesson_attempts`, sem dados pessoais.
