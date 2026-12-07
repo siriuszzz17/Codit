@@ -26,6 +26,10 @@ import {
 } from "@/modules/learning/lesson-language-runner";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import {
+  readLessonBundle,
+  saveLessonBundle,
+} from "@/modules/learning/lesson-offline-cache";
+import {
   enqueueOfflineAttempt,
   flushOfflineAttempts,
 } from "@/modules/learning/offline-attempt-queue";
@@ -125,10 +129,39 @@ export function LessonWorkbench() {
         setErrorMessage(null);
         if (result) {
           setCode(result.progress?.best_code || result.lesson.starter_code);
+          // Guarda a lição aberta para estudar sem conexão (Android/PWA).
+          saveLessonBundle(result, userId);
+          const nextSlug = result.nextLessonSlug;
+          if (nextSlug && !readLessonBundle(nextSlug, userId)) {
+            // Pré-carrega a próxima lição para o estudo offline continuar.
+            void getLessonBySlug(nextSlug, userId, client)
+              .then((next) => {
+                if (next) saveLessonBundle(next, userId);
+              })
+              .catch(() => undefined);
+          }
         }
         setLoadedSlug(slug);
       } catch (err) {
         if (cancelled) return;
+        const cached = readLessonBundle(slug, userId);
+        if (cached) {
+          setBundle(cached);
+          setRunSummary(null);
+          setLastRpcResult(null);
+          setHintLevelUsed(0);
+          setErrorMessage(null);
+          setCode(cached.progress?.best_code || cached.lesson.starter_code);
+          setLoadedSlug(slug);
+          emitAppToast({
+            tone: "info",
+            title: "Lição salva no aparelho",
+            detail:
+              "Sem conexão: abrimos a cópia offline. Suas tentativas serão enviadas quando a internet voltar.",
+            durationMs: 4000,
+          });
+          return;
+        }
         setBundle(null);
         setErrorMessage(
           err instanceof Error
