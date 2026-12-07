@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
-import { saveFile } from "@/lib/codit-native-bridge";
+import { saveFile } from "@/modules/downloads/download-manager";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
 import type {

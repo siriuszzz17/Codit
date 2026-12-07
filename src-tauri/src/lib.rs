@@ -3,6 +3,8 @@ mod activity;
 #[cfg(desktop)]
 mod bridge;
 #[cfg(desktop)]
+mod downloads;
+#[cfg(desktop)]
 mod oauth;
 
 use tauri::webview::{PermissionKind, PermissionResponse};
@@ -44,6 +46,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(bridge::BridgeState::default())
+        .manage(downloads::DownloadState::default())
         .on_window_event(|window, event| {
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
                 bridge::shutdown(&window.state::<bridge::BridgeState>());
@@ -62,7 +65,9 @@ pub fn run() {
             bridge::bridge_reset,
             bridge::bridge_agent_modules_dir,
             bridge::bridge_agent_send,
-            activity::detect_running_game
+            activity::detect_running_game,
+            downloads::save_download,
+            downloads::reveal_download
         ]);
 
     builder

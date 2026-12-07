@@ -11,7 +11,7 @@ import {
 import { LanguageBadge } from "@/components/sandbox/language-icon";
 import { ConsoleView } from "@/components/workspace/console-view";
 import { emitProblemToast } from "@/lib/app-toast";
-import { saveFile } from "@/lib/codit-native-bridge";
+import { saveFile } from "@/modules/downloads/download-manager";
 import { createProblemDetails } from "@/lib/problem-details";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";
 import {

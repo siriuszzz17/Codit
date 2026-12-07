@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { emitAppToast } from "@/lib/app-toast";
-import { saveFile } from "@/lib/codit-native-bridge";
+import { saveFile } from "@/modules/downloads/download-manager";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
 import {

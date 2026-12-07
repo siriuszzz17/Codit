@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { downloadFromUrl } from "@/modules/downloads/download-manager";
 import { formatChatFileSize } from "@/modules/messaging/messaging-schemas";
 import { getSignedChatAttachmentUrl } from "@/modules/messaging/messaging-service";
 
@@ -88,17 +89,15 @@ export function ChatFileAttachment({
         </p>
         <p className="text-[11px] opacity-80">{formattedSize}</p>
         {signedUrl ? (
-          <a
-            href={signedUrl}
-            download={filename}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => void downloadFromUrl(signedUrl, filename)}
             className={`mt-1 inline-flex items-center text-[11px] font-semibold underline-offset-2 hover:underline ${
               isOwn ? "text-accent-foreground" : "text-accent-strong"
             }`}
           >
             Baixar arquivo
-          </a>
+          </button>
         ) : failed || !storagePath ? (
           <span className="mt-1 inline-block text-[11px] opacity-75">
             Arquivo indisponível

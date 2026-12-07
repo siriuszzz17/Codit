@@ -201,3 +201,6 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 ## Atividade/jogo atual (`20261209000001`)
 - `profile_presence.{activity_name,activity_seen_at}` (até 64 caracteres, sem caracteres de controle). Trigger `hide_activity_when_offline` zera ambos em `offline`/invisível.
 - Escrita só via `set_profile_activity(p_name?)`; com nome, também registra presença (app minimizado durante o jogo).
+
+## Correção `set_user_admin_role` (`20261209000002`)
+- Produção tem `profiles.full_name` como `TEXT` (migrações declaram `VARCHAR(120)`). Funções `RETURNS TABLE` precisam de cast explícito nas colunas de `profiles`.

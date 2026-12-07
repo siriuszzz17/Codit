@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { PresenceHeartbeat } from "@/components/profile/presence-heartbeat";
+import { DownloadTray } from "@/components/downloads/download-tray";
 import { Geist, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { AppShell } from "@/components/layout/top-navbar";
 import { GlobalCallOverlay } from "@/components/messaging/global-call-overlay";
@@ -101,6 +102,7 @@ export default function RootLayout({
                 <VoiceCallProvider>
                   <div className="codit-app-content flex min-h-dvh flex-col">
                     <PresenceHeartbeat />
+                    <DownloadTray />
                     <TelemetryErrorObserver />
                     <ObservabilityErrorObserver />
                     <NativeInsetsSync />

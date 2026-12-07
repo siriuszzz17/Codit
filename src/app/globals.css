@@ -1039,9 +1039,24 @@ html[data-strong-focus="true"] :where(a, button, input, select, textarea, summar
   }
 }
 
+/* Download sem tamanho conhecido: faixa que percorre a barra. */
+.codit-download-indeterminate {
+  animation: codit-download-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes codit-download-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .codit-avatar-ring::before,
-  .codit-rise {
+  .codit-rise,
+  .codit-download-indeterminate {
     animation: none;
   }
 }
