@@ -508,6 +508,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearCallError = useCallback(() => {
+    managerRef.current?.clearError();
     setCallError(null);
   }, []);
 

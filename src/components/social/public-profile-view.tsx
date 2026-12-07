@@ -1,6 +1,9 @@
 "use client";
 
-import { PresenceDot } from "@/components/profile/presence-indicators";
+import {
+  ActivityBadge,
+  PresenceDot,
+} from "@/components/profile/presence-indicators";
 import { usePresence } from "@/modules/profiles/presence-store";
 import { TitleBadge } from "@/components/profile/titles";
 import { useTitle } from "@/modules/profiles/titles";
@@ -516,7 +519,7 @@ export function PublicProfileView() {
           >
             {/* Faixa superior isolada (banner customizado 3:1 ou preset) */}
             <div
-              className={`relative h-44 w-full overflow-hidden rounded-2xl sm:h-56 ${banner.gradientClass}`}
+              className={`relative h-44 w-full overflow-hidden rounded-2xl ${showCustomBanner ? "sm:aspect-[3/1] sm:h-auto" : "sm:h-56"} ${banner.gradientClass}`}
             >
               {showCustomBanner && customBannerUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -624,7 +627,7 @@ export function PublicProfileView() {
                         {displayProfile.headline}
                       </p>
                     ) : null}
-                    <div className="mt-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                       <OctopyProfileStatus
                         mood={displayProfile.octopy_companion}
                         text={
@@ -639,6 +642,9 @@ export function PublicProfileView() {
                         }
                         gifUrl={displayProfile.octopy_status_gif_url}
                       />
+                      {livePresence?.activity ? (
+                        <ActivityBadge name={livePresence.activity} />
+                      ) : null}
                     </div>
                   </div>
                 </div>

@@ -56,6 +56,35 @@ export function PresenceDot({
   return state ? <PresenceGlyph presence={state.presence} size={size} /> : null;
 }
 
+/** Jogo atual, ao lado do status no perfil. */
+export function ActivityBadge({ name }: { name: string }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-sm text-[var(--text-secondary)]">
+      <svg
+        aria-hidden="true"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="shrink-0 text-[var(--accent-primary)]"
+      >
+        <path d="M7 6h10a5 5 0 0 1 5 5v2a4.5 4.5 0 0 1-8 3h-4a4.5 4.5 0 0 1-8-3v-2a5 5 0 0 1 5-5Z" />
+        <path d="M8 9.5v4M6 11.5h4M15.5 11h.01M18 12.5h.01" />
+      </svg>
+      <span className="min-w-0 break-words">
+        Jogando{" "}
+        <strong className="font-semibold text-[var(--text-primary)]">
+          {name}
+        </strong>
+      </span>
+    </span>
+  );
+}
+
 /** Linha "emoji + texto" para listas; não ocupa espaço sem status. */
 export function UserStatusLine({
   userId,

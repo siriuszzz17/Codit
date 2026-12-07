@@ -175,7 +175,7 @@ export function ProfileHeroCard({
     >
       <div>
         <div
-          className={`relative h-44 w-full overflow-hidden rounded-2xl sm:h-56 ${banner.gradientClass}`}
+          className={`relative h-44 w-full overflow-hidden rounded-2xl ${showCustomBanner ? "sm:aspect-[3/1] sm:h-auto" : "sm:h-56"} ${banner.gradientClass}`}
         >
           {showCustomBanner && customBannerUrl ? (
             // eslint-disable-next-line @next/next/no-img-element

@@ -69,12 +69,15 @@ export interface PresenceRecord {
   status_text: string | null;
   expires_at: string | null;
   last_seen_at: string | null;
+  activity_name?: string | null;
+  activity_seen_at?: string | null;
 }
 
 export interface ResolvedPresence {
   presence: VisiblePresence;
   emoji: string | null;
   text: string | null;
+  activity: string | null;
 }
 
 export function resolvePresence(
@@ -85,9 +88,16 @@ export function resolvePresence(
   const isFresh = !Number.isNaN(seen) && now - seen < PRESENCE_STALE_MS;
   const expired = record.expires_at ? Date.parse(record.expires_at) <= now : false;
 
+  const presence = isFresh ? record.presence : "offline";
+  const playing = record.activity_seen_at
+    ? now - Date.parse(record.activity_seen_at) < PRESENCE_STALE_MS
+    : false;
+
   return {
-    presence: isFresh ? record.presence : "offline",
+    presence,
     emoji: expired ? null : record.status_emoji,
     text: expired ? null : record.status_text,
+    activity:
+      playing && presence !== "offline" ? (record.activity_name ?? null) : null,
   };
 }

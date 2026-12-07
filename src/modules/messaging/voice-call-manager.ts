@@ -312,6 +312,12 @@ export class VoiceCallSessionManager {
     }
   }
 
+  /** Aviso dispensado pelo usuário não pode voltar no próximo snapshot. */
+  clearError(): void {
+    this.error = null;
+    this.emit();
+  }
+
   async start(): Promise<void> {
     this.emit();
     const turnReady = this.loadTurnIceServers();

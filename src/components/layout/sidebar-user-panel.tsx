@@ -340,7 +340,12 @@ export function SidebarUserPanel() {
           : `/comunidade/perfil?id=${encodeURIComponent(user.id)}`
       }
       statusLine={
-        [presence?.emoji, presence?.text].filter(Boolean).join(" ") || null
+        [
+          [presence?.emoji, presence?.text].filter(Boolean).join(" "),
+          presence?.activity ? `Jogando ${presence.activity}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") || null
       }
       muted={muted}
       deafened={deafened}

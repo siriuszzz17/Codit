@@ -73,7 +73,7 @@ export function ProfileAvatar({
   return (
     <div className="relative inline-flex shrink-0">
       <div className={`rounded-full ${frameClass}`}>
-        <div className="rounded-full bg-[var(--bg-surface)] p-[3px]">
+        <div className="flex rounded-full bg-[var(--bg-surface)] p-[3px]">
           <UserAvatar
             name={name}
             username={username}

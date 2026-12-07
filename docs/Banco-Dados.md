@@ -197,3 +197,7 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - `profile_presence` (público já sanitizado: invisível = `offline` sem texto/atividade; RLS autenticado, oculto entre bloqueados; Realtime). Escrita só via `set_profile_presence` / `touch_profile_presence`.
 - `titles` (catálogo + seed de 10) e `user_titles` (SELECT só do dono). Concessão por triggers + `evaluate_user_titles`; `equip_title` e `get_my_title_progress`. Notificação categoria `achievement`.
 - Trigger `hide_last_seen_when_invisible` zera `last_seen_at`; `export_my_account_data` inclui `titles`.
+
+## Atividade/jogo atual (`20261209000001`)
+- `profile_presence.{activity_name,activity_seen_at}` (até 64 caracteres, sem caracteres de controle). Trigger `hide_activity_when_offline` zera ambos em `offline`/invisível.
+- Escrita só via `set_profile_activity(p_name?)`; com nome, também registra presença (app minimizado durante o jogo).
