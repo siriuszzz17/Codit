@@ -2441,6 +2441,23 @@ export type Database = {
         Args: { p_hours?: number };
         Returns: unknown;
       };
+      // Somente service_role (ai-gateway e pg_cron); sem EXECUTE para clientes.
+      acquire_ai_gateway_slot: {
+        Args: {
+          p_user_id: string;
+          p_max_concurrent?: number;
+          p_ttl_seconds?: number;
+        };
+        Returns: string | null;
+      };
+      release_ai_gateway_slot: {
+        Args: { p_slot_id: string };
+        Returns: undefined;
+      };
+      purge_expired_operational_data: {
+        Args: Record<string, never>;
+        Returns: Record<string, number>;
+      };
       set_user_admin_role: {
         Args: {
           p_target_user_id: string;

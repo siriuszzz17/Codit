@@ -30,12 +30,12 @@ function fail(message) {
   process.exit(1);
 }
 
-function runSupabase(args) {
+function runSupabaseCli(cliArgs) {
   // Sem shell: os argumentos (caminho do arquivo temporário) chegam intactos mesmo com espaços.
   // No Windows o npx é um .cmd, que o Node só executa via cmd.exe; chamamos o cmd.exe explicitamente.
   const isWindows = process.platform === "win32";
   const command = isWindows ? process.env.ComSpec || "cmd.exe" : "npx";
-  const baseArgs = ["supabase", "db", "query", "--remote", ...args];
+  const baseArgs = ["supabase", ...cliArgs];
   const commandArgs = isWindows ? ["/d", "/s", "/c", "npx.cmd", ...baseArgs] : baseArgs;
   const result = spawnSync(command, commandArgs, {
     encoding: "utf8",
@@ -44,6 +44,25 @@ function runSupabase(args) {
   if (result.status !== 0) fail(`${result.stdout}
 ${result.stderr}`.trim() || "supabase terminou com erro.");
   return result.stdout;
+}
+
+function runSupabase(args) {
+  return runSupabaseCli(["db", "query", "--remote", ...args]);
+}
+
+// Mantém também o histórico do Supabase CLI (supabase_migrations) em dia, para
+// `supabase migration list` e `db push` não tratarem versões aplicadas como novas.
+function markCliHistory(versions) {
+  if (versions.length === 0) return;
+  runSupabaseCli([
+    "migration",
+    "repair",
+    "--status",
+    "applied",
+    ...versions.map((version) => version.slice(0, 14)),
+    "--linked",
+    "--yes",
+  ]);
 }
 
 function runFile(sql, readOnly = false) {
@@ -91,6 +110,7 @@ if (command === "status") {
   if (targets.length === 0) fail("Nada a marcar.");
   const values = targets.map((version) => `('${version.replace(/'/g, "''")}')`).join(",");
   runFile(`INSERT INTO codit_internal.applied_migrations (version) VALUES ${values} ON CONFLICT DO NOTHING;`);
+  markCliHistory(targets);
   console.log(`Marcadas como aplicadas (sem executar): ${targets.length}`);
 } else if (command === "apply") {
   if (pending.length === 0) {
@@ -105,6 +125,7 @@ if (command === "status") {
       runFile(
         `BEGIN;\n${sql}\nINSERT INTO codit_internal.applied_migrations (version) VALUES ('${escaped}') ON CONFLICT DO NOTHING;\nCOMMIT;\n`,
       );
+      markCliHistory([version]);
       console.log(`aplicada  ${version}`);
     }
   }

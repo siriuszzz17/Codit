@@ -88,3 +88,7 @@ output/
 
 # Saída do build do instalador Windows
 release-out/
+
+# Configuração local de agentes (Codex/Impeccable)
+.agents/
+.codex/

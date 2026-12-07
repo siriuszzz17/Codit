@@ -8,8 +8,8 @@
   - Desktop Windows: `Codit_0.1.37_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
   - Android: `Codit-mobile.apk` (`versionCode 38`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
-  - **91 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
-  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 55 migrações).
+  - **94 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
+  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 59 migrações).
   - **6 especificações E2E Playwright** (`tests/e2e/*.spec.ts`) servindo o export estático `out/` via `scripts/serve-static-out.mjs` com cabeçalhos/CSP idênticos ao `vercel.json`.
   - **Checks nativos automatizados:** `android-check` (`npm run android:sync` + `./gradlew assembleDebug`) e `tauri-check` (`cargo check` em `src-tauri/`) + testes Rust/Vitest de `installer/`.
 
@@ -99,4 +99,18 @@
 ## 4. Navegação
 [[INDEX]] · [[Arquitetura]] · [[Backend]] · [[Banco-Dados]] · [[Frontend]] · [[Auth-Seguranca]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[DESIGN]] · [[design-system]] · [[call-diagnostics-report]]
 
-- 2026-12-05: chamadas com controles redondos e painel compacto, toque de chamada no Android e desktop, cor de destaque em hex. Migração `20261206000001` aguarda aplicação.
+- 2026-12-05: chamadas com controles redondos e painel compacto, toque de chamada no Android e desktop, cor de destaque em hex. Migração `20261206000001` aplicada.
+- 2026-12-07 (branch `fix/audit-2026-12-07`): auditoria aplicada.
+  - Android: CSP `media-src` passa a aceitar `*.supabase.co` (notas de voz).
+  - Chat e notificações: ressincronização ao reconectar, sem recargas duplicadas. O painel fecha quando a pessoa é removida do grupo. Há fila offline de texto.
+  - Banco: migrações `015`–`018` aplicadas, e os dois ledgers (CLI e `codit_internal`) estão com 59/59. Detalhes:
+    - correção do resumo de aprendizado em produção;
+    - limite de telemetria e retenção de 90 dias;
+    - vagas do `ai-gateway` no banco;
+    - índices trigram.
+  - Edge: CORS compartilhado, limite de 64 KiB no `send-push` e `delivery.ts`. As 5 funções foram republicadas.
+  - Feed: sem `files`, com busca no servidor. Clonar um projeto agora copia todos os arquivos. O gerenciador WebRTC é carregado sob demanda. O `sw.js` é versionado pela versão do app.
+  - Não feito:
+    - CSP do Tauri sem `'unsafe-inline'`: os runners usam `iframe srcdoc`, que herda o CSP.
+    - Divisão dos componentes React gigantes.
+    - Migração ampla do i18n.

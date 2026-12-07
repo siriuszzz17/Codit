@@ -57,7 +57,7 @@
 | `codit:locale` | `src/modules/i18n/i18n-service.ts` | Preferência de idioma (`system`, `pt-BR`, `en`) sincronizada com `profiles.preferred_locale`. |
 | `codit:ide-layout:*` | `src/components/account/project-studio/ide-layout-prefs.ts` | Dimensões dos painéis da IDE em tela cheia e estado de painéis recolhidos. |
 | `codit:recent-projects:*` | `src/components/layout/command-palette.tsx` | Atalhos rápidos de projetos abertos recentemente na paleta `Ctrl+K`. |
-| Caches Service Worker (`v3`) | `public/sw.js` | `codit-static-v3`, `codit-next-static-v3` (stale-while-revalidate para `/_next/static/`) e `codit-shell-v3` (`/offline`). **Nunca** faz cache de chamadas `*.supabase.co` ou rotas autenticadas. |
+| Caches Service Worker (`v3-<versão>`) | `public/sw.js` | Registrado como `/sw.js?v=<NEXT_PUBLIC_APP_VERSION>`: os nomes viram `codit-static-v3-<versão>`, `codit-next-static-v3-<versão>` (stale-while-revalidate para `/_next/static/`) e `codit-shell-v3-<versão>` (`/offline`); cada release apaga os caches anteriores. **Nunca** faz cache de chamadas `*.supabase.co` ou rotas autenticadas. |
 
 ---
 
@@ -119,3 +119,10 @@
 ## Turmas, chat e admin
 
 `/turmas` usa i18n (`classroom.*`), `components/ui/confirm-dialog.tsx` (no lugar de `window.confirm`), exportação CSV (`buildProgressCsv`, `;` + BOM, fórmulas neutralizadas) e situação de prazo (`describeDueDate`). Chat: encaminhar mensagem de texto/código (`workspace/forward-message-modal.tsx`). Admin: aba Saúde (`admin-health-tab.tsx`, RPC `admin_health_summary`). `npm run analyze` abre o analisador de bundle do Turbopack.
+
+## Chat em tempo real e fila offline
+
+- `use-conversation-realtime.ts`: broadcast e `postgres_changes` disparam uma única ressincronização (200 ms), no modo `merge` de `loadSelectedMessages`, que preserva páginas antigas carregadas. A ressincronização também roda ao reentrar no canal, no evento `online` e quando a aba volta a ficar visível. O recibo de leitura só é gravado com a aba visível. Se a conversa some da lista (por exemplo, o usuário foi removido do grupo), o painel fecha e o canal privado é encerrado. Notificações (`use-notification-channels.ts`) recarregam nos mesmos eventos.
+- `src/modules/messaging/chat-outbox.ts`: texto enviado sem rede (ou com falha de rede) vai para `localStorage` (`codit:chat-outbox:<userId>`, máx. 50). O item aparece como bolha pendente com "Cancelar" e é enviado em ordem ao reconectar. Mensagem recusada pelo servidor sai da fila com aviso. Anexos, áudio e código não entram na fila.
+- `VoiceCallSessionManager` é carregado sob demanda (`import()`), com pré-carga ociosa quando há sessão, fora do bundle do layout raiz.
+- Comunidade: o filtro de texto do feed busca no servidor (`listCommunityProjects({ textQuery })`: título, descrição e autor), com debounce de 350 ms. O feed seleciona colunas explícitas (`SANDBOX_PROJECT_CARD_COLUMNS`, sem `files`), e os cartões usam `content-visibility: auto`.

@@ -9,15 +9,17 @@
    - URL base REST: `${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/<table>` e `${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/<fn>`.
    - Headers padrão injetados por `src/lib/supabase/client.ts`: `apikey: <ANON_KEY>`, `Authorization: Bearer <access_token>`.
    - Erros normalizados em `src/lib/supabase/errors.ts` para **RFC 9457 Problem Details** (`src/lib/problem-details.ts` / `problem-response.ts`), reportando falhas HTTP `>= 500` automaticamente ao observador de telemetria.
-3. **4 Edge Functions Deno (`supabase/functions/`):**
+3. **5 Edge Functions Deno (`supabase/functions/`), com CORS único em `_shared/cors.ts` (`buildSharedCorsHeaders`, `resolveCorsOrigin`; origens extras via `CORS_ALLOWED_ORIGINS`):**
    - Base URL: `${NEXT_PUBLIC_SUPABASE_URL}/functions/v1/<function-name>`.
    - CORS dinâmico com `Vary: Origin` restrito à allowlist (`https://codit-omega.vercel.app`, `http(s)://localhost`, `capacitor://localhost`, `tauri://localhost`, `http(s)://tauri.localhost`, `http://localhost:3000`, `http://127.0.0.1:3000` + `CORS_ALLOWED_ORIGINS`).
 
 ---
 
-## 2. Contratos Detalhados das 4 Edge Functions
+## 2. Contratos Detalhados das Edge Functions
 
-### 2.1 `POST /functions/v1/send-push` (`supabase/functions/send-push/{index,helpers,web-push}.ts`)
+### 2.1 `POST /functions/v1/send-push` (`supabase/functions/send-push/{index,delivery,helpers,web-push}.ts`)
+
+`delivery.ts` concentra a entrega FCM/Web Push e a limpeza de tokens mortos. Corpo acima de 64 KiB recebe `413` antes do parse.
 Orquestra push Android (**FCM HTTP v1 `data-only`**, OAuth2 JWT RS256 com cache de token/chave) e **Web Push VAPID** (**RFC 8291 `aes128gcm`** + JWT ES256, allowlist anti-SSRF de endpoints push: FCM/Mozilla/Apple/Windows), além do ciclo de vida de `call_sessions` e resposta rápida offline.
 
 - **Modo A — Webhook Interno do Banco (`x-codit-webhook-secret`):**
@@ -103,9 +105,9 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 
 ## Edge Function `ai-gateway` (assistente de IA)
 - `POST /functions/v1/ai-gateway` com JWT. `action:"chat"` responde SSE (`meta|fallback|delta|tool|patch|usage|error|done`); `action:"models"` lista modelos da chave do usuário.
-- Núcleo testável em `supabase/functions/_shared/ai/*`. Cota via `consume_ai_gateway_quota` (falha fechada); concorrência 2 por usuário por instância; até 6 turnos de modelo. Espera do provedor: 90 s sem dados. Erros: `no_credit` (402 ou `insufficient_quota`), `auth_error`, `rate_limited`, `bad_request`, `model_not_found`, `too_long`, `overloaded` (503/529), `timeout`, `upstream_error`; o log guarda só status e código curto.
+- Núcleo testável em `supabase/functions/_shared/ai/*`. Cota via `consume_ai_gateway_quota` (falha fechada); concorrência 2 por usuário em todas as instâncias (vaga com prazo de 180 s via `acquire_ai_gateway_slot`/`release_ai_gateway_slot`; sem confirmação da vaga: `503 quota_unavailable`); até 6 turnos de modelo. Espera do provedor: 90 s sem dados. Erros: `no_credit` (402 ou `insufficient_quota`), `auth_error`, `rate_limited`, `bad_request`, `model_not_found`, `too_long`, `overloaded` (503/529), `timeout`, `upstream_error`; o log guarda só status e código curto.
 - Secrets: `AI_GATEWAY_KEY_<PROVIDER>`, `AI_GATEWAY_CLOUDFLARE_ACCOUNT_ID`, `CORS_ALLOWED_ORIGINS`.
-- RPCs: `upsert_ai_credential`, `revoke_ai_credential`, `record_ai_patch_decision`, `export_my_ai_data`, `review_ai_provider_assessment` (founder), `admin_ai_usage_summary` (staff), `get_ai_credential_secret` e `consume_ai_gateway_quota` (somente `service_role`).
+- RPCs: `upsert_ai_credential`, `revoke_ai_credential`, `record_ai_patch_decision`, `export_my_ai_data`, `review_ai_provider_assessment` (founder), `admin_ai_usage_summary` (staff), `get_ai_credential_secret`, `consume_ai_gateway_quota`, `acquire_ai_gateway_slot` e `release_ai_gateway_slot` (somente `service_role`).
 
 ---
 

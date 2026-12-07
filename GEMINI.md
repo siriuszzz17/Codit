@@ -37,7 +37,7 @@
 | [docs/INDEX.md](./docs/INDEX.md) | Roteador mestre da arquitetura, stack (`v0.1.37`), mapa de módulos e grafo `[[wikilinks]]` |
 | [docs/STATE.md](./docs/STATE.md) | Estado real do build (`0.1.37`), entregas consolidadas, pendências externas e próximos passos |
 | [docs/Arquitetura.md](./docs/Arquitetura.md) | Padrões client-first, árvore `RootLayout`, 4 runners isolados, matriz CSP (5 pontos), `.env` e `DEC-XXX` |
-| [docs/Backend.md](./docs/Backend.md) | `/api/v1/health`, 4 Edge Functions (`send-push`, `lesson-ai-tutor`, `code-runner`, `turn-credentials`), 3 buckets Storage, 5 canais Realtime privados e RPCs |
+| [docs/Backend.md](./docs/Backend.md) | `/api/v1/health`, 5 Edge Functions (`send-push`, `lesson-ai-tutor`, `code-runner`, `turn-credentials`), 3 buckets Storage, 5 canais Realtime privados e RPCs |
 | [docs/Banco-Dados.md](./docs/Banco-Dados.md) | 38 migrações SQL, 31 tabelas PostgreSQL, GUC guards, triggers, RLS e RPCs |
 | [docs/Frontend.md](./docs/Frontend.md) | 15 rotas + error boundaries, componentes modulares, IDE tela cheia, caches, a11y e armadilhas UI |
 | [docs/Capacitor-Android.md](./docs/Capacitor-Android.md) | Capacitor 8 (`versionCode 38`), 9 classes Java, `window.CoditNative`, permissões e build APK |

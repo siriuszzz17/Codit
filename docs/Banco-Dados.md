@@ -129,7 +129,7 @@ Ao escrever ou auditar RPCs `SECURITY DEFINER` em PL/pgSQL, respeite os 3 guarda
 
 ## Ledger de migrações (`20261207000001`)
 
-O banco remoto não tem histórico do Supabase CLI: **nunca rodar `supabase db push`**. O ledger privado `codit_internal.applied_migrations` (fora do PostgREST, sem grants) é gerenciado por `scripts/apply-migrations.mjs` com `supabase link`: `status` lista pendentes, `baseline --through <versao>` marca as já aplicadas manualmente sem executar, e `apply --yes` executa cada pendente em transação.
+Desde 2026-12-07 o histórico do Supabase CLI (`supabase migration list`) também está em dia: as 59 versões foram marcadas com `supabase migration repair`, e o script marca o CLI junto com o ledger. Ainda assim, aplique migrações pelo script. O ledger privado `codit_internal.applied_migrations` (fora do PostgREST, sem grants) é gerenciado por `scripts/apply-migrations.mjs` com `supabase link`: `status` lista pendentes, `baseline --through <versao>` marca as já aplicadas manualmente sem executar, e `apply --yes` executa cada pendente em transação.
 
 ## Fila de moderação (`20261207000002`)
 
@@ -170,3 +170,19 @@ RPC `admin_health_summary(p_hours)` (só `is_staff()`): agregados de `client_err
 ## Notificações de turma (`20261207000014`)
 
 Extensão `pg_cron` ativada. Categoria `classroom` (preferência `classrooms`) em `notifications`. Trigger `trg_classroom_assignment_notify` avisa os alunos quando o professor atribui uma trilha. Job `codit-classroom-due-reminders` (`0 12 * * *`, 9h em São Paulo) chama `notify_classroom_due_reminders()`: lembrete no dia anterior e no dia do prazo para quem ainda não concluiu a trilha.
+
+## Reconciliação de funções (`20261207000015`)
+
+O corpo de 4 funções no remoto divergia do repositório: `normalize_profile_username`, `generate_unique_username` e `guard_friendship_update` estavam na versão anterior a `20261123000003`, e `get_learning_analytics_summary` devolvia o formato de `get_learning_retention_analytics`, o que quebrava o card de progresso em `/trilhas`. A migração repete as definições atuais. Para detectar nova divergência, compare `md5` do `prosrc` remoto com a última definição local.
+
+## Limite de telemetria e retenção (`20261207000016`)
+
+O gatilho `throttle_error_event_insert` (BEFORE INSERT em `error_events` e `client_error_logs`) descarta em silêncio mais de 30 linhas/min por usuário. As janelas ficam em `error_event_rate_limits` (sem acesso de cliente). O job `codit-purge-operational-data` (`30 6 * * *`) chama `purge_expired_operational_data()`, que apaga após **90 dias**: `error_events`, `client_error_logs`, `notifications`, `call_sessions` encerradas e `ai_usage_events`.
+
+## Vagas simultâneas do ai-gateway (`20261207000017`)
+
+A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. `acquire_ai_gateway_slot(p_user_id, p_max_concurrent, p_ttl_seconds)` devolve o UUID da vaga, ou `NULL` se a conta já tem o máximo. `release_ai_gateway_slot(p_slot_id)` libera a vaga. As duas são só para `service_role`. O limite vale entre instâncias da Edge Function.
+
+## Busca trigram (`20261207000018`)
+
+`pg_trgm` (schema `extensions`) com índices GIN em `public_profiles.username/full_name`, `sandbox_projects.title/description` e `chat_messages.content` (os dois últimos parciais, só linhas com `deleted_at IS NULL`). Eles atendem os `ILIKE '%termo%'` da comunidade e de `search_conversation_messages`.
