@@ -12,7 +12,6 @@ import { UserAvatar } from "@/components/social/user-avatar";
 import { normalizePathname } from "@/lib/navigation";
 import { CALL_RINGING_TIMEOUT_SECONDS } from "@/modules/messaging/messaging-schemas";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
-import { voicePrefsStore } from "@/modules/settings/voice-settings";
 
 function RemoteAudioPlayer({
   stream,
@@ -22,10 +21,6 @@ function RemoteAudioPlayer({
   deafened: boolean;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const boostGainRef = useRef<GainNode | null>(null);
-  const prefs = voicePrefsStore.useValue();
-  // Acima de 100% o volume nativo do elemento não amplifica: usa um GainNode.
-  const boosted = prefs.outputVolume > 100;
 
   useEffect(() => {
     const element = audioRef.current;
@@ -41,52 +36,12 @@ function RemoteAudioPlayer({
   }, [stream]);
 
   useEffect(() => {
-    const element = audioRef.current;
-    if (element) {
-      element.volume = Math.min(1, prefs.outputVolume / 100);
-      element.muted = deafened || boosted;
+    if (audioRef.current) {
+      audioRef.current.muted = deafened;
     }
-    if (boostGainRef.current) {
-      boostGainRef.current.gain.value = deafened ? 0 : prefs.outputVolume / 100;
-    }
-  }, [deafened, boosted, prefs.outputVolume]);
+  }, [deafened]);
 
-  useEffect(() => {
-    const element = audioRef.current as
-      (HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }) | null;
-    if (element && typeof element.setSinkId === "function") {
-      void element.setSinkId(prefs.outputDeviceId).catch(() => undefined);
-    }
-  }, [prefs.outputDeviceId]);
-
-  useEffect(() => {
-    if (!boosted || typeof AudioContext === "undefined") {
-      return;
-    }
-    const context = new AudioContext() as AudioContext & {
-      setSinkId?: (id: string) => Promise<void>;
-    };
-    if (prefs.outputDeviceId && typeof context.setSinkId === "function") {
-      void context.setSinkId(prefs.outputDeviceId).catch(() => undefined);
-    }
-    const gain = context.createGain();
-    gain.gain.value = deafened ? 0 : voicePrefsStore.read().outputVolume / 100;
-    context.createMediaStreamSource(stream).connect(gain);
-    gain.connect(context.destination);
-    void context.resume().catch(() => undefined);
-    boostGainRef.current = gain;
-
-    return () => {
-      boostGainRef.current = null;
-      void context.close().catch(() => undefined);
-    };
-    // deafened e volume são atualizados pelo efeito acima via boostGainRef.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stream, boosted, prefs.outputDeviceId]);
-
-  return (
-    <audio ref={audioRef} autoPlay playsInline muted={deafened || boosted} />
-  );
+  return <audio ref={audioRef} autoPlay playsInline muted={deafened} />;
 }
 
 function formatCallDuration(startedAt: number, nowMs: number): string {
