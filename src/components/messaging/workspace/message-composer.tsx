@@ -374,7 +374,7 @@ export function MessageComposer({
           ) : null}
 
           {replyTarget ? (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-border border-l-2 border-l-accent bg-surface-muted/75 px-3 py-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-accent-strong">
                   Respondendo a{" "}
