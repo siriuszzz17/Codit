@@ -22,6 +22,7 @@ import {
   MediaCaptureCancelledError,
   stopMediaStream,
 } from "@/modules/messaging/webrtc-media";
+import { voicePrefsStore } from "@/modules/settings/voice-settings";
 import {
   buildCallSessionSummaryPayload,
   buildFallbackPeerDiagnostics,
@@ -477,7 +478,12 @@ export class VoiceCallSessionManager {
       this.localAudioStream = micStream;
       this.hasMicrophone = true;
       this.micWarning = null;
-      this.isMuted = false;
+      this.isMuted = voicePrefsStore.read().joinMuted;
+      if (this.isMuted) {
+        for (const track of micStream.getAudioTracks()) {
+          track.enabled = false;
+        }
+      }
       this.stopVoiceMonitor = createVoiceActivityMonitor(
         micStream,
         (speaking) => {

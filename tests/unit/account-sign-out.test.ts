@@ -64,22 +64,32 @@ vi.mock("@/components/account/privacy-data-panel", () => ({
     React.createElement("div", { "data-testid": "privacy-data-panel" }),
 }));
 
+vi.mock("@/components/account/security-panel", () => ({
+  SecurityPanel: () =>
+    React.createElement("div", { "data-testid": "security-panel" }),
+}));
+
+// O logout fica na seção "Senha e sessão" das configurações.
+vi.mock("@/components/settings/use-settings-section", () => ({
+  useSettingsSection: () => ["security", () => undefined],
+}));
+
 import {
   AccountSignOutSection,
   AccountWorkspace,
 } from "@/components/account/account-workspace";
 
-describe("E1: Logout no fim da aba Perfil", () => {
-  it("renderiza o botão 'Sair da conta' no final da aba Perfil visível em mobile e desktop", () => {
+describe("E1: Logout na seção Senha e sessão", () => {
+  it("renderiza o botão 'Sair da conta' no fim da seção Senha e sessão, visível em mobile e desktop", () => {
     const html = renderToStaticMarkup(React.createElement(AccountWorkspace));
 
     expect(html).toContain("Sair da conta");
     expect(html).toContain("account-sign-out-heading");
 
-    const privacyIndex = html.indexOf('data-testid="privacy-data-panel"');
+    const securityIndex = html.indexOf('data-testid="security-panel"');
     const signOutIndex = html.indexOf('id="account-sign-out-heading"');
-    expect(privacyIndex).toBeGreaterThan(-1);
-    expect(signOutIndex).toBeGreaterThan(privacyIndex);
+    expect(securityIndex).toBeGreaterThan(-1);
+    expect(signOutIndex).toBeGreaterThan(securityIndex);
 
     // Garante que a seção não está escondida no mobile (ex.: sem classes 'hidden')
     const sectionMatch = html.match(

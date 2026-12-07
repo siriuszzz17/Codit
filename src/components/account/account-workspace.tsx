@@ -7,6 +7,14 @@ import {
   type ProfileDraftState,
 } from "@/components/account/profile-customizer-panel";
 import { AiAccountPanel } from "@/components/ai/ai-account-panel";
+import { AppearanceInlinePanel } from "@/components/layout/appearance-menu";
+import { NotificationPreferencesPanel } from "@/components/notifications/notification-preferences-panel";
+import { AccessibilitySettingsPanel } from "@/components/settings/accessibility-settings-panel";
+import { PrivacyControlsPanel } from "@/components/settings/privacy-controls-panel";
+import { SettingsShell } from "@/components/settings/settings-shell";
+import { SettingsPanel } from "@/components/settings/settings-controls";
+import { useSettingsSection } from "@/components/settings/use-settings-section";
+import { VoiceVideoSettingsPanel } from "@/components/settings/voice-video-settings-panel";
 import { SecurityPanel } from "@/components/account/security-panel";
 import { PrivacyDataPanel } from "@/components/account/privacy-data-panel";
 import { ProfileHeroCard } from "@/components/account/profile-hero-card";
@@ -117,7 +125,10 @@ export function AccountSignOutSection({
       ) : null}
 
       {signOutError ? (
-        <p role="alert" className="text-xs font-medium text-[var(--status-error)]">
+        <p
+          role="alert"
+          className="text-xs font-medium text-[var(--status-error)]"
+        >
           {signOutError}
         </p>
       ) : null}
@@ -145,6 +156,7 @@ export function AccountWorkspace() {
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [projects, setProjects] = useState<SandboxProjectRow[]>([]);
+  const [activeSection, setActiveSection] = useSettingsSection();
 
   const baseProfileDraft = useMemo<ProfileDraftState>(() => {
     const metadataFullName =
@@ -503,71 +515,120 @@ export function AccountWorkspace() {
         </div>
       ) : null}
 
-      <ProfileHeroCard
-        profile={previewProfile}
-        userEmail={user.email ?? ""}
-        projects={projects}
-        isEditingPreview={profileDraftOverride !== null}
-      />
+      <SettingsShell
+        activeSection={activeSection}
+        onSelectSection={setActiveSection}
+        unsavedSections={profileDraftOverride !== null ? ["profile"] : []}
+      >
+        {activeSection === "profile" ? (
+          <>
+            <ProfileHeroCard
+              profile={previewProfile}
+              userEmail={user.email ?? ""}
+              projects={projects}
+              isEditingPreview={profileDraftOverride !== null}
+            />
 
-      <div className="codit-panel flex flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-5">
-        <div className="space-y-0.5">
-          <p className="text-xs font-semibold text-foreground sm:text-sm">
-            Estúdio de código em espaço dedicado
-          </p>
-          <p className="text-xs text-muted">
-            Crie, edite e execute seus projetos na aba exclusiva de Projetos.
-          </p>
-        </div>
-        <Link
-          href="/projetos"
-          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-accent-soft px-4 py-2 text-xs font-semibold text-accent-strong transition-colors hover:border-accent"
-        >
-          Abrir projetos ({projects.length})
-        </Link>
-      </div>
+            <div className="codit-panel flex flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-5">
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-foreground sm:text-sm">
+                  Estúdio de código em espaço dedicado
+                </p>
+                <p className="text-xs text-muted">
+                  Crie, edite e execute seus projetos na aba exclusiva de
+                  Projetos.
+                </p>
+              </div>
+              <Link
+                href="/projetos"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-accent-soft px-4 py-2 text-xs font-semibold text-accent-strong transition-colors hover:border-accent"
+              >
+                Abrir projetos ({projects.length})
+              </Link>
+            </div>
 
-      <ProfileCustomizerPanel
-        draft={activeDraft}
-        currentUsername={profile?.username ?? ""}
-        usernameChangedAt={profile?.username_changed_at ?? null}
-        discordBadges={profile?.discord_badges}
-        user={user}
-        isSaving={savingProfile}
-        isOnline={isOnline}
-        hasUnsavedChanges={profileDraftOverride !== null}
-        error={profileError}
-        message={profileMessage}
-        onChangeDraft={handleChangeDraft}
-        onUploadedTempPath={(uploadedPath) =>
-          setTempUploadedPaths((current) => [...current, uploadedPath])
-        }
-        onDiscard={() => {
-          const client = getSupabaseClient();
-          if (client && tempUploadedPaths.length > 0) {
-            void removeProfileMediaPaths(user.id, tempUploadedPaths, client);
-          }
-          setTempUploadedPaths([]);
-          setProfileDraftOverride(null);
-          setProfileError(null);
-          setProfileMessage(null);
-        }}
-        onSave={handleSaveProfile}
-      />
+            <ProfileCustomizerPanel
+              draft={activeDraft}
+              currentUsername={profile?.username ?? ""}
+              usernameChangedAt={profile?.username_changed_at ?? null}
+              discordBadges={profile?.discord_badges}
+              user={user}
+              isSaving={savingProfile}
+              isOnline={isOnline}
+              hasUnsavedChanges={profileDraftOverride !== null}
+              error={profileError}
+              message={profileMessage}
+              onChangeDraft={handleChangeDraft}
+              onUploadedTempPath={(uploadedPath) =>
+                setTempUploadedPaths((current) => [...current, uploadedPath])
+              }
+              onDiscard={() => {
+                const client = getSupabaseClient();
+                if (client && tempUploadedPaths.length > 0) {
+                  void removeProfileMediaPaths(
+                    user.id,
+                    tempUploadedPaths,
+                    client,
+                  );
+                }
+                setTempUploadedPaths([]);
+                setProfileDraftOverride(null);
+                setProfileError(null);
+                setProfileMessage(null);
+              }}
+              onSave={handleSaveProfile}
+            />
+          </>
+        ) : null}
 
-      <AiAccountPanel />
+        {activeSection === "security" ? (
+          <>
+            <SecurityPanel />
+            <AccountSignOutSection onSignOut={signOut} />
+          </>
+        ) : null}
 
-      <SecurityPanel />
+        {activeSection === "privacy" ? (
+          <>
+            <PrivacyControlsPanel
+              onOpenProfile={() => setActiveSection("profile")}
+            />
+            <PrivacyDataPanel
+              userId={user.id}
+              profile={previewProfile}
+              isOnline={isOnline}
+              onRefreshProfile={refreshProfile}
+              onSignOut={signOut}
+            />
+          </>
+        ) : null}
 
-      <PrivacyDataPanel
-        userId={user.id}
-        profile={previewProfile}
-        isOnline={isOnline}
-        onRefreshProfile={refreshProfile}
-        onSignOut={signOut}
-      />
+        {activeSection === "notifications" ? (
+          <SettingsPanel
+            title="Notificações"
+            description="Escolha o que avisa você, silencie conversas e ative alertas no navegador."
+          >
+            <NotificationPreferencesPanel />
+          </SettingsPanel>
+        ) : null}
 
-      <AccountSignOutSection onSignOut={signOut} />
+        {activeSection === "voice" ? <VoiceVideoSettingsPanel /> : null}
+
+        {activeSection === "appearance" ? (
+          <SettingsPanel
+            title="Aparência e editor"
+            description="Tema, papel de parede, idioma e preferências do editor de código."
+          >
+            <AppearanceInlinePanel />
+          </SettingsPanel>
+        ) : null}
+
+        {activeSection === "accessibility" ? (
+          <AccessibilitySettingsPanel />
+        ) : null}
+
+        {activeSection === "ai" ? <AiAccountPanel /> : null}
+      </SettingsShell>
     </main>
   );
 }

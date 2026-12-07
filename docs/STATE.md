@@ -37,6 +37,8 @@
   - Shell responsivo único (`AppShell`: Sidebar fixa desktop `>= lg`, Top Bar + Bottom Tab Bar mobile `< lg` com safe-area), Paleta de Comandos `Ctrl+K` + atalhos `?`/`Ctrl+/` (`CommandPalette`) e fronteiras `error.tsx` / `global-error.tsx`.
   - Módulo `src/modules/i18n/` (`pt-BR` e `en`, persistido em `localStorage` + `profiles.preferred_locale`, sincronizando `html[lang]`) cobrindo navegação, paleta, aparência, auth e interface de trilhas/lições.
 
+- **Configurações em categorias (`/conta`):** barra lateral estilo apps de chat (`SettingsShell`) com 8 seções. Novas preferências por dispositivo em `src/modules/settings/`: voz (microfone/saída, ganho do mic e volume das chamadas 0-200%, eco/ruído/AGC, entrar mudo, teste de nível; aplicadas em `webrtc-media.ts` e `RemoteAudioPlayer`), acessibilidade (tamanho do texto, alto contraste, reduzir animações, links sublinhados, foco reforçado via `data-*` em `<html>`) e privacidade (opt-out de telemetria de erros, ocultar prévia de mensagens em alertas locais, limpar dados locais preservando fila offline/push). Sem migração SQL.
+
 ### 2.3 Núcleo Educacional (`/trilhas`, `/trilhas/licao`)
 - **Currículo & Execução (`20261203000003`):** 16 lições práticas publicadas (JavaScript e Python, níveis `beginner`/`intermediate`), enunciados em Markdown sanitizado (`lesson-markdown.ts`), precisão numérica IEEE 754 e correção isolada em `iframe` (`4s` JS) ou Pyodide WASM `v0.27.4` (`45s` bootstrap / `5s` exec Python).
 - **Tutor IA Socrático Octopy:** `LessonAiAssistant` integrado à Edge Function `lesson-ai-tutor` (`Gemini`/`OpenAI`, failover multi-chave, máx. 3 interações/lição, rate limit persistente `6 req/min` + fallback degradado `2 req/min`).

@@ -1,0 +1,200 @@
+// Preferências de voz por dispositivo: dispositivos de áudio, volumes e processamento do microfone.
+
+import {
+  clampNumber,
+  createDevicePrefsStore,
+  readBoolean,
+  readDeviceId,
+} from "@/modules/settings/device-prefs-store";
+
+export const VOICE_VOLUME_MIN = 0;
+export const VOICE_VOLUME_MAX = 200;
+
+export interface VoicePrefs {
+  inputDeviceId: string;
+  outputDeviceId: string;
+  /** Ganho do próprio microfone em %, 100 = sem alteração. */
+  inputVolume: number;
+  /** Volume dos participantes da chamada em %, acima de 100 amplifica. */
+  outputVolume: number;
+  echoCancellation: boolean;
+  noiseSuppression: boolean;
+  autoGainControl: boolean;
+  joinMuted: boolean;
+}
+
+export const DEFAULT_VOICE_PREFS: VoicePrefs = {
+  inputDeviceId: "",
+  outputDeviceId: "",
+  inputVolume: 100,
+  outputVolume: 100,
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  joinMuted: false,
+};
+
+export function normalizeVoicePrefs(raw: unknown): VoicePrefs {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_VOICE_PREFS };
+  }
+  const record = raw as Record<string, unknown>;
+  return {
+    inputDeviceId: readDeviceId(record.inputDeviceId),
+    outputDeviceId: readDeviceId(record.outputDeviceId),
+    inputVolume: clampNumber(
+      record.inputVolume,
+      VOICE_VOLUME_MIN,
+      VOICE_VOLUME_MAX,
+      DEFAULT_VOICE_PREFS.inputVolume,
+    ),
+    outputVolume: clampNumber(
+      record.outputVolume,
+      VOICE_VOLUME_MIN,
+      VOICE_VOLUME_MAX,
+      DEFAULT_VOICE_PREFS.outputVolume,
+    ),
+    echoCancellation: readBoolean(
+      record.echoCancellation,
+      DEFAULT_VOICE_PREFS.echoCancellation,
+    ),
+    noiseSuppression: readBoolean(
+      record.noiseSuppression,
+      DEFAULT_VOICE_PREFS.noiseSuppression,
+    ),
+    autoGainControl: readBoolean(
+      record.autoGainControl,
+      DEFAULT_VOICE_PREFS.autoGainControl,
+    ),
+    joinMuted: readBoolean(record.joinMuted, DEFAULT_VOICE_PREFS.joinMuted),
+  };
+}
+
+export const voicePrefsStore = createDevicePrefsStore<VoicePrefs>({
+  key: "codit:voice-prefs:v1",
+  defaults: DEFAULT_VOICE_PREFS,
+  normalize: normalizeVoicePrefs,
+});
+
+export function isDefaultVoicePrefs(prefs: VoicePrefs): boolean {
+  return (Object.keys(DEFAULT_VOICE_PREFS) as Array<keyof VoicePrefs>).every(
+    (key) => prefs[key] === DEFAULT_VOICE_PREFS[key],
+  );
+}
+
+export function buildMicrophoneConstraints(
+  prefs: VoicePrefs,
+): MediaTrackConstraints {
+  return {
+    echoCancellation: prefs.echoCancellation,
+    noiseSuppression: prefs.noiseSuppression,
+    autoGainControl: prefs.autoGainControl,
+    ...(prefs.inputDeviceId
+      ? { deviceId: { ideal: prefs.inputDeviceId } }
+      : {}),
+  };
+}
+
+type AudioContextCtor = typeof AudioContext;
+
+function resolveAudioContextCtor(): AudioContextCtor | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  const globalWindow = window as typeof window & {
+    webkitAudioContext?: AudioContextCtor;
+  };
+  return globalWindow.AudioContext ?? globalWindow.webkitAudioContext ?? null;
+}
+
+/**
+ * Aplica o ganho do microfone (0-200%) via Web Audio. Retorna o stream original
+ * quando o ganho é 100% ou quando Web Audio não está disponível. Ao parar a faixa
+ * processada, as faixas originais e o contexto de áudio são encerrados juntos.
+ */
+export function applyMicrophoneGain(
+  source: MediaStream,
+  percent: number,
+): MediaStream {
+  const Ctor = resolveAudioContextCtor();
+  if (percent === 100 || !Ctor) {
+    return source;
+  }
+
+  try {
+    const context = new Ctor();
+    const input = context.createMediaStreamSource(source);
+    const gain = context.createGain();
+    gain.gain.value = Math.max(0, percent) / 100;
+    const destination = context.createMediaStreamDestination();
+    input.connect(gain);
+    gain.connect(destination);
+
+    const processed = destination.stream;
+    const processedTrack = processed.getAudioTracks()[0];
+    if (!processedTrack) {
+      void context.close().catch(() => undefined);
+      return source;
+    }
+
+    void context.resume().catch(() => undefined);
+
+    const originalStop = processedTrack.stop.bind(processedTrack);
+    processedTrack.stop = () => {
+      originalStop();
+      for (const track of source.getTracks()) {
+        track.stop();
+      }
+      void context.close().catch(() => undefined);
+    };
+    return processed;
+  } catch {
+    return source;
+  }
+}
+
+export function supportsOutputDeviceSelection(): boolean {
+  return (
+    typeof HTMLMediaElement !== "undefined" &&
+    typeof (HTMLMediaElement.prototype as { setSinkId?: unknown }).setSinkId ===
+      "function"
+  );
+}
+
+export interface AudioDeviceOption {
+  deviceId: string;
+  label: string;
+}
+
+export async function listAudioDevices(): Promise<{
+  inputs: AudioDeviceOption[];
+  outputs: AudioDeviceOption[];
+  labelsHidden: boolean;
+}> {
+  if (
+    typeof navigator === "undefined" ||
+    typeof navigator.mediaDevices?.enumerateDevices !== "function"
+  ) {
+    return { inputs: [], outputs: [], labelsHidden: false };
+  }
+
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  const toOption = (device: MediaDeviceInfo, index: number, kind: string) => ({
+    deviceId: device.deviceId,
+    label: device.label || `${kind} ${index + 1}`,
+  });
+  const audioInputs = devices.filter((device) => device.kind === "audioinput");
+  const audioOutputs = devices.filter(
+    (device) => device.kind === "audiooutput",
+  );
+
+  return {
+    inputs: audioInputs.map((device, index) =>
+      toOption(device, index, "Microfone"),
+    ),
+    outputs: audioOutputs.map((device, index) =>
+      toOption(device, index, "Saída de áudio"),
+    ),
+    labelsHidden: audioInputs.length > 0 && audioInputs.every((d) => !d.label),
+  };
+}

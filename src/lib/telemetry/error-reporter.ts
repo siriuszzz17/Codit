@@ -1,5 +1,6 @@
 import type { ProblemDetails } from "@/lib/problem-details";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { privacyControlsStore } from "@/modules/settings/privacy-settings";
 
 export const MAX_TELEMETRY_REPORTS_PER_SESSION = 5;
 const MAX_MESSAGE_LENGTH = 300;
@@ -184,6 +185,10 @@ async function dispatchSanitizedPayload(
   payload: SanitizedErrorPayload,
 ): Promise<boolean> {
   if (sessionReportCount >= MAX_TELEMETRY_REPORTS_PER_SESSION) {
+    return false;
+  }
+
+  if (!privacyControlsStore.read().errorTelemetry) {
     return false;
   }
 

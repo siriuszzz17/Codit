@@ -899,3 +899,29 @@ input[type="number"]::-webkit-outer-spin-button {
 .codit-profile-font-scope {
   font-family: var(--profile-font-family, inherit);
 }
+
+/* Preferências de acessibilidade (Configurações > Acessibilidade) */
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+html:root[data-high-contrast="true"] {
+  --border-subtle: var(--border-strong);
+  --text-muted: color-mix(in srgb, var(--text-primary) 78%, var(--bg-canvas));
+  --text-secondary: color-mix(in srgb, var(--text-primary) 92%, var(--bg-canvas));
+}
+
+html[data-underline-links="true"] a:not([role="button"]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-strong-focus="true"] :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent-primary);
+  outline-offset: 3px;
+}

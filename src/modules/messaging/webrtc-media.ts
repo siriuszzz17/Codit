@@ -4,6 +4,11 @@
 // ==============================================================================
 
 import "@/lib/codit-native-bridge";
+import {
+  applyMicrophoneGain,
+  buildMicrophoneConstraints,
+  voicePrefsStore,
+} from "@/modules/settings/voice-settings";
 
 const authorizedScreenShareTracks = new WeakSet<MediaStreamTrack>();
 const authorizedCameraTracks = new WeakSet<MediaStreamTrack>();
@@ -87,11 +92,7 @@ async function requestMicrophoneStreamWithFallback(
 ): Promise<MediaStream> {
   try {
     return await mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
+      audio: buildMicrophoneConstraints(voicePrefsStore.read()),
       video: false,
     });
   } catch (error) {
@@ -140,7 +141,7 @@ export async function acquireVoiceMicrophoneStream(
       );
     }
 
-    return stream;
+    return applyMicrophoneGain(stream, voicePrefsStore.read().inputVolume);
   } catch (error) {
     if (error instanceof DOMException) {
       if (

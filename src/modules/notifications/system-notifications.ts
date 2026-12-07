@@ -8,6 +8,7 @@ import {
   ANDROID_HIGH_PRIORITY_CHANNEL_ID,
   hasActiveAndroidPushRegistration,
 } from "@/modules/notifications/push-notification-service";
+import { privacyControlsStore } from "@/modules/settings/privacy-settings";
 import { hasActiveWebPushRegistration } from "@/modules/notifications/web-push-service";
 import {
   buildDailyReminderCopy,
@@ -134,10 +135,15 @@ export function shouldRaiseSystemAlert(
 
 export async function showSystemNotification(
   title: string,
-  body: string | null,
+  rawBody: string | null,
   linkHref: string | null,
   metadata?: SystemNotificationMetadata,
 ): Promise<void> {
+  const body =
+    metadata?.category === "message" &&
+    privacyControlsStore.read().hideMessagePreview
+      ? null
+      : rawBody;
   if (
     typeof window === "undefined" ||
     typeof document === "undefined" ||

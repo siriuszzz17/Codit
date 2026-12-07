@@ -2,9 +2,7 @@
 
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { AppearanceInlinePanel } from "@/components/layout/appearance-menu";
 import { ProfileStyleSections } from "@/components/account/profile-style-sections";
-import { NotificationPreferencesPanel } from "@/components/notifications/notification-preferences-panel";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import type {
   OctopyCompanionMood,
@@ -76,8 +74,7 @@ interface ProfileCustomizerPanelProps {
   onSave: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
-type CustomizerTab =
-  "identity" | "style" | "skills" | "appearance" | "notifications";
+type CustomizerTab = "identity" | "style" | "skills";
 
 const CUSTOMIZER_TABS: ReadonlyArray<{
   id: CustomizerTab;
@@ -86,8 +83,6 @@ const CUSTOMIZER_TABS: ReadonlyArray<{
   { id: "identity", label: "Identidade & Bio" },
   { id: "style", label: "Estilo do Perfil" },
   { id: "skills", label: "Habilidades" },
-  { id: "appearance", label: "Aparência do App" },
-  { id: "notifications", label: "Notificações" },
 ];
 
 function getGoogleAvatarFromUser(user: User): string | null {
@@ -200,11 +195,11 @@ export function ProfileCustomizerPanel({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>
           <h2 className="text-lg font-bold text-foreground sm:text-xl">
-            Personalizar perfil e aplicativo
+            Personalizar perfil
           </h2>
           <p className="text-xs text-muted sm:text-sm">
-            Veja suas mudanças em tempo real no cartão acima ou ajuste o tema e
-            papel de parede do aplicativo.
+            Veja suas mudanças em tempo real no cartão acima. Tema, notificações
+            e voz ficam nas outras categorias do menu.
           </p>
         </div>
 
@@ -642,11 +637,7 @@ export function ProfileCustomizerPanel({
             })}
           </div>
         </div>
-      ) : activeTab === "notifications" ? (
-        <NotificationPreferencesPanel />
-      ) : (
-        <AppearanceInlinePanel />
-      )}
+      ) : null}
 
       {error ? (
         <p
@@ -666,28 +657,26 @@ export function ProfileCustomizerPanel({
         </p>
       ) : null}
 
-      {activeTab !== "appearance" && activeTab !== "notifications" ? (
-        <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row sm:justify-end">
-          {hasUnsavedChanges ? (
-            <button
-              type="button"
-              onClick={onDiscard}
-              disabled={isSaving}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-60"
-            >
-              Descartar alterações
-            </button>
-          ) : null}
-
+      <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row sm:justify-end">
+        {hasUnsavedChanges ? (
           <button
-            type="submit"
-            disabled={isSaving || !isOnline}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-6 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            type="button"
+            onClick={onDiscard}
+            disabled={isSaving}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-60"
           >
-            {isSaving ? "Salvando alterações..." : "Salvar alterações"}
+            Descartar alterações
           </button>
-        </div>
-      ) : null}
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={isSaving || !isOnline}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-6 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isSaving ? "Salvando alterações..." : "Salvar alterações"}
+        </button>
+      </div>
     </form>
   );
 }

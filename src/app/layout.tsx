@@ -15,6 +15,7 @@ import { AuthProvider } from "@/modules/auth/auth-provider";
 import { I18nProvider } from "@/modules/i18n/i18n-provider";
 import { VoiceCallProvider } from "@/modules/messaging/voice-call-provider";
 import { NotificationsProvider } from "@/modules/notifications/notifications-provider";
+import { AccessibilityApplier } from "@/modules/settings/accessibility-applier";
 import { AppearanceProvider } from "@/modules/theme/appearance-provider";
 import "./globals.css";
 
@@ -91,6 +92,7 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${geist.variable} ${jetbrainsMono.variable}`}
     >
       <body className="codit-app-shell bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
+        <AccessibilityApplier />
         <AuthProvider>
           <I18nProvider>
             <AppearanceProvider>
