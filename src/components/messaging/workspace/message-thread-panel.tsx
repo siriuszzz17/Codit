@@ -1103,7 +1103,7 @@ export function MessageThreadPanel({
                               segment.isMention ? (
                                 <strong
                                   key={segmentIndex}
-                                  className="rounded bg-black/10 px-0.5 font-semibold"
+                                  className="font-semibold underline decoration-current/40 decoration-2 underline-offset-2"
                                 >
                                   {segment.text}
                                 </strong>

@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { emitAppToast } from "@/lib/app-toast";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
 import {
+  buildProgressCsv,
   computeProgressPercent,
+  describeDueDate,
   type ClassroomAssignment,
   type ClassroomProgressRow,
   type ClassroomSummary,
@@ -23,11 +26,17 @@ import {
   removeClassroomMember,
   unassignTrackFromClassroom,
 } from "@/modules/classroom/classroom-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface TrackOption {
   id: string;
   title: string;
 }
+
+type PendingConfirm =
+  | { kind: "delete" }
+  | { kind: "leave" }
+  | { kind: "remove"; userId: string; username: string };
 
 const INPUT_CLASS =
   "min-h-9 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none";
@@ -36,16 +45,33 @@ const PRIMARY_BUTTON =
 const GHOST_BUTTON =
   "min-h-9 rounded-md border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] disabled:opacity-50";
 
-function toastError(error: unknown, fallback: string) {
+const DUE_TONE: Record<string, string> = {
+  overdue: "text-[var(--status-error)]",
+  today: "text-[var(--status-warning)]",
+  soon: "text-[var(--status-warning)]",
+  later: "text-[var(--text-muted)]",
+};
+
+function toastError(title: string, error: unknown) {
   emitAppToast({
     tone: "error",
-    title: "Turmas",
-    detail: error instanceof Error ? error.message : fallback,
+    title,
+    detail: error instanceof Error ? error.message : title,
   });
+}
+
+function downloadText(fileName: string, content: string, mime: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function ClassroomsWorkspace() {
   const { user, isLoading } = useAuth();
+  const { t, formatDate } = useI18n();
   const [classrooms, setClassrooms] = useState<ClassroomSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -57,9 +83,13 @@ export function ClassroomsWorkspace() {
   const [progress, setProgress] = useState<ClassroomProgressRow[]>([]);
   const [assignTrackId, setAssignTrackId] = useState("");
   const [assignDue, setAssignDue] = useState("");
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(
+    null,
+  );
 
   const selected = classrooms.find((item) => item.id === selectedId) ?? null;
   const userId = user?.id ?? null;
+  const toastTitle = t("classroom.title");
 
   const loadClassrooms = useCallback(async () => {
     const client = getSupabaseClient();
@@ -70,34 +100,37 @@ export function ClassroomsWorkspace() {
     try {
       setClassrooms(await listMyClassrooms(client));
     } catch (error) {
-      toastError(error, "Não foi possível carregar suas turmas.");
+      toastError(toastTitle, error);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toastTitle]);
 
-  const loadDetail = useCallback(async (classroom: ClassroomSummary) => {
-    const client = getSupabaseClient();
-    if (!client) return;
-    try {
-      const [assignmentRows, progressRows, trackRows] = await Promise.all([
-        listClassroomAssignments(classroom.id, client),
-        classroom.role === "owner"
-          ? getClassroomProgress(classroom.id, client)
-          : Promise.resolve([]),
-        client
-          .from("tracks")
-          .select("id, title")
-          .eq("is_published", true)
-          .order("order_index", { ascending: true }),
-      ]);
-      setAssignments(assignmentRows);
-      setProgress(progressRows);
-      setTracks((trackRows.data ?? []) as TrackOption[]);
-    } catch (error) {
-      toastError(error, "Não foi possível carregar a turma.");
-    }
-  }, []);
+  const loadDetail = useCallback(
+    async (classroom: ClassroomSummary) => {
+      const client = getSupabaseClient();
+      if (!client) return;
+      try {
+        const [assignmentRows, progressRows, trackRows] = await Promise.all([
+          listClassroomAssignments(classroom.id, client),
+          classroom.role === "owner"
+            ? getClassroomProgress(classroom.id, client)
+            : Promise.resolve([]),
+          client
+            .from("tracks")
+            .select("id, title")
+            .eq("is_published", true)
+            .order("order_index", { ascending: true }),
+        ]);
+        setAssignments(assignmentRows);
+        setProgress(progressRows);
+        setTracks((trackRows.data ?? []) as TrackOption[]);
+      } catch (error) {
+        toastError(toastTitle, error);
+      }
+    },
+    [toastTitle],
+  );
 
   useEffect(() => {
     if (!userId) return;
@@ -118,9 +151,83 @@ export function ClassroomsWorkspace() {
     try {
       await action();
     } catch (error) {
-      toastError(error, "Não foi possível concluir a ação.");
+      toastError(toastTitle, error);
     } finally {
       setBusy(false);
+    }
+  }
+
+  function formatDay(isoDate: string) {
+    return formatDate(new Date(`${isoDate.slice(0, 10)}T00:00:00`), {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  }
+
+  function dueLabel(dueDate: string) {
+    const { status, days } = describeDueDate(dueDate);
+    if (status === "overdue") return t("classroom.dueOverdue");
+    if (status === "today") return t("classroom.dueToday");
+    if (status === "soon") return t("classroom.dueSoon", { days });
+    return t("classroom.dueOn", { date: formatDay(dueDate) });
+  }
+
+  async function handleConfirm() {
+    if (!selected || !pendingConfirm) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    const action = pendingConfirm;
+    await run(async () => {
+      if (action.kind === "remove") {
+        await removeClassroomMember(selected.id, action.userId, client);
+        await Promise.all([loadClassrooms(), loadDetail(selected)]);
+      } else {
+        if (action.kind === "delete") {
+          await deleteClassroom(selected.id, client);
+        } else {
+          await leaveClassroom(selected.id, client);
+        }
+        setSelectedId(null);
+        await loadClassrooms();
+      }
+    });
+    setPendingConfirm(null);
+  }
+
+  function handleExportCsv() {
+    if (!selected) return;
+    const csv = buildProgressCsv(progress, {
+      username: t("classroom.csvUser"),
+      name: t("classroom.csvName"),
+      completed: t("classroom.csvCompleted"),
+      total: t("classroom.csvTotal"),
+      percent: t("classroom.csvPercent"),
+      lastActivity: t("classroom.csvLast"),
+    });
+    const safeName = selected.name
+      .normalize("NFD")
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .toLowerCase();
+    downloadText(
+      `turma-${safeName || "codit"}.csv`,
+      csv,
+      "text/csv;charset=utf-8",
+    );
+  }
+
+  async function handleCopyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      emitAppToast({
+        tone: "success",
+        title: toastTitle,
+        detail: t("classroom.codeCopied"),
+        durationMs: 2000,
+      });
+    } catch (error) {
+      toastError(toastTitle, error);
     }
   }
 
@@ -136,31 +243,52 @@ export function ClassroomsWorkspace() {
     return (
       <main className="mx-auto max-w-xl px-4 py-12 text-center">
         <h1 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-          Entre para ver suas turmas
+          {t("classroom.signInTitle")}
         </h1>
         <Link
           href="/auth"
           className="mt-4 inline-flex min-h-9 items-center rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-fg)]"
         >
-          Entrar
+          {t("classroom.signIn")}
         </Link>
       </main>
     );
   }
 
   const trackTitle = (id: string) =>
-    tracks.find((track) => track.id === id)?.title ?? "Trilha";
+    tracks.find((track) => track.id === id)?.title ?? t("classroom.track");
+
+  const confirmCopy =
+    pendingConfirm?.kind === "delete"
+      ? {
+          title: t("classroom.deleteTitle"),
+          description: t("classroom.deleteDescription"),
+          confirm: t("classroom.delete"),
+        }
+      : pendingConfirm?.kind === "leave"
+        ? {
+            title: t("classroom.leaveTitle"),
+            description: t("classroom.leaveDescription"),
+            confirm: t("classroom.leave"),
+          }
+        : pendingConfirm?.kind === "remove"
+          ? {
+              title: t("classroom.removeTitle", {
+                username: pendingConfirm.username,
+              }),
+              description: t("classroom.removeDescription"),
+              confirm: t("classroom.remove"),
+            }
+          : null;
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <header>
         <h1 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
-          Turmas
+          {t("classroom.title")}
         </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Crie uma turma para acompanhar o progresso de alunos nas trilhas, ou
-          entre em uma com o código do professor. O professor vê apenas
-          @usuário, nome e progresso nas trilhas atribuídas.
+        <p className="mt-1 max-w-[70ch] text-sm text-[var(--text-secondary)]">
+          {t("classroom.subtitle")}
         </p>
       </header>
 
@@ -183,7 +311,7 @@ export function ClassroomsWorkspace() {
             htmlFor="classroom-name"
             className="text-xs font-medium text-[var(--text-secondary)]"
           >
-            Nova turma
+            {t("classroom.newLabel")}
           </label>
           <div className="flex gap-2">
             <input
@@ -192,14 +320,14 @@ export function ClassroomsWorkspace() {
               value={newName}
               maxLength={80}
               onChange={(event) => setNewName(event.target.value)}
-              placeholder="Ex.: Lógica 2026"
+              placeholder={t("classroom.newPlaceholder")}
             />
             <button
               type="submit"
               disabled={busy || newName.trim().length < 2}
               className={PRIMARY_BUTTON}
             >
-              Criar
+              {t("classroom.create")}
             </button>
           </div>
         </form>
@@ -222,7 +350,7 @@ export function ClassroomsWorkspace() {
             htmlFor="classroom-code"
             className="text-xs font-medium text-[var(--text-secondary)]"
           >
-            Entrar com código
+            {t("classroom.joinLabel")}
           </label>
           <div className="flex gap-2">
             <input
@@ -230,6 +358,7 @@ export function ClassroomsWorkspace() {
               className={`${INPUT_CLASS} min-w-0 flex-1 font-mono uppercase`}
               value={joinCode}
               maxLength={8}
+              autoComplete="off"
               onChange={(event) => setJoinCode(event.target.value)}
               placeholder="AB12CD34"
             />
@@ -238,7 +367,7 @@ export function ClassroomsWorkspace() {
               disabled={busy || joinCode.trim().length !== 8}
               className={PRIMARY_BUTTON}
             >
-              Entrar
+              {t("classroom.join")}
             </button>
           </div>
         </form>
@@ -248,7 +377,7 @@ export function ClassroomsWorkspace() {
         <div className="h-24 animate-pulse rounded-lg bg-[var(--bg-elevated)]" />
       ) : classrooms.length === 0 ? (
         <p className="rounded-lg border border-dashed border-[var(--border-subtle)] p-6 text-center text-sm text-[var(--text-muted)]">
-          Você ainda não participa de nenhuma turma.
+          {t("classroom.empty")}
         </p>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -269,9 +398,11 @@ export function ClassroomsWorkspace() {
                 </span>
                 <span className="block font-mono text-[11px] text-[var(--text-muted)]">
                   {item.role === "owner"
-                    ? "Professor"
-                    : `Aluno · prof. @${item.owner_username}`}{" "}
-                  · {item.member_count} aluno(s)
+                    ? t("classroom.roleOwner")
+                    : t("classroom.roleMember", {
+                        owner: item.owner_username,
+                      })}{" "}
+                  · {t("classroom.memberCount", { count: item.member_count })}
                 </span>
               </button>
             </li>
@@ -280,25 +411,42 @@ export function ClassroomsWorkspace() {
       )}
 
       {selected ? (
-        <section className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <section
+          aria-labelledby="classroom-detail-title"
+          className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+            <h2
+              id="classroom-detail-title"
+              className="font-display text-lg font-semibold text-[var(--text-primary)]"
+            >
               {selected.name}
             </h2>
-            {selected.role === "owner" ? (
-              <span className="rounded-md border border-[var(--border-subtle)] px-2 py-1 font-mono text-xs text-[var(--text-primary)]">
-                Código: {selected.invite_code}
-              </span>
+            {selected.role === "owner" && selected.invite_code ? (
+              <div className="flex items-center gap-2">
+                <span className="rounded-md border border-[var(--border-subtle)] px-2 py-1 font-mono text-xs text-[var(--text-primary)]">
+                  {t("classroom.code", { code: selected.invite_code })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleCopyCode(selected.invite_code ?? "")
+                  }
+                  className={GHOST_BUTTON}
+                >
+                  {t("classroom.copyCode")}
+                </button>
+              </div>
             ) : null}
           </div>
 
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              Trilhas atribuídas
+              {t("classroom.assignedTitle")}
             </h3>
             {assignments.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
-                Nenhuma trilha atribuída.
+                {t("classroom.noAssignments")}
               </p>
             ) : (
               <ul className="space-y-1.5">
@@ -310,11 +458,14 @@ export function ClassroomsWorkspace() {
                     <span className="min-w-0 truncate text-[var(--text-primary)]">
                       {trackTitle(assignment.track_id)}
                       {assignment.due_date ? (
-                        <span className="ml-2 font-mono text-[11px] text-[var(--text-muted)]">
-                          até{" "}
-                          {new Date(
-                            `${assignment.due_date}T00:00:00`,
-                          ).toLocaleDateString("pt-BR")}
+                        <span
+                          className={`ml-2 font-mono text-[11px] ${
+                            DUE_TONE[
+                              describeDueDate(assignment.due_date).status
+                            ]
+                          }`}
+                        >
+                          {dueLabel(assignment.due_date)}
                         </span>
                       ) : null}
                     </span>
@@ -336,7 +487,7 @@ export function ClassroomsWorkspace() {
                         }
                         className="shrink-0 text-xs text-[var(--text-muted)] hover:text-[var(--status-error)] hover:underline"
                       >
-                        Remover
+                        {t("classroom.remove")}
                       </button>
                     ) : null}
                   </li>
@@ -348,7 +499,7 @@ export function ClassroomsWorkspace() {
                 href="/trilhas"
                 className="inline-block text-xs font-medium text-[var(--accent-primary)] hover:underline"
               >
-                Ir para as trilhas
+                {t("classroom.goToTracks")}
               </Link>
             ) : null}
           </div>
@@ -357,13 +508,13 @@ export function ClassroomsWorkspace() {
             <>
               <div className="flex flex-wrap items-end gap-2">
                 <label className="space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-                  Trilha
+                  {t("classroom.track")}
                   <select
                     className={`${INPUT_CLASS} block`}
                     value={assignTrackId}
                     onChange={(event) => setAssignTrackId(event.target.value)}
                   >
-                    <option value="">Escolha...</option>
+                    <option value="">{t("classroom.choose")}</option>
                     {tracks.map((track) => (
                       <option key={track.id} value={track.id}>
                         {track.title}
@@ -372,7 +523,7 @@ export function ClassroomsWorkspace() {
                   </select>
                 </label>
                 <label className="space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-                  Entrega (opcional)
+                  {t("classroom.dueOptional")}
                   <input
                     type="date"
                     className={`${INPUT_CLASS} block`}
@@ -400,79 +551,94 @@ export function ClassroomsWorkspace() {
                   }
                   className={PRIMARY_BUTTON}
                 >
-                  Atribuir
+                  {t("classroom.assign")}
                 </button>
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Progresso dos alunos
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    {t("classroom.progressTitle")}
+                  </h3>
+                  {progress.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      className={GHOST_BUTTON}
+                    >
+                      {t("classroom.exportCsv")}
+                    </button>
+                  ) : null}
+                </div>
                 {progress.length === 0 ? (
                   <p className="text-xs text-[var(--text-muted)]">
-                    Nenhum aluno ainda. Compartilhe o código da turma.
+                    {t("classroom.noStudents")}
                   </p>
                 ) : (
                   <ul className="space-y-1.5">
-                    {progress.map((row) => {
-                      const percent = computeProgressPercent(row);
-                      return (
-                        <li
-                          key={row.user_id}
-                          className="space-y-1 rounded-md border border-[var(--border-subtle)] px-3 py-2"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-sm">
-                            <span className="min-w-0 truncate text-[var(--text-primary)]">
-                              {row.full_name || row.username}{" "}
-                              <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                                @{row.username}
-                              </span>
-                            </span>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(async () => {
-                                  const client = getSupabaseClient();
-                                  if (!client) return;
-                                  await removeClassroomMember(
-                                    selected.id,
-                                    row.user_id,
-                                    client,
-                                  );
-                                  await Promise.all([
-                                    loadClassrooms(),
-                                    loadDetail(selected),
-                                  ]);
-                                })
-                              }
-                              className="shrink-0 text-xs text-[var(--text-muted)] hover:text-[var(--status-error)] hover:underline"
-                            >
-                              Remover
-                            </button>
-                          </div>
-                          <div
-                            role="progressbar"
-                            aria-label={`Progresso de @${row.username}`}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-valuenow={percent}
-                            className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-elevated)]"
+                    {[...progress]
+                      .sort(
+                        (a, b) =>
+                          computeProgressPercent(b) - computeProgressPercent(a),
+                      )
+                      .map((row) => {
+                        const percent = computeProgressPercent(row);
+                        return (
+                          <li
+                            key={row.user_id}
+                            className="space-y-1 rounded-md border border-[var(--border-subtle)] px-3 py-2"
                           >
+                            <div className="flex items-center justify-between gap-2 text-sm">
+                              <span className="min-w-0 truncate text-[var(--text-primary)]">
+                                {row.full_name || row.username}{" "}
+                                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                                  @{row.username}
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  setPendingConfirm({
+                                    kind: "remove",
+                                    userId: row.user_id,
+                                    username: row.username,
+                                  })
+                                }
+                                className="shrink-0 text-xs text-[var(--text-muted)] hover:text-[var(--status-error)] hover:underline"
+                              >
+                                {t("classroom.remove")}
+                              </button>
+                            </div>
                             <div
-                              className="h-full bg-[var(--accent-primary)]"
-                              style={{ width: `${percent}%` }}
-                            />
-                          </div>
-                          <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                            {row.completed_lessons}/{row.total_lessons} lições
-                            {row.last_activity
-                              ? ` · última atividade ${new Date(row.last_activity).toLocaleDateString("pt-BR")}`
-                              : ""}
-                          </p>
-                        </li>
-                      );
-                    })}
+                              role="progressbar"
+                              aria-label={t("classroom.progressOf", {
+                                username: row.username,
+                              })}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-valuenow={percent}
+                              className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-elevated)]"
+                            >
+                              <div
+                                className="h-full bg-[var(--accent-primary)]"
+                                style={{ width: `${percent}%` }}
+                              />
+                            </div>
+                            <p className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                              {t("classroom.lessonsCount", {
+                                done: row.completed_lessons,
+                                total: row.total_lessons,
+                              })}
+                              {row.last_activity
+                                ? ` · ${t("classroom.lastActivity", {
+                                    date: formatDay(row.last_activity),
+                                  })}`
+                                : ""}
+                            </p>
+                          </li>
+                        );
+                      })}
                   </ul>
                 )}
               </div>
@@ -484,31 +650,31 @@ export function ClassroomsWorkspace() {
               type="button"
               disabled={busy}
               onClick={() =>
-                void run(async () => {
-                  const client = getSupabaseClient();
-                  if (!client) return;
-                  if (selected.role === "owner") {
-                    if (
-                      !window.confirm(
-                        "Excluir esta turma para todos os alunos?",
-                      )
-                    )
-                      return;
-                    await deleteClassroom(selected.id, client);
-                  } else {
-                    await leaveClassroom(selected.id, client);
-                  }
-                  setSelectedId(null);
-                  await loadClassrooms();
+                setPendingConfirm({
+                  kind: selected.role === "owner" ? "delete" : "leave",
                 })
               }
               className={GHOST_BUTTON}
             >
-              {selected.role === "owner" ? "Excluir turma" : "Sair da turma"}
+              {selected.role === "owner"
+                ? t("classroom.delete")
+                : t("classroom.leave")}
             </button>
           </div>
         </section>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmCopy !== null}
+        title={confirmCopy?.title ?? ""}
+        description={confirmCopy?.description ?? ""}
+        confirmLabel={confirmCopy?.confirm ?? ""}
+        cancelLabel={t("classroom.cancel")}
+        destructive
+        busy={busy}
+        onConfirm={() => void handleConfirm()}
+        onCancel={() => setPendingConfirm(null)}
+      />
     </main>
   );
 }
