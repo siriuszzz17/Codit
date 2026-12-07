@@ -129,3 +129,7 @@ AuthProvider                        # Sessão PKCE, ensureProfile(), syncNativeA
 - **DEC-AI-002:** shell, terminal e agentes externos somente no desktop Tauri (webview carrega `../out` local); sem relé de comandos pela web; sidecar autenticado, pastas autorizadas e aprovação explícita.
 - **DEC-AI-003:** provedor só entra no catálogo após avaliação documentada (retenção, treinamento, região, termos SaaS, LGPD, limites); grupos separados: subsidiado pelo Codit, gratuito do provedor, BYOK; proibido somar contas gratuitas; nenhuma promessa de privacidade sem fonte.
 - **DEC-AI-004:** dependências aprovadas (ainda não instaladas): xterm.js e sidecar Node com SDKs oficiais, em adaptadores modulares; avaliar licença, tamanho e memória antes.
+
+## Release do instalador Windows (Octopy)
+
+`npm run release:windows` (`scripts/build-windows-release.mjs`): compila o app (`tauri build --no-bundle`), compacta o `codit.exe` em `installer/src-tauri/payload/codit.exe.gz`, compila o Octopy (`installer/`) e deixa `release-out/Codit_<versão>_x64-setup.exe`. Com `--sign` (e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) gera o `.sig` com `~/.tauri/codit.key`. Publique o `.exe` e o `.sig` no release e copie a assinatura para `platforms.windows-x86_64(-nsis).signature` do `latest.json`. Não suba o NSIS padrão do `tauri build` (6 MB): as releases 0.1.33 a 0.1.36 saíram assim por engano.

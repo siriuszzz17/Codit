@@ -85,3 +85,6 @@ output/
 # Impeccable (local)
 .impeccable/config.local.json
 .impeccable/hook.cache.json
+
+# Saída do build do instalador Windows
+release-out/

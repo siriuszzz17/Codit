@@ -22,6 +22,7 @@
     "installer:test:rust": "cargo test --manifest-path installer/src-tauri/Cargo.toml",
     "installer:dev": "npm --prefix installer run tauri:dev",
     "installer:build": "npm --prefix installer run tauri:build",
+    "release:windows": "node scripts/build-windows-release.mjs",
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android"
   },
