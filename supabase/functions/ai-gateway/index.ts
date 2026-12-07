@@ -8,34 +8,13 @@ import { redactSensitive } from "../_shared/ai/redaction.ts";
 import { validateGatewayRequest, type GatewayRequest } from "../_shared/ai/request.ts";
 import { selectCandidates, type CatalogModel } from "../_shared/ai/router.ts";
 import { createProjectTools, type ProjectSnapshot } from "../_shared/ai/tools.ts";
+import { buildSharedCorsHeaders } from "../_shared/cors.ts";
 
 const MAX_BODY_BYTES = 131_072;
 const MAX_CONCURRENT_PER_USER = 2;
 
-const ALLOWED_CORS_ORIGINS = new Set<string>([
-  "https://codit-omega.vercel.app",
-  "https://localhost",
-  "http://localhost",
-  "capacitor://localhost",
-  "tauri://localhost",
-  "http://tauri.localhost",
-  "https://tauri.localhost",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-]);
-
 function corsHeaders(req: Request): Record<string, string> {
-  const extra = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "").split(",").map((v) => v.trim());
-  const origin = req.headers.get("origin")?.trim() ?? "";
-  return {
-    "Access-Control-Allow-Origin":
-      origin && (ALLOWED_CORS_ORIGINS.has(origin) || extra.includes(origin))
-        ? origin
-        : "https://codit-omega.vercel.app",
-    Vary: "Origin",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-  };
+  return buildSharedCorsHeaders(req);
 }
 
 function json(req: Request, body: unknown, status: number): Response {
@@ -151,7 +130,23 @@ async function mayAssist(projectId: string, userId: string, jwt: string): Promis
   return check.ok && (await check.json()) === true;
 }
 
-const running = new Map<string, number>();
+// Vagas simultâneas por usuário ficam no banco (lease), valendo entre instâncias.
+async function acquireSlot(userId: string): Promise<string | "full" | null> {
+  const res = await rest("/rest/v1/rpc/acquire_ai_gateway_slot", serviceKey(), {
+    method: "POST",
+    body: JSON.stringify({ p_user_id: userId, p_max_concurrent: MAX_CONCURRENT_PER_USER, p_ttl_seconds: 180 }),
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const slot = (await res.json()) as string | null;
+  return typeof slot === "string" ? slot : "full";
+}
+
+function releaseSlot(slot: string): Promise<unknown> {
+  return rest("/rest/v1/rpc/release_ai_gateway_slot", serviceKey(), {
+    method: "POST",
+    body: JSON.stringify({ p_slot_id: slot }),
+  }).catch(() => console.error("[ai-gateway] slot release failed"));
+}
 
 async function handleChat(req: Request, userId: string, jwt: string, input: GatewayRequest) {
   const catalog = await loadCatalog();
@@ -167,14 +162,19 @@ async function handleChat(req: Request, userId: string, jwt: string, input: Gate
     if (!project) return fail(req, 403, "project_forbidden");
   }
 
-  if ((running.get(userId) ?? 0) >= MAX_CONCURRENT_PER_USER) return fail(req, 429, "concurrency");
+  const slot = await acquireSlot(userId);
+  // Sem confirmação de vaga não há execução (falha fechada, como a cota).
+  if (slot === null) return fail(req, 503, "quota_unavailable");
+  if (slot === "full") return fail(req, 429, "concurrency");
   const quota = await rpc<{ allowed: boolean; reason?: string }>("consume_ai_gateway_quota", {
     p_user_id: userId,
     p_billing_source: first.tier,
   });
   // Sem confirmação de cota não há consumo (falha fechada).
-  if (!quota) return fail(req, 503, "quota_unavailable");
-  if (!quota.allowed) return fail(req, 429, quota.reason ?? "rate_limited");
+  if (!quota || !quota.allowed) {
+    await releaseSlot(slot);
+    return quota ? fail(req, 429, quota.reason ?? "rate_limited") : fail(req, 503, "quota_unavailable");
+  }
 
   const clean = (value: string) => (input.redact ? redactSensitive(value) : value);
   const tools = project
@@ -184,7 +184,6 @@ async function handleChat(req: Request, userId: string, jwt: string, input: Gate
   req.signal.addEventListener("abort", () => abort.abort());
   const started = Date.now();
   const audit: Promise<unknown>[] = [];
-  running.set(userId, (running.get(userId) ?? 0) + 1);
 
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -241,7 +240,7 @@ async function handleChat(req: Request, userId: string, jwt: string, input: Gate
         console.error("[ai-gateway] unexpected failure");
         emit({ type: "error", code: "upstream_error" });
       } finally {
-        running.set(userId, Math.max(0, (running.get(userId) ?? 1) - 1));
+        await releaseSlot(slot);
         try {
           controller.close();
         } catch {

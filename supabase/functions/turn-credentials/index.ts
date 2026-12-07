@@ -8,43 +8,14 @@
  *   - CLOUDFLARE_TURN_KEY_API_TOKEN
  *   - SUPABASE_URL e SUPABASE_ANON_KEY (automáticos no Supabase)
  */
+import { buildSharedCorsHeaders } from "../_shared/cors.ts";
 
 const CREDENTIAL_TTL_SECONDS = 4 * 60 * 60;
 const AUTH_TIMEOUT_MS = 5_000;
 const TURN_PROVIDER_TIMEOUT_MS = 8_000;
 
-const ALLOWED_CORS_ORIGINS = new Set<string>([
-  "https://codit-omega.vercel.app",
-  "https://localhost",
-  "http://localhost",
-  "capacitor://localhost",
-  "tauri://localhost",
-  "http://tauri.localhost",
-  "https://tauri.localhost",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-]);
-
-function resolveCorsOrigin(req: Request): string {
-  const extra = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
-  const origin = req.headers.get("origin")?.trim() ?? "";
-  if (origin && (ALLOWED_CORS_ORIGINS.has(origin) || extra.includes(origin))) {
-    return origin;
-  }
-  return "https://codit-omega.vercel.app";
-}
-
 function buildCorsHeaders(req: Request): Record<string, string> {
-  return {
-    "Access-Control-Allow-Origin": resolveCorsOrigin(req),
-    Vary: "Origin",
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-  };
+  return buildSharedCorsHeaders(req);
 }
 
 function jsonResponse(req: Request, status: number, body: unknown): Response {

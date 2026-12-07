@@ -48,44 +48,16 @@ import {
   isCallSessionStillRingingInDb,
   updateCallSessionStatusInDb,
 } from "./supabase-rest.ts";
+import { buildSharedCorsHeaders } from "../_shared/cors.ts";
 
 const VOICE_CALL_RATE_LIMIT_MS = 10_000;
+const MAX_REQUEST_BODY_BYTES = 64 * 1024;
 
 declare const EdgeRuntime:
   { waitUntil?: (promise: Promise<unknown>) => void } | undefined;
 
-const ALLOWED_CORS_ORIGINS = new Set<string>([
-  "https://codit-omega.vercel.app",
-  "https://localhost",
-  "http://localhost",
-  "capacitor://localhost",
-  "tauri://localhost",
-  "http://tauri.localhost",
-  "https://tauri.localhost",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-]);
-
-function resolveCorsOrigin(req?: Request): string {
-  const extra = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
-  const origin = req?.headers.get("origin")?.trim() ?? "";
-  if (origin && (ALLOWED_CORS_ORIGINS.has(origin) || extra.includes(origin))) {
-    return origin;
-  }
-  return "https://codit-omega.vercel.app";
-}
-
 function buildCorsHeaders(req?: Request): Record<string, string> {
-  return {
-    "Access-Control-Allow-Origin": resolveCorsOrigin(req),
-    Vary: "Origin",
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-codit-webhook-secret",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-  };
+  return buildSharedCorsHeaders(req, ["x-codit-webhook-secret"]);
 }
 
 let activeRequestForCors: Request | undefined;
@@ -1323,10 +1295,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const supabaseUrl = getRequiredEnv("SUPABASE_URL");
     const serviceKey = getRequiredEnv("SUPABASE_SERVICE_ROLE_KEY");
 
-    const body = (await req.json().catch(() => null)) as Record<
-      string,
-      unknown
-    > | null;
+    // Webhooks e chamadas de voz trazem poucos KB; recusa corpos grandes antes
+    // de interpretar o JSON.
+    const declaredLength = Number(req.headers.get("content-length") ?? "0");
+    if (declaredLength > MAX_REQUEST_BODY_BYTES) {
+      return jsonResponse({ error: "Payload muito grande." }, 413);
+    }
+    const rawBody = await req.text().catch(() => "");
+    if (rawBody.length > MAX_REQUEST_BODY_BYTES) {
+      return jsonResponse({ error: "Payload muito grande." }, 413);
+    }
+    let body: Record<string, unknown> | null = null;
+    try {
+      body = JSON.parse(rawBody) as Record<string, unknown> | null;
+    } catch {
+      body = null;
+    }
     if (!body || typeof body !== "object") {
       return jsonResponse({ error: "Payload JSON inválido." }, 400);
     }

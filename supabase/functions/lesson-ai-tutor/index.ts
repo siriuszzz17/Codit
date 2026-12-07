@@ -32,39 +32,13 @@ import {
   type LessonTutorInput,
   type ProviderConfig,
 } from "./helpers.ts";
+import { buildSharedCorsHeaders } from "../_shared/cors.ts";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const ALLOWED_CORS_ORIGINS = new Set<string>([
-  "https://codit-omega.vercel.app",
-  "https://localhost",
-  "http://localhost",
-  "capacitor://localhost",
-  "tauri://localhost",
-  "http://tauri.localhost",
-  "https://tauri.localhost",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-]);
-
 function buildCorsHeaders(req?: Request): Record<string, string> {
-  const extra = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
-  const origin = req?.headers.get("origin")?.trim() ?? "";
-  const allowedOrigin =
-    origin && (ALLOWED_CORS_ORIGINS.has(origin) || extra.includes(origin))
-      ? origin
-      : "https://codit-omega.vercel.app";
-  return {
-    "Access-Control-Allow-Origin": allowedOrigin,
-    Vary: "Origin",
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-  };
+  return buildSharedCorsHeaders(req);
 }
 
 class TutorUpstreamError extends Error {
