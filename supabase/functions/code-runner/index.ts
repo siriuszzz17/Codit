@@ -236,6 +236,10 @@ async function executeOnProvider(
     }
 
     if (!response.ok) {
+      const snippet = (await response.text().catch(() => "")).slice(0, 200);
+      console.error(
+        `[code-runner] provider_http_error provider=${config.provider} status=${response.status} body=${JSON.stringify(snippet)}`,
+      );
       return {
         ok: false,
         status: 503,
@@ -260,6 +264,9 @@ async function executeOnProvider(
         error: "Tempo limite excedido ao aguardar o executor remoto.",
       };
     }
+    console.error(
+      `[code-runner] provider_fetch_failed provider=${config.provider} error=${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`,
+    );
     return {
       ok: false,
       status: 503,
