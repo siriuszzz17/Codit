@@ -1,0 +1,9 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "android/app/src/main/assets/public/**"
+    ],
+    "ignoreValues": []
+  }
+}
