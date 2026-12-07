@@ -26,6 +26,9 @@ import {
   fetchAcceptedFriendIds,
 } from "@/modules/messaging/messaging-service-core";
 
+const ISO_TIMESTAMP_PATTERN =
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}(?::?\d{2})?)$/;
+
 export async function listConversationMessages(
   userId: string,
   conversationId: string,
@@ -54,6 +57,11 @@ export async function listConversationMessages(
 
   if (options?.before?.createdAt) {
     const beforeCreatedAt = options.before.createdAt;
+    // O cursor entra num filtro `or(...)` do PostgREST: só aceita timestamp ISO,
+    // para que vírgulas/parênteses não injetem condições extras.
+    if (!ISO_TIMESTAMP_PATTERN.test(beforeCreatedAt)) {
+      throw new MessagingValidationError("Cursor de mensagem inválido.");
+    }
     const beforeId = options.before.id
       ? assertValidUuid(options.before.id, "Cursor de mensagem")
       : null;
