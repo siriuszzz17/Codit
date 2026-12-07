@@ -9,6 +9,7 @@ export const MAX_CODIGO_CHARS = 10_000;
 export const MAX_MENSAGEM_CHARS = 500;
 export const MAX_FAILED_CASES = 8;
 export const MAX_CASE_FIELD_CHARS = 240;
+export const MAX_RASTREIO_CHARS = 1_500;
 
 export const RATE_LIMIT_WINDOW_MS = 60_000;
 export const RATE_LIMIT_MAX_REQUESTS = 6;
@@ -48,6 +49,7 @@ export const LESSON_TUTOR_SYSTEM_PROMPT = [
   "2. Indique apenas o próximo passo lógico ou pergunta guia para o aluno corrigir sozinho.",
   "3. PROIBIDO entregar o código da solução pronta, reescrever a função completa ou fornecer trechos copiáveis que resolvam o exercício.",
   "4. Sem saudações, sem elogios genéricos e sem repetir o enunciado.",
+  "5. Se houver [RASTREIO], use a linha e os valores das variáveis para mostrar onde a execução se afasta do esperado.",
 ].join("\n");
 
 export interface FailedTestCaseInput {
@@ -62,6 +64,8 @@ export interface LessonTutorInput {
   codigoAtual: string;
   casosFalhados: FailedTestCaseInput[];
   mensagemUsuario: string;
+  /** Resumo do passo a passo gerado no navegador (opcional). */
+  rastreio?: string;
 }
 
 export type ValidationResult<T> =
@@ -181,6 +185,17 @@ export function validateLessonTutorInput(
     }
   }
 
+  let rastreio = "";
+  if (body.rastreio !== undefined && body.rastreio !== null) {
+    if (typeof body.rastreio !== "string") {
+      return { ok: false, error: "O campo 'rastreio' deve ser texto." };
+    }
+    if (body.rastreio.length > MAX_RASTREIO_CHARS * 2) {
+      return { ok: false, error: "O passo a passo enviado é grande demais." };
+    }
+    rastreio = compactText(body.rastreio, MAX_RASTREIO_CHARS);
+  }
+
   return {
     ok: true,
     data: {
@@ -188,6 +203,7 @@ export function validateLessonTutorInput(
       codigoAtual: compactText(body.codigoAtual, MAX_CODIGO_CHARS),
       casosFalhados,
       mensagemUsuario,
+      ...(rastreio ? { rastreio } : {}),
     },
   };
 }
@@ -209,6 +225,10 @@ export function buildCompactTutorUserPrompt(input: LessonTutorInput): string {
     parts.push(`[FALHAS]\n${failedLines.join("\n")}`);
   } else {
     parts.push("[FALHAS]\nNenhum caso falhado informado.");
+  }
+
+  if (input.rastreio) {
+    parts.push(`[RASTREIO]\n${input.rastreio}`);
   }
 
   parts.push(`[DUVIDA]\n${input.mensagemUsuario}`);
@@ -288,21 +308,126 @@ export class UserRateLimiter {
   }
 }
 
-export function buildGeminiRequestBody(input: LessonTutorInput) {
+export interface ProviderPrompt {
+  system: string;
+  user: string;
+  maxTokens: number;
+  temperature: number;
+  /** Pede resposta em JSON (geração de exercício). */
+  json?: boolean;
+}
+
+export function buildTutorPrompt(input: LessonTutorInput): ProviderPrompt {
+  return {
+    system: LESSON_TUTOR_SYSTEM_PROMPT,
+    user: buildCompactTutorUserPrompt(input),
+    maxTokens: MAX_OUTPUT_TOKENS,
+    temperature: 0.25,
+  };
+}
+
+export function buildGeminiPromptBody(prompt: ProviderPrompt) {
   return {
     system_instruction: {
-      parts: [{ text: LESSON_TUTOR_SYSTEM_PROMPT }],
+      parts: [{ text: prompt.system }],
     },
     contents: [
       {
         role: "user",
-        parts: [{ text: buildCompactTutorUserPrompt(input) }],
+        parts: [{ text: prompt.user }],
       },
     ],
     generationConfig: {
-      temperature: 0.25,
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      temperature: prompt.temperature,
+      maxOutputTokens: prompt.maxTokens,
+      ...(prompt.json ? { responseMimeType: "application/json" } : {}),
     },
+  };
+}
+
+export function buildGeminiRequestBody(input: LessonTutorInput) {
+  return buildGeminiPromptBody(buildTutorPrompt(input));
+}
+
+// ---------------------------------------------------------------------------
+// Geração de exercício para turmas (modo "gerar_exercicio")
+// ---------------------------------------------------------------------------
+
+export const EXERCISE_MAX_OUTPUT_TOKENS = 1_800;
+export const MAX_TEMA_CHARS = 300;
+export const MAX_OBSERVACOES_CHARS = 400;
+
+export type ExerciseLanguage = "javascript" | "python";
+export type ExerciseLevel = "beginner" | "intermediate" | "advanced";
+
+export interface ExerciseGeneratorInput {
+  tema: string;
+  linguagem: ExerciseLanguage;
+  nivel: ExerciseLevel;
+  observacoes: string;
+}
+
+export const EXERCISE_GENERATOR_SYSTEM_PROMPT = [
+  "Você cria exercícios curtos de programação para professores do Codit, em português (pt-BR).",
+  "Responda SOMENTE com um objeto JSON válido, sem markdown, com as chaves:",
+  'title (string até 80), summary (string até 200), content_md (markdown com seções "## Objetivo" e "## Regras"),',
+  "starter_code (assinatura da função e corpo vazio), solution_code (solução correta e simples),",
+  "test_cases (lista de 3 a 6 objetos {id, label, expression, expected}), hints (lista de 1 a 3 objetos {level, title, content}),",
+  "concepts (lista de 1 a 4 slugs entre: condicionais, lacos, strings, listas, objetos, recursao, matematica, funcoes).",
+  "Regras: expression chama a função com argumentos literais; expected é um valor JSON (número, texto, booleano, lista ou objeto);",
+  "ids dos casos em kebab-case; inclua um caso de borda; nenhum caso depende de aleatoriedade, data ou entrada do usuário;",
+  "as dicas não revelam a solução completa; level das dicas é 1, 2 ou 3.",
+].join("\n");
+
+export function validateExerciseGeneratorInput(
+  raw: unknown,
+): ValidationResult<ExerciseGeneratorInput> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return { ok: false, error: "Payload JSON inválido." };
+  }
+  const body = raw as Record<string, unknown>;
+  const tema = typeof body.tema === "string" ? body.tema.trim() : "";
+  if (tema.length < 3 || tema.length > MAX_TEMA_CHARS) {
+    return { ok: false, error: `Descreva o exercício em 3 a ${MAX_TEMA_CHARS} caracteres.` };
+  }
+  if (body.linguagem !== "javascript" && body.linguagem !== "python") {
+    return { ok: false, error: "Linguagem deve ser javascript ou python." };
+  }
+  const nivel = body.nivel ?? "beginner";
+  if (nivel !== "beginner" && nivel !== "intermediate" && nivel !== "advanced") {
+    return { ok: false, error: "Nível inválido." };
+  }
+  const observacoes =
+    typeof body.observacoes === "string" ? body.observacoes.trim() : "";
+  if (observacoes.length > MAX_OBSERVACOES_CHARS) {
+    return { ok: false, error: `Observações com no máximo ${MAX_OBSERVACOES_CHARS} caracteres.` };
+  }
+  return {
+    ok: true,
+    data: { tema, linguagem: body.linguagem, nivel, observacoes },
+  };
+}
+
+const LEVEL_LABELS: Record<ExerciseLevel, string> = {
+  beginner: "iniciante",
+  intermediate: "intermediário",
+  advanced: "avançado",
+};
+
+export function buildExercisePrompt(input: ExerciseGeneratorInput): ProviderPrompt {
+  const language = input.linguagem === "python" ? "Python 3" : "JavaScript";
+  const user = [
+    `[LINGUAGEM]\n${language}`,
+    `[NIVEL]\n${LEVEL_LABELS[input.nivel]}`,
+    `[TEMA]\n${input.tema}`,
+    ...(input.observacoes ? [`[OBSERVACOES]\n${input.observacoes}`] : []),
+  ].join("\n\n");
+  return {
+    system: EXERCISE_GENERATOR_SYSTEM_PROMPT,
+    user,
+    maxTokens: EXERCISE_MAX_OUTPUT_TOKENS,
+    temperature: 0.4,
+    json: true,
   };
 }
 
@@ -328,19 +453,27 @@ export function extractGeminiReply(payload: unknown): string | null {
   return text || null;
 }
 
-export function buildOpenAiRequestBody(
-  input: LessonTutorInput,
+export function buildOpenAiPromptBody(
+  prompt: ProviderPrompt,
   model: string = DEFAULT_OPENAI_MODEL,
 ) {
   return {
     model,
-    temperature: 0.25,
-    max_tokens: MAX_OUTPUT_TOKENS,
+    temperature: prompt.temperature,
+    max_tokens: prompt.maxTokens,
+    ...(prompt.json ? { response_format: { type: "json_object" } } : {}),
     messages: [
-      { role: "system", content: LESSON_TUTOR_SYSTEM_PROMPT },
-      { role: "user", content: buildCompactTutorUserPrompt(input) },
+      { role: "system", content: prompt.system },
+      { role: "user", content: prompt.user },
     ],
   };
+}
+
+export function buildOpenAiRequestBody(
+  input: LessonTutorInput,
+  model: string = DEFAULT_OPENAI_MODEL,
+) {
+  return buildOpenAiPromptBody(buildTutorPrompt(input), model);
 }
 
 export function extractOpenAiReply(payload: unknown): string | null {

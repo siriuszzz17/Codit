@@ -204,3 +204,12 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 
 ## Correção `set_user_admin_role` (`20261209000002`)
 - Produção tem `profiles.full_name` como `TEXT` (migrações declaram `VARCHAR(120)`). Funções `RETURNS TABLE` precisam de cast explícito nas colunas de `profiles`.
+
+## Diferenciais de aprendizagem (`20261210000001`)
+- **Conceitos:** `lessons.concepts TEXT[]` (máx. 6, índice GIN, backfill por palavra-chave) e RPC `get_concept_mastery()` (conclusão, falhas em `exercise_submissions`, revisões SM-2 e próxima lição por conceito).
+- **Exercícios da turma:** `tracks.classroom_id` (trilha privada `turma-<hex>` por turma, RLS `tracks_select_classroom`, `can_access_track`); fica fora do desafio diário e de certificados. RPCs `upsert_classroom_lesson`, `archive_classroom_lesson`, `list_classroom_lessons` (só o dono; inclui a solução).
+- **Replay (LGPD):** `classroom_members.replay_consent` + tabela `lesson_attempt_timelines` (eventos JSONB ≤256 KB, 20 por lição, retenção 90 dias). Professor só vê com consentimento e em lição de trilha atribuída (`can_view_attempt_timelines`). RPCs `save_lesson_attempt_timeline` (30/10 min), `set_classroom_replay_consent`, `list_attempt_timelines`, `get_attempt_timeline`.
+- **Aula ao vivo:** `classroom_live_sessions` (1 ativa por turma) e `classroom_live_status` (PK sessão+aluno; RLS: o próprio aluno ou o dono). RPCs `start_/end_classroom_live_session`, `get_my_active_live_sessions`, `report_classroom_live_status`, `send_classroom_live_note`.
+- **Duelos:** `code_duels` (pending 24 h, active 30 min; categoria de notificação `duel`). Vitória só com `exercise_submissions` aprovada após `started_at`. RPCs `create_/respond_/cancel_code_duel`, `report_code_duel_progress`, `list_my_code_duels`.
+- **Certificados:** `track_certificates` (código `CDT-XXXX-XXXX-XXXX`, único por usuário+trilha, só trilhas públicas concluídas). `issue_track_certificate`, `verify_track_certificate` (anon), `list_user_certificates` (respeita bloqueios).
+- **Manutenção:** `purge_expired_learning_data()` via pg_cron `codit-purge-learning-data` (06:45 UTC); exportação LGPD inclui as novas tabelas.

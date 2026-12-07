@@ -29,6 +29,7 @@ function isUnblockedConsentPath(pathname: string | null): boolean {
   const normalized = pathname.replace(/\/+$/, "") || "/";
   return (
     normalized === "/privacidade" ||
+    normalized === "/certificado" ||
     normalized === "/auth" ||
     normalized.startsWith("/auth/")
   );

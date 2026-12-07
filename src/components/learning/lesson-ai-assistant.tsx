@@ -27,6 +27,9 @@ interface LessonAiAssistantProps {
   failedCases: readonly FailedCasePayload[];
   isAuthenticated: boolean;
   onHintLevelChange?: (level: number) => void;
+  /** Resumo do passo a passo aberto; vai junto com a próxima pergunta. */
+  traceSummary?: string | null;
+  traceLabel?: string | null;
 }
 
 export function LessonAiAssistant({
@@ -35,6 +38,8 @@ export function LessonAiAssistant({
   failedCases,
   isAuthenticated,
   onHintLevelChange,
+  traceSummary = null,
+  traceLabel = null,
 }: LessonAiAssistantProps) {
   const { t } = useI18n();
   const [question, setQuestion] = useState("");
@@ -71,6 +76,7 @@ export function LessonAiAssistant({
           codigoAtual,
           casosFalhados: [...failedCases],
           ...(trimmedQuestion ? { mensagemUsuario: trimmedQuestion } : {}),
+          ...(traceSummary ? { rastreio: traceSummary } : {}),
         },
         client,
       );
@@ -215,6 +221,13 @@ export function LessonAiAssistant({
               {t("tutor.limitReached")}
             </p>
           ) : (
+            <>
+            {traceSummary ? (
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                O Octopy vai ler o passo a passo
+                {traceLabel ? ` de “${traceLabel}”` : ""} junto com seu código.
+              </p>
+            ) : null}
             <form
               onSubmit={(event) => void handleAskAi(event)}
               className="flex flex-col gap-2 sm:flex-row sm:items-center"
@@ -237,6 +250,7 @@ export function LessonAiAssistant({
                 {loading ? t("common.loading") : t("tutor.send")}
               </button>
             </form>
+            </>
           )}
         </div>
       ) : null}

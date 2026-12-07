@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ClassroomLessonsPanel } from "@/components/classroom/classroom-lessons-panel";
+import { ClassroomLiveBoard } from "@/components/classroom/classroom-live-board";
+import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { emitAppToast } from "@/lib/app-toast";
 import { saveFile } from "@/modules/downloads/download-manager";
@@ -24,9 +27,12 @@ import {
   leaveClassroom,
   listClassroomAssignments,
   listMyClassrooms,
+  listReplayConsents,
   removeClassroomMember,
+  setClassroomReplayConsent,
   unassignTrackFromClassroom,
 } from "@/modules/classroom/classroom-service";
+import type { ClassroomLesson } from "@/modules/classroom/classroom-lesson-service";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface TrackOption {
@@ -84,6 +90,14 @@ export function ClassroomsWorkspace() {
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(
     null,
   );
+  const [classroomLessons, setClassroomLessons] = useState<ClassroomLesson[]>([]);
+  const [replayConsents, setReplayConsents] = useState<Map<string, boolean>>(
+    () => new Map(),
+  );
+  const [replayTarget, setReplayTarget] = useState<{
+    userId: string;
+    username: string;
+  } | null>(null);
 
   const selected = classrooms.find((item) => item.id === selectedId) ?? null;
   const userId = user?.id ?? null;
@@ -109,7 +123,7 @@ export function ClassroomsWorkspace() {
       const client = getSupabaseClient();
       if (!client) return;
       try {
-        const [assignmentRows, progressRows, trackRows] = await Promise.all([
+        const [assignmentRows, progressRows, trackRows, consentRows] = await Promise.all([
           listClassroomAssignments(classroom.id, client),
           classroom.role === "owner"
             ? getClassroomProgress(classroom.id, client)
@@ -118,11 +132,17 @@ export function ClassroomsWorkspace() {
             .from("tracks")
             .select("id, title")
             .eq("is_published", true)
+            // Trilhas privadas de outras turmas não podem ser atribuídas aqui.
+            .or(`classroom_id.is.null,classroom_id.eq.${classroom.id}`)
             .order("order_index", { ascending: true }),
+          listReplayConsents(classroom.id, client).catch(
+            () => new Map<string, boolean>(),
+          ),
         ]);
         setAssignments(assignmentRows);
         setProgress(progressRows);
         setTracks((trackRows.data ?? []) as TrackOption[]);
+        setReplayConsents(consentRows);
       } catch (error) {
         toastError(toastTitle, error);
       }
@@ -502,6 +522,32 @@ export function ClassroomsWorkspace() {
             ) : null}
           </div>
 
+          {selected.role === "member" && userId ? (
+            <div className="space-y-1.5 rounded-md border border-[var(--border-subtle)] p-3">
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={replayConsents.get(userId) === true}
+                  disabled={busy}
+                  onChange={(event) => {
+                    const consent = event.target.checked;
+                    void run(async () => {
+                      const client = getSupabaseClient();
+                      if (!client) return;
+                      await setClassroomReplayConsent(selected.id, consent, client);
+                      setReplayConsents((current) => new Map(current).set(userId, consent));
+                    });
+                  }}
+                  className="size-4 accent-[var(--accent-primary)]"
+                />
+                {t("classroom.replay.consentLabel")}
+              </label>
+              <p className="max-w-[65ch] text-xs leading-relaxed text-[var(--text-secondary)]">
+                {t("classroom.replay.consentHint")}
+              </p>
+            </div>
+          ) : null}
+
           {selected.role === "owner" ? (
             <>
               <div className="flex flex-wrap items-end gap-2">
@@ -553,6 +599,22 @@ export function ClassroomsWorkspace() {
                 </button>
               </div>
 
+              <ClassroomLessonsPanel
+                key={`lessons-${selected.id}`}
+                classroomId={selected.id}
+                onLessonsChange={setClassroomLessons}
+              />
+
+              <ClassroomLiveBoard
+                key={`live-${selected.id}`}
+                classroomId={selected.id}
+                students={progress}
+                lessons={classroomLessons.map((lesson) => ({
+                  id: lesson.id,
+                  title: lesson.title,
+                }))}
+              />
+
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -593,20 +655,40 @@ export function ClassroomsWorkspace() {
                                   @{row.username}
                                 </span>
                               </span>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() =>
-                                  setPendingConfirm({
-                                    kind: "remove",
-                                    userId: row.user_id,
-                                    username: row.username,
-                                  })
-                                }
-                                className="shrink-0 text-xs text-[var(--text-muted)] hover:text-[var(--status-error)] hover:underline"
-                              >
-                                {t("classroom.remove")}
-                              </button>
+                              <span className="flex shrink-0 items-center gap-3">
+                                {replayConsents.get(row.user_id) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setReplayTarget({
+                                        userId: row.user_id,
+                                        username: row.username,
+                                      })
+                                    }
+                                    className="text-xs text-[var(--accent-primary)] hover:underline"
+                                  >
+                                    {t("classroom.replay.view")}
+                                  </button>
+                                ) : (
+                                  <span className="hidden font-mono text-[11px] text-[var(--text-muted)] sm:inline">
+                                    {t("classroom.replay.noConsent")}
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    setPendingConfirm({
+                                      kind: "remove",
+                                      userId: row.user_id,
+                                      username: row.username,
+                                    })
+                                  }
+                                  className="text-xs text-[var(--text-muted)] hover:text-[var(--status-error)] hover:underline"
+                                >
+                                  {t("classroom.remove")}
+                                </button>
+                              </span>
                             </div>
                             <div
                               role="progressbar"
@@ -660,6 +742,18 @@ export function ClassroomsWorkspace() {
             </button>
           </div>
         </section>
+      ) : null}
+
+      {replayTarget ? (
+        <AttemptReplayDialog
+          open
+          onClose={() => setReplayTarget(null)}
+          userId={replayTarget.userId}
+          lessonId={null}
+          title={t("classroom.replay.dialogTitle", {
+            username: replayTarget.username,
+          })}
+        />
       ) : null}
 
       <ConfirmDialog

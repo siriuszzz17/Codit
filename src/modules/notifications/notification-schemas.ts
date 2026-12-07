@@ -15,6 +15,7 @@ export const NOTIFICATION_CATEGORY_KEYS = [
   "group_invites",
   "classrooms",
   "achievements",
+  "duels",
 ] as const;
 
 export type NotificationPreferenceCategoryKey =
@@ -85,6 +86,12 @@ export const NOTIFICATION_CATEGORY_CATALOG: ReadonlyArray<NotificationCategoryMe
       rowCategory: "achievement",
       label: "Conquistas",
       description: "Títulos desbloqueados por você.",
+    },
+    {
+      key: "duels",
+      rowCategory: "duel",
+      label: "Duelos de código",
+      description: "Desafios de amigos e o resultado dos duelos.",
     },
   ];
 
@@ -163,6 +170,7 @@ export function createDefaultNotificationPreferences(): NotificationPreferences 
       group_invites: true,
       classrooms: true,
       achievements: true,
+      duels: true,
     },
     mutedConversationIds: [],
   };
@@ -193,6 +201,7 @@ export const notificationPreferencesSchema = z.object({
     group_invites: z.boolean(),
     classrooms: z.boolean(),
     achievements: z.boolean(),
+    duels: z.boolean(),
   }),
   mutedConversationIds: z.array(uuidSchema).max(MAX_MUTED_CONVERSATIONS),
 });
@@ -330,6 +339,7 @@ export function normalizeNotificationPreferences(
         rawCategories.achievements,
         defaults.categories.achievements,
       ),
+      duels: pickBoolean(rawCategories.duels, defaults.categories.duels),
     },
     mutedConversationIds: normalizeMutedConversationIds(
       record.mutedConversationIds ?? record.muted_conversation_ids,
@@ -363,6 +373,7 @@ export function toDatabaseNotificationPrefs(
       group_invites: normalized.categories.group_invites,
       classrooms: normalized.categories.classrooms,
       achievements: normalized.categories.achievements,
+      duels: normalized.categories.duels,
     },
     muted_conversation_ids: [...normalized.mutedConversationIds],
   };
@@ -390,6 +401,8 @@ export function mapRowCategoryToPrefKey(
       return "classrooms";
     case "achievement":
       return "achievements";
+    case "duel":
+      return "duels";
   }
 }
 

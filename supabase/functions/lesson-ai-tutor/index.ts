@@ -17,9 +17,11 @@
 
 import {
   AI_REQUEST_TIMEOUT_MS,
-  buildGeminiRequestBody,
-  buildOpenAiRequestBody,
+  buildExercisePrompt,
+  buildGeminiPromptBody,
+  buildOpenAiPromptBody,
   buildProviderChainFromEnv,
+  buildTutorPrompt,
   extractGeminiReply,
   extractOpenAiReply,
   MAX_PAYLOAD_BYTES,
@@ -28,9 +30,10 @@ import {
   RATE_LIMIT_FALLBACK_MAX_REQUESTS,
   RATE_LIMIT_RPC_TIMEOUT_MS,
   UserRateLimiter,
+  validateExerciseGeneratorInput,
   validateLessonTutorInput,
-  type LessonTutorInput,
   type ProviderConfig,
+  type ProviderPrompt,
 } from "./helpers.ts";
 import { buildSharedCorsHeaders } from "../_shared/cors.ts";
 
@@ -184,7 +187,7 @@ function resolveProviderChain(): ProviderConfig[] {
 
 async function callProvider(
   config: ProviderConfig,
-  input: LessonTutorInput,
+  prompt: ProviderPrompt,
 ): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AI_REQUEST_TIMEOUT_MS);
@@ -200,7 +203,7 @@ async function callProvider(
           "Content-Type": "application/json",
           "x-goog-api-key": config.apiKey,
         },
-        body: JSON.stringify(buildGeminiRequestBody(input)),
+        body: JSON.stringify(buildGeminiPromptBody(prompt)),
         signal: controller.signal,
       });
     } else {
@@ -210,7 +213,7 @@ async function callProvider(
           "Content-Type": "application/json",
           Authorization: `Bearer ${config.apiKey}`,
         },
-        body: JSON.stringify(buildOpenAiRequestBody(input, config.model)),
+        body: JSON.stringify(buildOpenAiPromptBody(prompt, config.model)),
         signal: controller.signal,
       });
     }
@@ -322,9 +325,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonResponse(req, { error: "Corpo JSON malformado." }, 400);
   }
 
-  const validated = validateLessonTutorInput(rawBody);
-  if (!validated.ok) {
-    return jsonResponse(req, { error: validated.error }, 400);
+  // modo "gerar_exercicio": professor pede um rascunho de exercício (JSON validado no cliente).
+  let prompt: ProviderPrompt;
+  const mode =
+    typeof rawBody === "object" && rawBody !== null
+      ? (rawBody as { modo?: unknown }).modo
+      : undefined;
+  if (mode === "gerar_exercicio") {
+    const exercise = validateExerciseGeneratorInput(rawBody);
+    if (!exercise.ok) {
+      return jsonResponse(req, { error: exercise.error }, 400);
+    }
+    prompt = buildExercisePrompt(exercise.data);
+  } else {
+    const validated = validateLessonTutorInput(rawBody);
+    if (!validated.ok) {
+      return jsonResponse(req, { error: validated.error }, 400);
+    }
+    prompt = buildTutorPrompt(validated.data);
   }
 
   const providers = keyCooldowns.orderCandidates(resolveProviderChain());
@@ -340,7 +358,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   for (const config of providers) {
     try {
-      const reply = await callProvider(config, validated.data);
+      const reply = await callProvider(config, prompt);
       keyCooldowns.clear(config.slot);
       return jsonResponse(req, { reply }, 200);
     } catch (err) {

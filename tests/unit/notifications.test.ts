@@ -54,8 +54,8 @@ describe("notifications preferences & delivery logic", () => {
   });
 
   it("normalizes camelCase and PostgreSQL snake_case preferences safely", () => {
-    expect(NOTIFICATION_CATEGORY_KEYS).toHaveLength(9);
-    expect(NOTIFICATION_CATEGORY_CATALOG).toHaveLength(9);
+    expect(NOTIFICATION_CATEGORY_KEYS).toHaveLength(10);
+    expect(NOTIFICATION_CATEGORY_CATALOG).toHaveLength(10);
 
     const defaults = createDefaultNotificationPreferences();
     expect(isDefaultNotificationPreferences(defaults)).toBe(true);
@@ -99,6 +99,7 @@ describe("notifications preferences & delivery logic", () => {
         group_invites: true,
         classrooms: true,
         achievements: true,
+        duels: true,
       },
       mutedConversationIds: [CONV_A],
     });
@@ -126,6 +127,7 @@ describe("notifications preferences & delivery logic", () => {
         group_invites: true,
         classrooms: true,
         achievements: true,
+        duels: true,
       },
       muted_conversation_ids: [CONV_A],
     });
