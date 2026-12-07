@@ -92,6 +92,10 @@ export async function joinClassroom(
     p_code: parsed.data,
   });
   if (error) throw toClassroomError(error, "Não foi possível entrar na turma.");
+  if (!data) {
+    // A RPC devolve NULL para código inexistente (a falha conta no limite de 10 por hora).
+    throw new ClassroomServiceError("Código de turma inválido.");
+  }
   return data as string;
 }
 

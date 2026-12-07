@@ -42,7 +42,7 @@ export const adminLessonFormSchema = z.object({
   contentMd: z.string().max(30000),
   starterCode: z.string().max(20000),
   solutionCode: z.string().max(20000),
-  language: z.enum(["javascript", "python", "typescript", "sql"]),
+  language: z.enum(["javascript", "python", "typescript", "sql", "html"]),
   orderIndex: z.coerce.number().int().min(0),
   xpReward: z.coerce.number().int().min(1).max(1000),
   estimatedMinutes: z.coerce.number().int().min(1).max(240),
@@ -70,3 +70,74 @@ export type AdminLessonFormInput = Omit<
   assertions: string;
 };
 export type AdminLessonFormOutput = z.output<typeof adminLessonFormSchema>;
+
+/** Linha editável do editor visual: todos os campos como texto. */
+export type AdminLessonRow = Record<string, string>;
+
+/**
+ * Converte a lista JSON do formulário em linhas editáveis. Campos em `jsonKeys`
+ * viram texto JSON (ex.: `expected`). Retorna null quando o JSON não é uma lista
+ * de objetos, para o editor cair no modo texto.
+ */
+export function rowsFromJson(
+  json: string,
+  keys: readonly string[],
+  jsonKeys: readonly string[] = [],
+): AdminLessonRow[] | null {
+  const text = json.trim();
+  if (!text) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) return null;
+  const rows: AdminLessonRow[] = [];
+  for (const item of parsed) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      return null;
+    }
+    const source = item as Record<string, unknown>;
+    const row: AdminLessonRow = {};
+    for (const key of keys) {
+      const value = source[key];
+      row[key] = jsonKeys.includes(key)
+        ? value === undefined
+          ? ""
+          : JSON.stringify(value)
+        : value === undefined || value === null
+          ? ""
+          : String(value);
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** Inverso de `rowsFromJson`. Texto inválido em campo JSON é salvo como string. */
+export function rowsToJson(
+  rows: readonly AdminLessonRow[],
+  jsonKeys: readonly string[] = [],
+  numberKeys: readonly string[] = [],
+): string {
+  const items = rows.map((row) => {
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(row)) {
+      if (jsonKeys.includes(key)) {
+        try {
+          out[key] = JSON.parse(value);
+        } catch {
+          out[key] = value;
+        }
+      } else if (numberKeys.includes(key)) {
+        const n = Number(value);
+        out[key] = Number.isFinite(n) ? n : value;
+      } else {
+        out[key] = value;
+      }
+    }
+    return out;
+  });
+  return JSON.stringify(items, null, 2);
+}

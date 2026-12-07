@@ -241,6 +241,8 @@ export function buildAssertIframeDocument(
   userCode: string,
   testCases: readonly LessonTestCase[],
   runId: string,
+  /** HTML/CSS do aluno (lições HTML): inserido no body antes do harness. */
+  bodyHtml?: string,
 ): string {
   const harness = escapeScriptCloseTag(
     buildAssertHarnessCode(
@@ -267,7 +269,7 @@ export function buildAssertIframeDocument(
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';${bodyHtml !== undefined ? " style-src 'unsafe-inline'; img-src data:;" : ""}" />
   </head>
   <body>
     <script>
@@ -296,6 +298,7 @@ export function buildAssertIframeDocument(
         }
       });
     </script>
+${bodyHtml ?? ""}
     <script>
 ${harness}
     </script>
@@ -462,6 +465,7 @@ function runWithSandboxedIframe(
   testCases: readonly LessonTestCase[],
   runId: string,
   timeoutMs: number,
+  bodyHtml?: string,
 ): Promise<AssertRunSummary> {
   return new Promise((resolve) => {
     const iframe = document.createElement("iframe");
@@ -495,7 +499,12 @@ function runWithSandboxedIframe(
     }, timeoutMs);
 
     window.addEventListener("message", handleMessage);
-    iframe.srcdoc = buildAssertIframeDocument(userCode, testCases, runId);
+    iframe.srcdoc = buildAssertIframeDocument(
+      userCode,
+      testCases,
+      runId,
+      bodyHtml,
+    );
     document.body.appendChild(iframe);
   });
 }
@@ -530,4 +539,20 @@ export async function runLessonAssertions(
   }
 
   return runWithSandboxedIframe(userCode, testCases, runId, timeoutMs);
+}
+
+/**
+ * Executa lições HTML/CSS: o HTML do aluno é renderizado no iframe sandboxed e cada
+ * caso avalia uma expressão sobre `document` (ex.: `document.querySelector("h1").textContent`).
+ */
+export async function runHtmlLessonAssertions(
+  userHtml: string,
+  testCases: readonly LessonTestCase[],
+  timeoutMs: number = LESSON_ASSERT_TIMEOUT_MS,
+): Promise<AssertRunSummary> {
+  const runId = createRunId();
+  if (typeof window === "undefined") {
+    return buildTimeoutSummary(runId, testCases, timeoutMs);
+  }
+  return runWithSandboxedIframe("", testCases, runId, timeoutMs, userHtml);
 }

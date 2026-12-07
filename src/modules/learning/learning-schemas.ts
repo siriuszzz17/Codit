@@ -11,7 +11,7 @@ export type LessonHint = z.infer<typeof lessonHintSchema>;
 export const lessonTestCaseSchema = z.object({
   id: z.string().trim().min(1).max(40),
   label: z.string().trim().min(1).max(140),
-  expression: z.string().trim().min(1).max(500),
+  expression: z.string().trim().min(1).max(4000),
   expected: z.unknown(),
 });
 

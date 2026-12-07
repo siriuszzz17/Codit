@@ -79,3 +79,57 @@ describe("offline-attempt-queue", () => {
     expect(countOfflineAttempts("u1", storage)).toBe(0);
   });
 });
+
+describe("offline-attempt-queue: falhas", () => {
+  it("descarta erro definitivo e segue para a próxima", async () => {
+    const storage = memoryStorageForFailures();
+    enqueueOfflineAttempt("u1", attemptForFailures("a"), storage);
+    enqueueOfflineAttempt("u1", attemptForFailures("b"), storage);
+    const send = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("lição removida"))
+      .mockResolvedValueOnce({});
+    const sent = await flushOfflineAttempts("u1", send, storage, {
+      isPermanentError: () => true,
+    });
+    expect(sent).toBe(1);
+    expect(countOfflineAttempts("u1", storage)).toBe(0);
+  });
+
+  it("descarta a tentativa após 3 falhas transitórias", async () => {
+    const storage = memoryStorageForFailures();
+    enqueueOfflineAttempt("u1", attemptForFailures("a"), storage);
+    const send = vi.fn().mockRejectedValue(new Error("rede"));
+    await flushOfflineAttempts("u1", send, storage);
+    await flushOfflineAttempts("u1", send, storage);
+    expect(countOfflineAttempts("u1", storage)).toBe(1);
+    await flushOfflineAttempts("u1", send, storage);
+    expect(countOfflineAttempts("u1", storage)).toBe(0);
+  });
+});
+
+function memoryStorageForFailures(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear: () => map.clear(),
+    getItem: (key) => map.get(key) ?? null,
+    key: (index) => [...map.keys()][index] ?? null,
+    removeItem: (key) => void map.delete(key),
+    setItem: (key, value) => void map.set(key, value),
+  };
+}
+
+function attemptForFailures(code: string) {
+  return {
+    lessonId: "5f0f9f3e-7c4a-4a6e-9a55-2f4b8d1a0c11",
+    code,
+    passed: false,
+    passedCases: 0,
+    totalCases: 1,
+    executionMs: 1,
+    hintLevelUsed: 0,
+  };
+}

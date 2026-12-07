@@ -12,25 +12,18 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import type { RecordLessonAttemptRpcResult } from "@/lib/supabase/database.types";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import {
-  runLessonAssertions,
-  type AssertRunSummary,
-} from "@/modules/learning/assert-runner";
+import type { AssertRunSummary } from "@/modules/learning/assert-runner";
 import { extractFailedCasesForAi } from "@/modules/learning/lesson-ai-tutor-service";
 import {
   extractFunctionSignature,
   splitLessonSections,
 } from "@/modules/learning/lesson-markdown";
+import type { PyodideLoadProgress } from "@/modules/sandbox/pyodide-runner";
 import {
-  PYODIDE_EXECUTION_TIMEOUT_MS,
-  runPythonLessonAssertions,
-  type PyodideLoadProgress,
-} from "@/modules/sandbox/pyodide-runner";
-import {
-  runSqlLessonAssertions,
-  type SqlLessonTestCase,
-} from "@/modules/learning/sql-lesson-runner";
-import { transpileTypeScript } from "@/modules/sandbox/typescript-runner";
+  getLessonLanguageMeta,
+  normalizeLessonLanguage,
+  runLessonForLanguage,
+} from "@/modules/learning/lesson-language-runner";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import {
   enqueueOfflineAttempt,
@@ -42,14 +35,6 @@ import {
   recordLessonAttempt,
   type LessonDetailBundle,
 } from "@/modules/learning/learning-service";
-
-async function transpileLessonCode(source: string): Promise<string> {
-  const result = await transpileTypeScript(source);
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
-  return result.code;
-}
 
 export function LessonWorkbench() {
   const searchParams = useSearchParams();
@@ -87,8 +72,17 @@ export function LessonWorkbench() {
     async function flush() {
       const client = getSupabaseClient();
       if (!client || !navigator.onLine) return;
-      const sent = await flushOfflineAttempts(userId, (input) =>
-        recordLessonAttempt(input, client),
+      const sent = await flushOfflineAttempts(
+        userId,
+        (input) => recordLessonAttempt(input, client),
+        window.localStorage,
+        {
+          // Recusa do servidor com a rede ativa (lição removida, dado inválido) não se resolve sozinha.
+          isPermanentError: (error) =>
+            navigator.onLine &&
+            error instanceof LearningServiceError &&
+            !/fetch|network|rede|conex/i.test(error.message),
+        },
       );
       if (sent > 0) {
         emitAppToast({
@@ -163,23 +157,12 @@ export function LessonWorkbench() {
     setRunning(true);
     try {
       const isPython = bundle.lesson.language.toLowerCase() === "python";
-      const isTypeScript =
-        bundle.lesson.language.toLowerCase() === "typescript";
-      const isSql = bundle.lesson.language.toLowerCase() === "sql";
-      const summary = isSql
-        ? await runSqlLessonAssertions(
-            code,
-            bundle.lesson.test_cases as unknown as SqlLessonTestCase[],
-          )
-        : isPython
-          ? await runPythonLessonAssertions(code, bundle.lesson.test_cases, {
-              timeoutMs: PYODIDE_EXECUTION_TIMEOUT_MS,
-              onProgress: (progress) => setPyodideProgress(progress),
-            })
-          : await runLessonAssertions(
-              isTypeScript ? await transpileLessonCode(code) : code,
-              bundle.lesson.test_cases,
-            );
+      const summary = await runLessonForLanguage(
+        bundle.lesson.language,
+        code,
+        bundle.lesson.test_cases,
+        { onPyodideProgress: (progress) => setPyodideProgress(progress) },
+      );
       setRunSummary(summary);
       if (isPython) {
         setPyodideProgress(null);
@@ -191,7 +174,7 @@ export function LessonWorkbench() {
           title: "Execução interrompida por tempo limite",
           detail: isPython
             ? "Seu código Python excedeu 5 segundos e o Worker foi encerrado (RN-202)."
-            : "Seu código excedeu 4 segundos. Verifique possíveis loops infinitos.",
+            : `Seu código excedeu ${getLessonLanguageMeta(bundle.lesson.language).timeoutLabel}. Verifique possíveis loops infinitos.`,
         });
       }
 
@@ -319,9 +302,9 @@ export function LessonWorkbench() {
     );
   }
 
-  const isPythonLesson = bundle.lesson.language.toLowerCase() === "python";
-  const isTsLesson = bundle.lesson.language.toLowerCase() === "typescript";
-  const isSqlLesson = bundle.lesson.language.toLowerCase() === "sql";
+  const lessonLanguage = normalizeLessonLanguage(bundle.lesson.language);
+  const languageMeta = getLessonLanguageMeta(lessonLanguage);
+  const isPythonLesson = lessonLanguage === "python";
   const lessonSections = splitLessonSections(bundle.lesson.content_md);
   const functionSignature = extractFunctionSignature(
     bundle.lesson.starter_code,
@@ -396,13 +379,7 @@ export function LessonWorkbench() {
                 </h2>
                 <div className="flex items-center gap-2 font-mono text-[11px]">
                   <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-medium text-[var(--text-primary)]">
-                    {isPythonLesson
-                      ? "Python"
-                      : isTsLesson
-                        ? "TypeScript"
-                        : isSqlLesson
-                          ? "SQL"
-                          : "JavaScript"}
+                    {languageMeta.label}
                   </span>
                   {alreadyCompleted ? (
                     <span className="rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2 py-0.5 font-medium text-[var(--status-success)]">
@@ -598,32 +575,16 @@ export function LessonWorkbench() {
         {/* Coluna direita: Editor técnico */}
         <div className="min-w-0 space-y-4">
           <section
-            aria-label={
-              isPythonLesson
-                ? "Editor de código Python"
-                : "Editor de código JavaScript"
-            }
+            aria-label={`Editor de código ${languageMeta.label}`}
             className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] text-[var(--text-primary)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
               <div className="flex items-center gap-2 font-mono text-xs">
                 <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                  {isPythonLesson
-                    ? "PY"
-                    : isTsLesson
-                      ? "TS"
-                      : isSqlLesson
-                        ? "SQL"
-                        : "JS"}
+                  {languageMeta.short}
                 </span>
                 <span className="text-[var(--text-primary)]">
-                  {isPythonLesson
-                    ? "solucao.py"
-                    : isTsLesson
-                      ? "solucao.ts"
-                      : isSqlLesson
-                        ? "solucao.sql"
-                        : "solucao.js"}
+                  {languageMeta.fileName}
                 </span>
               </div>
 
@@ -652,11 +613,7 @@ export function LessonWorkbench() {
             </div>
 
             <textarea
-              aria-label={
-                isPythonLesson
-                  ? "Código da solução em Python"
-                  : "Código da solução em JavaScript"
-              }
+              aria-label={`Código da solução em ${languageMeta.label}`}
               value={code}
               onChange={(event) => setCode(event.target.value)}
               spellCheck={false}
@@ -673,7 +630,9 @@ export function LessonWorkbench() {
             <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
               {isPythonLesson
                 ? "Console isolado Pyodide (timeout 5s · máx. 16 KB)"
-                : "Console isolado (timeout 4s)"}
+                : lessonLanguage === "sql"
+                  ? "Banco SQLite isolado (timeout 5s)"
+                  : "Console isolado (timeout 4s)"}
             </p>
             {runSummary && runSummary.consoleLines.length > 0 ? (
               <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs text-[var(--text-primary)]">

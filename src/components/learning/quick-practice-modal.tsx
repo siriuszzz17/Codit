@@ -8,17 +8,14 @@ import { createProblemDetails } from "@/lib/problem-details";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import type { LessonReviewScheduleResult } from "@/lib/supabase/database.types";
+import type { AssertRunSummary } from "@/modules/learning/assert-runner";
 import {
-  runLessonAssertions,
-  type AssertRunSummary,
-} from "@/modules/learning/assert-runner";
+  getLessonLanguageMeta,
+  runLessonForLanguage,
+} from "@/modules/learning/lesson-language-runner";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import type { NormalizedLesson } from "@/modules/learning/learning-service";
-import {
-  PYODIDE_EXECUTION_TIMEOUT_MS,
-  runPythonLessonAssertions,
-  type PyodideLoadProgress,
-} from "@/modules/learning/pyodide-runner";
+import type { PyodideLoadProgress } from "@/modules/learning/pyodide-runner";
 import {
   completeDailyChallenge,
   scheduleLessonReview,
@@ -87,6 +84,7 @@ function QuickPracticeModalContent({
   });
 
   const isPython = target.lesson.language.toLowerCase() === "python";
+  const languageMeta = getLessonLanguageMeta(target.lesson.language);
   const isDaily = target.mode === "daily_challenge";
 
   async function handleRun() {
@@ -96,12 +94,12 @@ function QuickPracticeModalContent({
 
     setRunning(true);
     try {
-      const summary = isPython
-        ? await runPythonLessonAssertions(code, target.lesson.test_cases, {
-            timeoutMs: PYODIDE_EXECUTION_TIMEOUT_MS,
-            onProgress: (progress) => setPyodideProgress(progress),
-          })
-        : await runLessonAssertions(code, target.lesson.test_cases);
+      const summary = await runLessonForLanguage(
+        target.lesson.language,
+        code,
+        target.lesson.test_cases,
+        { onPyodideProgress: (progress) => setPyodideProgress(progress) },
+      );
 
       setRunSummary(summary);
       if (isPython) {
@@ -114,7 +112,7 @@ function QuickPracticeModalContent({
           title: "Execução interrompida por tempo limite",
           detail: isPython
             ? "Seu código Python excedeu 5 segundos e o Worker foi encerrado."
-            : "Seu código excedeu 4 segundos. Verifique possíveis loops infinitos.",
+            : `Seu código excedeu ${languageMeta.timeoutLabel}. Verifique possíveis loops infinitos.`,
         });
       }
 
@@ -151,7 +149,8 @@ function QuickPracticeModalContent({
               emitAppToast({
                 tone: "info",
                 title: "Desafio diário já concluído hoje",
-                detail: "Seus testes passaram e a revisão foi reagendada (bônus diário mantido).",
+                detail:
+                  "Seus testes passaram e a revisão foi reagendada (bônus diário mantido).",
               });
             } else {
               const badgeText =
@@ -226,6 +225,12 @@ function QuickPracticeModalContent({
       } finally {
         setSaving(false);
       }
+    } catch (err) {
+      emitAppToast({
+        tone: "error",
+        title: "Não foi possível executar o código",
+        detail: err instanceof Error ? err.message : "Erro inesperado.",
+      });
     } finally {
       setRunning(false);
     }
@@ -251,7 +256,7 @@ function QuickPracticeModalContent({
               <span aria-hidden="true">/</span>
               <span>{target.trackTitle}</span>
               <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                {isPython ? "Python" : "JavaScript"}
+                {languageMeta.label}
               </span>
               {isDaily ? (
                 <span className="rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--accent-primary)]">
@@ -298,7 +303,7 @@ function QuickPracticeModalContent({
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
               <span className="font-mono text-xs text-[var(--text-secondary)]">
-                {isPython ? "revisao.py" : "revisao.js"}
+                {languageMeta.fileName.replace(/^[a-z]+/, "revisao")}
               </span>
               <div className="flex items-center gap-2">
                 <button

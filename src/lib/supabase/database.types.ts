@@ -2455,7 +2455,7 @@ export type Database = {
         }>;
       };
       create_classroom: { Args: { p_name: string }; Returns: string };
-      join_classroom: { Args: { p_code: string }; Returns: string };
+      join_classroom: { Args: { p_code: string }; Returns: string | null };
       leave_classroom: { Args: { p_classroom_id: string }; Returns: undefined };
       delete_classroom: { Args: { p_classroom_id: string }; Returns: undefined };
       remove_classroom_member: {

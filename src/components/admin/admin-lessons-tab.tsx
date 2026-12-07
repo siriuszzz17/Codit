@@ -4,10 +4,19 @@ import { useCallback, useEffect, useState } from "react";
 import { emitAppToast } from "@/lib/app-toast";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type { LessonRow, TrackRow } from "@/lib/supabase/database.types";
+import { AdminLessonRowsEditor } from "@/components/admin/admin-lesson-rows-editor";
 import {
   adminLessonFormSchema,
   type AdminLessonFormInput,
 } from "@/modules/admin/admin-lesson-schemas";
+import type { AssertRunSummary } from "@/modules/learning/assert-runner";
+import {
+  getLessonLanguageMeta,
+  LESSON_LANGUAGES,
+  normalizeLessonLanguage,
+  type LessonLanguage,
+} from "@/modules/learning/lesson-language-meta";
+import { lessonTestCaseSchema } from "@/modules/learning/learning-schemas";
 import {
   listAdminLessons,
   listAdminTracks,
@@ -16,6 +25,16 @@ import {
 
 const FIELD_CLASS =
   "w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none";
+const TEST_CASE_HELP: Record<LessonLanguage, string> = {
+  javascript:
+    "Expressão chama a função do aluno (ex.: somar(2, 3)); o resultado é comparado ao esperado.",
+  typescript:
+    "Igual ao JavaScript: o código é transpilado antes. Ex.: somar(2, 3).",
+  python:
+    "Expressão Python avaliada após o código do aluno; o resultado é comparado ao esperado.",
+  sql: 'Expressão é o SQL de preparação (CREATE TABLE/INSERT); esperado são as linhas da última consulta, ex.: [["Ana"]].',
+  html: 'Expressão sobre document, ex.: document.querySelector("h1").textContent.',
+};
 const LABEL_CLASS =
   "block space-y-1 text-xs font-medium text-[var(--text-secondary)]";
 
@@ -50,12 +69,7 @@ function formFromLesson(lesson: LessonRow): AdminLessonFormInput {
     contentMd: lesson.content_md,
     starterCode: lesson.starter_code,
     solutionCode: lesson.solution_code,
-    language:
-      lesson.language === "python" ||
-      lesson.language === "typescript" ||
-      lesson.language === "sql"
-        ? lesson.language
-        : "javascript",
+    language: normalizeLessonLanguage(lesson.language),
     orderIndex: String(lesson.order_index),
     xpReward: String(lesson.xp_reward),
     estimatedMinutes: String(lesson.estimated_minutes),
@@ -78,6 +92,10 @@ export function AdminLessonsTab() {
   const [form, setForm] = useState<AdminLessonFormInput | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkSummary, setCheckSummary] = useState<AssertRunSummary | null>(
+    null,
+  );
 
   const load = useCallback(async () => {
     const client = getSupabaseClient();
@@ -124,6 +142,45 @@ export function AdminLessonsTab() {
       lessons.filter((item) => item.track_id === trackId).length + 1;
     setFormError(null);
     setForm(emptyForm(trackId, nextOrder));
+  }
+
+  async function handleCheckSolution() {
+    if (!form) return;
+    const parsed = adminLessonFormSchema.shape.testCases.safeParse(
+      form.testCases,
+    );
+    if (!parsed.success) {
+      setFormError(
+        parsed.error.issues[0]?.message ?? "Casos de teste inválidos.",
+      );
+      return;
+    }
+    const cases = lessonTestCaseSchema.array().safeParse(parsed.data);
+    if (!cases.success || cases.data.length === 0) {
+      setFormError("Adicione ao menos um caso de teste válido.");
+      return;
+    }
+    setFormError(null);
+    setChecking(true);
+    try {
+      const { runLessonForLanguage } =
+        await import("@/modules/learning/lesson-language-runner");
+      setCheckSummary(
+        await runLessonForLanguage(
+          form.language,
+          form.solutionCode,
+          cases.data,
+        ),
+      );
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível executar a solução.",
+      );
+    } finally {
+      setChecking(false);
+    }
   }
 
   async function handleSave() {
@@ -202,16 +259,14 @@ export function AdminLessonsTab() {
               className={FIELD_CLASS}
               value={form.language}
               onChange={(event) =>
-                update(
-                  "language",
-                  event.target.value as "javascript" | "python" | "typescript" | "sql",
-                )
+                update("language", event.target.value as LessonLanguage)
               }
             >
-              <option value="javascript">JavaScript</option>
-              <option value="python">Python</option>
-              <option value="typescript">TypeScript</option>
-              <option value="sql">SQL</option>
+              {LESSON_LANGUAGES.map((language) => (
+                <option key={language} value={language}>
+                  {getLessonLanguageMeta(language).label}
+                </option>
+              ))}
             </select>
           </label>
           <label className={LABEL_CLASS}>
@@ -305,33 +360,126 @@ export function AdminLessonsTab() {
             />
           </label>
         </div>
-        <label className={LABEL_CLASS}>
-          Dicas (JSON: level 1 a 3, title, content)
-          <textarea
-            className={`${FIELD_CLASS} font-mono`}
-            rows={4}
-            value={form.hints}
-            onChange={(event) => update("hints", event.target.value)}
-          />
-        </label>
-        <label className={LABEL_CLASS}>
-          Casos de teste JavaScript/TypeScript/SQL (JSON: id, label, expression, expected; em SQL, expression é o SQL de preparação e expected são as linhas)
-          <textarea
-            className={`${FIELD_CLASS} font-mono`}
-            rows={6}
-            value={form.testCases}
-            onChange={(event) => update("testCases", event.target.value)}
-          />
-        </label>
-        <label className={LABEL_CLASS}>
-          Asserções Python (JSON: id, label, expression verdadeira)
-          <textarea
-            className={`${FIELD_CLASS} font-mono`}
-            rows={4}
+        <AdminLessonRowsEditor
+          title="Dicas"
+          description="Até 10 dicas. Nível 1 é a mais leve; nível 3 quase entrega a solução."
+          value={form.hints}
+          maxRows={10}
+          addLabel="Adicionar dica"
+          columns={[
+            {
+              key: "level",
+              label: "Nível (1 a 3)",
+              number: true,
+              placeholder: "1",
+            },
+            { key: "title", label: "Título", placeholder: "Conceito" },
+            { key: "content", label: "Conteúdo", multiline: true },
+          ]}
+          newRow={(index) => ({
+            level: String(Math.min(index + 1, 3)),
+            title: "",
+            content: "",
+          })}
+          onChange={(next) => update("hints", next)}
+        />
+        <AdminLessonRowsEditor
+          title="Casos de teste"
+          description={TEST_CASE_HELP[normalizeLessonLanguage(form.language)]}
+          value={form.testCases}
+          maxRows={30}
+          addLabel="Adicionar caso de teste"
+          columns={[
+            { key: "id", label: "Id", placeholder: "c1" },
+            {
+              key: "label",
+              label: "Descrição",
+              placeholder: "Soma dois números",
+            },
+            { key: "expression", label: "Expressão", multiline: true },
+            {
+              key: "expected",
+              label: "Resultado esperado (JSON)",
+              json: true,
+              placeholder: "5",
+            },
+          ]}
+          newRow={(index) => ({
+            id: `c${index + 1}`,
+            label: "",
+            expression: "",
+            expected: "",
+          })}
+          onChange={(next) => update("testCases", next)}
+        />
+        {form.language === "python" ? (
+          <AdminLessonRowsEditor
+            title="Asserções Python"
+            description="Expressões que devem ser verdadeiras após o código do aluno."
             value={form.assertions}
-            onChange={(event) => update("assertions", event.target.value)}
+            maxRows={30}
+            addLabel="Adicionar asserção"
+            columns={[
+              { key: "id", label: "Id", placeholder: "a1" },
+              { key: "label", label: "Descrição" },
+              { key: "expression", label: "Expressão", multiline: true },
+            ]}
+            newRow={(index) => ({
+              id: `a${index + 1}`,
+              label: "",
+              expression: "",
+            })}
+            onChange={(next) => update("assertions", next)}
           />
-        </label>
+        ) : null}
+        <div className="space-y-2 rounded-md border border-[var(--border-subtle)] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-[var(--text-secondary)]">
+              Rode os casos de teste contra a solução de referência antes de
+              publicar.
+            </p>
+            <button
+              type="button"
+              disabled={checking}
+              onClick={() => void handleCheckSolution()}
+              className="min-h-9 rounded-md border border-[var(--border-strong)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-50"
+            >
+              {checking ? "Executando..." : "Testar com a solução"}
+            </button>
+          </div>
+          {checkSummary ? (
+            <div role="status" aria-live="polite" className="space-y-1">
+              <p
+                className={`text-xs font-semibold ${
+                  checkSummary.passed
+                    ? "text-[var(--status-success)]"
+                    : "text-[var(--status-error)]"
+                }`}
+              >
+                {checkSummary.passedCount}/{checkSummary.totalCount} casos
+                passaram com a solução.
+              </p>
+              {checkSummary.runtimeError ? (
+                <p className="font-mono text-[11px] text-[var(--status-error)]">
+                  {checkSummary.runtimeError}
+                </p>
+              ) : null}
+              <ul className="space-y-0.5">
+                {checkSummary.results
+                  .filter((result) => !result.passed)
+                  .map((result) => (
+                    <li
+                      key={result.id}
+                      className="font-mono text-[11px] text-[var(--text-secondary)]"
+                    >
+                      {result.id}: esperado {result.expectedFormatted}, obtido{" "}
+                      {result.actualFormatted}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
         <label className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
           <input
             type="checkbox"

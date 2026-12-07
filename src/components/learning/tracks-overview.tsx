@@ -1,6 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import {
+  getLessonLanguageMeta,
+  LESSON_LANGUAGES,
+  type LessonLanguage,
+} from "@/modules/learning/lesson-language-meta";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { ContinueLearningCard } from "@/components/home/hero-workbench";
@@ -87,9 +92,9 @@ export function TracksOverview() {
   const [difficultyFilter, setDifficultyFilter] = useState<
     "all" | TrackDifficulty
   >("all");
-  const [languageFilter, setLanguageFilter] = useState<
-    "all" | "javascript" | "python"
-  >("all");
+  const [languageFilter, setLanguageFilter] = useState<"all" | LessonLanguage>(
+    "all",
+  );
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [migrationMissing, setMigrationMissing] = useState(false);
@@ -308,7 +313,11 @@ export function TracksOverview() {
       ) : !isAuthLoading ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
           <div className="flex min-w-0 items-center gap-3">
-            <OctopyBadge size={32} variant="coding" className="shrink-0 rounded-md" />
+            <OctopyBadge
+              size={32}
+              variant="coding"
+              className="shrink-0 rounded-md"
+            />
             <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
               Entre na sua conta para salvar progresso, acumular XP, manter sua
               sequência diária e desbloquear badges no perfil.
@@ -371,9 +380,7 @@ export function TracksOverview() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
                 <span className="font-mono text-xs text-[var(--text-muted)]">
                   {dailyChallenge.trackTitle} ·{" "}
-                  {dailyChallenge.lesson.language.toLowerCase() === "python"
-                    ? "Python"
-                    : "JavaScript"}
+                  {getLessonLanguageMeta(dailyChallenge.lesson.language).label}
                 </span>
                 <button
                   type="button"
@@ -472,7 +479,8 @@ export function TracksOverview() {
                 Ranking semanal entre amigos
               </h2>
               <p className="text-xs text-[var(--text-secondary)]">
-                XP conquistado nos últimos 7 dias apenas entre você e seus amigos aceitos.
+                XP conquistado nos últimos 7 dias apenas entre você e seus
+                amigos aceitos.
               </p>
             </div>
             <Link
@@ -627,14 +635,17 @@ export function TracksOverview() {
                 value={languageFilter}
                 onChange={(event) =>
                   setLanguageFilter(
-                    event.target.value as "all" | "javascript" | "python",
+                    event.target.value as "all" | LessonLanguage,
                   )
                 }
                 className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               >
                 <option value="all">Todas as linguagens</option>
-                <option value="javascript">JavaScript</option>
-                <option value="python">Python</option>
+                {LESSON_LANGUAGES.map((language) => (
+                  <option key={language} value={language}>
+                    {getLessonLanguageMeta(language).label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -653,135 +664,137 @@ export function TracksOverview() {
             />
           ) : (
             filteredTracks.map((item) => {
-            const nextLesson =
-              item.lessons.find((entry) => entry.status !== "completed") ??
-              item.lessons[0];
+              const nextLesson =
+                item.lessons.find((entry) => entry.status !== "completed") ??
+                item.lessons[0];
 
-            return (
-              <section
-                key={item.track.id}
-                aria-labelledby={`track-${item.track.slug}`}
-                className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
-              >
-                <div className="space-y-4 p-4 sm:p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                        <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                          {DIFFICULTY_LABELS[item.track.difficulty] ??
-                            item.track.difficulty}
-                        </span>
-                        <span className="text-[var(--text-secondary)]">
-                          {item.totalCount} lições · ~{item.track.estimated_minutes} min · até{" "}
-                          {item.totalXpAvailable} XP
-                        </span>
+              return (
+                <section
+                  key={item.track.id}
+                  aria-labelledby={`track-${item.track.slug}`}
+                  className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                >
+                  <div className="space-y-4 p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                          <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                            {DIFFICULTY_LABELS[item.track.difficulty] ??
+                              item.track.difficulty}
+                          </span>
+                          <span className="text-[var(--text-secondary)]">
+                            {item.totalCount} lições · ~
+                            {item.track.estimated_minutes} min · até{" "}
+                            {item.totalXpAvailable} XP
+                          </span>
+                        </div>
+
+                        <h2
+                          id={`track-${item.track.slug}`}
+                          className="font-display text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-xl"
+                        >
+                          {item.track.title}
+                        </h2>
+                        <p className="max-w-[65ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+                          {item.track.description}
+                        </p>
                       </div>
 
-                      <h2
-                        id={`track-${item.track.slug}`}
-                        className="font-display text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-xl"
-                      >
-                        {item.track.title}
-                      </h2>
-                      <p className="max-w-[65ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-                        {item.track.description}
-                      </p>
-                    </div>
-
-                    {nextLesson ? (
-                      <Link
-                        href={`/trilhas/licao?slug=${encodeURIComponent(nextLesson.lesson.slug)}`}
-                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:text-sm"
-                      >
-                        {item.completedCount > 0 &&
-                        item.completedCount < item.totalCount
-                          ? "Continuar trilha"
-                          : item.completedCount === item.totalCount &&
-                              item.totalCount > 0
-                            ? "Revisar trilha"
-                            : "Começar trilha"}
-                      </Link>
-                    ) : null}
-                  </div>
-
-                  {/* Barra de progresso da trilha */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                      <span className="text-[var(--text-secondary)]">
-                        Progresso da trilha
-                      </span>
-                      <span className="font-medium text-[var(--text-primary)]">
-                        {item.completedCount}/{item.totalCount} ({item.percentComplete}%)
-                      </span>
-                    </div>
-                    <div
-                      role="progressbar"
-                      aria-valuenow={item.percentComplete}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label={`Progresso em ${item.track.title}`}
-                      className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
-                    >
-                      <div
-                        className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-200"
-                        style={{ width: `${item.percentComplete}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Lista contínua de lições */}
-                <ol className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
-                  {item.lessons.map((entry, idx) => {
-                    const statusMeta = STATUS_META[entry.status];
-                    return (
-                      <li key={entry.lesson.id}>
+                      {nextLesson ? (
                         <Link
-                          href={`/trilhas/licao?slug=${encodeURIComponent(entry.lesson.slug)}`}
-                          className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--bg-elevated)]/40 sm:px-5"
+                          href={`/trilhas/licao?slug=${encodeURIComponent(nextLesson.lesson.slug)}`}
+                          className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:text-sm"
                         >
-                          <div className="flex min-w-0 items-start gap-3">
-                            <span
-                              className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-medium ${
-                                entry.status === "completed"
-                                  ? "border-[var(--status-success)]/35 bg-[var(--status-success)]/10 text-[var(--status-success)]"
-                                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-                              }`}
-                            >
-                              {String(idx + 1).padStart(2, "0")}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-primary)]">
-                                {entry.lesson.title}
-                              </p>
-                              <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                                {entry.lesson.summary}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-2.5 pl-10 sm:pl-0">
-                            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                              {DIFFICULTY_LABELS[entry.lesson.difficulty] ??
-                                entry.lesson.difficulty}
-                            </span>
-                            <span className="font-mono text-xs text-[var(--text-secondary)]">
-                              +{entry.lesson.xp_reward} XP
-                            </span>
-                            <span
-                              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${statusMeta.className}`}
-                            >
-                              {statusMeta.label}
-                            </span>
-                          </div>
+                          {item.completedCount > 0 &&
+                          item.completedCount < item.totalCount
+                            ? "Continuar trilha"
+                            : item.completedCount === item.totalCount &&
+                                item.totalCount > 0
+                              ? "Revisar trilha"
+                              : "Começar trilha"}
                         </Link>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-            );
-          })
+                      ) : null}
+                    </div>
+
+                    {/* Barra de progresso da trilha */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                        <span className="text-[var(--text-secondary)]">
+                          Progresso da trilha
+                        </span>
+                        <span className="font-medium text-[var(--text-primary)]">
+                          {item.completedCount}/{item.totalCount} (
+                          {item.percentComplete}%)
+                        </span>
+                      </div>
+                      <div
+                        role="progressbar"
+                        aria-valuenow={item.percentComplete}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`Progresso em ${item.track.title}`}
+                        className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
+                      >
+                        <div
+                          className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-200"
+                          style={{ width: `${item.percentComplete}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Lista contínua de lições */}
+                  <ol className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                    {item.lessons.map((entry, idx) => {
+                      const statusMeta = STATUS_META[entry.status];
+                      return (
+                        <li key={entry.lesson.id}>
+                          <Link
+                            href={`/trilhas/licao?slug=${encodeURIComponent(entry.lesson.slug)}`}
+                            className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--bg-elevated)]/40 sm:px-5"
+                          >
+                            <div className="flex min-w-0 items-start gap-3">
+                              <span
+                                className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-medium ${
+                                  entry.status === "completed"
+                                    ? "border-[var(--status-success)]/35 bg-[var(--status-success)]/10 text-[var(--status-success)]"
+                                    : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                                }`}
+                              >
+                                {String(idx + 1).padStart(2, "0")}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-primary)]">
+                                  {entry.lesson.title}
+                                </p>
+                                <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                                  {entry.lesson.summary}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2.5 pl-10 sm:pl-0">
+                              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                                {DIFFICULTY_LABELS[entry.lesson.difficulty] ??
+                                  entry.lesson.difficulty}
+                              </span>
+                              <span className="font-mono text-xs text-[var(--text-secondary)]">
+                                +{entry.lesson.xp_reward} XP
+                              </span>
+                              <span
+                                className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${statusMeta.className}`}
+                              >
+                                {statusMeta.label}
+                              </span>
+                            </div>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              );
+            })
           )}
         </div>
       )}
