@@ -198,3 +198,24 @@ export function mergeLatestMessagePage(
   });
   return older.length > 0 ? [...older, ...latest] : latest;
 }
+
+/** Anexa a citação à mensagem recém-enviada, sem esperar o recarregamento. */
+export function withReplyPreview(
+  created: ChatMessageItem,
+  replyTo: ChatMessageItem | null,
+): ChatMessageItem {
+  if (!replyTo) {
+    return created;
+  }
+  return {
+    ...created,
+    replyTo: {
+      id: replyTo.message.id,
+      senderId: replyTo.message.sender_id,
+      senderName: replyTo.sender?.full_name ?? null,
+      content: replyTo.message.content,
+      messageType: replyTo.message.message_type,
+      isDeleted: false,
+    },
+  };
+}

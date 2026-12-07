@@ -385,7 +385,7 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "chat.outbox.queued": "Queued: sends when you are back online",
   "chat.outbox.cancel": "Cancel",
   "chat.composer.placeholder": "Message...",
-  "chat.composer.offlinePlaceholder": "Offline: your message will be queued...",
+  "chat.composer.offlinePlaceholder": "Offline: will be queued",
   "classroom.dueToday": "Due today",
   "classroom.dueSoon": "Due in {{days}} day(s)",
   "classroom.remove": "Remove",

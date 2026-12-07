@@ -716,7 +716,7 @@ textarea {
 .codit-messages-viewport {
   height: calc(
     100dvh - var(--codit-mobile-topbar-height) -
-      var(--codit-mobile-bottombar-height)
+      var(--codit-mobile-bottombar-height) - var(--codit-offline-banner-height, 0px)
   );
 }
 
@@ -726,7 +726,9 @@ textarea {
   }
 
   .codit-messages-viewport {
-    height: calc(100dvh - var(--codit-safe-bottom));
+    height: calc(
+      100dvh - var(--codit-safe-bottom) - var(--codit-offline-banner-height, 0px)
+    );
   }
 }
 

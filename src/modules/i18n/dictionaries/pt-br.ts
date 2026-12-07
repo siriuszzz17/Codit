@@ -387,7 +387,7 @@ export const PT_BR_DICTIONARY = {
   "chat.outbox.queued": "Na fila: sai quando a conexão voltar",
   "chat.outbox.cancel": "Cancelar",
   "chat.composer.placeholder": "Mensagem...",
-  "chat.composer.offlinePlaceholder": "Sem conexão: a mensagem fica na fila...",
+  "chat.composer.offlinePlaceholder": "Sem conexão: vai para a fila",
   "classroom.dueToday": "Vence hoje",
   "classroom.dueSoon": "Vence em {{days}} dia(s)",
   "classroom.remove": "Remover",

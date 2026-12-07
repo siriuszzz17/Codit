@@ -171,7 +171,9 @@ describe("D2: Altura real de /mensagens sem vão inferior (mobile, tablet, deskt
     );
     expect(css).not.toContain("calc(3.75rem + var(--codit-safe-bottom))");
     expect(css).toContain(".codit-messages-viewport");
-    expect(css).toContain("height: calc(100dvh - var(--codit-safe-bottom));");
+    expect(css).toContain(
+      "100dvh - var(--codit-safe-bottom) - var(--codit-offline-banner-height, 0px)",
+    );
   });
 
   it("usa codit-messages-viewport com flex-1 min-h-0 sem altura rígida duplicada em MessagesWorkspace", () => {
