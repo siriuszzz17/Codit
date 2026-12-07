@@ -166,3 +166,7 @@ Trigger `trg_chat_message_mention_notify` em `chat_messages`: `@usuario` de memb
 ## Painel de saúde (`20261207000013`)
 
 RPC `admin_health_summary(p_hours)` (só `is_staff()`): agregados de `client_error_logs`, `call_sessions`, `push_devices`, `notifications` e `learning_lesson_attempts`, sem dados pessoais.
+
+## Notificações de turma (`20261207000014`)
+
+Extensão `pg_cron` ativada. Categoria `classroom` (preferência `classrooms`) em `notifications`. Trigger `trg_classroom_assignment_notify` avisa os alunos quando o professor atribui uma trilha. Job `codit-classroom-due-reminders` (`0 12 * * *`, 9h em São Paulo) chama `notify_classroom_due_reminders()`: lembrete no dia anterior e no dia do prazo para quem ainda não concluiu a trilha.

@@ -26,6 +26,7 @@ const TOAST_CATEGORY_LABELS: Record<NotificationCategory, string> = {
   friend_request: "Pedido de amizade",
   friend_accepted: "Amizade aceita",
   group_invite: "Convite de grupo",
+  classroom: "Turma",
 };
 
 const APP_TOAST_TONE_STYLES: Record<

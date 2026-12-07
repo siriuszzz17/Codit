@@ -273,7 +273,8 @@ export type NotificationCategory =
   | "project_comment"
   | "friend_request"
   | "friend_accepted"
-  | "group_invite";
+  | "group_invite"
+  | "classroom";
 
 export type NotificationPreferencesJson = {
   mute_all?: boolean;
@@ -295,6 +296,7 @@ export type NotificationPreferencesJson = {
     friend_requests?: boolean;
     friend_accepted?: boolean;
     group_invites?: boolean;
+    classrooms?: boolean;
   };
   muted_conversation_ids?: string[];
 };

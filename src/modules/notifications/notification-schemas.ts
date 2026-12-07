@@ -13,6 +13,7 @@ export const NOTIFICATION_CATEGORY_KEYS = [
   "friend_requests",
   "friend_accepted",
   "group_invites",
+  "classrooms",
 ] as const;
 
 export type NotificationPreferenceCategoryKey =
@@ -71,6 +72,12 @@ export const NOTIFICATION_CATEGORY_CATALOG: ReadonlyArray<NotificationCategoryMe
       rowCategory: "group_invite",
       label: "Convites para grupos",
       description: "Quando um amigo adiciona você a um grupo de estudo.",
+    },
+    {
+      key: "classrooms",
+      rowCategory: "classroom",
+      label: "Turmas",
+      description: "Trilhas atribuídas pelo professor e lembretes de prazo.",
     },
   ];
 
@@ -147,6 +154,7 @@ export function createDefaultNotificationPreferences(): NotificationPreferences 
       friend_requests: true,
       friend_accepted: true,
       group_invites: true,
+      classrooms: true,
     },
     mutedConversationIds: [],
   };
@@ -175,6 +183,7 @@ export const notificationPreferencesSchema = z.object({
     friend_requests: z.boolean(),
     friend_accepted: z.boolean(),
     group_invites: z.boolean(),
+    classrooms: z.boolean(),
   }),
   mutedConversationIds: z.array(uuidSchema).max(MAX_MUTED_CONVERSATIONS),
 });
@@ -304,6 +313,10 @@ export function normalizeNotificationPreferences(
         rawCategories.group_invites,
         defaults.categories.group_invites,
       ),
+      classrooms: pickBoolean(
+        rawCategories.classrooms,
+        defaults.categories.classrooms,
+      ),
     },
     mutedConversationIds: normalizeMutedConversationIds(
       record.mutedConversationIds ?? record.muted_conversation_ids,
@@ -335,6 +348,7 @@ export function toDatabaseNotificationPrefs(
       friend_requests: normalized.categories.friend_requests,
       friend_accepted: normalized.categories.friend_accepted,
       group_invites: normalized.categories.group_invites,
+      classrooms: normalized.categories.classrooms,
     },
     muted_conversation_ids: [...normalized.mutedConversationIds],
   };
@@ -358,6 +372,8 @@ export function mapRowCategoryToPrefKey(
       return "friend_accepted";
     case "group_invite":
       return "group_invites";
+    case "classroom":
+      return "classrooms";
   }
 }
 

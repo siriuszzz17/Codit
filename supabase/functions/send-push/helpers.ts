@@ -13,7 +13,8 @@ export type PushNotificationCategory =
   | "project_comment"
   | "friend_request"
   | "friend_accepted"
-  | "group_invite";
+  | "group_invite"
+  | "classroom";
 
 export interface PushMessageSpec {
   title: string;
