@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LinkedText } from "@/components/messaging/linked-text";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { getSignedChatAttachmentUrl } from "@/modules/messaging/messaging-service";
 
@@ -73,7 +74,7 @@ export function ChatImageAttachment({
       )}
       {caption ? (
         <p className="whitespace-pre-wrap break-words text-xs leading-relaxed opacity-90">
-          {caption}
+          <LinkedText text={caption} />
         </p>
       ) : null}
     </div>

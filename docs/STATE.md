@@ -1,12 +1,12 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.42`)
+## 1. Status de Build, Release & Qualidade (`v0.1.43`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.42` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.42"` / `versionCode 43`).
+- **Versão sincronizada em todas as plataformas:** `0.1.43` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.43"` / `versionCode 44`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.42_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 43`).
+  - Desktop Windows: `Codit_0.1.43_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 44`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **100 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 62 migrações).
@@ -121,3 +121,5 @@
 - 2026-12-07: release `v0.1.40` (`versionCode 41`). Chamada não cai mais ao alternar microfone/fone (presence limitado + broadcast `call:state`); toque recebido mais alto; painel de chamada arrastável; avatar abre o perfil público e a engrenagem abre as configurações; GIF em avatar, banner, fundo e nameplate; 19 fontes; nameplate só por upload. Migração `20261207000019` aplicada em produção.
 - 2026-12-07: release `v0.1.41` (`versionCode 42`). Perfil redesenhado (`/conta` e público), status/presença estilo Discord, 10 títulos por conquistas; foto enviada/GIF em chamada, notificações e listas (`resolveAvatarSrc`); rodapé da barra lateral (280px) com nameplate, microfone, áudio e ajustes (sair em Configurações > Segurança). Migrações `20261207000019`, `20261208000001/2` aplicadas em produção e `send-push` republicada.
 - 2026-12-07: jogo atual no perfil (`modules/profiles/activity.ts`). Tauri detecta por lista fixa de processos (`src-tauri/src/activity.rs`, opt-in no modal de status); Web/Android usam nome manual. Atividade vence em 5 min sem reenvio. Migração `20261209000001` aplicada no remoto. Release `v0.1.42` (`versionCode 43`).
+- 2026-12-07: nameplate ocupa todo o painel do usuário; banner do perfil menor no desktop (`18/5`, presets `h-48`); links clicáveis nas mensagens; bandeja de downloads in-app (anexos, exportação JSON, projetos). Release `v0.1.43` (`versionCode 44`).
+- 2026-12-07: promoção/revogação de admin corrigida (`20261209000002`, erro `42804` em `set_user_admin_role`), aplicada em produção.

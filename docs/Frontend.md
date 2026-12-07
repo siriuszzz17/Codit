@@ -135,3 +135,6 @@
 - `account/project-studio/use-studio-file-transfer.ts`: importação de arquivos e exportação ZIP do estúdio.
 - `offline-banner.tsx` publica `--codit-offline-banner-height`; telas de altura fixa (`.codit-messages-viewport`) devem descontá-la.
 - `modules/messaging/voice-call/voice-call-telemetry.ts` (`CallTelemetry`): diagnóstico WebRTC e telemetria de falhas, antes em `voice-call-manager.ts`.
+
+- **Downloads (`modules/downloads/download-manager.ts` + `components/downloads/download-tray.tsx`):** todo arquivo baixado ou exportado passa pela bandeja com progresso. Anexos são buscados antes de salvar (`<a download>` de outra origem só abria o arquivo). Desktop grava em Downloads via `save_download`/`reveal_download` (`src-tauri/src/downloads.rs`); Android usa a ponte `saveFile`; Web, o navegador.
+- **Links em mensagens:** `LinkedText` (`components/messaging/linked-text.tsx`) torna http(s)/`www.` clicáveis; outros esquemas ficam como texto.

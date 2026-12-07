@@ -236,34 +236,34 @@ export function SidebarUserPanelView({
   return (
     <div
       ref={rootRef}
-      className="relative flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
+      className="relative isolate flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
     >
+      {showImage || showPreset ? (
+        // Nameplate ocupa o painel inteiro; fica atrás do perfil e dos botões.
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[11px]"
+        >
+          {showImage && plate.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={plate.imageUrl}
+              alt=""
+              onError={() => setFailedPlateUrl(plate.imageUrl)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span className={`absolute inset-0 ${plate.preset.gradientClass}`} />
+          )}
+          {/* Véu: nome legível à esquerda, ícones legíveis à direita. */}
+          <span className="absolute inset-0 bg-gradient-to-r from-[color-mix(in_srgb,var(--bg-elevated)_82%,transparent)] via-[color-mix(in_srgb,var(--bg-elevated)_30%,transparent)] to-[color-mix(in_srgb,var(--bg-elevated)_55%,transparent)]" />
+        </span>
+      ) : null}
       <Link
         href={profileHref}
         title="Abrir meu perfil"
-        className="relative flex min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-lg p-1 hover:brightness-110"
+        className="relative flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 transition-colors hover:bg-[color-mix(in_srgb,var(--text-primary)_7%,transparent)]"
       >
-        {showImage && plate.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={plate.imageUrl}
-            alt=""
-            onError={() => setFailedPlateUrl(plate.imageUrl)}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        ) : showPreset ? (
-          <span
-            aria-hidden="true"
-            className={`absolute inset-0 ${plate.preset.gradientClass}`}
-          />
-        ) : null}
-        {showImage || showPreset ? (
-          // Véu para o texto continuar legível sobre qualquer nameplate.
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[color-mix(in_srgb,var(--bg-elevated)_85%,transparent)] to-[color-mix(in_srgb,var(--bg-elevated)_25%,transparent)]"
-          />
-        ) : null}
         <span className="relative">
           <UserAvatar
             userId={profile.id}

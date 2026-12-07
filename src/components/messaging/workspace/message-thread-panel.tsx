@@ -13,6 +13,7 @@ import {
   type RefObject,
 } from "react";
 import { splitMentions } from "@/components/messaging/workspace/mentions";
+import { LinkedText } from "@/components/messaging/linked-text";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { CallStagePanel } from "@/components/messaging/call-stage-panel";
 import { ChatAudioAttachment } from "@/components/messaging/chat-audio-attachment";
@@ -1129,7 +1130,7 @@ export function MessageThreadPanel({
                                   {segment.text}
                                 </strong>
                               ) : (
-                                segment.text
+                                <LinkedText key={segmentIndex} text={segment.text} />
                               ),
                           )}
                         </p>
@@ -1286,7 +1287,7 @@ export function MessageThreadPanel({
             <div className="max-w-[82%] space-y-1 sm:max-w-[68%]">
               <div className="rounded-2xl rounded-br-md border border-dashed border-accent bg-accent-soft px-3.5 py-2 text-foreground">
                 <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-                  {item.content}
+                  <LinkedText text={item.content} />
                 </p>
               </div>
               <div className="flex items-center justify-end gap-2 px-1 text-[10px] text-muted">

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
-import { saveFile } from "@/lib/codit-native-bridge";
+import { saveFile } from "@/modules/downloads/download-manager";
 import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";

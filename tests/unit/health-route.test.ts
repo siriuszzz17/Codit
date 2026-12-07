@@ -17,7 +17,7 @@ describe("GET /api/v1/health", () => {
 
     expect(body.status).toBe("ok");
     expect(body.service).toBe("codit");
-    expect(body.version).toBe("0.1.42");
+    expect(body.version).toBe("0.1.43");
     expect(Number.isNaN(Date.parse(body.timestamp))).toBe(false);
   });
 });
