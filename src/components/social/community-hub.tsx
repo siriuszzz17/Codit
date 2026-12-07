@@ -102,6 +102,8 @@ export function CommunityHub() {
   const feedSortRef = useRef(feedSort);
   const handledProjectParamRef = useRef<string | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const feedTextFilterRef = useRef("");
+  const feedSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     searchInputRef.current = searchInput;
@@ -123,6 +125,9 @@ export function CommunityHub() {
     return () => {
       if (debounceTimerRef.current !== null) {
         clearTimeout(debounceTimerRef.current);
+      }
+      if (feedSearchTimerRef.current !== null) {
+        clearTimeout(feedSearchTimerRef.current);
       }
     };
   }, []);
@@ -278,6 +283,7 @@ export function CommunityHub() {
           scope: nextScope,
           language: nextLanguage,
           sortBy: nextSort,
+          textQuery: feedTextFilterRef.current,
         },
         client,
       );
@@ -322,6 +328,7 @@ export function CommunityHub() {
           language: feedLanguage,
           sortBy: feedSort,
           cursor: feedCursor,
+          textQuery: feedTextFilterRef.current,
         },
         client,
       );
@@ -831,7 +838,19 @@ export function CommunityHub() {
                 id="codit-feed-filter"
                 type="search"
                 value={feedTextFilter}
-                onChange={(event) => setFeedTextFilter(event.target.value)}
+                onChange={(event) => {
+                  const nextFilter = event.target.value;
+                  setFeedTextFilter(nextFilter);
+                  feedTextFilterRef.current = nextFilter;
+                  // Busca no servidor (não só na página já carregada).
+                  if (feedSearchTimerRef.current !== null) {
+                    clearTimeout(feedSearchTimerRef.current);
+                  }
+                  feedSearchTimerRef.current = setTimeout(() => {
+                    feedSearchTimerRef.current = null;
+                    void reloadFeed(feedScope, feedLanguage, feedSort);
+                  }, 350);
+                }}
                 placeholder="Filtrar feed..."
                 className="min-h-8 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none sm:w-44"
               />

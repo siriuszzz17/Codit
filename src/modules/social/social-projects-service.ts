@@ -15,6 +15,7 @@ import {
 } from "@/modules/sandbox/sandbox-project-service";
 import {
   createProjectCommentSchema,
+  sanitizeCommunitySearchTerm,
   uuidSchema,
 } from "@/modules/social/social-schemas";
 import {
@@ -153,10 +154,26 @@ export async function listCommunityProjects(
     sortBy?: CommunityFeedSort;
     cursor?: CommunityFeedCursor | null;
     limit?: number;
+    /** Busca em título, descrição e nome/@ do autor (servidor, não só a página carregada). */
+    textQuery?: string;
   },
   client: CoditSupabaseClient = requireSupabaseClient(),
 ): Promise<CommunityProjectsPage> {
   const limit = Math.min(Math.max(options.limit ?? 20, 1), 60);
+  const { query: textTerm } = sanitizeCommunitySearchTerm(
+    options.textQuery ?? "",
+  );
+  let textAuthorIds: string[] = [];
+  if (textTerm) {
+    const { data: authors } = await client
+      .from("public_profiles")
+      .select("id")
+      .or(`username.ilike.%${textTerm}%,full_name.ilike.%${textTerm}%`)
+      .limit(50);
+    textAuthorIds = (authors ?? [])
+      .map((row) => row.id)
+      .filter((id): id is string => typeof id === "string");
+  }
   const sortBy: CommunityFeedSort = options.sortBy ?? "recent";
   const validCursor = isValidFeedCursor(options.cursor) ? options.cursor : null;
 
@@ -225,6 +242,17 @@ export async function listCommunityProjects(
 
     if (options.language && options.language !== "all") {
       query = query.eq("primary_language", options.language);
+    }
+
+    if (textTerm) {
+      const textFilters = [
+        `title.ilike.%${textTerm}%`,
+        `description.ilike.%${textTerm}%`,
+      ];
+      if (textAuthorIds.length > 0) {
+        textFilters.push(`user_id.in.(${textAuthorIds.join(",")})`);
+      }
+      query = query.or(textFilters.join(","));
     }
 
     if (validCursor) {
