@@ -406,6 +406,8 @@ export async function runPythonCode(
     };
 
     const handleError = (event: MessageEvent | ErrorEvent) => {
+      // Erro do código do aluno: sem preventDefault ele sobe como erro global da página (telemetria).
+      event.preventDefault();
       if (settled) return;
       settled = true;
       cleanup();
@@ -552,6 +554,8 @@ export async function runPythonLessonAssertions(
     };
 
     const handleError = (event: MessageEvent | ErrorEvent) => {
+      // Erro do código do aluno: sem preventDefault ele sobe como erro global da página (telemetria).
+      event.preventDefault();
       if (settled) return;
       settled = true;
       cleanup();

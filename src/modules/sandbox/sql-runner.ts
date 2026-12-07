@@ -516,6 +516,8 @@ export async function runSqlCode(
     };
 
     const handleError = (event: MessageEvent | ErrorEvent) => {
+      // Erro do código do aluno: sem preventDefault ele sobe como erro global da página (telemetria).
+      event.preventDefault();
       if (settled) return;
       settled = true;
       cleanup();
