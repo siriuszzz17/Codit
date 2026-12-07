@@ -191,3 +191,9 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 
 - Bucket `profile-media`, políticas, CHECKs de `*_path` e `update_profile_customization` aceitam `.gif`.
 - `profile_font` ganha `nunito`, `montserrat`, `playfair_display`, `source_code_pro`, `comfortaa`, `orbitron`, `dancing_script`, `pacifico`, `press_start_2p`.
+
+## Status/presença e títulos (`20261208000001`, `20261208000002`)
+- `profiles.{presence_pref,status_expires_at,active_title_id}`; `public_profiles.active_title_id`; texto do status até 60 caracteres.
+- `profile_presence` (público já sanitizado: invisível = `offline` sem texto/atividade; RLS autenticado, oculto entre bloqueados; Realtime). Escrita só via `set_profile_presence` / `touch_profile_presence`.
+- `titles` (catálogo + seed de 10) e `user_titles` (SELECT só do dono). Concessão por triggers + `evaluate_user_titles`; `equip_title` e `get_my_title_progress`. Notificação categoria `achievement`.
+- Trigger `hide_last_seen_when_invisible` zera `last_seen_at`; `export_my_account_data` inclui `titles`.

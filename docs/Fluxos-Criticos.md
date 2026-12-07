@@ -89,7 +89,7 @@
 
 ## 8. Observabilidade Dual de Erros & Auto-Update Nativo
 1. **Erros de Banco/Rede/Runtime:** `mapSupabaseDatabaseError()` converte falhas em `ProblemDetails` RFC 9457 → exibe toast acessível (`emitProblemToast`) → erros `>= 500`, `window.onerror`, `unhandledrejection` e falhas de Worker passam por sanitização de PII e alimentam `TelemetryErrorObserver` (`client_error_logs`, máx. 5/sessão) e `ObservabilityErrorObserver` (`error_events`, dedup 10s).
-2. **Auto-Update (`AppUpdateModal` + `app-updater.ts` / `desktop-updater.ts`):** compara `NEXT_PUBLIC_APP_VERSION` (`0.1.40`) com `latest.json` do GitHub Releases; no Tauri verifica assinatura Minisign e dispara atualização (`CODIT UPDATE`), e no Android usa `CapacitorHttp.get` e abre o download da `Codit-mobile.apk`.
+2. **Auto-Update (`AppUpdateModal` + `app-updater.ts` / `desktop-updater.ts`):** compara `NEXT_PUBLIC_APP_VERSION` (`0.1.41`) com `latest.json` do GitHub Releases; no Tauri verifica assinatura Minisign e dispara atualização (`CODIT UPDATE`), e no Android usa `CapacitorHttp.get` e abre o download da `Codit-mobile.apk`.
 
 ---
 

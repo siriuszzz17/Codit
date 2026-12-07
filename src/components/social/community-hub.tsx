@@ -552,6 +552,7 @@ export function CommunityHub() {
                   name={profile.full_name}
                   username={profile.username}
                   avatarUrl={profile.avatar_url}
+                  avatarPath={profile.avatar_path}
                   size="sm"
                 />
                 <span className="truncate font-mono text-xs font-medium text-[var(--text-secondary)]">
@@ -898,6 +899,7 @@ export function CommunityHub() {
                       compact
                       avatarSize="sm"
                       href={authorHref}
+                      userId={item.author?.id}
                       name={item.author?.full_name ?? "Estudante Codit"}
                       username={item.author?.username}
                       avatarUrl={item.author?.avatar_url}
@@ -1059,6 +1061,7 @@ export function CommunityHub() {
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <UserNameplateCard
                         href={profileHref}
+                        userId={person.id}
                         name={person.full_name}
                         username={person.username}
                         avatarUrl={person.avatar_url}

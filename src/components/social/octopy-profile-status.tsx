@@ -20,9 +20,10 @@ export function OctopyProfileStatus({
     gifUrl && /^https:\/\//i.test(gifUrl) && /\.gif(?:$|[?#])/i.test(gifUrl)
       ? gifUrl
       : null;
+  const customText = text?.trim();
 
   return (
-    <div className="inline-flex max-w-52 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2.5 py-1.5 text-white backdrop-blur-xs">
+    <span className="inline-flex max-w-full items-center gap-2 text-sm text-[var(--text-secondary)]">
       {safeGifUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -32,15 +33,15 @@ export function OctopyProfileStatus({
           className="h-5 w-5 shrink-0 rounded-sm object-cover"
         />
       ) : emoji ? (
-        <span aria-hidden="true" className="text-sm leading-none">
+        <span aria-hidden="true" className="shrink-0 text-base leading-none">
           {emoji}
         </span>
       ) : (
-        <OctopyBadge size={20} variant={mood} className="rounded-md" />
+        <OctopyBadge size={20} variant={mood} className="shrink-0 rounded-md" />
       )}
-      <span className="truncate font-mono text-[11px] font-medium text-[var(--octopy-accent)]">
-        Octopy · {text?.trim() || companion.label}
+      <span className="min-w-0 break-words">
+        {customText || `Octopy · ${companion.label}`}
       </span>
-    </div>
+    </span>
   );
 }

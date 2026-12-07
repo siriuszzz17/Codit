@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import { resolveAvatarSrc } from "@/modules/profiles/profile-media-service";
 import { isAllowedAvatarPath } from "@/modules/profiles/profile-themes";
 
 const SETTINGS_HREF = "/conta#security";
 
 /** Engrenagem das configurações, separada do link para o perfil. */
-function SettingsLink({ className }: { className: string }) {
+export function SettingsLink({ className }: { className: string }) {
   const { t } = useI18n();
   return (
     <Link
@@ -108,7 +109,7 @@ export function AuthHeaderControls({
       user.email,
       t("auth.myAccount"),
     );
-    const avatarUrl = profile?.avatar_url ?? null;
+    const avatarUrl = resolveAvatarSrc(profile);
     const isPixelAvatar =
       Boolean(avatarUrl) && isAllowedAvatarPath(avatarUrl ?? "");
     const showAvatar = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;

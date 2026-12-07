@@ -1,4 +1,4 @@
-# DESIGN.md — Especificação Visual e Tokens Semânticos (`v0.1.40`)
+# DESIGN.md — Especificação Visual e Tokens Semânticos (`v0.1.41`)
 
 ## 1. Direção Estética ("Craft Studio", nunca "AI SaaS")
 O Codit é um estúdio de código multi-arquivo com comunidade, mensagens ricas e tutoria socrática (**Octopy**), rodando em Web/PWA, Desktop Windows e Android.
@@ -89,7 +89,7 @@ Carregadas em `src/app/layout.tsx` via `next/font/google` (`display: "swap"`):
 ## 5. Arquitetura de Layout (`AppShell` & Módulos Principais)
 
 ### 5.1 Shell Responsivo Único (`src/components/layout/top-navbar.tsx`)
-- **Desktop (`>= lg`):** Sidebar fixa à esquerda (`w-[220px]`) com logo Codit, links principais (`Início`, `Trilhas`, `Projetos`, `Comunidade`, `Mensagens`, mais `Admin` exclusivo para staff `founder`/`admin`), atalho da paleta `Ctrl+K` e rodapé com `Aparência`, `Notificações`, `Amigos` e `Perfil (@username)`. Área principal fluida sem topbar duplicada.
+- **Desktop (`>= lg`):** Sidebar fixa à esquerda (`w-[280px]`, rodapé `SidebarUserPanel` com nameplate, microfone, áudio e ajustes) com logo Codit, links principais (`Início`, `Trilhas`, `Projetos`, `Comunidade`, `Mensagens`, mais `Admin` exclusivo para staff `founder`/`admin`), atalho da paleta `Ctrl+K` e rodapé com `Aparência`, `Notificações`, `Amigos` e `Perfil (@username)`. Área principal fluida sem topbar duplicada.
 - **Mobile / Capacitor (`< lg`):** Top Bar compacta (`h-12`, contexto da rota + controles rápidos sem botão de logout solto) e Bottom Tab Bar fixa (`h-14` + `safe-area-inset-bottom`) com os 5 destinos centrais.
 
 ### 5.2 Diretrizes Específicas por Superfície

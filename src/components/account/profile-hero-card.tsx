@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import {
+  ProfileAvatar,
+  ProfileIcon,
+  ProfileSkillChips,
+  ProfileSocialLinks,
+} from "@/components/profile/profile-identity";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { BadgeList } from "@/components/social/badge-list";
 import { OctopyProfileStatus } from "@/components/social/octopy-profile-status";
-import { UserAvatar } from "@/components/social/user-avatar";
-import { getRoleDisplayLabel } from "@/modules/auth/role-guards";
 import type {
   ProfileRow,
   SandboxProjectRow,
 } from "@/lib/supabase/database.types";
+import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import {
   clampBackgroundOpacity,
   computeProfileContentScrimOpacity,
@@ -18,20 +23,25 @@ import {
 } from "@/modules/profiles/profile-fonts";
 import { resolveProfileMediaUrl } from "@/modules/profiles/profile-media-service";
 import {
-  findLanguageForSkill,
   getAccentThemeMeta,
-  getAvatarFrameMeta,
   getBannerMeta,
 } from "@/modules/profiles/profile-themes";
-import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
 import { computeLanguageBreakdown } from "@/modules/sandbox/language-catalog";
-import { getBadgeMeta } from "@/modules/learning/learning-schemas";
+import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
 
 interface ProfileHeroCardProps {
   profile: ProfileRow;
   userEmail: string;
   projects: readonly SandboxProjectRow[];
   isEditingPreview?: boolean;
+  onEditBanner?: () => void;
+  onEditStatus?: () => void;
+  onOpenTitles?: () => void;
+  statusDot?: ReactNode;
+  titleBadge?: ReactNode;
+  recentTitles?: ReactNode;
+  completedTracks?: number | null;
+  titlesCount?: number | null;
 }
 
 function formatMemberSince(isoDate: string): string {
@@ -43,6 +53,14 @@ function formatMemberSince(isoDate: string): string {
     month: "short",
     year: "numeric",
   }).format(parsed);
+}
+
+function countMemberDays(isoDate: string, now: number): number {
+  const parsed = Date.parse(isoDate);
+  if (Number.isNaN(parsed)) {
+    return 1;
+  }
+  return Math.max(1, Math.floor((now - parsed) / 86_400_000) + 1);
 }
 
 function toSafeExternalUrl(rawUrl: string | null | undefined): string | null {
@@ -60,20 +78,34 @@ function toSafeExternalUrl(rawUrl: string | null | undefined): string | null {
   }
 }
 
+const SECONDARY_ACTION =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[13px] font-semibold whitespace-nowrap sm:px-4 sm:text-sm text-[var(--text-primary)] transition-[border-color,transform] hover:border-[var(--profile-accent)] active:scale-[0.97]";
+
+const PANEL =
+  "rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5";
+
 export function ProfileHeroCard({
   profile,
   userEmail,
   projects,
   isEditingPreview = false,
+  onEditBanner,
+  onEditStatus,
+  onOpenTitles,
+  statusDot,
+  titleBadge,
+  recentTitles,
+  completedTracks = null,
+  titlesCount = null,
 }: ProfileHeroCardProps) {
   const [failedBannerUrl, setFailedBannerUrl] = useState<string | null>(null);
   const [failedBackgroundUrl, setFailedBackgroundUrl] = useState<string | null>(
     null,
   );
+  const [now] = useState(() => Date.now());
 
   const banner = getBannerMeta(profile.banner_preset);
   const accentTheme = getAccentThemeMeta(profile.accent_theme);
-  const avatarFrame = getAvatarFrameMeta(profile.avatar_frame);
   const profileFont = getProfileFontMeta(profile.profile_font);
   const breakdown = computeLanguageBreakdown(projects);
 
@@ -100,407 +132,339 @@ export function ProfileHeroCard({
     hasActiveBackground,
   );
 
-  const githubUrl = profile.github_username
-    ? `https://github.com/${encodeURIComponent(profile.github_username)}`
-    : null;
-  const linkedinUrl = toSafeExternalUrl(profile.linkedin_url);
-  const websiteUrl = toSafeExternalUrl(profile.website_url);
-
-  const publicCount = projects.filter(
-    (project) => project.visibility === "public_portfolio",
-  ).length;
-  const pinnedCount = projects.filter((project) => project.is_pinned).length;
-  const xpTotal = profile.xp_total ?? 0;
-  const currentStreak = profile.current_streak ?? 0;
+  const statusExpired = profile.status_expires_at
+    ? Date.parse(profile.status_expires_at) <= now
+    : false;
   const badges = profile.badges ?? [];
+  const displayName = profile.full_name || "Estudante Codit";
+  const publicHref = profile.username
+    ? `/comunidade/perfil?u=${encodeURIComponent(profile.username)}`
+    : null;
+  const hasAchievements = Boolean(recentTitles) || badges.length > 0;
+
+  const stats: ReadonlyArray<{ label: string; value: string | number }> = [
+    { label: "Projetos", value: projects.length },
+    { label: "Trilhas concluídas", value: completedTracks ?? "—" },
+    { label: "Títulos", value: titlesCount ?? "—" },
+    { label: "Dias de membro", value: countMemberDays(profile.created_at, now) },
+    { label: "XP total", value: profile.xp_total ?? 0 },
+    { label: "Dias seguidos", value: profile.current_streak ?? 0 },
+  ];
 
   const cardStyle = {
     ...accentTheme.cssVars,
     "--profile-font-family": profileFont.fontFamily,
   } as CSSProperties;
 
+  const avatar = (
+    <ProfileAvatar
+      name={displayName}
+      username={profile.username || userEmail}
+      avatarUrl={profile.avatar_url}
+      avatarPath={profile.avatar_path}
+      frame={profile.avatar_frame}
+      dot={statusDot}
+    />
+  );
+
   return (
     <section
       aria-labelledby="profile-section-title"
       style={cardStyle}
-      className="codit-profile-font-scope relative overflow-hidden rounded-lg border border-border bg-surface"
+      className="codit-profile-font-scope min-w-0 space-y-3"
     >
-      {/* Banner isolado no topo (imagem 3:1 ou preset) com linha limpa de separação */}
-      <div
-        className={`relative h-32 w-full overflow-hidden border-b border-border sm:h-40 ${banner.gradientClass}`}
-      >
-        {showCustomBanner && customBannerUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={customBannerUrl}
-            alt=""
-            onError={() => setFailedBannerUrl(customBannerUrl)}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className={`absolute inset-0 opacity-80 ${banner.patternClass}`}
-          />
-        )}
+      <div>
         <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[var(--bg-canvas)]/35"
-        />
-
-        <div className="relative flex h-full flex-col justify-between p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
-              <span>{getRoleDisplayLabel(profile.role)}</span>
-              <span aria-hidden="true" className="opacity-50">
-                ·
-              </span>
-              <span className="text-white/90">{banner.label}</span>
-            </div>
-
-            {isEditingPreview ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-success)]/50 bg-[var(--status-success)]/25 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 animate-pulse rounded-full bg-[var(--status-success)]"
-                />
-                Pré-visualização ao vivo
-              </span>
-            ) : (
-              <span className="inline-flex items-center rounded-full border border-white/20 bg-black/35 px-3 py-1 text-[11px] font-semibold text-white/90 backdrop-blur-xs">
-                Perfil &amp; Identidade
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center justify-end">
-            <OctopyProfileStatus
-              mood={profile.octopy_companion}
-              text={profile.octopy_status_text}
-              emoji={profile.octopy_status_emoji}
-              gifUrl={profile.octopy_status_gif_url}
+          className={`relative h-44 w-full overflow-hidden rounded-2xl sm:h-56 ${banner.gradientClass}`}
+        >
+          {showCustomBanner && customBannerUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={customBannerUrl}
+              alt=""
+              onError={() => setFailedBannerUrl(customBannerUrl)}
+              className="absolute inset-0 h-full w-full object-cover"
             />
-          </div>
-        </div>
-      </div>
-
-      {/* Corpo inferior com background contido + scrim escuro e blur controlado */}
-      <div className="relative px-4 pb-5 sm:px-6 sm:pb-6">
-        {hasActiveBackground ? (
+          ) : (
+            <div
+              aria-hidden="true"
+              className={`absolute inset-0 opacity-80 ${banner.patternClass}`}
+            />
+          )}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden"
-          >
-            {showCustomBackground && customBackgroundUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={customBackgroundUrl}
-                alt=""
-                onError={() => setFailedBackgroundUrl(customBackgroundUrl)}
-                className="h-full w-full scale-[1.02] object-cover blur-[2px]"
-                style={{ opacity: backgroundOpacity }}
-              />
-            ) : backgroundPreset ? (
-              <div
-                className={`h-full w-full ${backgroundPreset.previewClass}`}
-                style={{ opacity: backgroundOpacity }}
-              />
-            ) : null}
-            <div
-              className="absolute inset-0 backdrop-blur-[6px]"
-              style={{
-                background: `linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) ${Math.max(76, Math.round(contentScrimOpacity * 100))}%, rgba(9, 10, 15, 0.42)) 0%, color-mix(in srgb, var(--bg-surface) ${Math.max(86, Math.round(contentScrimOpacity * 100) + 6)}%, rgba(9, 10, 15, 0.56)) 100%)`,
-              }}
-            />
-          </div>
-        ) : null}
+            className="absolute inset-0 bg-gradient-to-t from-[var(--bg-canvas)] via-transparent to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-20 backdrop-blur-md [mask-image:linear-gradient(to_top,black,transparent)]"
+          />
 
-        <div className="relative z-10">
-        <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 sm:-mt-12">
-          <div className="flex flex-wrap items-end gap-4">
-            <div
-              className={`relative flex shrink-0 items-center justify-center rounded-2xl bg-surface-muted ${avatarFrame.wrapperClass}`}
+          {isEditingPreview ? (
+            <span className="absolute left-3 top-3 inline-flex min-h-8 items-center gap-1.5 rounded-full bg-black/60 px-3 text-[11px] font-semibold text-white">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-[var(--status-success)]"
+              />
+              Pré-visualização
+            </span>
+          ) : null}
+
+          {onEditBanner ? (
+            <button
+              type="button"
+              onClick={onEditBanner}
+              className="absolute right-3 top-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/25 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-[background-color,transform] hover:bg-black/75 active:scale-[0.97]"
             >
-              <UserAvatar
-                name={profile.full_name || "Estudante Codit"}
-                username={profile.username || userEmail}
-                avatarUrl={profile.avatar_url}
-                avatarPath={profile.avatar_path}
-                size="xl"
-                className="border-0"
+              <ProfileIcon name="camera" />
+              Editar banner
+            </button>
+          ) : null}
+        </div>
+
+        <div className="codit-rise relative z-10 mx-2 -mt-14 rounded-2xl border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--bg-surface)_76%,transparent)] shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:mx-4">
+          {hasActiveBackground ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
+            >
+              {showCustomBackground && customBackgroundUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={customBackgroundUrl}
+                  alt=""
+                  onError={() => setFailedBackgroundUrl(customBackgroundUrl)}
+                  className="h-full w-full scale-[1.02] object-cover blur-[2px]"
+                  style={{ opacity: backgroundOpacity }}
+                />
+              ) : backgroundPreset ? (
+                <div
+                  className={`h-full w-full ${backgroundPreset.previewClass}`}
+                  style={{ opacity: backgroundOpacity }}
+                />
+              ) : null}
+              <div
+                className="absolute inset-0 backdrop-blur-[6px]"
+                style={{
+                  background: `linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) ${Math.max(76, Math.round(contentScrimOpacity * 100))}%, rgba(9, 10, 15, 0.42)) 0%, color-mix(in srgb, var(--bg-surface) ${Math.max(86, Math.round(contentScrimOpacity * 100) + 6)}%, rgba(9, 10, 15, 0.56)) 100%)`,
+                }}
               />
             </div>
+          ) : null}
 
-            <div className="min-w-0 pb-1 pt-2 sm:pt-12">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1
+          <div className="relative space-y-5 px-4 pb-5 sm:px-6 sm:pb-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="-mt-10">
+                {onEditStatus ? (
+                  <button
+                    type="button"
+                    onClick={onEditStatus}
+                    aria-label="Alterar status pela foto"
+                    className="block rounded-full transition-transform active:scale-[0.97]"
+                  >
+                    {avatar}
+                  </button>
+                ) : (
+                  avatar
+                )}
+              </div>
+              {onEditStatus ? (
+                <button
+                  type="button"
+                  onClick={onEditStatus}
+                  className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-[border-color,transform] hover:border-[var(--profile-accent)] active:scale-[0.97]"
+                >
+                  <ProfileIcon name="smile" />
+                  Definir status
+                </button>
+              ) : null}
+            </div>
+
+            <div className="space-y-2.5">
+              <div>
+                <h2
                   id="profile-section-title"
-                  className="break-words text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                  className="text-balance break-words text-2xl font-bold leading-tight tracking-tight text-[var(--text-primary)] sm:text-3xl"
                 >
-                  {profile.full_name || "Estudante Codit"}
-                </h1>
-                <span
-                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${accentTheme.badgeClass}`}
-                >
-                  {accentTheme.label}
-                </span>
-                {profile.username ? (
+                  {displayName}
+                </h2>
+                {publicHref ? (
                   <Link
-                    href={`/comunidade/perfil?u=${encodeURIComponent(profile.username)}`}
-                    className="inline-flex items-center rounded-full border border-border bg-surface-muted px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent-strong transition-colors hover:border-accent"
+                    href={publicHref}
+                    className="break-all font-mono text-sm text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline"
                   >
                     @{profile.username}
                   </Link>
                 ) : null}
-                <BadgeList badges={profile.discord_badges} size="sm" />
               </div>
-
-              <p className="mt-0.5 text-sm font-medium text-muted">
-                {profile.headline ||
-                  "Adicione seu título ou objetivo na seção Personalizar perfil abaixo"}
-              </p>
+              <BadgeList badges={profile.discord_badges} size="sm" />
+              {titleBadge ? <div>{titleBadge}</div> : null}
+              {profile.headline ? (
+                <p className="text-sm font-medium text-[var(--text-primary)]">
+                  {profile.headline}
+                </p>
+              ) : titleBadge ? null : (
+                <p className="text-pretty text-sm text-[var(--text-secondary)]">
+                  Adicione seu título ou objetivo na seção Personalizar perfil
+                  abaixo
+                </p>
+              )}
+              <div>
+                <OctopyProfileStatus
+                  mood={profile.octopy_companion}
+                  text={statusExpired ? null : profile.octopy_status_text}
+                  emoji={statusExpired ? null : profile.octopy_status_emoji}
+                  gifUrl={profile.octopy_status_gif_url}
+                />
+              </div>
             </div>
-          </div>
 
-          {/* Ações rápidas do perfil */}
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:pb-1">
-            <Link
-              href="/trilhas"
-              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent sm:text-sm"
-            >
-              Trilhas
-            </Link>
-            <Link
-              href="/projetos"
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 sm:text-sm"
-            >
-              Meus Projetos ({projects.length})
-            </Link>
-            {profile.username ? (
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               <Link
-                href={`/comunidade/perfil?u=${encodeURIComponent(profile.username)}`}
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent sm:text-sm"
+                href="/projetos"
+                className={`col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-[background-color,transform] active:scale-[0.97] ${accentTheme.buttonClass}`}
               >
-                Ver perfil público
+                <ProfileIcon name="folder" />
+                Meus Projetos ({projects.length})
               </Link>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Metadados + Bio + Links */}
-        <div className="mt-4 space-y-3 border-t border-[var(--border-subtle)] pt-4">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
-            {profile.location ? (
-              <span className="inline-flex items-center gap-1.5 text-foreground">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                  className="text-muted"
+              <Link
+                href="/trilhas"
+                className={`${SECONDARY_ACTION} ${publicHref ? "" : "col-span-2"}`}
+              >
+                <ProfileIcon name="book" />
+                Trilhas
+              </Link>
+              {publicHref ? (
+                <Link
+                  href={publicHref}
+                  aria-label="Ver perfil público"
+                  className={SECONDARY_ACTION}
                 >
-                  <path
-                    d="M12 21s-6-5.35-6-10.5a6 6 0 1 1 12 0C18 15.65 12 21 12 21Z"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                  <circle cx="12" cy="10.5" r="2" fill="currentColor" />
-                </svg>
-                {profile.location}
-              </span>
-            ) : null}
-
-            <span>Membro desde {formatMemberSince(profile.created_at)}</span>
-
-            <span>
-              {profile.show_email ? userEmail : "E-mail oculto no cartão"}
-            </span>
-          </div>
-
-          {profile.bio ? (
-            <p className="max-w-3xl text-sm leading-relaxed text-foreground/90">
-              {profile.bio}
-            </p>
-          ) : null}
-
-          {githubUrl || linkedinUrl || websiteUrl ? (
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              {githubUrl ? (
-                <a
-                  href={githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent"
-                >
-                  <span>GitHub: @{profile.github_username}</span>
-                </a>
-              ) : null}
-              {linkedinUrl ? (
-                <a
-                  href={linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent"
-                >
-                  <span>LinkedIn</span>
-                </a>
-              ) : null}
-              {websiteUrl ? (
-                <a
-                  href={websiteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent"
-                >
-                  <span>Site / Portfólio</span>
-                </a>
+                  <ProfileIcon name="eye" />
+                  Perfil público
+                </Link>
               ) : null}
             </div>
-          ) : null}
 
-          {profile.skills.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              {profile.skills.map((skill) => {
-                const matchedLang = findLanguageForSkill(skill);
-                return (
-                  <span
-                    key={skill}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs ${accentTheme.borderClass} ${accentTheme.softBgClass} text-foreground`}
-                  >
-                    {matchedLang ? (
-                      <LanguageIcon language={matchedLang} size={14} />
-                    ) : null}
-                    <span>{skill}</span>
+            <div className="space-y-3">
+              {profile.bio ? (
+                <p className="max-w-prose text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {profile.bio}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-secondary)]">
+                {profile.location ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <ProfileIcon name="pin" size={14} />
+                    {profile.location}
                   </span>
-                );
-              })}
+                ) : null}
+                <span>Membro desde {formatMemberSince(profile.created_at)}</span>
+                <span className="break-all">
+                  {profile.show_email ? userEmail : "E-mail oculto no cartão"}
+                </span>
+              </div>
             </div>
+
+            <ProfileSocialLinks
+              githubUsername={profile.github_username}
+              linkedinUrl={toSafeExternalUrl(profile.linkedin_url)}
+              websiteUrl={toSafeExternalUrl(profile.website_url)}
+            />
+            <ProfileSkillChips skills={profile.skills} />
+          </div>
+        </div>
+      </div>
+
+      <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {stats.map((stat) => (
+          <div
+            key={stat.label}
+            className="flex flex-col-reverse justify-end gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5"
+          >
+            <dt className="text-[11px] leading-tight text-[var(--text-muted)]">
+              {stat.label}
+            </dt>
+            <dd className="font-mono text-xl font-bold tabular-nums text-[var(--text-primary)]">
+              {stat.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className={`space-y-3 ${PANEL}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+            Conquistas recentes
+          </h3>
+          {onOpenTitles ? (
+            <button
+              type="button"
+              onClick={onOpenTitles}
+              className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold text-[var(--profile-accent-text)] underline-offset-4 hover:underline"
+            >
+              Meus títulos
+            </button>
           ) : null}
         </div>
-
-        {/* Métricas integradas e Gamificação */}
-        <div className="mt-5 grid grid-cols-2 divide-y divide-border sm:grid-cols-6 sm:divide-x sm:divide-y-0">
-          <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">XP total</p>
-            <p className="mt-0.5 font-mono text-lg font-bold text-foreground">
-              {xpTotal}
-            </p>
-          </div>
-          <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">Sequência</p>
-            <p className="mt-0.5 font-mono text-lg font-bold text-foreground">
-              {currentStreak}d
-            </p>
-          </div>
-          <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">
-              Projetos salvos
-            </p>
-            <p className="mt-0.5 text-lg font-bold text-foreground">
-              {projects.length}
-            </p>
-          </div>
-          <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">
-              Linguagens usadas
-            </p>
-            <div className="mt-0.5 flex items-center gap-2">
-              <p className="text-lg font-bold text-foreground">
-                {breakdown.length}
-              </p>
-              {breakdown.length > 0 ? (
-                <div className="flex items-center -space-x-1">
-                  {breakdown.slice(0, 4).map((item) => (
-                    <LanguageIcon
-                      key={item.language}
-                      language={item.language}
-                      size={16}
-                      className="rounded-sm ring-1 ring-surface"
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
-          <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">
-              Portfólio público
-            </p>
-            <p className="mt-0.5 text-lg font-bold text-foreground">
-              {publicCount}
-            </p>
-          </div>
-          <div className="px-3.5 py-2.5">
-            <p className="text-[11px] font-medium text-muted">Fixados</p>
-            <p className="mt-0.5 text-lg font-bold text-foreground">
-              {pinnedCount}
-            </p>
-          </div>
-        </div>
-
-        {badges.length > 0 ? (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+        {hasAchievements ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {recentTitles}
             {badges.map((badgeId) => {
               const meta = getBadgeMeta(badgeId);
               return (
                 <span
                   key={badgeId}
                   title={meta.description}
-                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.toneClass}`}
+                  className={`inline-flex min-h-7 items-center rounded-full border px-3 text-xs font-semibold ${meta.toneClass}`}
                 >
                   {meta.label}
                 </span>
               );
             })}
           </div>
-        ) : null}
-
-        {breakdown.length > 0 ? (
-          <div className="mt-4 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-foreground">
-                Linguagens dos seus projetos
-              </span>
-              <span className="text-muted">
-                {projects.length}{" "}
-                {projects.length === 1 ? "projeto" : "projetos"}
-              </span>
-            </div>
-
-            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
-              {breakdown.map((item) => (
-                <div
-                  key={item.language}
-                  title={`${item.meta.label}: ${item.percent}%`}
-                  style={{
-                    width: `${item.percent}%`,
-                    backgroundColor: item.meta.accentHex,
-                  }}
-                />
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-xs">
-              {breakdown.map((item) => (
-                <div
-                  key={item.language}
-                  className="inline-flex items-center gap-1.5 text-muted"
-                >
-                  <LanguageIcon language={item.language} size={14} />
-                  <span className="font-medium text-foreground">
-                    {item.meta.label}
-                  </span>
-                  <span>
-                    {item.percent}% ({item.count})
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        </div>
+        ) : (
+          <p className="text-xs text-[var(--text-muted)]">
+            Conclua sua primeira lição para registrar a primeira conquista.
+          </p>
+        )}
       </div>
+
+      {breakdown.length > 0 ? (
+        <div className={`space-y-2.5 ${PANEL}`}>
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+            Linguagens dos seus projetos
+          </h3>
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+            {breakdown.map((item) => (
+              <div
+                key={item.language}
+                title={`${item.meta.label}: ${item.percent}%`}
+                style={{
+                  width: `${item.percent}%`,
+                  backgroundColor: item.meta.accentHex,
+                }}
+              />
+            ))}
+          </div>
+          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+            {breakdown.map((item) => (
+              <li
+                key={item.language}
+                className="inline-flex items-center gap-1.5 text-[var(--text-muted)]"
+              >
+                <LanguageIcon language={item.language} size={14} />
+                <span className="font-medium text-[var(--text-primary)]">
+                  {item.meta.label}
+                </span>
+                <span>
+                  {item.percent}% ({item.count})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

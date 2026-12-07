@@ -371,6 +371,7 @@ export function ProjectViewerModal({
                 name={author?.full_name ?? "Estudante Codit"}
                 username={author?.username}
                 avatarUrl={author?.avatar_url}
+                avatarPath={author?.avatar_path}
                 size="sm"
               />
               <span className="flex flex-wrap items-baseline gap-1.5">
@@ -650,6 +651,7 @@ export function ProjectViewerModal({
                             name={entry.author?.full_name ?? "Estudante Codit"}
                             username={entry.author?.username}
                             avatarUrl={entry.author?.avatar_url}
+                            avatarPath={entry.author?.avatar_path}
                             size="sm"
                           />
                           <div className="min-w-0">

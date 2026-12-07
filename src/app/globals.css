@@ -999,3 +999,49 @@ html[data-strong-focus="true"] :where(a, button, input, select, textarea, summar
   outline: 3px solid var(--accent-primary);
   outline-offset: 3px;
 }
+
+/* Perfil: anel do avatar na cor do tema e entrada do cartão de identidade */
+.codit-avatar-ring {
+  position: relative;
+  isolation: isolate;
+}
+
+.codit-avatar-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9999px;
+  background: conic-gradient(
+    var(--profile-accent, var(--accent-primary)),
+    color-mix(in srgb, var(--profile-accent, var(--accent-primary)) 35%, white),
+    var(--profile-accent, var(--accent-primary)),
+    color-mix(in srgb, var(--profile-accent, var(--accent-primary)) 40%, black),
+    var(--profile-accent, var(--accent-primary))
+  );
+  animation: codit-ring-spin 8s linear infinite;
+}
+
+@keyframes codit-ring-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.codit-rise {
+  animation: codit-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes codit-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codit-avatar-ring::before,
+  .codit-rise {
+    animation: none;
+  }
+}

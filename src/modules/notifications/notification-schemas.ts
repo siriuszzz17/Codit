@@ -14,6 +14,7 @@ export const NOTIFICATION_CATEGORY_KEYS = [
   "friend_accepted",
   "group_invites",
   "classrooms",
+  "achievements",
 ] as const;
 
 export type NotificationPreferenceCategoryKey =
@@ -78,6 +79,12 @@ export const NOTIFICATION_CATEGORY_CATALOG: ReadonlyArray<NotificationCategoryMe
       rowCategory: "classroom",
       label: "Turmas",
       description: "Trilhas atribuídas pelo professor e lembretes de prazo.",
+    },
+    {
+      key: "achievements",
+      rowCategory: "achievement",
+      label: "Conquistas",
+      description: "Títulos desbloqueados por você.",
     },
   ];
 
@@ -155,6 +162,7 @@ export function createDefaultNotificationPreferences(): NotificationPreferences 
       friend_accepted: true,
       group_invites: true,
       classrooms: true,
+      achievements: true,
     },
     mutedConversationIds: [],
   };
@@ -184,6 +192,7 @@ export const notificationPreferencesSchema = z.object({
     friend_accepted: z.boolean(),
     group_invites: z.boolean(),
     classrooms: z.boolean(),
+    achievements: z.boolean(),
   }),
   mutedConversationIds: z.array(uuidSchema).max(MAX_MUTED_CONVERSATIONS),
 });
@@ -317,6 +326,10 @@ export function normalizeNotificationPreferences(
         rawCategories.classrooms,
         defaults.categories.classrooms,
       ),
+      achievements: pickBoolean(
+        rawCategories.achievements,
+        defaults.categories.achievements,
+      ),
     },
     mutedConversationIds: normalizeMutedConversationIds(
       record.mutedConversationIds ?? record.muted_conversation_ids,
@@ -349,6 +362,7 @@ export function toDatabaseNotificationPrefs(
       friend_accepted: normalized.categories.friend_accepted,
       group_invites: normalized.categories.group_invites,
       classrooms: normalized.categories.classrooms,
+      achievements: normalized.categories.achievements,
     },
     muted_conversation_ids: [...normalized.mutedConversationIds],
   };
@@ -374,6 +388,8 @@ export function mapRowCategoryToPrefKey(
       return "group_invites";
     case "classroom":
       return "classrooms";
+    case "achievement":
+      return "achievements";
   }
 }
 

@@ -97,6 +97,18 @@ export function buildProfileMediaPath(
 /**
  * Resolves a validated Storage path in `profile-media` to its public HTTPS URL.
  */
+/** Foto exibível de um perfil: o upload (inclusive GIF) vence o avatar_url. */
+export function resolveAvatarSrc(
+  profile:
+    | { avatar_url?: string | null; avatar_path?: string | null }
+    | null
+    | undefined,
+): string | null {
+  return (
+    resolveProfileMediaUrl(profile?.avatar_path) ?? profile?.avatar_url ?? null
+  );
+}
+
 export function resolveProfileMediaUrl(
   storagePath: string | null | undefined,
   supabaseUrlOverride?: string,

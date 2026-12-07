@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveAvatarSrc } from "@/modules/profiles/profile-media-service";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -272,7 +273,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           userId,
           username: localUsername,
           fullName: localName,
-          avatarUrl: profile?.avatar_url ?? null,
+          avatarUrl: resolveAvatarSrc(profile),
         },
         allowedMemberIds: summary.members.map((item) => item.member.user_id),
         onStateChange: (snapshot) => {

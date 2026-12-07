@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import type { User } from "@supabase/supabase-js";
 import { ProfileStyleSections } from "@/components/account/profile-style-sections";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
@@ -56,6 +62,7 @@ export interface ProfileDraftState {
 }
 
 interface ProfileCustomizerPanelProps {
+  bannerRequest?: number;
   draft: ProfileDraftState;
   currentUsername: string;
   usernameChangedAt: string | null;
@@ -108,6 +115,7 @@ function getGoogleAvatarFromUser(user: User): string | null {
 }
 
 export function ProfileCustomizerPanel({
+  bannerRequest = 0,
   draft,
   currentUsername,
   usernameChangedAt,
@@ -125,6 +133,19 @@ export function ProfileCustomizerPanel({
 }: ProfileCustomizerPanelProps) {
   const [activeTab, setActiveTab] = useState<CustomizerTab>("identity");
   const [skillInput, setSkillInput] = useState("");
+  const [handledBannerRequest, setHandledBannerRequest] = useState(0);
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  if (bannerRequest !== handledBannerRequest) {
+    setHandledBannerRequest(bannerRequest);
+    setActiveTab("style");
+  }
+
+  useEffect(() => {
+    if (bannerRequest > 0) {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [bannerRequest]);
   const googleAvatarUrl = getGoogleAvatarFromUser(user);
   const trimmedGithub = draft.githubUsername.trim().replace(/^@+/, "");
   const usernameEligibility = getUsernameChangeEligibility(usernameChangedAt);
@@ -189,6 +210,7 @@ export function ProfileCustomizerPanel({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => void onSave(event)}
       className="codit-panel space-y-6 p-5  sm:p-6"
     >
@@ -476,38 +498,11 @@ export function ProfileCustomizerPanel({
           <div className="sm:col-span-2">
             <fieldset className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface-muted/40 p-4 sm:grid-cols-3">
               <legend className="px-1 text-xs font-semibold text-foreground">
-                Status do Octopy
+                GIF do status
               </legend>
-              <label className="space-y-1.5 text-xs font-medium text-foreground">
-                Texto
-                <input
-                  maxLength={32}
-                  value={draft.octopyStatusText}
-                  onChange={(event) =>
-                    onChangeDraft((current) => ({
-                      ...current,
-                      octopyStatusText: event.target.value,
-                    }))
-                  }
-                  placeholder="Codando"
-                  className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
-                />
-              </label>
-              <label className="space-y-1.5 text-xs font-medium text-foreground">
-                Emoji
-                <input
-                  maxLength={8}
-                  value={draft.octopyStatusEmoji}
-                  onChange={(event) =>
-                    onChangeDraft((current) => ({
-                      ...current,
-                      octopyStatusEmoji: event.target.value,
-                    }))
-                  }
-                  placeholder="💻"
-                  className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
-                />
-              </label>
+              <p className="text-xs text-muted sm:col-span-3">
+                Texto, emoji e presença ficam no botão Definir status, no topo.
+              </p>
               <label className="space-y-1.5 text-xs font-medium text-foreground sm:col-span-3">
                 GIF pequeno (URL HTTPS terminada em .gif)
                 <input
@@ -545,6 +540,8 @@ export function ProfileCustomizerPanel({
         </div>
       ) : activeTab === "style" ? (
         <ProfileStyleSections
+          key={bannerRequest}
+          initialSection={bannerRequest > 0 ? "banner" : "photo"}
           userId={user.id}
           draft={draft}
           discordBadges={discordBadges}

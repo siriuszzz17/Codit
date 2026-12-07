@@ -1,5 +1,6 @@
 "use client";
 
+import { UserStatusLine } from "@/components/profile/presence-indicators";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { UserAvatar } from "@/components/social/user-avatar";
@@ -294,9 +295,11 @@ export function GroupMembersModal({
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <UserAvatar
+                        userId={profile.id}
                         name={profile.full_name}
                         username={profile.username}
                         avatarUrl={profile.avatar_url}
+                        avatarPath={profile.avatar_path}
                         size="sm"
                       />
                       <div className="min-w-0">
@@ -322,6 +325,7 @@ export function GroupMembersModal({
                         <p className="truncate font-mono text-[11px] text-accent-strong">
                           @{profile.username}
                         </p>
+                        <UserStatusLine userId={profile.id} />
                       </div>
                     </div>
 
@@ -389,9 +393,11 @@ export function GroupMembersModal({
                             className="h-4 w-4 accent-accent"
                           />
                           <UserAvatar
+                            userId={profile.id}
                             name={profile.full_name}
                             username={profile.username}
                             avatarUrl={profile.avatar_url}
+                            avatarPath={profile.avatar_path}
                             size="sm"
                           />
                           <div className="min-w-0 flex-1">
@@ -401,6 +407,7 @@ export function GroupMembersModal({
                             <p className="truncate font-mono text-[11px] text-accent-strong">
                               @{profile.username}
                             </p>
+                            <UserStatusLine userId={profile.id} />
                           </div>
                         </label>
                       </li>

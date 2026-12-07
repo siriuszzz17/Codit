@@ -87,7 +87,7 @@ AuthProvider                        # Sessão PKCE, ensureProfile(), syncNativeA
 | `NEXT_PUBLIC_SUPABASE_AUTH_REDIRECT_URL` | Opcional | URL canônica Web para callback OAuth/e-mail (fallback: `window.location.origin + "/auth/callback"`). |
 | `NEXT_PUBLIC_SUPABASE_NATIVE_REDIRECT_URL` | Opcional | Ponte HTTPS OAuth Android (padrão: `https://codit-omega.vercel.app/auth/native-callback`). |
 | `NEXT_PUBLIC_WEBRTC_ICE_SERVERS_JSON` | Opcional | JSON de servidores STUN/TURN estáticos extras (fallback: STUN públicos Google/Cloudflare + fetch dinâmico em `turn-credentials`). |
-| `NEXT_PUBLIC_APP_VERSION` | Automática | Injetada automaticamente por `next.config.ts` a partir de `package.json` (`0.1.40`). |
+| `NEXT_PUBLIC_APP_VERSION` | Automática | Injetada automaticamente por `next.config.ts` a partir de `package.json` (`0.1.41`). |
 
 ### 6.2 Secrets Server-Side das Edge Functions (`supabase secrets set`)
 
@@ -132,4 +132,4 @@ AuthProvider                        # Sessão PKCE, ensureProfile(), syncNativeA
 
 ## Release do instalador Windows (Octopy)
 
-`npm run release:windows` (`scripts/build-windows-release.mjs`): compila o app (`tauri build --no-bundle`), compacta o `codit.exe` em `installer/src-tauri/payload/codit.exe.gz`, compila o Octopy (`installer/`) e deixa `release-out/Codit_<versão>_x64-setup.exe`. Com `--sign` (e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) gera o `.sig` com `~/.tauri/codit.key`. Publique o `.exe` e o `.sig` no release e copie a assinatura para `platforms.windows-x86_64(-nsis).signature` do `latest.json`. Não suba o NSIS padrão do `tauri build` (6 MB): as releases 0.1.40 a 0.1.36 saíram assim por engano.
+`npm run release:windows` (`scripts/build-windows-release.mjs`): compila o app (`tauri build --no-bundle`), compacta o `codit.exe` em `installer/src-tauri/payload/codit.exe.gz`, compila o Octopy (`installer/`) e deixa `release-out/Codit_<versão>_x64-setup.exe`. Com `--sign` (e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) gera o `.sig` com `~/.tauri/codit.key`. Publique o `.exe` e o `.sig` no release e copie a assinatura para `platforms.windows-x86_64(-nsis).signature` do `latest.json`. Não suba o NSIS padrão do `tauri build` (6 MB): as releases 0.1.41 a 0.1.36 saíram assim por engano.

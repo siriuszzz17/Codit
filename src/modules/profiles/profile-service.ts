@@ -298,6 +298,12 @@ type RawProfileDbRow = Pick<
       | "privacy_version"
       | "last_seen_at"
       | "send_read_receipts"
+      | "octopy_status_text"
+      | "octopy_status_emoji"
+      | "octopy_status_gif_url"
+      | "presence_pref"
+      | "status_expires_at"
+      | "active_title_id"
     >
   > &
   Partial<ProfileCustomizationFields>;
@@ -536,6 +542,12 @@ export function normalizeProfileRow(
     ...(raw.send_read_receipts !== undefined
       ? { send_read_receipts: raw.send_read_receipts }
       : {}),
+    ...(raw.octopy_status_text !== undefined ? { octopy_status_text: raw.octopy_status_text } : {}),
+    ...(raw.octopy_status_emoji !== undefined ? { octopy_status_emoji: raw.octopy_status_emoji } : {}),
+    ...(raw.octopy_status_gif_url !== undefined ? { octopy_status_gif_url: raw.octopy_status_gif_url } : {}),
+    ...(raw.presence_pref !== undefined ? { presence_pref: raw.presence_pref } : {}),
+    ...(raw.status_expires_at !== undefined ? { status_expires_at: raw.status_expires_at } : {}),
+    ...(raw.active_title_id !== undefined ? { active_title_id: raw.active_title_id } : {}),
     created_at: raw.created_at,
     updated_at: raw.updated_at,
   };

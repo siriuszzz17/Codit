@@ -30,6 +30,7 @@ export interface UserNameplateCardProps {
   nameplatePath?: string | null;
   nameplateImageUrl?: string | null;
   statusDot?: "online" | "call" | "none";
+  userId?: string | null;
   statusLabel?: string | null;
   titleSuffix?: ReactNode;
   subtitle?: ReactNode;
@@ -95,6 +96,7 @@ export function UserNameplateCard({
   nameplatePath,
   nameplateImageUrl,
   statusDot = "none",
+  userId,
   statusLabel,
   titleSuffix,
   subtitle,
@@ -178,6 +180,7 @@ export function UserNameplateCard({
         <div className="relative shrink-0">
           {avatarSlot ?? (
             <UserAvatar
+              userId={statusDot === "none" ? userId : undefined}
               name={name}
               username={username}
               avatarUrl={avatarUrl}

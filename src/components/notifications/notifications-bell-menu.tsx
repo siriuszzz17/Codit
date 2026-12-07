@@ -27,6 +27,7 @@ const CATEGORY_LABELS: Record<NotificationCategory, string> = {
   friend_accepted: "Novo amigo",
   group_invite: "Grupo",
   classroom: "Turma",
+  achievement: "Conquista",
 };
 
 function formatNotificationTime(iso: string): string {
@@ -122,6 +123,7 @@ function CategoryMiniIcon({ category }: { category: NotificationCategory }) {
     case "friend_accepted":
     case "group_invite":
     case "classroom":
+    case "achievement":
       return (
         <svg
           width="13"
