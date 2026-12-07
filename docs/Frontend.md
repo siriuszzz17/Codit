@@ -38,6 +38,8 @@
 ### 2.2 Mensagens & Chamadas (`src/components/messaging/*` + `src/modules/messaging/voice-call/*`)
 - **Workspace dividido (`messaging/workspace/`):**
   - `conversation-list-sidebar.tsx` (renderiza `UserNameplateCard` quando configurado, contadores não lidos e botão nova DM/grupo), `message-thread-panel.tsx` (cabeçalho enxuto com `Voz`, `Vídeo` e menu `⋮` `min-h-11` `z-20`), `message-composer.tsx` (botão único `+` abrindo menu acessível acima da barra para Código, Imagem, Arquivo, Nota de Voz e Compartilhar Projeto), `conversation-search-bar.tsx`, `new-direct-modal.tsx` e `use-conversation-realtime.ts`.
+- **Painel do usuário (`layout/sidebar-user-panel.tsx`, desktop):** nameplate, avatar com presença, status, microfone/fone com escolha de dispositivo e engrenagem. Em chamada os botões agem na hora; fora dela gravam `joinMuted`/`joinDeafened` em `codit:voice-prefs:v1`.
+- **Foto de outros usuários:** sempre `resolveAvatarSrc()` ou `avatarPath` no `UserAvatar`. Upload/GIF fica em `avatar_path` e deixa `avatar_url` nulo.
 - **Viewport de Chat (`.codit-messages-viewport` em `src/app/globals.css`):** calcula a altura exata descontando barra mobile/safe-area/teclado virtual, sem `min-h` rígido que gere scroll duplo ou vão vazio inferior.
 - **Voz & Mídia:** `voice-note-recorder.tsx` (`MediaRecorder` cross-browser `audio/webm` ou `audio/mp4`, máx. `120s`, preview antes de enviar) e `chat-audio-attachment.tsx` (player com `1x`/`1.5x`/`2x` e barras de onda).
 

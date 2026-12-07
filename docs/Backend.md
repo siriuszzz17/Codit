@@ -4,7 +4,7 @@
 
 1. **Rota Next.js Estática (`src/app/api/v1/health/route.ts`):**
    - `GET /api/v1/health` (`export const dynamic = "force-static"`, `Cache-Control: no-store`).
-   - Resposta `200 OK`: `{ "status": "ok", "service": "codit", "version": "0.1.40", "timestamp": "<ISO-8601>" }`.
+   - Resposta `200 OK`: `{ "status": "ok", "service": "codit", "version": "0.1.41", "timestamp": "<ISO-8601>" }`.
 2. **Supabase PostgREST + RPCs `SECURITY DEFINER`:**
    - URL base REST: `${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/<table>` e `${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/<fn>`.
    - Headers padrão injetados por `src/lib/supabase/client.ts`: `apikey: <ANON_KEY>`, `Authorization: Bearer <access_token>`.
@@ -79,6 +79,7 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 | `codit:call:<conversationId>` | `is_active_chat_member(conversationId)` | Presence WebRTC + sinais mesh (`offer`, `answer`, `ice-candidate`, `hangup`, `media-state`) em `voice-call-signaling.ts`. |
 | `codit:user-inbox:<userId>` | `topic uuid = auth.uid()` | `message:notify` (emitido server-side por `on_chat_message_inserted` via `realtime.send`), `call:incoming` (`notify_incoming_call`) e `call:timeout`/`call:cancelled` (`send-push`). |
 | `codit:notifications:<userId>` | `topic uuid = auth.uid()` | Alertas instantâneos de curtidas, comentários, pedidos/aceites de amizade e convites de grupo/colaboração (`use-notification-channels.ts`). |
+| `codit:presence:<userId>` | `topic uuid = auth.uid()` | `postgres_changes` de `profile_presence` dos usuários visíveis na tela (`presence-store.ts`). |
 | `codit:collab:<projectId>` | `can_collaborate_on_project(projectId)` (dono ou colaborador `accepted` não bloqueado) | Sincronização binária/base64 CRDT Yjs (`yjs-sync`, `yjs-awareness`) em `supabase-yjs-provider.ts` (máx. 4 peers, mensagens `<= 64 KB`, doc `<= 200k` chars). |
 
 ---
@@ -93,6 +94,7 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 | **Analytics** | `get_learning_retention_analytics` / `get_learning_analytics_summary` | `(p_track_slug?)` / `()` | Retorna funil de tentativas, aprovação, `retention_rate` e `due_reviews_count` por lição sem expor dados de terceiros. |
 | **Colaboração IDE** | `invite_project_collaborator` · `respond_project_collaborator_invite` · `remove_project_collaborator` · `can_collaborate_on_project` | `(p_project_id, p_friend_id)` · `(p_project_id, p_accept)` · `(p_project_id, p_target_user_id?)` · `(p_project_id, p_user_id?)` | Exige amizade aceita e ausência de `user_blocks`; limita a 4 colaboradores ativos; persistência final em `sandbox_projects` continua exclusiva do `owner_id`. |
 | **Perfil & Status** | `update_profile_customization` | `(p_avatar_path?, p_banner_path?, p_background_path?, p_background_preset?, p_background_opacity?, p_profile_font?, p_banner_preset?, p_accent_theme?, p_avatar_frame?, p_octopy_companion?, p_avatar_url?, p_update_avatar_url?, p_nameplate_type?, p_nameplate_preset?, p_nameplate_path?, p_nameplate_image_url?, p_update_nameplate?)` → `ProfileRow` | Única via autorizada (`codit.profile_rpc = '1'`) para gravar mídia customizada, fonte, opacidade e nameplate em `profiles` (espelhados em `public_profiles`). |
+| **Presença & Títulos** | `set_profile_presence` · `touch_profile_presence` · `get_my_title_progress` · `equip_title` | `(p_presence, p_status_text?, p_status_emoji?, p_expires_at?)` · `()` · `()` → `jsonb` · `(p_title_id?)` | Status personalizado, sinal de atividade (2 min) e títulos. |
 | **Perfil & Status** | `update_profile_status` · `touch_last_seen` | `(p_status_text?, p_status_emoji?, p_status_gif_url?)` → `boolean` · `()` → `timestamptz` | Atualiza status público do Octopy (texto, emoji, GIF HTTPS permitido) e presença `last_seen_at`. |
 | **Admin & Staff** | `is_founder` · `is_staff` · `admin_list_users` · `set_user_admin_role` | `()` · `()` · `(p_query?, p_limit?)` · `(p_target_user_id, p_is_admin)` | `admin_list_users` faz cast explícito `::TEXT` (evita erro PG `42804`) para staff; `set_user_admin_role` (`codit.founder_role_rpc = '1'`) é exclusivo do `founder` e jamais altera o próprio `founder`. |
 | **Social & Ranking** | `get_friends_weekly_xp_ranking` · `get_profile_friend_count` · `are_users_friends` · `is_friend_with_current_user` | `()` → `FriendsWeeklyXpRankingRow[]` | Ranking soma XP ganho na semana UTC apenas do usuário autenticado e amigos `accepted` não bloqueados (zero PII). `are_users_friends` bloqueia enumeração de pares onde `auth.uid()` não participa. |
