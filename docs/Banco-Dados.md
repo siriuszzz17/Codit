@@ -150,3 +150,7 @@ Tabelas `classrooms`, `classroom_members`, `classroom_assignments` (RLS: dono ou
 ## Lições TypeScript (`20261207000006`, `20261207000007`)
 
 `admin_upsert_lesson` aceita `language = 'typescript'`; o cliente transpila com Sucrase e valida como JavaScript. Trilha semeada `typescript-essencial` (3 lições).
+
+## Lições SQL (`20261207000008`, `20261207000009`)
+
+`admin_upsert_lesson` aceita `language = 'sql'`. Em lições SQL, `test_cases[].expression` é o SQL de preparação e `expected` são as linhas da última consulta (`src/modules/learning/sql-lesson-runner.ts`, sql.js). Trilha semeada `sql-na-pratica` (3 lições). Banco de cada execução é novo; use tabelas com nomes próprios (`*_lab`).

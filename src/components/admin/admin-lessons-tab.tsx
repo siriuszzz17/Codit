@@ -51,7 +51,9 @@ function formFromLesson(lesson: LessonRow): AdminLessonFormInput {
     starterCode: lesson.starter_code,
     solutionCode: lesson.solution_code,
     language:
-      lesson.language === "python" || lesson.language === "typescript"
+      lesson.language === "python" ||
+      lesson.language === "typescript" ||
+      lesson.language === "sql"
         ? lesson.language
         : "javascript",
     orderIndex: String(lesson.order_index),
@@ -202,13 +204,14 @@ export function AdminLessonsTab() {
               onChange={(event) =>
                 update(
                   "language",
-                  event.target.value as "javascript" | "python" | "typescript",
+                  event.target.value as "javascript" | "python" | "typescript" | "sql",
                 )
               }
             >
               <option value="javascript">JavaScript</option>
               <option value="python">Python</option>
               <option value="typescript">TypeScript</option>
+              <option value="sql">SQL</option>
             </select>
           </label>
           <label className={LABEL_CLASS}>
@@ -312,7 +315,7 @@ export function AdminLessonsTab() {
           />
         </label>
         <label className={LABEL_CLASS}>
-          Casos de teste JavaScript (JSON: id, label, expression, expected)
+          Casos de teste JavaScript/TypeScript/SQL (JSON: id, label, expression, expected; em SQL, expression é o SQL de preparação e expected são as linhas)
           <textarea
             className={`${FIELD_CLASS} font-mono`}
             rows={6}

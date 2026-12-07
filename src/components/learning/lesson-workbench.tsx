@@ -26,6 +26,10 @@ import {
   runPythonLessonAssertions,
   type PyodideLoadProgress,
 } from "@/modules/sandbox/pyodide-runner";
+import {
+  runSqlLessonAssertions,
+  type SqlLessonTestCase,
+} from "@/modules/learning/sql-lesson-runner";
 import { transpileTypeScript } from "@/modules/sandbox/typescript-runner";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import {
@@ -161,15 +165,21 @@ export function LessonWorkbench() {
       const isPython = bundle.lesson.language.toLowerCase() === "python";
       const isTypeScript =
         bundle.lesson.language.toLowerCase() === "typescript";
-      const summary = isPython
-        ? await runPythonLessonAssertions(code, bundle.lesson.test_cases, {
-            timeoutMs: PYODIDE_EXECUTION_TIMEOUT_MS,
-            onProgress: (progress) => setPyodideProgress(progress),
-          })
-        : await runLessonAssertions(
-            isTypeScript ? await transpileLessonCode(code) : code,
-            bundle.lesson.test_cases,
-          );
+      const isSql = bundle.lesson.language.toLowerCase() === "sql";
+      const summary = isSql
+        ? await runSqlLessonAssertions(
+            code,
+            bundle.lesson.test_cases as unknown as SqlLessonTestCase[],
+          )
+        : isPython
+          ? await runPythonLessonAssertions(code, bundle.lesson.test_cases, {
+              timeoutMs: PYODIDE_EXECUTION_TIMEOUT_MS,
+              onProgress: (progress) => setPyodideProgress(progress),
+            })
+          : await runLessonAssertions(
+              isTypeScript ? await transpileLessonCode(code) : code,
+              bundle.lesson.test_cases,
+            );
       setRunSummary(summary);
       if (isPython) {
         setPyodideProgress(null);
@@ -311,6 +321,7 @@ export function LessonWorkbench() {
 
   const isPythonLesson = bundle.lesson.language.toLowerCase() === "python";
   const isTsLesson = bundle.lesson.language.toLowerCase() === "typescript";
+  const isSqlLesson = bundle.lesson.language.toLowerCase() === "sql";
   const lessonSections = splitLessonSections(bundle.lesson.content_md);
   const functionSignature = extractFunctionSignature(
     bundle.lesson.starter_code,
@@ -389,7 +400,9 @@ export function LessonWorkbench() {
                       ? "Python"
                       : isTsLesson
                         ? "TypeScript"
-                        : "JavaScript"}
+                        : isSqlLesson
+                          ? "SQL"
+                          : "JavaScript"}
                   </span>
                   {alreadyCompleted ? (
                     <span className="rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2 py-0.5 font-medium text-[var(--status-success)]">
@@ -595,14 +608,22 @@ export function LessonWorkbench() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
               <div className="flex items-center gap-2 font-mono text-xs">
                 <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                  {isPythonLesson ? "PY" : isTsLesson ? "TS" : "JS"}
+                  {isPythonLesson
+                    ? "PY"
+                    : isTsLesson
+                      ? "TS"
+                      : isSqlLesson
+                        ? "SQL"
+                        : "JS"}
                 </span>
                 <span className="text-[var(--text-primary)]">
                   {isPythonLesson
                     ? "solucao.py"
                     : isTsLesson
                       ? "solucao.ts"
-                      : "solucao.js"}
+                      : isSqlLesson
+                        ? "solucao.sql"
+                        : "solucao.js"}
                 </span>
               </div>
 
