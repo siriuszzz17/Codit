@@ -53,6 +53,11 @@ export async function captureErrorEvent(
   try {
     const { data: sessionData } = await client.auth.getSession();
     const userId = sessionData.session?.user?.id ?? null;
+    // O INSERT de anon em error_events foi revogado (20261128000001): sem
+    // sessão a chamada só geraria 401 no console.
+    if (!userId) {
+      return;
+    }
     const traceId =
       input.traceId?.trim().slice(0, 80) ||
       `err_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
