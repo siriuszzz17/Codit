@@ -221,6 +221,7 @@ export function useNotificationChannels({
       return;
     }
 
+    let hasSubscribedOnce = false;
     const channel = client
       .channel(`codit:notifications:${userId}`, {
         config: { private: true },
@@ -310,9 +311,31 @@ export function useNotificationChannels({
           }
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        // Após queda de rede/segundo plano o canal reentra sozinho, mas os
+        // eventos do intervalo se perdem: recarrega a lista ao reconectar.
+        if (status === "SUBSCRIBED") {
+          if (hasSubscribedOnce) {
+            void refreshNotifications();
+          }
+          hasSubscribedOnce = true;
+        }
+      });
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void refreshNotifications();
+      }
+    };
+    const onOnline = () => {
+      void refreshNotifications();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("online", onOnline);
 
     return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("online", onOnline);
       void client.removeChannel(channel);
     };
   }, [

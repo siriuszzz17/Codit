@@ -7,8 +7,12 @@ import {
   formatShortTime,
   getDayKey,
   getFirstName,
+  mergeLatestMessagePage,
 } from "@/components/messaging/workspace/messages-formatters";
-import type { ConversationSummary } from "@/modules/messaging/messaging-service";
+import type {
+  ChatMessageItem,
+  ConversationSummary,
+} from "@/modules/messaging/messaging-service";
 
 describe("messages workspace formatters", () => {
   it("formats short time and day keys safely", () => {
@@ -57,5 +61,35 @@ describe("messages workspace formatters", () => {
     expect(filterConversationsList(items, "unread", "").map((i) => i.conversation.id)).toEqual(["c1"]);
     expect(filterConversationsList(items, "groups", "").map((i) => i.conversation.id)).toEqual(["c2"]);
     expect(filterConversationsList(items, "all", "@bia").map((i) => i.conversation.id)).toEqual(["c2"]);
+  });
+});
+
+describe("mergeLatestMessagePage", () => {
+  const item = (id: string, createdAt: string, content = id) =>
+    ({
+      message: { id, created_at: createdAt, content },
+      sender: null,
+    }) as unknown as ChatMessageItem;
+
+  it("usa a página recente inteira quando a conversa cabe numa página", () => {
+    const current = [item("a", "2026-12-01T10:00:00Z")];
+    const latest = [item("a", "2026-12-01T10:00:00Z"), item("b", "2026-12-01T10:01:00Z")];
+    expect(mergeLatestMessagePage(current, latest, 50)).toBe(latest);
+  });
+
+  it("preserva páginas antigas já carregadas e aplica edições da página recente", () => {
+    const current = [
+      item("old1", "2026-12-01T09:00:00Z"),
+      item("old2", "2026-12-01T09:30:00Z"),
+      item("p1", "2026-12-01T10:00:00Z", "antes"),
+      item("p2", "2026-12-01T10:01:00Z"),
+    ];
+    const latest = [
+      item("p1", "2026-12-01T10:00:00Z", "editada"),
+      item("p3", "2026-12-01T10:02:00Z"),
+    ];
+    const merged = mergeLatestMessagePage(current, latest, 2);
+    expect(merged.map((m) => m.message.id)).toEqual(["old1", "old2", "p1", "p3"]);
+    expect((merged[2]!.message as { content: string }).content).toBe("editada");
   });
 });

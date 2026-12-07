@@ -13,13 +13,18 @@ import {
   type ConversationSummary,
 } from "@/modules/messaging/messaging-service";
 
+const REALTIME_SYNC_DEBOUNCE_MS = 200;
+
 interface UseConversationRealtimeParams {
   selectedId: string | null;
   userId: string | null;
   isConfigured: boolean;
   isOnline: boolean;
   conversationsRef: MutableRefObject<ConversationSummary[]>;
-  loadSelectedMessages: (conversationId: string) => Promise<void>;
+  loadSelectedMessages: (
+    conversationId: string,
+    options?: { mode?: "replace" | "merge" },
+  ) => Promise<void>;
   refreshWorkspace: () => Promise<void>;
   onResetEmptyConversation: () => void;
 }
@@ -57,14 +62,32 @@ export function useConversationRealtime({
       return;
     }
 
+    // Broadcast e postgres_changes chegam juntos para a mesma mensagem: agrupa
+    // as notificações numa única ressincronização (mescla, sem perder páginas
+    // antigas já carregadas).
+    let syncTimer: ReturnType<typeof setTimeout> | null = null;
+    let disposed = false;
+    const scheduleSync = () => {
+      if (disposed || syncTimer !== null) {
+        return;
+      }
+      syncTimer = setTimeout(() => {
+        syncTimer = null;
+        if (disposed) {
+          return;
+        }
+        void loadSelectedMessages(selectedId, { mode: "merge" });
+        void refreshWorkspace();
+      }, REALTIME_SYNC_DEBOUNCE_MS);
+    };
+
+    let hasSubscribedOnce = false;
+
     const channel = client
       .channel(`codit:conv:${selectedId}`, {
         config: { private: true, broadcast: { self: false, ack: false } },
       })
-      .on("broadcast", { event: "chat:message" }, () => {
-        void loadSelectedMessages(selectedId);
-        void refreshWorkspace();
-      })
+      .on("broadcast", { event: "chat:message" }, scheduleSync)
       .on("broadcast", { event: "chat:typing" }, (event) => {
         const raw =
           event && typeof event === "object" && "payload" in event
@@ -102,10 +125,7 @@ export function useConversationRealtime({
           table: "chat_messages",
           filter: `conversation_id=eq.${selectedId}`,
         },
-        () => {
-          void loadSelectedMessages(selectedId);
-          void refreshWorkspace();
-        },
+        scheduleSync,
       )
       .on(
         "postgres_changes",
@@ -119,21 +139,42 @@ export function useConversationRealtime({
           void refreshWorkspace();
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        // O realtime-js reentra sozinho no canal após queda; eventos perdidos
+        // nesse intervalo só voltam com uma ressincronização explícita.
+        if (status === "SUBSCRIBED") {
+          if (hasSubscribedOnce) {
+            scheduleSync();
+          }
+          hasSubscribedOnce = true;
+        }
+      });
 
     convChannelRef.current = channel;
 
     const onNativeReplySync = (event: Event) => {
       const detail = (event as CustomEvent<{ conversationId?: string }>).detail;
       if (!detail?.conversationId || detail.conversationId === selectedId) {
-        void loadSelectedMessages(selectedId);
-        void refreshWorkspace();
+        scheduleSync();
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        scheduleSync();
       }
     };
     window.addEventListener("codit:native-reply-sent", onNativeReplySync);
+    window.addEventListener("online", scheduleSync);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
+      disposed = true;
+      if (syncTimer !== null) {
+        clearTimeout(syncTimer);
+      }
       window.removeEventListener("codit:native-reply-sent", onNativeReplySync);
+      window.removeEventListener("online", scheduleSync);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       convChannelRef.current = null;
       if (typingTimeoutRef.current !== null) {
         clearTimeout(typingTimeoutRef.current);

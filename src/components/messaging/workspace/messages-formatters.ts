@@ -1,4 +1,7 @@
-import type { ConversationSummary } from "@/modules/messaging/messaging-service";
+import type {
+  ChatMessageItem,
+  ConversationSummary,
+} from "@/modules/messaging/messaging-service";
 
 export type InboxFilter = "all" | "unread" | "groups";
 
@@ -166,4 +169,32 @@ export function filterConversationsList(
         memberProfile.full_name.toLowerCase().includes(query),
     );
   });
+}
+
+/**
+ * Mescla a página mais recente (ordem crescente) com as mensagens já exibidas,
+ * preservando as páginas antigas carregadas pelo scroll. Mensagens dentro da
+ * janela da página recente são substituídas por ela (edições/remoções valem).
+ */
+export function mergeLatestMessagePage(
+  current: ChatMessageItem[],
+  latest: ChatMessageItem[],
+  pageSize: number,
+): ChatMessageItem[] {
+  if (latest.length < pageSize || current.length === 0) {
+    return latest;
+  }
+  const boundary = latest[0]!.message;
+  const latestIds = new Set(latest.map((item) => item.message.id));
+  const older = current.filter((item) => {
+    if (latestIds.has(item.message.id)) {
+      return false;
+    }
+    const createdAt = item.message.created_at;
+    return (
+      createdAt < boundary.created_at ||
+      (createdAt === boundary.created_at && item.message.id < boundary.id)
+    );
+  });
+  return older.length > 0 ? [...older, ...latest] : latest;
 }

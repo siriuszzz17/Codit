@@ -23,6 +23,7 @@ import { MessageComposer } from "@/components/messaging/workspace/message-compos
 import { MessageThreadPanel } from "@/components/messaging/workspace/message-thread-panel";
 import {
   filterConversationsList,
+  mergeLatestMessagePage,
   MESSAGE_PAGE_SIZE,
   type InboxFilter,
 } from "@/components/messaging/workspace/messages-formatters";
@@ -175,6 +176,8 @@ export function MessagesWorkspace() {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const conversationsRef = useRef<ConversationSummary[]>([]);
+  const messagesConversationIdRef = useRef<string | null>(null);
+  const seenConversationIdsRef = useRef<Set<string>>(new Set());
 
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [migrationMissing, setMigrationMissing] = useState(false);
@@ -182,7 +185,22 @@ export function MessagesWorkspace() {
 
   useEffect(() => {
     conversationsRef.current = conversations;
-  }, [conversations]);
+    // Quem foi removido de um grupo (ou saiu em outro dispositivo) deixa de ver
+    // a conversa na lista: fecha o painel para encerrar o canal em tempo real.
+    // Só vale para conversas que já apareceram na lista, para não fechar um
+    // grupo recém-criado antes de a lista ser recarregada.
+    if (
+      selectedId &&
+      seenConversationIdsRef.current.has(selectedId) &&
+      !conversations.some((item) => item.conversation.id === selectedId)
+    ) {
+      seenConversationIdsRef.current.delete(selectedId);
+      void Promise.resolve().then(() => setSelectedId(null));
+    }
+    for (const item of conversations) {
+      seenConversationIdsRef.current.add(item.conversation.id);
+    }
+  }, [conversations, selectedId]);
 
   const refreshWorkspace = useCallback(async () => {
     if (!userId || !isConfigured) {
@@ -345,7 +363,10 @@ export function MessagesWorkspace() {
   }, [notifications, selectedSummary?.conversation.id]);
 
   const loadSelectedMessages = useCallback(
-    async (conversationId: string) => {
+    async (
+      conversationId: string,
+      options?: { mode?: "replace" | "merge" },
+    ) => {
       if (!userId || !isConfigured) {
         return;
       }
@@ -354,7 +375,14 @@ export function MessagesWorkspace() {
         return;
       }
 
-      setLoadingMessages(true);
+      // "merge" (ressincronização em tempo real) substitui só a página mais
+      // recente e preserva as mensagens antigas já carregadas pelo scroll.
+      const merge =
+        options?.mode === "merge" &&
+        messagesConversationIdRef.current === conversationId;
+      if (!merge) {
+        setLoadingMessages(true);
+      }
       try {
         const items = await listConversationMessages(
           userId,
@@ -362,8 +390,22 @@ export function MessagesWorkspace() {
           { limit: MESSAGE_PAGE_SIZE },
           client,
         );
-        setMessages(items);
-        setHasMoreMessages(items.length >= MESSAGE_PAGE_SIZE);
+        if (merge) {
+          setMessages((current) =>
+            mergeLatestMessagePage(current, items, MESSAGE_PAGE_SIZE),
+          );
+        } else {
+          messagesConversationIdRef.current = conversationId;
+          setMessages(items);
+          setHasMoreMessages(items.length >= MESSAGE_PAGE_SIZE);
+        }
+        // Recibo de leitura só quando a pessoa está de fato vendo a conversa.
+        if (
+          typeof document !== "undefined" &&
+          document.visibilityState !== "visible"
+        ) {
+          return;
+        }
         await markConversationRead(userId, conversationId, client).catch(
           () => false,
         );
@@ -381,7 +423,9 @@ export function MessagesWorkspace() {
             : "Não foi possível carregar as mensagens desta conversa.",
         );
       } finally {
-        setLoadingMessages(false);
+        if (!merge) {
+          setLoadingMessages(false);
+        }
       }
     },
     [isConfigured, userId],
@@ -464,6 +508,7 @@ export function MessagesWorkspace() {
   ]);
 
   const handleResetEmptyConversation = useCallback(() => {
+    messagesConversationIdRef.current = null;
     setMessages([]);
   }, []);
 
