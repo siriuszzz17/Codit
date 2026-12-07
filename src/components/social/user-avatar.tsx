@@ -91,6 +91,8 @@ export function UserAvatar({
           width={spec.px}
           height={spec.px}
           unoptimized
+          // Avatares do Google (lh3.googleusercontent.com) recusam com frequência pedidos com Referer.
+          referrerPolicy="no-referrer"
           onError={() => {
             setFailedUrl(effectiveSrc);
             reportAvatarLoadFailure(effectiveSrc);

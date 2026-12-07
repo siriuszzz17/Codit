@@ -2435,6 +2435,10 @@ export type Database = {
         Args: Record<string, never>;
         Returns: boolean;
       };
+      admin_health_summary: {
+        Args: { p_hours?: number };
+        Returns: unknown;
+      };
       set_user_admin_role: {
         Args: {
           p_target_user_id: string;
