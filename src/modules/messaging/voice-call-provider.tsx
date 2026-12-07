@@ -23,9 +23,9 @@ import {
   notifyIncomingCall,
   type ConversationSummary,
 } from "@/modules/messaging/messaging-service";
-import {
+import type {
   VoiceCallSessionManager,
-  type VoiceCallSnapshot,
+  VoiceCallSnapshot,
 } from "@/modules/messaging/voice-call-manager";
 import { useCallInboxChannel } from "@/modules/messaging/voice-call/use-call-inbox-channel";
 import { useCallRinging } from "@/modules/messaging/voice-call/use-call-ringing";
@@ -76,6 +76,25 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   const activeCallRef = useRef<VoiceCallSnapshot | null>(null);
   const notificationsRef = useRef(notifications);
   const routerRef = useRef(router);
+
+  // Com sessão ativa, baixa o gerenciador WebRTC em segundo plano para que
+  // atender/iniciar uma chamada não espere o chunk.
+  useEffect(() => {
+    if (!userId || typeof window === "undefined") {
+      return;
+    }
+    const preload = () => {
+      void import("@/modules/messaging/voice-call-manager").catch(
+        () => undefined,
+      );
+    };
+    if ("requestIdleCallback" in window) {
+      const handle = window.requestIdleCallback(preload, { timeout: 5_000 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = setTimeout(preload, 2_000);
+    return () => clearTimeout(timer);
+  }, [userId]);
 
   const [activeCall, setActiveCall] = useState<VoiceCallSnapshot | null>(null);
   const [callError, setCallError] = useState<string | null>(null);
@@ -239,7 +258,12 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
         "Estudante Codit";
       const localUsername = profile?.username ?? "codit";
 
-      const manager = new VoiceCallSessionManager({
+      // Carregado sob demanda: o gerenciador WebRTC (~1.5k linhas) fica fora
+      // do bundle do layout raiz, que toda rota baixa.
+      const { VoiceCallSessionManager: SessionManager } = await import(
+        "@/modules/messaging/voice-call-manager"
+      );
+      const manager: VoiceCallSessionManager = new SessionManager({
         client,
         conversationId: summary.conversation.id,
         conversationTitle: summary.displayTitle,

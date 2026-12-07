@@ -33,7 +33,10 @@ function createFakeResponse(
   return resp;
 }
 
-function loadServiceWorkerHarness(fetchMock: ReturnType<typeof vi.fn>) {
+function loadServiceWorkerHarness(
+  fetchMock: ReturnType<typeof vi.fn>,
+  swUrl?: string,
+) {
   const swPath = path.resolve(process.cwd(), "public/sw.js");
   const source = readFileSync(swPath, "utf8");
 
@@ -78,7 +81,9 @@ function loadServiceWorkerHarness(fetchMock: ReturnType<typeof vi.fn>) {
   };
 
   const selfMock = {
-    location: { origin: "https://codit.app" },
+    location: swUrl
+      ? { origin: "https://codit.app", href: swUrl }
+      : { origin: "https://codit.app" },
     addEventListener: (type: string, handler: (event: unknown) => void) => {
       listeners.set(type, handler);
     },
@@ -158,6 +163,26 @@ describe("public/sw.js offline cache", () => {
     expect(stores.has("codit-next-static-v3")).toBe(true);
     expect(stores.has("codit-shell-v3")).toBe(true);
     expect(stores.has("other-app-cache")).toBe(true);
+  });
+
+  it("versiona os caches pela versão do app na URL de registro", async () => {
+    const fetchMock = vi.fn();
+    const { listeners, stores } = loadServiceWorkerHarness(
+      fetchMock,
+      "https://codit.app/sw.js?v=0.1.38",
+    );
+
+    stores.set("codit-static-v3", new Map());
+    stores.set("codit-static-v3-0.1.38", new Map());
+
+    const waitPromises: Promise<unknown>[] = [];
+    listeners.get("activate")?.({
+      waitUntil: (promise: Promise<unknown>) => waitPromises.push(promise),
+    });
+    await Promise.all(waitPromises);
+
+    expect(stores.has("codit-static-v3")).toBe(false);
+    expect(stores.has("codit-static-v3-0.1.38")).toBe(true);
   });
 
   it("uses stale-while-revalidate for /_next/static/ assets", async () => {

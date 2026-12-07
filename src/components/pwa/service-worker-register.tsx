@@ -27,10 +27,13 @@ export function ServiceWorkerRegister() {
     }
 
     navigator.serviceWorker
-      .register("/sw.js", {
-        scope: "/",
-        updateViaCache: "none",
-      })
+      .register(
+        `/sw.js?v=${encodeURIComponent(process.env.NEXT_PUBLIC_APP_VERSION ?? "dev")}`,
+        {
+          scope: "/",
+          updateViaCache: "none",
+        },
+      )
       .catch(() => {
         // Falha silenciosa no registro em segundo plano para não bloquear a navegação.
       });

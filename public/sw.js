@@ -1,4 +1,16 @@
-const CACHE_VERSION = "v3";
+// A versão do app vem na URL de registro (/sw.js?v=0.1.38): cada release
+// troca os caches de uma vez, sem misturar chunks de builds diferentes.
+const CACHE_VERSION = (() => {
+  try {
+    const appVersion = new URL(self.location.href).searchParams.get("v");
+    if (appVersion && /^[\w.-]{1,32}$/.test(appVersion)) {
+      return `v3-${appVersion}`;
+    }
+  } catch {
+    // Sem versão na URL: mantém o cache base.
+  }
+  return "v3";
+})();
 const CACHE_PREFIX = "codit-";
 const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
 const NEXT_STATIC_CACHE = `${CACHE_PREFIX}next-static-${CACHE_VERSION}`;
