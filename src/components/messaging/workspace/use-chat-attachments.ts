@@ -1,27 +1,31 @@
 "use client";
 
 import {
-useRef,
-useState,
-type Dispatch,
-type FormEvent,
-type SetStateAction,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
 } from "react";
-import { withReplyPreview } from "@/components/messaging/workspace/messages-formatters";
+import {
+  withReplyPreview,
+} from "@/components/messaging/workspace/messages-formatters";
 import { emitMessagesChanged } from "@/lib/social-events";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type { SandboxProjectRow } from "@/lib/supabase/database.types";
 import {
-sendAudioConversationMessage,
-sendCodeConversationMessage,
-sendFileConversationMessage,
-sendImageConversationMessage,
-sendProjectShareConversationMessage,
-type ChatMessageItem,
-type ConversationSummary,
+  sendAudioConversationMessage,
+  sendCodeConversationMessage,
+  sendFileConversationMessage,
+  sendImageConversationMessage,
+  sendProjectShareConversationMessage,
+  type ChatMessageItem,
+  type ConversationSummary,
 } from "@/modules/messaging/messaging-service";
 import type { VoiceRecordingResult } from "@/modules/messaging/voice-recorder";
-import { listUserSandboxProjects } from "@/modules/sandbox/sandbox-project-service";
+import {
+  listUserSandboxProjects,
+} from "@/modules/sandbox/sandbox-project-service";
 
 interface UseChatAttachmentsParams {
   userId: string | null;

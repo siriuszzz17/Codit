@@ -115,3 +115,4 @@
     - Divisão dos componentes React gigantes.
     - Migração ampla do i18n.
 - 2026-12-07: chat e estúdio divididos em hooks; corrigidos o campo de mensagem cortado pela faixa offline e a bolha pendente fora da tela no celular. Verificação visual com Supabase simulado.
+- 2026-12-07: telemetria da chamada extraída para `voice-call-telemetry.ts`; voz, câmera, tela e encerramento conferidos entre dois navegadores com Realtime simulado.

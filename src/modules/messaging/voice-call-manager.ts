@@ -1,8 +1,6 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import {
-  recordCallFailureEvent,
-  recordCallSessionSummary,
   type CallFailureCategory,
   type TurnFetchStatus,
 } from "@/modules/messaging/call-telemetry";
@@ -24,8 +22,6 @@ import {
 } from "@/modules/messaging/webrtc-media";
 import { voicePrefsStore } from "@/modules/settings/voice-settings";
 import {
-  buildCallSessionSummaryPayload,
-  buildFallbackPeerDiagnostics,
   computeCallFailureHint,
   countTurnIceServers,
   extractPeerDiagnosticsFromStats,
@@ -52,8 +48,10 @@ import {
   sendCallSignalWithRetry,
 } from "@/modules/messaging/voice-call/voice-call-signaling";
 import {
+  CallTelemetry,
+} from "@/modules/messaging/voice-call/voice-call-telemetry";
+import {
   createSessionId,
-  DIAGNOSTICS_POLL_INTERVAL_MS,
   isPolitePeer,
   type CallCandidateType,
   type CallDiagnosticsSummary,
@@ -116,20 +114,22 @@ export class VoiceCallSessionManager {
   private readonly speakingUserIds = new Set<string>();
   private readonly audioMonitors = new Map<string, () => void>();
   private readonly pendingSignalBuffer = new PendingSignalBuffer();
-  private diagnostics: CallDiagnosticsSummary = {
-    hasTurnConfigured: false,
-    turnFetchStatus: "pending",
-    peers: [],
-    updatedAt: Date.now(),
-    failureHint: null,
-  };
-  private diagnosticsTimer: ReturnType<typeof setInterval> | null = null;
-  private readonly reportedFailurePeers = new Set<string>();
-  private readonly reportedSessionCategories = new Set<CallFailureCategory>();
-  private readonly peerTelemetrySnapshots = new Map<
-    string,
-    PeerCallDiagnostics
-  >();
+  private readonly telemetry = new CallTelemetry({
+    peers: () => this.peers,
+    participants: () => this.participants,
+    isAllowedMember: (userId) => this.allowedMemberIds.has(userId),
+    isGroup: () => this.isGroup,
+    iceServers: () => this.iceServers,
+    turnFetchStatus: () => this.turnFetchStatus,
+    watchdogRestarts: () => this.watchdogRestarts,
+    isDisposed: () => this.disposed,
+    markPeerFailed: (userId) => this.everFailedPeers.add(userId),
+    onChange: () => this.emit(),
+  });
+  
+  
+  
+  
   private readonly everConnectedPeers = new Set<string>();
   private micRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly everFailedPeers = new Set<string>();
@@ -142,7 +142,7 @@ export class VoiceCallSessionManager {
   private signalingErrors = 0;
   private cameraUsed = false;
   private screenShareUsed = false;
-  private summaryReported = false;
+  
 
   constructor(options: VoiceCallManagerOptions) {
     this.client = options.client;
@@ -157,13 +157,7 @@ export class VoiceCallSessionManager {
     this.localSessionId = createSessionId();
     this.iceServers = resolveWebRtcIceServers();
     this.turnServerCount = countTurnIceServers(this.iceServers);
-    this.diagnostics = {
-      hasTurnConfigured: this.turnServerCount > 0,
-      turnFetchStatus: "pending",
-      peers: [],
-      updatedAt: Date.now(),
-      failureHint: null,
-    };
+    this.telemetry.refreshTurnStatus();
 
     this.participants.set(this.localUser.userId, this.buildLocalPresence());
   }
@@ -264,199 +258,40 @@ export class VoiceCallSessionManager {
       isScreenSharing: this.isScreenSharing,
       startedAt: this.startedAt,
       error: this.error,
-      diagnostics: this.diagnostics,
+      diagnostics: this.telemetry.diagnostics,
     };
   }
 
-  async collectDiagnostics(): Promise<CallDiagnosticsSummary> {
-    const hasTurn = hasTurnIceServerConfigured(this.iceServers);
-    const peerDiagnostics: PeerCallDiagnostics[] = [];
-
-    for (const [remoteUserId, entry] of this.peers.entries()) {
-      if (!this.allowedMemberIds.has(remoteUserId)) {
-        continue;
-      }
-      const participant = this.participants.get(remoteUserId);
-      const remoteLabel = participant?.fullName ?? "Participante";
-      const iceConnectionState = entry.pc.iceConnectionState ?? "new";
-      const connectionState = entry.pc.connectionState ?? "new";
-      const connectMs =
-        entry.connectedAt !== null
-          ? Math.max(0, entry.connectedAt - entry.createdAt)
-          : null;
-
-      if (typeof entry.pc.getStats === "function") {
-        try {
-          const stats = await entry.pc.getStats();
-          const diag = extractPeerDiagnosticsFromStats(stats, {
-            remoteUserId,
-            remoteLabel,
-            iceConnectionState,
-            connectionState,
-            connectMs,
-          });
-          entry.lastDiagnostics = diag;
-          this.peerTelemetrySnapshots.set(remoteUserId, diag);
-          peerDiagnostics.push(diag);
-          continue;
-        } catch {
-          // fallback sem stats detalhados
-        }
-      }
-
-      const fallbackDiag = buildFallbackPeerDiagnostics({
-        remoteUserId,
-        remoteLabel,
-        iceConnectionState,
-        connectionState,
-        connectMs,
-      });
-      entry.lastDiagnostics = fallbackDiag;
-      this.peerTelemetrySnapshots.set(remoteUserId, fallbackDiag);
-      peerDiagnostics.push(fallbackDiag);
-    }
-
-    const summary: CallDiagnosticsSummary = {
-      hasTurnConfigured: hasTurn,
-      turnFetchStatus: this.turnFetchStatus,
-      peers: peerDiagnostics,
-      updatedAt: Date.now(),
-      failureHint: computeCallFailureHint(hasTurn, peerDiagnostics),
-    };
-    this.diagnostics = summary;
-    return summary;
+    collectDiagnostics(): Promise<CallDiagnosticsSummary> {
+    return this.telemetry.collectDiagnostics();
   }
 
-  private startDiagnosticsPolling(): void {
-    if (this.diagnosticsTimer !== null || this.disposed) {
-      return;
-    }
-    this.diagnosticsTimer = setInterval(() => {
-      if (this.disposed) {
-        return;
-      }
-      void this.collectDiagnostics().then(() => {
-        this.emit();
-      });
-    }, DIAGNOSTICS_POLL_INTERVAL_MS);
-  }
+  
 
-  private async reportCallFailureTelemetry(
+    private reportCallFailureTelemetry(
     entry: PeerConnectionEntry,
     overrideCategory?: CallFailureCategory,
   ): Promise<void> {
-    entry.everFailed = true;
-    this.everFailedPeers.add(entry.remoteUserId);
-
-    const dedupKey = `${entry.remoteUserId}:${entry.remoteSessionId}:${overrideCategory ?? "ice_failed"}`;
-    if (this.reportedFailurePeers.has(dedupKey)) {
-      return;
-    }
-    this.reportedFailurePeers.add(dedupKey);
-
-    const summary = await this.collectDiagnostics();
-    const peerDiag = summary.peers.find(
-      (p) => p.remoteUserId === entry.remoteUserId,
-    );
-
-    const category: CallFailureCategory =
-      overrideCategory ??
-      (!summary.hasTurnConfigured
-        ? "ice_failed_no_turn"
-        : !peerDiag?.usingTurn
-          ? "ice_failed_no_relay"
-          : "ice_failed_with_turn");
-
-    const shouldAlsoLogClient = !this.reportedSessionCategories.has(category);
-    this.reportedSessionCategories.add(category);
-
-    void recordCallFailureEvent(
-      {
-        category,
-        isGroup: this.isGroup,
-        peerCount: this.peers.size,
-        hasTurnConfigured: summary.hasTurnConfigured,
-        turnFetchStatus: this.turnFetchStatus,
-        usingTurn: peerDiag?.usingTurn ?? false,
-        iceState:
-          peerDiag?.iceConnectionState ??
-          entry.pc.iceConnectionState ??
-          "unknown",
-        connectionState:
-          peerDiag?.connectionState ?? entry.pc.connectionState ?? "failed",
-        candidateType: peerDiag?.candidateType ?? "unknown",
-        localProtocol: peerDiag?.localProtocol ?? "unknown",
-        relayProtocol: peerDiag?.relayProtocol ?? "unknown",
-        rttMs: peerDiag?.rttMs ?? null,
-        packetLossPct: peerDiag?.packetLossPct ?? null,
-        jitterMs: peerDiag?.jitterMs ?? null,
-        negotiationAttempts: entry.negotiationAttempts,
-      },
-      { alsoReportClientLog: shouldAlsoLogClient },
-    );
-    this.emit();
+    return this.telemetry.reportPeerFailure(entry, overrideCategory);
   }
 
-  private reportSessionLevelFailure(category: CallFailureCategory): void {
-    if (this.reportedSessionCategories.has(category)) {
-      return;
-    }
-    this.reportedSessionCategories.add(category);
-    const hasTurn = hasTurnIceServerConfigured(this.iceServers);
-    void recordCallFailureEvent(
-      {
-        category,
-        isGroup: this.isGroup,
-        peerCount: this.peers.size,
-        hasTurnConfigured: hasTurn,
-        turnFetchStatus: this.turnFetchStatus,
-        usingTurn: false,
-        iceState: "unknown",
-        connectionState: "unknown",
-        candidateType: "unknown",
-        localProtocol: "unknown",
-        relayProtocol: "unknown",
-        rttMs: null,
-        packetLossPct: null,
-        jitterMs: null,
-        negotiationAttempts: this.watchdogRestarts,
-      },
-      { alsoReportClientLog: category !== "signal_send_failed" },
-    );
+    private reportSessionLevelFailure(category: CallFailureCategory): void {
+    this.telemetry.reportSessionFailure(category);
   }
 
-  private emitCallSessionSummary(): void {
-    if (this.summaryReported) {
-      return;
-    }
-    const hasNotableEvent =
-      this.maxPeers > 0 ||
-      this.signalingErrors > 0 ||
-      (this.turnFetchStatus !== "ok" && this.turnFetchStatus !== "pending");
-    if (!hasNotableEvent) {
-      return;
-    }
-    this.summaryReported = true;
-
-    void recordCallSessionSummary(
-      buildCallSessionSummaryPayload({
-        isGroup: this.isGroup,
-        maxPeers: this.maxPeers,
-        connectedPeers: this.everConnectedPeers.size,
-        failedPeers: this.everFailedPeers.size,
-        startedAt: this.startedAt,
-        iceServers: this.iceServers,
-        turnFetchStatus: this.turnFetchStatus,
-        turnServerCount: this.turnServerCount,
-        snapshots: Array.from(this.peerTelemetrySnapshots.values()),
-        watchdogRestarts: this.watchdogRestarts,
-        watchdogExhausted: this.watchdogExhaustedCount,
-        signalSendFailures: this.signalSendFailures,
-        signalingErrors: this.signalingErrors,
-        cameraUsed: this.cameraUsed,
-        screenShareUsed: this.screenShareUsed,
-      }),
-    );
+    private emitCallSessionSummary(): void {
+    this.telemetry.emitSessionSummary({
+      maxPeers: this.maxPeers,
+      connectedPeers: this.everConnectedPeers.size,
+      failedPeers: this.everFailedPeers.size,
+      startedAt: this.startedAt,
+      turnServerCount: this.turnServerCount,
+      watchdogExhausted: this.watchdogExhaustedCount,
+      signalSendFailures: this.signalSendFailures,
+      signalingErrors: this.signalingErrors,
+      cameraUsed: this.cameraUsed,
+      screenShareUsed: this.screenShareUsed,
+    });
   }
 
   private emit(): void {
@@ -516,13 +351,8 @@ export class VoiceCallSessionManager {
     if (this.disposed) {
       return;
     }
-    this.diagnostics = {
-      ...this.diagnostics,
-      hasTurnConfigured: hasTurnIceServerConfigured(this.iceServers),
-      turnFetchStatus: this.turnFetchStatus,
-      updatedAt: Date.now(),
-    };
-    this.startDiagnosticsPolling();
+    this.telemetry.refreshTurnStatus();
+    this.telemetry.startPolling();
 
     const channel = createCallRealtimeChannel(
       this.client,
@@ -1516,10 +1346,7 @@ export class VoiceCallSessionManager {
       clearTimeout(this.micRecoveryTimer);
       this.micRecoveryTimer = null;
     }
-    if (this.diagnosticsTimer !== null) {
-      clearInterval(this.diagnosticsTimer);
-      this.diagnosticsTimer = null;
-    }
+    this.telemetry.stopPolling();
 
     for (const entry of this.peers.values()) {
       void this.sendSignal({

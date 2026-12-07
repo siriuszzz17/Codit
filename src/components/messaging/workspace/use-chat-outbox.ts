@@ -1,20 +1,20 @@
 "use client";
 
 import {
-useEffect,
-useRef,
-useState,
-type Dispatch,
-type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
 } from "react";
 import { emitMessagesChanged } from "@/lib/social-events";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import {
-enqueueChatOutboxItem,
-flushChatOutbox,
-readChatOutbox,
-removeChatOutboxItem,
-type ChatOutboxItem,
+  enqueueChatOutboxItem,
+  flushChatOutbox,
+  readChatOutbox,
+  removeChatOutboxItem,
+  type ChatOutboxItem,
 } from "@/modules/messaging/chat-outbox";
 import { sendConversationMessage } from "@/modules/messaging/messaging-service";
 

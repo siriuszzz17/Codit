@@ -1,82 +1,115 @@
 "use client";
 
 import {
-useCallback,
-useEffect,
-useId,
-useMemo,
-useRef,
-useState,type CSSProperties,
-type FormEvent,
-type KeyboardEvent
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
 } from "react";
 import {
-readIdeLayoutPrefs,
-writeIdeLayoutPrefs,
-type IdeLayoutPrefs,
+  readIdeLayoutPrefs,
+  writeIdeLayoutPrefs,
+  type IdeLayoutPrefs,
 } from "@/components/account/project-studio/ide-layout-prefs";
-import { useStudioFileOperations } from "@/components/account/project-studio/use-studio-file-operations";
-import { useStudioFileTransfer } from "@/components/account/project-studio/use-studio-file-transfer";
+import {
+  useStudioFileOperations,
+} from "@/components/account/project-studio/use-studio-file-operations";
+import {
+  useStudioFileTransfer,
+} from "@/components/account/project-studio/use-studio-file-transfer";
 import { AssistantPanel } from "@/components/ai/assistant-panel";
-import { WorkspaceWindowLayer } from "@/components/workspace/workspace-window-layer";
 import {
-MAIN_SOURCE,
-openWindow,
-readWorkspace,
-writeWorkspace,
-type WorkspaceState,
+  WorkspaceWindowLayer,
+} from "@/components/workspace/workspace-window-layer";
+import {
+  MAIN_SOURCE,
+  openWindow,
+  readWorkspace,
+  writeWorkspace,
+  type WorkspaceState,
 } from "@/modules/workspace/window-manager";
-import { ProjectStudioEditorPane } from "@/components/account/project-studio/project-studio-editor-pane";
-import { ProjectStudioEditorSettingsBar } from "@/components/account/project-studio/project-studio-editor-settings-bar";
-import { ProjectStudioMetadataBar } from "@/components/account/project-studio/project-studio-metadata-bar";
 import {
-AUTO_SAVE_DEBOUNCE_MS,
-canFormatStudioLanguage,
-normalizeProjectTag,
-type AutoSaveStatus,
-type ProjectStudioModalProps,
-type ProjectStudioSubmitPayload,
+  ProjectStudioEditorPane,
+} from "@/components/account/project-studio/project-studio-editor-pane";
+import {
+  ProjectStudioEditorSettingsBar,
+} from "@/components/account/project-studio/project-studio-editor-settings-bar";
+import {
+  ProjectStudioMetadataBar,
+} from "@/components/account/project-studio/project-studio-metadata-bar";
+import {
+  AUTO_SAVE_DEBOUNCE_MS,
+  canFormatStudioLanguage,
+  normalizeProjectTag,
+  type AutoSaveStatus,
+  type ProjectStudioModalProps,
+  type ProjectStudioSubmitPayload,
 } from "@/components/account/project-studio/project-studio-types";
-import { ProjectStudioVersionsDrawer } from "@/components/account/project-studio/project-studio-versions-drawer";
-import { useStudioVersionHistory } from "@/components/account/project-studio/use-studio-version-history";
-import { ProjectSearchModal } from "@/components/account/project-studio/project-search-modal";
-import { QuickOpenModal } from "@/components/account/project-studio/quick-open-modal";
+import {
+  ProjectStudioVersionsDrawer,
+} from "@/components/account/project-studio/project-studio-versions-drawer";
+import {
+  useStudioVersionHistory,
+} from "@/components/account/project-studio/use-studio-version-history";
+import {
+  ProjectSearchModal,
+} from "@/components/account/project-studio/project-search-modal";
+import {
+  QuickOpenModal,
+} from "@/components/account/project-studio/quick-open-modal";
 import { CollabPresenceBar } from "@/components/sandbox/collab-presence-bar";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
-import { ProjectCollaboratorsModal } from "@/components/sandbox/project-collaborators-modal";
+import {
+  ProjectCollaboratorsModal,
+} from "@/components/sandbox/project-collaborators-modal";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { useVisualViewport } from "@/hooks/use-visual-viewport";
-import { emitAppToast,emitProblemToast } from "@/lib/app-toast";
+import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
-SandboxLanguage,
-SandboxProjectVersionRow,
-SandboxVisibility,
+  SandboxLanguage,
+  SandboxProjectVersionRow,
+  SandboxVisibility,
 } from "@/lib/supabase/database.types";
-import type { ProjectCollaboratorWithProfile } from "@/modules/sandbox/collab/collab-schemas";
-import { listProjectCollaborators } from "@/modules/sandbox/collab/collab-service";
-import { useProjectCollaboration } from "@/modules/sandbox/collab/use-project-collaboration";
+import type {
+  ProjectCollaboratorWithProfile,
+} from "@/modules/sandbox/collab/collab-schemas";
 import {
-getLanguageMeta,
-isStarterCodeSample,
-LANGUAGE_CATALOG,
+  listProjectCollaborators,
+} from "@/modules/sandbox/collab/collab-service";
+import {
+  useProjectCollaboration,
+} from "@/modules/sandbox/collab/use-project-collaboration";
+import {
+  getLanguageMeta,
+  isStarterCodeSample,
+  LANGUAGE_CATALOG,
 } from "@/modules/sandbox/language-catalog";
 import {
-formatCodeWithPrettier,
-type PrettierTargetLanguage,
+  formatCodeWithPrettier,
+  type PrettierTargetLanguage,
 } from "@/modules/sandbox/prettier-formatter";
 import {
-ALLOWED_PROJECT_FILE_EXTENSIONS,compileProjectFilesToSource,getDefaultActiveTab,
-getStarterFilesForLanguage,
-getTotalFilesLength,isMultiFileWebLanguage,
-resolveEntryFile,
-resolveProjectFiles,
-SANDBOX_FILE_LIMITS,type SandboxProjectFiles
+  ALLOWED_PROJECT_FILE_EXTENSIONS,
+  compileProjectFilesToSource,
+  getDefaultActiveTab,
+  getStarterFilesForLanguage,
+  getTotalFilesLength,
+  isMultiFileWebLanguage,
+  resolveEntryFile,
+  resolveProjectFiles,
+  SANDBOX_FILE_LIMITS,
+  type SandboxProjectFiles,
 } from "@/modules/sandbox/sandbox-files";
 import {
-buildSandboxProblemDetails,
-SandboxProjectConflictError,
+  buildSandboxProblemDetails,
+  SandboxProjectConflictError,
 } from "@/modules/sandbox/sandbox-project-service";
 import { DEFAULT_EDITOR_PREFS } from "@/modules/theme/appearance-catalog";
 import { useAppearanceOptional } from "@/modules/theme/appearance-provider";

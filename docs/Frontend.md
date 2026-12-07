@@ -132,3 +132,4 @@
 - `messaging/workspace/use-chat-outbox.ts`, `use-chat-attachments.ts` e `use-message-actions.ts`: fila offline, envios com anexo e ações sobre mensagens, antes em `messages-workspace.tsx`.
 - `account/project-studio/use-studio-file-transfer.ts`: importação de arquivos e exportação ZIP do estúdio.
 - `offline-banner.tsx` publica `--codit-offline-banner-height`; telas de altura fixa (`.codit-messages-viewport`) devem descontá-la.
+- `modules/messaging/voice-call/voice-call-telemetry.ts` (`CallTelemetry`): diagnóstico WebRTC e telemetria de falhas, antes em `voice-call-manager.ts`.

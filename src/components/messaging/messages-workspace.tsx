@@ -1,72 +1,95 @@
 "use client";
 
 import Link from "next/link";
-import { ForwardMessageModal } from "@/components/messaging/workspace/forward-message-modal";
-import { useChatAttachments } from "@/components/messaging/workspace/use-chat-attachments";
-import { useChatOutbox } from "@/components/messaging/workspace/use-chat-outbox";
-import { useMessageActions } from "@/components/messaging/workspace/use-message-actions";
-import { useSharedProjectViewer } from "@/components/messaging/workspace/use-shared-project-viewer";
-import { useMessageSearch } from "@/components/messaging/workspace/use-message-search";
-import { useRouter,useSearchParams } from "next/navigation";
 import {
-useCallback,
-useEffect,
-useMemo,
-useRef,
-useState,
-type FormEvent,
-type KeyboardEvent,
+  ForwardMessageModal,
+} from "@/components/messaging/workspace/forward-message-modal";
+import {
+  useChatAttachments,
+} from "@/components/messaging/workspace/use-chat-attachments";
+import {
+  useChatOutbox,
+} from "@/components/messaging/workspace/use-chat-outbox";
+import {
+  useMessageActions,
+} from "@/components/messaging/workspace/use-message-actions";
+import {
+  useSharedProjectViewer,
+} from "@/components/messaging/workspace/use-shared-project-viewer";
+import {
+  useMessageSearch,
+} from "@/components/messaging/workspace/use-message-search";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
 } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { CreateGroupModal } from "@/components/messaging/create-group-modal";
 import { GroupMembersModal } from "@/components/messaging/group-members-modal";
-import { ConversationListSidebar } from "@/components/messaging/workspace/conversation-list-sidebar";
-import { MessageComposer } from "@/components/messaging/workspace/message-composer";
-import { MessageThreadPanel } from "@/components/messaging/workspace/message-thread-panel";
 import {
-filterConversationsList,
-mergeLatestMessagePage,
-withReplyPreview,
-MESSAGE_PAGE_SIZE,
-type InboxFilter,
+  ConversationListSidebar,
+} from "@/components/messaging/workspace/conversation-list-sidebar";
+import {
+  MessageComposer,
+} from "@/components/messaging/workspace/message-composer";
+import {
+  MessageThreadPanel,
+} from "@/components/messaging/workspace/message-thread-panel";
+import {
+  filterConversationsList,
+  mergeLatestMessagePage,
+  withReplyPreview,
+  MESSAGE_PAGE_SIZE,
+  type InboxFilter,
 } from "@/components/messaging/workspace/messages-formatters";
-import { NewDirectModal } from "@/components/messaging/workspace/new-direct-modal";
-import { useConversationRealtime } from "@/components/messaging/workspace/use-conversation-realtime";
+import {
+  NewDirectModal,
+} from "@/components/messaging/workspace/new-direct-modal";
+import {
+  useConversationRealtime,
+} from "@/components/messaging/workspace/use-conversation-realtime";
 import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
 import { SkeletonList } from "@/components/ui/skeleton";
 import {
-emitMessagesChanged,
-emitOpenFriendshipsDrawer,
-subscribeFriendshipsChanged,
-subscribeMessagesChanged,
+  emitMessagesChanged,
+  emitOpenFriendshipsDrawer,
+  subscribeFriendshipsChanged,
+  subscribeMessagesChanged,
 } from "@/lib/social-events";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import type {
-ModerationTargetType
-} from "@/lib/supabase/database.types";
+import type { ModerationTargetType } from "@/lib/supabase/database.types";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { MAX_GROUP_MEMBERS } from "@/modules/messaging/messaging-schemas";
 import {
-addGroupMembers,
-createGroupConversation,getOrCreateDirectConversation,
-leaveOrRemoveGroupMember,
-listConversationMessages,
-listUserConversations,
-markConversationRead,
-MessagingServiceError,
-renameGroupConversation,sendConversationMessage,type ChatMessageItem,
-type ConversationSummary
+  addGroupMembers,
+  createGroupConversation,
+  getOrCreateDirectConversation,
+  leaveOrRemoveGroupMember,
+  listConversationMessages,
+  listUserConversations,
+  markConversationRead,
+  MessagingServiceError,
+  renameGroupConversation,
+  sendConversationMessage,
+  type ChatMessageItem,
+  type ConversationSummary,
 } from "@/modules/messaging/messaging-service";
-import {
-isNetworkSendError
-} from "@/modules/messaging/chat-outbox";
+import { isNetworkSendError } from "@/modules/messaging/chat-outbox";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
-import { useNotificationsOptional } from "@/modules/notifications/notifications-provider";
 import {
-listUserFriendships,
-type FriendshipListItem,
+  useNotificationsOptional,
+} from "@/modules/notifications/notifications-provider";
+import {
+  listUserFriendships,
+  type FriendshipListItem,
 } from "@/modules/social/social-service";
 
 export function MessagesWorkspace() {
