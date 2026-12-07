@@ -120,11 +120,11 @@ export function tokenizeCodeLine(line: string): HighlightToken[] {
 }
 
 const TOKEN_CLASS_MAP: Record<TokenKind, string> = {
-  plain: "text-slate-100",
+  plain: "text-[var(--text-primary)]",
   keyword: "font-semibold text-violet-300",
   string: "text-emerald-300",
   number: "text-amber-300",
-  comment: "italic text-slate-400",
+  comment: "italic text-[var(--text-muted)]",
   tag: "text-sky-300",
 };
 
@@ -152,14 +152,14 @@ export function CodeMessageBlock({
   }
 
   return (
-    <div className="w-full min-w-[220px] max-w-full overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950 text-slate-100 shadow-xs">
-      <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3 py-1.5 text-[11px]">
+    <div className="codit-code-surface w-full min-w-[220px] max-w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] shadow-xs">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11px]">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="rounded bg-violet-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-violet-200">
+          <span className="rounded bg-[color-mix(in_srgb,var(--accent-primary)_22%,transparent)] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--text-primary)]">
             {language}
           </span>
           {filename ? (
-            <span className="truncate font-mono text-slate-300">
+            <span className="truncate font-mono text-[var(--text-secondary)]">
               {filename}
             </span>
           ) : null}
@@ -167,7 +167,7 @@ export function CodeMessageBlock({
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="shrink-0 rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 transition-colors hover:border-violet-400 hover:text-white"
+          className="shrink-0 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
         >
           {copied ? "Copiado" : "Copiar"}
         </button>
@@ -182,7 +182,7 @@ export function CodeMessageBlock({
             <div key={lineIdx} className="flex gap-3">
               <span
                 aria-hidden="true"
-                className="w-6 shrink-0 select-none text-right text-[10px] text-slate-500"
+                className="w-6 shrink-0 select-none text-right text-[10px] text-[var(--text-muted)]"
               >
                 {lineIdx + 1}
               </span>

@@ -425,7 +425,7 @@ export function CallStagePanel({
   return (
     <section
       aria-label="Painel de chamada de voz, vídeo e tela"
-      className="mx-3 mt-2 flex max-h-[66vh] shrink-0 flex-col gap-2 overflow-y-auto rounded-xl bg-[var(--bg-code)] p-2.5 text-white sm:mx-4"
+      className="mx-3 mt-2 flex max-h-[66vh] shrink-0 flex-col gap-2 overflow-y-auto codit-code-surface rounded-xl p-2.5 sm:mx-4"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="flex min-w-0 items-center gap-2 text-xs">
@@ -492,7 +492,7 @@ export function CallStagePanel({
             type="button"
             disabled={retryingMic}
             onClick={() => void handleRetryMicClick()}
-            className="shrink-0 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-[var(--status-warning)] disabled:opacity-60"
+            className="shrink-0 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--status-warning)] disabled:opacity-60"
           >
             {retryingMic ? "Verificando..." : "Ativar microfone"}
           </button>
@@ -520,7 +520,7 @@ export function CallStagePanel({
       {diagnosticsOpen && !stageCollapsed ? (
         <div
           aria-label="Diagnóstico técnico da chamada"
-          className="space-y-2 rounded-xl border border-white/15 bg-black/35 p-3 text-xs text-slate-200"
+          className="space-y-2 rounded-xl border border-white/15 bg-black/35 p-3 text-xs text-[var(--text-primary)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-white">Diagnóstico WebRTC</span>
@@ -549,7 +549,7 @@ export function CallStagePanel({
 
           {!activeCall.diagnostics ||
           activeCall.diagnostics.peers.length === 0 ? (
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[var(--text-muted)]">
               Aguardando conexão peer-to-peer para coletar métricas ICE.
             </p>
           ) : (
@@ -563,12 +563,12 @@ export function CallStagePanel({
                     <span className="truncate font-semibold text-white">
                       {peer.remoteLabel}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-300">
+                    <span className="font-mono text-[10px] text-[var(--text-secondary)]">
                       ICE: {peer.iceConnectionState} · Conn:{" "}
                       {peer.connectionState}
                     </span>
                   </div>
-                  <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-slate-300 sm:grid-cols-4">
+                  <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--text-secondary)] sm:grid-cols-4">
                     <span>
                       Candidato:{" "}
                       <strong className="text-white">
@@ -614,8 +614,8 @@ export function CallStagePanel({
                   onClick={() => setPinnedFeedKey(null)}
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     pinnedFeedKey === null
-                      ? "border-violet-400 bg-violet-500 text-white"
-                      : "border-white/15 bg-white/10 text-slate-200 hover:bg-white/20"
+                      ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                      : "border-white/15 bg-white/10 text-[var(--text-primary)] hover:bg-white/20"
                   }`}
                 >
                   Automático
@@ -633,8 +633,8 @@ export function CallStagePanel({
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     pinnedFeedKey === feed.key ||
                     (pinnedFeedKey === null && primaryFeed?.key === feed.key)
-                      ? "border-violet-400 bg-violet-500 text-white"
-                      : "border-white/15 bg-white/10 text-slate-200 hover:bg-white/20"
+                      ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                      : "border-white/15 bg-white/10 text-[var(--text-primary)] hover:bg-white/20"
                   }`}
                 >
                   {feed.label}
