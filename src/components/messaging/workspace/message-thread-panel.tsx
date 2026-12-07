@@ -1,5 +1,7 @@
 "use client";
 
+import { resolveAvatarSrc } from "@/modules/profiles/profile-media-service";
+import { UserStatusLine } from "@/components/profile/presence-indicators";
 import Link from "next/link";
 import {
   useEffect,
@@ -283,12 +285,14 @@ export function MessageThreadPanel({
             </span>
           ) : (
             <UserAvatar
+              userId={selectedSummary.directPeer?.id}
               name={
                 selectedSummary.directPeer?.full_name ??
                 selectedSummary.displayTitle
               }
               username={selectedSummary.directPeer?.username}
               avatarUrl={selectedSummary.directPeer?.avatar_url}
+              avatarPath={selectedSummary.directPeer?.avatar_path}
               size="sm"
               className="shrink-0 rounded-full"
             />
@@ -311,6 +315,10 @@ export function MessageThreadPanel({
                     }`
                   : "Conversa direta"}
             </p>
+            {selectedSummary.conversation.kind !== "group" &&
+            selectedSummary.directPeer ? (
+              <UserStatusLine userId={selectedSummary.directPeer.id} />
+            ) : null}
           </div>
         </div>
 
@@ -666,7 +674,7 @@ export function MessageThreadPanel({
               ? {
                   fullName: selectedSummary.directPeer.full_name,
                   username: selectedSummary.directPeer.username,
-                  avatarUrl: selectedSummary.directPeer.avatar_url,
+                  avatarUrl: resolveAvatarSrc(selectedSummary.directPeer),
                 }
               : null
           }
@@ -724,12 +732,14 @@ export function MessageThreadPanel({
           ) : (
             <>
               <UserAvatar
+                userId={selectedSummary.directPeer?.id}
                 name={
                   selectedSummary.directPeer?.full_name ??
                   selectedSummary.displayTitle
                 }
                 username={selectedSummary.directPeer?.username}
                 avatarUrl={selectedSummary.directPeer?.avatar_url}
+                avatarPath={selectedSummary.directPeer?.avatar_path}
                 size="lg"
                 className="rounded-full"
               />
@@ -903,9 +913,11 @@ export function MessageThreadPanel({
                     <div className="w-7 shrink-0">
                       {!nextSameSender ? (
                         <UserAvatar
+                          userId={sender?.id}
                           name={sender?.full_name ?? "Amigo"}
                           username={sender?.username}
                           avatarUrl={sender?.avatar_url}
+                          avatarPath={sender?.avatar_path}
                           size="sm"
                           className="h-7 w-7 rounded-full"
                         />

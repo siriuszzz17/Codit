@@ -21,6 +21,7 @@ export interface VoicePrefs {
   noiseSuppression: boolean;
   autoGainControl: boolean;
   joinMuted: boolean;
+  joinDeafened: boolean;
 }
 
 export const DEFAULT_VOICE_PREFS: VoicePrefs = {
@@ -32,6 +33,7 @@ export const DEFAULT_VOICE_PREFS: VoicePrefs = {
   noiseSuppression: true,
   autoGainControl: true,
   joinMuted: false,
+  joinDeafened: false,
 };
 
 export function normalizeVoicePrefs(raw: unknown): VoicePrefs {
@@ -67,6 +69,10 @@ export function normalizeVoicePrefs(raw: unknown): VoicePrefs {
       DEFAULT_VOICE_PREFS.autoGainControl,
     ),
     joinMuted: readBoolean(record.joinMuted, DEFAULT_VOICE_PREFS.joinMuted),
+    joinDeafened: readBoolean(
+      record.joinDeafened,
+      DEFAULT_VOICE_PREFS.joinDeafened,
+    ),
   };
 }
 

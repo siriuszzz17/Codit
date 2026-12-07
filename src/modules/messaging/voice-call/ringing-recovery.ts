@@ -2,6 +2,7 @@
  * Quem abre o app pelo aviso de chamada perdeu o evento em tempo real.
  * A sessão ainda tocando é lida do banco para mostrar "Atender".
  */
+import { resolveAvatarSrc } from "@/modules/profiles/profile-media-service";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import {
   incomingCallNoticeSchema,
@@ -28,6 +29,7 @@ interface Caller {
   full_name: string | null;
   username: string | null;
   avatar_url: string | null;
+  avatar_path?: string | null;
 }
 
 export function buildRingingNotice(
@@ -49,7 +51,7 @@ export function buildRingingNotice(
     callerId: session.caller_id,
     callerName,
     callerUsername: caller?.username || "usuario",
-    callerAvatarUrl: caller?.avatar_url ?? null,
+    callerAvatarUrl: resolveAvatarSrc(caller),
     hasVideo: session.has_video,
     timeoutSeconds: Math.min(120, left),
     sentAt: new Date(nowMs).toISOString(),
@@ -79,7 +81,7 @@ export async function fetchRingingCall(
       .maybeSingle(),
     client
       .from("public_profiles")
-      .select("full_name, username, avatar_url")
+      .select("full_name, username, avatar_url, avatar_path")
       .eq("id", session.caller_id)
       .maybeSingle(),
   ]);

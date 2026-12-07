@@ -1,5 +1,6 @@
 "use client";
 
+import { UserStatusLine } from "@/components/profile/presence-indicators";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
@@ -571,9 +572,11 @@ export function FriendshipsDrawer({
                           >
                             <div className="flex items-start gap-3">
                               <UserAvatar
+                                userId={friend.id}
                                 name={friend.full_name}
                                 username={friend.username}
                                 avatarUrl={friend.avatar_url}
+                                avatarPath={friend.avatar_path}
                                 size="sm"
                               />
                               <div className="min-w-0 flex-1">
@@ -587,6 +590,7 @@ export function FriendshipsDrawer({
                                 <p className="truncate font-mono text-xs font-semibold text-accent-strong">
                                   @{friend.username}
                                 </p>
+                                <UserStatusLine userId={friend.id} />
                                 {friend.bio ? (
                                   <p className="mt-0.5 line-clamp-2 text-xs text-muted">
                                     {friend.bio}
@@ -650,9 +654,11 @@ export function FriendshipsDrawer({
                             >
                               <div className="flex items-center gap-3">
                                 <UserAvatar
+                                  userId={sender.id}
                                   name={sender.full_name}
                                   username={sender.username}
                                   avatarUrl={sender.avatar_url}
+                                  avatarPath={sender.avatar_path}
                                   size="sm"
                                 />
                                 <div className="min-w-0 flex-1">
@@ -728,9 +734,11 @@ export function FriendshipsDrawer({
                             >
                               <div className="flex min-w-0 items-center gap-2.5">
                                 <UserAvatar
+                                  userId={recipient.id}
                                   name={recipient.full_name}
                                   username={recipient.username}
                                   avatarUrl={recipient.avatar_url}
+                                  avatarPath={recipient.avatar_path}
                                   size="sm"
                                 />
                                 <div className="min-w-0">
@@ -832,9 +840,11 @@ export function FriendshipsDrawer({
                           >
                             <div className="flex items-start gap-2.5">
                               <UserAvatar
+                                userId={person.id}
                                 name={person.full_name}
                                 username={person.username}
                                 avatarUrl={person.avatar_url}
+                                avatarPath={person.avatar_path}
                                 size="sm"
                               />
                               <div className="min-w-0 flex-1">

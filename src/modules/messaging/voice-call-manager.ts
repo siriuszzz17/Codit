@@ -326,7 +326,9 @@ export class VoiceCallSessionManager {
       this.localAudioStream = micStream;
       this.hasMicrophone = true;
       this.micWarning = null;
-      this.isMuted = voicePrefsStore.read().joinMuted;
+      const joinPrefs = voicePrefsStore.read();
+      this.isDeafened = joinPrefs.joinDeafened;
+      this.isMuted = joinPrefs.joinMuted || joinPrefs.joinDeafened;
       if (this.isMuted) {
         for (const track of micStream.getAudioTracks()) {
           track.enabled = false;

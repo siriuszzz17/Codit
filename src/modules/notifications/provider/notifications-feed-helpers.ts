@@ -1,4 +1,5 @@
 import type { IncomingCallNotice } from "@/modules/messaging/messaging-schemas";
+import { resolveAvatarSrc } from "@/modules/profiles/profile-media-service";
 import type { ConversationSummary } from "@/modules/messaging/messaging-service";
 import {
   shouldDeliverNotification,
@@ -94,7 +95,7 @@ export function buildVisibleNotificationItems(params: {
             id: entry.actor.id,
             fullName: entry.actor.full_name,
             username: entry.actor.username,
-            avatarUrl: entry.actor.avatar_url,
+            avatarUrl: resolveAvatarSrc(entry.actor),
           }
         : null,
       isUnread: entry.notification.read_at === null,
@@ -130,7 +131,7 @@ export function buildVisibleNotificationItems(params: {
             id: peer.id,
             fullName: peer.full_name,
             username: peer.username,
-            avatarUrl: peer.avatar_url,
+            avatarUrl: resolveAvatarSrc(peer),
           }
         : null,
       isUnread: true,

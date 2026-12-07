@@ -1,5 +1,9 @@
 "use client";
 
+import { PresenceGlyph } from "@/components/profile/presence-indicators";
+import { StatusModal } from "@/components/profile/status-modal";
+import { TitleBadge, TitlesModal } from "@/components/profile/titles";
+import { useMyTitles } from "@/modules/profiles/titles";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -157,6 +161,19 @@ export function AccountWorkspace() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [projects, setProjects] = useState<SandboxProjectRow[]>([]);
   const [activeSection, setActiveSection] = useSettingsSection();
+  const [bannerRequest, setBannerRequest] = useState(0);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [titlesOpen, setTitlesOpen] = useState(false);
+  const titles = useMyTitles(user?.id ?? null);
+  const activeTitle = titles.catalog.find(
+    (item) => item.id === titles.progress?.active_title_id,
+  );
+  const recentTitles = (titles.progress?.unlocked ?? [])
+    .slice(0, 4)
+    .flatMap((entry) => {
+      const title = titles.catalog.find((item) => item.id === entry.title_id);
+      return title ? [<TitleBadge key={title.id} title={title} compact />] : [];
+    });
 
   const baseProfileDraft = useMemo<ProfileDraftState>(() => {
     const metadataFullName =
@@ -279,8 +296,8 @@ export function AccountWorkspace() {
       accent_theme: activeDraft.accentTheme,
       avatar_frame: activeDraft.avatarFrame,
       octopy_companion: activeDraft.octopyCompanion,
-      octopy_status_text: activeDraft.octopyStatusText || null,
-      octopy_status_emoji: activeDraft.octopyStatusEmoji || null,
+      octopy_status_text: profile?.octopy_status_text ?? null,
+      octopy_status_emoji: profile?.octopy_status_emoji ?? null,
       octopy_status_gif_url: activeDraft.octopyStatusGifUrl || null,
       nameplate_type: activeDraft.nameplateType,
       nameplate_preset: activeDraft.nameplatePreset,
@@ -401,17 +418,12 @@ export function AccountWorkspace() {
           accentTheme: activeDraft.accentTheme,
           avatarFrame: activeDraft.avatarFrame,
           octopyCompanion: activeDraft.octopyCompanion,
-          octopyStatusText: activeDraft.octopyStatusText,
-          octopyStatusEmoji: activeDraft.octopyStatusEmoji,
+          octopyStatusText: resolvedCurrentProfile?.octopy_status_text ?? "",
+          octopyStatusEmoji: resolvedCurrentProfile?.octopy_status_emoji ?? "",
           octopyStatusGifUrl: activeDraft.octopyStatusGifUrl,
-          updateOctopyStatus: Boolean(
-            activeDraft.octopyStatusText ||
-            activeDraft.octopyStatusEmoji ||
-            activeDraft.octopyStatusGifUrl ||
-            resolvedCurrentProfile?.octopy_status_text ||
-            resolvedCurrentProfile?.octopy_status_emoji ||
-            resolvedCurrentProfile?.octopy_status_gif_url,
-          ),
+          updateOctopyStatus:
+            activeDraft.octopyStatusGifUrl !==
+            (resolvedCurrentProfile?.octopy_status_gif_url ?? ""),
           avatarUrl: activeDraft.avatarPath
             ? null
             : activeDraft.avatarUrl.trim() || null,
@@ -527,7 +539,56 @@ export function AccountWorkspace() {
               userEmail={user.email ?? ""}
               projects={projects}
               isEditingPreview={profileDraftOverride !== null}
+              onEditBanner={() => setBannerRequest((current) => current + 1)}
+              onEditStatus={() => setStatusOpen(true)}
+              onOpenTitles={() => {
+                titles.reload();
+                setTitlesOpen(true);
+              }}
+              titleBadge={
+                activeTitle ? <TitleBadge title={activeTitle} /> : null
+              }
+              recentTitles={recentTitles.length > 0 ? recentTitles : null}
+              completedTracks={
+                titles.progress?.metrics.tracks_completed ?? null
+              }
+              titlesCount={titles.progress?.unlocked.length ?? null}
+              statusDot={
+                <PresenceGlyph
+                  size={20}
+                  presence={
+                    profile?.presence_pref === "invisible"
+                      ? "offline"
+                      : (profile?.presence_pref ?? "online")
+                  }
+                />
+              }
             />
+
+            {titlesOpen ? (
+              <TitlesModal
+                userId={user.id}
+                catalog={titles.catalog}
+                progress={titles.progress}
+                isLoading={titles.isLoading}
+                onClose={() => setTitlesOpen(false)}
+                onChanged={() => {
+                  titles.reload();
+                  return refreshProfile();
+                }}
+              />
+            ) : null}
+
+            {statusOpen ? (
+              <StatusModal
+                userId={user.id}
+                initialPresence={profile?.presence_pref ?? "online"}
+                initialText={profile?.octopy_status_text ?? ""}
+                initialEmoji={profile?.octopy_status_emoji ?? ""}
+                onClose={() => setStatusOpen(false)}
+                onSaved={refreshProfile}
+              />
+            ) : null}
 
             <div className="codit-panel flex flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-5">
               <div className="space-y-0.5">
@@ -548,6 +609,7 @@ export function AccountWorkspace() {
             </div>
 
             <ProfileCustomizerPanel
+              bannerRequest={bannerRequest}
               draft={activeDraft}
               currentUsername={profile?.username ?? ""}
               usernameChangedAt={profile?.username_changed_at ?? null}

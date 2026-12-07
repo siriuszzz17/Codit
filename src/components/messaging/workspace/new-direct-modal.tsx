@@ -1,5 +1,6 @@
 "use client";
 
+import { UserStatusLine } from "@/components/profile/presence-indicators";
 import { useRef } from "react";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
@@ -116,9 +117,11 @@ export function NewDirectModal({
                       className="flex w-full items-center gap-3 rounded-lg border border-border bg-surface-muted/35 p-2.5 text-left transition-colors hover:border-accent disabled:opacity-60"
                     >
                       <UserAvatar
+                        userId={friend.id}
                         name={friend.full_name}
                         username={friend.username}
                         avatarUrl={friend.avatar_url}
+                        avatarPath={friend.avatar_path}
                         size="sm"
                         className="rounded-full"
                       />
@@ -129,6 +132,7 @@ export function NewDirectModal({
                         <p className="truncate font-mono text-xs text-accent-strong">
                           @{friend.username}
                         </p>
+                        <UserStatusLine userId={friend.id} />
                       </div>
                       <span className="rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold text-accent-strong">
                         Conversar

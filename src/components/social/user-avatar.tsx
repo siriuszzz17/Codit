@@ -1,5 +1,6 @@
 "use client";
 
+import { PresenceDot } from "@/components/profile/presence-indicators";
 import Image from "next/image";
 import { useState } from "react";
 import {
@@ -52,6 +53,8 @@ export interface UserAvatarProps {
   avatarPath?: string | null;
   size?: AvatarSize;
   className?: string;
+  /** Quando informado, mostra o indicador de presença no canto do avatar. */
+  userId?: string | null;
 }
 
 export function UserAvatar({
@@ -61,6 +64,7 @@ export function UserAvatar({
   avatarPath,
   size = "md",
   className = "",
+  userId,
 }: UserAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const spec = SIZE_CLASSES[size];
@@ -80,7 +84,7 @@ export function UserAvatar({
     (isSafeHttpUrl(effectiveSrc) || isPixelAvatar || isBlobPreview) &&
     failedUrl !== effectiveSrc;
 
-  return (
+  const picture = (
     <span
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-border bg-accent-soft font-bold text-accent-strong ${spec.box} ${spec.text} ${className}`.trim()}
     >
@@ -107,6 +111,19 @@ export function UserAvatar({
       ) : (
         <span aria-hidden="true">{getInitials(name, username)}</span>
       )}
+    </span>
+  );
+
+  if (!userId) {
+    return picture;
+  }
+
+  return (
+    <span className="relative inline-flex shrink-0">
+      {picture}
+      <span className="absolute -bottom-0.5 -right-0.5">
+        <PresenceDot userId={userId} size={size === "sm" ? 10 : 12} />
+      </span>
     </span>
   );
 }

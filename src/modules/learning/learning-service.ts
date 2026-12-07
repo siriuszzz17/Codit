@@ -1,4 +1,5 @@
 import { requireSupabaseClient, type CoditSupabaseClient } from "@/lib/supabase/client";
+import { resolveAvatarSrc } from "@/modules/profiles/profile-media-service";
 import type {
   FriendsWeeklyXpRankingRow,
   LearningAnalyticsSummaryRpcResult,
@@ -482,6 +483,20 @@ export async function getLearningAnalyticsSummary(
   return data;
 }
 
+async function loadAvatarPaths(
+  supabase: CoditSupabaseClient,
+  userIds: string[],
+): Promise<Map<string, string | null>> {
+  if (userIds.length === 0 || typeof supabase.from !== "function") {
+    return new Map();
+  }
+  const { data } = await supabase
+    .from("public_profiles")
+    .select("id, avatar_path")
+    .in("id", userIds);
+  return new Map((data ?? []).map((row) => [row.id, row.avatar_path ?? null]));
+}
+
 export async function getFriendsWeeklyXpRanking(
   client?: CoditSupabaseClient,
 ): Promise<FriendsWeeklyXpRankingRow[]> {
@@ -490,13 +505,21 @@ export async function getFriendsWeeklyXpRanking(
   if (error || !Array.isArray(data)) {
     return [];
   }
+  // A RPC só devolve avatar_url; a foto enviada fica em avatar_path.
+  const uploads = await loadAvatarPaths(
+    supabase,
+    data.map((row) => String(row.user_id ?? "")),
+  );
   return data.map((row, index) => ({
     rank_position:
       typeof row.rank_position === "number" ? row.rank_position : index + 1,
     user_id: String(row.user_id ?? ""),
     username: String(row.username ?? ""),
     full_name: String(row.full_name ?? "Estudante Codit"),
-    avatar_url: typeof row.avatar_url === "string" ? row.avatar_url : null,
+    avatar_url: resolveAvatarSrc({
+      avatar_url: typeof row.avatar_url === "string" ? row.avatar_url : null,
+      avatar_path: uploads.get(String(row.user_id ?? "")),
+    }),
     weekly_xp: typeof row.weekly_xp === "number" ? row.weekly_xp : 0,
     xp_total: typeof row.xp_total === "number" ? row.xp_total : 0,
     current_streak:

@@ -283,7 +283,8 @@ export type NotificationCategory =
   | "friend_request"
   | "friend_accepted"
   | "group_invite"
-  | "classroom";
+  | "classroom"
+  | "achievement";
 
 export type NotificationPreferencesJson = {
   mute_all?: boolean;
@@ -306,11 +307,53 @@ export type NotificationPreferencesJson = {
     friend_accepted?: boolean;
     group_invites?: boolean;
     classrooms?: boolean;
+    achievements?: boolean;
   };
   muted_conversation_ids?: string[];
 };
 
+export type TitleRarity = "common" | "rare" | "epic" | "legendary";
+
+export type TitleMetric =
+  | "projects_created"
+  | "projects_published"
+  | "lessons_completed"
+  | "tracks_completed"
+  | "streak_days"
+  | "friends_count";
+
+export type TitleRow = {
+  id: string;
+  name: string;
+  description: string;
+  rarity: TitleRarity;
+  color: string;
+  icon: string;
+  metric: TitleMetric;
+  threshold: number;
+  sort_order: number;
+};
+
+export type UserTitleRow = {
+  user_id: string;
+  title_id: string;
+  unlocked_at: string;
+};
+
+export type ProfilePresenceRow = {
+  user_id: string;
+  presence: "online" | "idle" | "dnd" | "offline";
+  status_emoji: string | null;
+  status_text: string | null;
+  expires_at: string | null;
+  last_seen_at: string | null;
+  updated_at?: string;
+};
+
 export type ProfileRow = {
+  presence_pref?: "online" | "idle" | "dnd" | "invisible";
+  status_expires_at?: string | null;
+  active_title_id?: string | null;
   id: string;
   email: string;
   full_name: string;
@@ -467,6 +510,7 @@ export type ProfileUpdate = {
 };
 
 export type PublicProfileRow = {
+  active_title_id?: string | null;
   id: string;
   username: string;
   full_name: string;
@@ -1777,6 +1821,24 @@ export type Database = {
           },
         ];
       };
+      titles: {
+        Row: TitleRow;
+        Insert: TitleRow;
+        Update: Partial<TitleRow>;
+        Relationships: [];
+      };
+      user_titles: {
+        Row: UserTitleRow;
+        Insert: UserTitleRow;
+        Update: Partial<UserTitleRow>;
+        Relationships: [];
+      };
+      profile_presence: {
+        Row: ProfilePresenceRow;
+        Insert: ProfilePresenceRow;
+        Update: Partial<ProfilePresenceRow>;
+        Relationships: [];
+      };
       user_blocks: {
         Row: UserBlockRow;
         Insert: UserBlockInsert;
@@ -2372,6 +2434,27 @@ export type Database = {
           p_user_a: string;
           p_user_b: string;
         };
+        Returns: boolean;
+      };
+      set_profile_presence: {
+        Args: {
+          p_presence: "online" | "idle" | "dnd" | "invisible";
+          p_status_text?: string | null;
+          p_status_emoji?: string | null;
+          p_expires_at?: string | null;
+        };
+        Returns: boolean;
+      };
+      touch_profile_presence: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      get_my_title_progress: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      equip_title: {
+        Args: { p_title_id?: string | null };
         Returns: boolean;
       };
       touch_last_seen: {

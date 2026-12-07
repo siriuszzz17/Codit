@@ -76,7 +76,7 @@ test.describe("Autenticação, exportação LGPD e exclusão de conta", () => {
         }
 
         await expect(
-          loginPage.getByText("Exportação JSON baixada com sucesso."),
+          loginPage.getByText("Exportação JSON salva com sucesso."),
         ).toBeVisible();
 
         // 4. Exclusão definitiva da conta confirmada por @username

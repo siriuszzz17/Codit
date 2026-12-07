@@ -205,9 +205,11 @@ export function ConversationListSidebar({
               >
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full p-0.5 ring-2 ring-accent/40 transition-transform hover:scale-105">
                   <UserAvatar
+                    userId={friend.id}
                     name={friend.full_name}
                     username={friend.username}
                     avatarUrl={friend.avatar_url}
+                    avatarPath={friend.avatar_path}
                     size="md"
                     className="rounded-full"
                   />
@@ -288,6 +290,7 @@ export function ConversationListSidebar({
               return (
                 <li key={item.conversation.id}>
                   <UserNameplateCard
+                    userId={isGroup ? undefined : peer?.id}
                     name={item.displayTitle}
                     username={peer?.username}
                     avatarUrl={peer?.avatar_url}

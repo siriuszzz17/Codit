@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveAvatarSrc } from "@/modules/profiles/profile-media-service";
 import { isTauriDesktop } from "@/lib/desktop-updater";
 import { useRouter } from "next/navigation";
 import {
@@ -339,9 +340,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       const senderAvatarUrl =
         params.senderAvatarUrl !== undefined
           ? params.senderAvatarUrl
-          : (matchedMember?.profile.avatar_url ??
-            matchedSummary?.directPeer?.avatar_url ??
-            null);
+          : (resolveAvatarSrc(matchedMember?.profile) ??
+            resolveAvatarSrc(matchedSummary?.directPeer));
       const isGroup =
         params.isGroup ?? matchedSummary?.conversation.kind === "group";
       const conversationTitle =

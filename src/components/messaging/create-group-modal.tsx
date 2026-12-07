@@ -1,5 +1,6 @@
 "use client";
 
+import { UserStatusLine } from "@/components/profile/presence-indicators";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
@@ -242,9 +243,11 @@ export function CreateGroupModal({
                               className="h-4 w-4 rounded border-border accent-accent"
                             />
                             <UserAvatar
+                              userId={profile.id}
                               name={profile.full_name}
                               username={profile.username}
                               avatarUrl={profile.avatar_url}
+                              avatarPath={profile.avatar_path}
                               size="sm"
                             />
                             <div className="min-w-0 flex-1">
@@ -254,6 +257,7 @@ export function CreateGroupModal({
                               <p className="truncate font-mono text-[11px] text-accent-strong">
                                 @{profile.username}
                               </p>
+                              <UserStatusLine userId={profile.id} />
                             </div>
                           </label>
                         </li>

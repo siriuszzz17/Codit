@@ -131,6 +131,10 @@ export type RawPublicProfileDbRow = Pick<
       | "nameplate_preset"
       | "nameplate_image_url"
       | "nameplate_path"
+      | "octopy_status_text"
+      | "octopy_status_emoji"
+      | "octopy_status_gif_url"
+      | "active_title_id"
     >
   >;
 
@@ -211,6 +215,10 @@ export function normalizePublicProfileRow(
       typeof raw.nameplate_path === "string" && raw.nameplate_path.trim() !== ""
         ? raw.nameplate_path.trim()
         : null,
+    ...(raw.octopy_status_text !== undefined ? { octopy_status_text: raw.octopy_status_text } : {}),
+    ...(raw.octopy_status_emoji !== undefined ? { octopy_status_emoji: raw.octopy_status_emoji } : {}),
+    ...(raw.octopy_status_gif_url !== undefined ? { octopy_status_gif_url: raw.octopy_status_gif_url } : {}),
+    ...(raw.active_title_id !== undefined ? { active_title_id: raw.active_title_id } : {}),
     created_at: raw.created_at,
     updated_at: raw.updated_at,
   };

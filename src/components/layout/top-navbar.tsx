@@ -8,6 +8,7 @@ import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { AppearanceNavbarControl } from "@/components/layout/appearance-menu";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { NotificationsNavbarControl } from "@/components/notifications/notifications-bell-menu";
+import { SidebarUserPanel } from "@/components/layout/sidebar-user-panel";
 import { FriendshipsDrawer } from "@/components/social/friendships-drawer";
 import {
   ADMIN_NAV_ITEM,
@@ -403,10 +404,10 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
 
   return (
     <>
-      {/* Desktop (lg+): Sidebar fixa à esquerda w-[220px] */}
+      {/* Desktop (lg+): Sidebar fixa à esquerda w-[280px] */}
       <aside
         aria-label="Barra lateral de navegação"
-        className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-[220px] lg:flex-col lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-surface)]"
+        className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-[280px] lg:flex-col lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-surface)]"
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5">
           <Link
@@ -594,7 +595,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
           </button>
 
           <div className="pt-1">
-            <AuthHeaderControls variant="sidebar" />
+            <SidebarUserPanel />
           </div>
         </div>
       </aside>
@@ -670,7 +671,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
 
       {/* Área principal fluida */}
       {children ? (
-        <div className="codit-mobile-nav-clearance min-w-0 flex-1 pl-[var(--codit-safe-left)] pr-[var(--codit-safe-right)] lg:pl-[calc(220px+var(--codit-safe-left))]">
+        <div className="codit-mobile-nav-clearance min-w-0 flex-1 pl-[var(--codit-safe-left)] pr-[var(--codit-safe-right)] lg:pl-[calc(280px+var(--codit-safe-left))]">
           {children}
         </div>
       ) : null}

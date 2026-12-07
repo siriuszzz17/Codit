@@ -46,6 +46,7 @@ type StyleSubSection =
   | "theme";
 
 export interface ProfileStyleSectionsProps {
+  initialSection?: StyleSubSection;
   userId: string;
   draft: ProfileDraftState;
   discordBadges?: readonly PublicDiscordBadge[];
@@ -74,9 +75,10 @@ export function ProfileStyleSections({
   isOnline,
   onChangeDraft,
   onUploadedTempPath,
+  initialSection = "photo",
 }: ProfileStyleSectionsProps) {
   const { t } = useI18n();
-  const [activeSection, setActiveSection] = useState<StyleSubSection>("photo");
+  const [activeSection, setActiveSection] = useState<StyleSubSection>(initialSection);
   const [uploadingSlot, setUploadingSlot] = useState<ProfileMediaSlot | null>(
     null,
   );

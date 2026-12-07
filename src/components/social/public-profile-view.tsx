@@ -1,5 +1,9 @@
 "use client";
 
+import { PresenceDot } from "@/components/profile/presence-indicators";
+import { usePresence } from "@/modules/profiles/presence-store";
+import { TitleBadge } from "@/components/profile/titles";
+import { useTitle } from "@/modules/profiles/titles";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -11,8 +15,12 @@ import { BadgeList } from "@/components/social/badge-list";
 import { FriendshipActionButton } from "@/components/social/friendship-action-button";
 import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
-import { UserAvatar } from "@/components/social/user-avatar";
 import { OctopyProfileStatus } from "@/components/social/octopy-profile-status";
+import {
+  ProfileAvatar,
+  ProfileSkillChips,
+  ProfileSocialLinks,
+} from "@/components/profile/profile-identity";
 import {
   formatDatePtBr,
   SANDBOX_VISIBILITY_LABELS,
@@ -32,9 +40,7 @@ import {
 } from "@/modules/profiles/profile-fonts";
 import { resolveProfileMediaUrl } from "@/modules/profiles/profile-media-service";
 import {
-  findLanguageForSkill,
   getAccentThemeMeta,
-  getAvatarFrameMeta,
   getBannerMeta,
   getOctopyCompanionMeta,
 } from "@/modules/profiles/profile-themes";
@@ -264,14 +270,14 @@ export function PublicProfileView() {
       )
     : null;
 
+  const livePresence = usePresence(displayProfile?.id);
+  const activeTitle = useTitle(displayProfile?.active_title_id);
+
   const banner = displayProfile
     ? getBannerMeta(displayProfile.banner_preset)
     : null;
   const accentTheme = displayProfile
     ? getAccentThemeMeta(displayProfile.accent_theme)
-    : null;
-  const avatarFrame = displayProfile
-    ? getAvatarFrameMeta(displayProfile.avatar_frame)
     : null;
   const companion = displayProfile
     ? getOctopyCompanionMeta(displayProfile.octopy_companion)
@@ -308,9 +314,6 @@ export function PublicProfileView() {
     hasActiveBackground,
   );
 
-  const githubUrl = displayProfile?.github_username
-    ? `https://github.com/${encodeURIComponent(displayProfile.github_username)}`
-    : null;
   const linkedinUrl = toSafeExternalUrl(displayProfile?.linkedin_url);
   const websiteUrl = toSafeExternalUrl(displayProfile?.website_url);
 
@@ -444,7 +447,6 @@ export function PublicProfileView() {
         !displayProfile ||
         !banner ||
         !accentTheme ||
-        !avatarFrame ||
         !companion ? (
         <div className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
           <h1 className="font-display text-lg font-semibold text-[var(--text-primary)]">
@@ -510,11 +512,11 @@ export function PublicProfileView() {
                 "--profile-font-family": profileFont?.fontFamily ?? "inherit",
               } as CSSProperties
             }
-            className="codit-profile-font-scope relative overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+            className="codit-profile-font-scope relative min-w-0"
           >
             {/* Faixa superior isolada (banner customizado 3:1 ou preset) */}
             <div
-              className={`relative h-32 w-full overflow-hidden border-b border-[var(--border-subtle)] sm:h-40 ${banner.gradientClass}`}
+              className={`relative h-44 w-full overflow-hidden rounded-2xl sm:h-56 ${banner.gradientClass}`}
             >
               {showCustomBanner && customBannerUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -530,30 +532,22 @@ export function PublicProfileView() {
                   className={`absolute inset-0 opacity-60 ${banner.patternClass}`}
                 />
               )}
-              <div className="relative flex h-full items-start justify-between gap-2 p-4">
-                <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] backdrop-blur-xs">
-                  <span>{banner.label}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{accentTheme.label}</span>
-                </div>
-
-                <div className="hidden sm:block">
-                  <OctopyProfileStatus
-                    mood={displayProfile.octopy_companion}
-                    text={displayProfile.octopy_status_text}
-                    emoji={displayProfile.octopy_status_emoji}
-                    gifUrl={displayProfile.octopy_status_gif_url}
-                  />
-                </div>
-              </div>
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[var(--bg-canvas)] via-transparent to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-20 backdrop-blur-md [mask-image:linear-gradient(to_top,black,transparent)]"
+              />
             </div>
 
             {/* Corpo inferior com background contido + scrim escuro e blur controlado */}
-            <div className="relative px-4 pb-5 sm:px-6 sm:pb-6">
+            <div className="codit-rise relative z-10 mx-2 -mt-14 rounded-2xl border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--bg-surface)_76%,transparent)] px-4 pb-5 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:mx-4 sm:px-6 sm:pb-6">
               {hasActiveBackground ? (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 overflow-hidden"
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
                 >
                   {showCustomBackground && customBackgroundUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -582,20 +576,18 @@ export function PublicProfileView() {
               <div className="relative z-10">
               <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-wrap items-end gap-4">
-                  <div
-                    className={`relative flex shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] ${avatarFrame.wrapperClass}`}
-                  >
-                    <UserAvatar
+                  <div className="-mb-1">
+                    <ProfileAvatar
                       name={displayProfile.full_name || "Estudante Codit"}
                       username={displayProfile.username}
                       avatarUrl={displayProfile.avatar_url}
                       avatarPath={displayProfile.avatar_path}
-                      size="xl"
-                      className="rounded-full border-0"
+                      frame={displayProfile.avatar_frame}
+                      dot={<PresenceDot userId={displayProfile.id} size={20} />}
                     />
                   </div>
 
-                  <div className="pb-1 pt-2 sm:pt-12">
+                  <div className="min-w-0 pb-1 pt-2 sm:pt-16">
                     <div className="flex flex-wrap items-center gap-2">
                       <h1
                         id="public-profile-title"
@@ -621,11 +613,33 @@ export function PublicProfileView() {
                       </button>
                     </div>
 
+                    {activeTitle ? (
+                      <div className="mt-2">
+                        <TitleBadge title={activeTitle} />
+                      </div>
+                    ) : null}
+
                     {displayProfile.headline ? (
                       <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
                         {displayProfile.headline}
                       </p>
                     ) : null}
+                    <div className="mt-2">
+                      <OctopyProfileStatus
+                        mood={displayProfile.octopy_companion}
+                        text={
+                          livePresence
+                            ? livePresence.text
+                            : displayProfile.octopy_status_text
+                        }
+                        emoji={
+                          livePresence
+                            ? livePresence.emoji
+                            : displayProfile.octopy_status_emoji
+                        }
+                        gifUrl={displayProfile.octopy_status_gif_url}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -701,14 +715,6 @@ export function PublicProfileView() {
                     Membro desde {formatMemberSince(displayProfile.created_at)}
                   </span>
 
-                  <span className="sm:hidden">
-                    <OctopyProfileStatus
-                      mood={displayProfile.octopy_companion}
-                      text={displayProfile.octopy_status_text}
-                      emoji={displayProfile.octopy_status_emoji}
-                      gifUrl={displayProfile.octopy_status_gif_url}
-                    />
-                  </span>
                 </div>
 
                 {displayProfile.bio ? (
@@ -717,65 +723,18 @@ export function PublicProfileView() {
                   </p>
                 ) : null}
 
-                {githubUrl || linkedinUrl || websiteUrl ? (
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5 font-mono text-xs">
-                    {githubUrl ? (
-                      <a
-                        href={githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
-                      >
-                        <span>GitHub: @{displayProfile.github_username}</span>
-                      </a>
-                    ) : null}
-                    {linkedinUrl ? (
-                      <a
-                        href={linkedinUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
-                      >
-                        <span>LinkedIn</span>
-                      </a>
-                    ) : null}
-                    {websiteUrl ? (
-                      <a
-                        href={websiteUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
-                      >
-                        <span>Site / Portfólio</span>
-                      </a>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {displayProfile.skills.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    {displayProfile.skills.map((skill) => {
-                      const matchedLang = findLanguageForSkill(skill);
-                      return (
-                        <span
-                          key={skill}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
-                        >
-                          {matchedLang ? (
-                            <LanguageIcon language={matchedLang} size={13} />
-                          ) : null}
-                          <span>{skill}</span>
-                        </span>
-                      );
-                    })}
-                  </div>
-                ) : null}
+                <ProfileSocialLinks
+                  githubUsername={displayProfile.github_username}
+                  linkedinUrl={linkedinUrl}
+                  websiteUrl={websiteUrl}
+                />
+                <ProfileSkillChips skills={displayProfile.skills} />
               </div>
 
               {/* Métricas públicas integradas */}
-              <div className="mt-5 grid grid-cols-2 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+              <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5 [&>div]:rounded-xl [&>div]:border [&>div]:border-[var(--border-subtle)] [&>div]:bg-[var(--bg-surface)]">
                 <div className="px-3 py-3">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-muted)]">
                     XP total
                   </p>
                   <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -783,7 +742,7 @@ export function PublicProfileView() {
                   </p>
                 </div>
                 <div className="px-3 py-3">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-muted)]">
                     Sequência
                   </p>
                   <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -791,7 +750,7 @@ export function PublicProfileView() {
                   </p>
                 </div>
                 <div className="px-3 py-3">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-muted)]">
                     Amigos
                   </p>
                   <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -799,7 +758,7 @@ export function PublicProfileView() {
                   </p>
                 </div>
                 <div className="px-3 py-3">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-muted)]">
                     Projetos
                   </p>
                   <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -807,7 +766,7 @@ export function PublicProfileView() {
                   </p>
                 </div>
                 <div className="col-span-2 px-3 py-3 sm:col-span-1">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-muted)]">
                     Linguagens
                   </p>
                   <div className="mt-1 flex items-center gap-2">
