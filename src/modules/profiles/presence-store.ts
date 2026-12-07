@@ -37,7 +37,8 @@ function publish(userId: string) {
   if (
     next?.presence === previous?.presence &&
     next?.emoji === previous?.emoji &&
-    next?.text === previous?.text
+    next?.text === previous?.text &&
+    next?.activity === previous?.activity
   ) {
     return;
   }
@@ -57,7 +58,8 @@ async function fetchPresence(userIds: string[]) {
   const requester = viewerId;
   const { data, error } = await client
     .from("profile_presence")
-    .select("user_id, presence, status_emoji, status_text, expires_at, last_seen_at")
+    // "*" mantém os indicadores em bancos ainda sem as colunas de atividade.
+    .select("*")
     .in("user_id", userIds);
   // Sem a migração aplicada (ou offline) a interface segue sem indicadores.
   if (error || !data || requester !== viewerId) {
@@ -189,6 +191,11 @@ export function usePresence(
     () => (userId ? (snapshots.get(userId) ?? null) : null),
     () => null,
   );
+}
+
+/** Busca de novo após uma mudança própria, sem esperar o Realtime. */
+export function refreshPresence(userId: string): void {
+  scheduleFetch(userId);
 }
 
 export function startPresenceHeartbeat(userId: string): () => void {

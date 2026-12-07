@@ -2,7 +2,9 @@
 
 import { useEffect } from "react";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { startActivitySync } from "@/modules/profiles/activity";
 import {
+  refreshPresence,
   setPresenceViewer,
   startPresenceHeartbeat,
 } from "@/modules/profiles/presence-store";
@@ -13,7 +15,17 @@ export function PresenceHeartbeat() {
 
   useEffect(() => {
     setPresenceViewer(userId);
-    return userId ? startPresenceHeartbeat(userId) : undefined;
+    if (!userId) {
+      return undefined;
+    }
+    const stopHeartbeat = startPresenceHeartbeat(userId);
+    const stopActivity = startActivitySync(userId, () =>
+      refreshPresence(userId),
+    );
+    return () => {
+      stopHeartbeat();
+      stopActivity();
+    };
   }, [userId]);
 
   return null;

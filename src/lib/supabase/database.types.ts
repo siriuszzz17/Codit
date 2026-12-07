@@ -347,6 +347,8 @@ export type ProfilePresenceRow = {
   status_text: string | null;
   expires_at: string | null;
   last_seen_at: string | null;
+  activity_name?: string | null;
+  activity_seen_at?: string | null;
   updated_at?: string;
 };
 
@@ -2443,6 +2445,10 @@ export type Database = {
           p_status_emoji?: string | null;
           p_expires_at?: string | null;
         };
+        Returns: boolean;
+      };
+      set_profile_activity: {
+        Args: { p_name?: string | null };
         Returns: boolean;
       };
       touch_profile_presence: {

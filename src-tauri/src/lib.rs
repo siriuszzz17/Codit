@@ -1,4 +1,6 @@
 #[cfg(desktop)]
+mod activity;
+#[cfg(desktop)]
 mod bridge;
 #[cfg(desktop)]
 mod oauth;
@@ -59,7 +61,8 @@ pub fn run() {
             bridge::bridge_terminal_close,
             bridge::bridge_reset,
             bridge::bridge_agent_modules_dir,
-            bridge::bridge_agent_send
+            bridge::bridge_agent_send,
+            activity::detect_running_game
         ]);
 
     builder

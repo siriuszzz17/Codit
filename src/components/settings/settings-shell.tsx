@@ -57,7 +57,7 @@ export function SettingsShell({
   // Editar o perfil é uma tela própria, fora do menu de configurações.
   if (activeSection === "profile") {
     return (
-      <div className="mx-auto w-full max-w-4xl min-w-0 space-y-4 sm:space-y-5">
+      <div className="w-full min-w-0 space-y-4 sm:space-y-5">
         <header className="space-y-0.5 px-1">
           <h1 className="text-lg font-bold text-foreground sm:text-xl">
             Editar perfil
