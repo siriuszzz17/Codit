@@ -8,8 +8,10 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.WindowMetrics;
@@ -29,6 +31,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
+import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Locale;
@@ -42,6 +45,7 @@ import org.json.JSONObject;
  * Expõe `window.CoditNative` para:
  * - Safe-area CSS e teclado IME;
  * - Projeção de tela `MediaProjection` (`ScreenCaptureService`);
+ * - Salvamento de arquivos pelo seletor do sistema (`saveFile`);
  * - Sessão nativa Supabase (`NativeSessionStore`) para `RemoteInput` em background;
  * - Notificações ricas com avatar circular e chamada ativa persistente (`CallForegroundService`).
  */
@@ -102,6 +106,15 @@ public class MainActivity extends BridgeActivity {
         registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             this::handleScreenCaptureResult
+        );
+
+    private String pendingSaveRequestId;
+    private byte[] pendingSaveBytes;
+
+    private final ActivityResultLauncher<Intent> saveFileLauncher =
+        registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            this::handleSaveFileResult
         );
 
     private final ScreenCaptureService.Listener screenCaptureListener =
@@ -413,6 +426,47 @@ public class MainActivity extends BridgeActivity {
         ContextCompat.startForegroundService(this, serviceIntent);
     }
 
+    private void handleSaveFileResult(ActivityResult result) {
+        final String requestId = pendingSaveRequestId;
+        final byte[] bytes = pendingSaveBytes;
+        pendingSaveRequestId = null;
+        pendingSaveBytes = null;
+        if (requestId == null || bytes == null) {
+            return;
+        }
+        Intent data = result.getData();
+        final Uri target = data != null ? data.getData() : null;
+        if (result.getResultCode() != Activity.RESULT_OK || target == null) {
+            dispatchFileSaveResult(requestId, "cancelled");
+            return;
+        }
+        new Thread(() -> {
+            try (OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
+                if (out == null) {
+                    dispatchFileSaveResult(requestId, "error");
+                    return;
+                }
+                out.write(bytes);
+            } catch (Exception err) {
+                dispatchFileSaveResult(requestId, "error");
+                return;
+            }
+            dispatchFileSaveResult(requestId, "saved");
+        }).start();
+    }
+
+    private void dispatchFileSaveResult(String requestId, String status) {
+        dispatchWindowEvent(
+            "codit:native-file-save-result",
+            String.format(
+                Locale.US,
+                "{\"requestId\":%s,\"status\":%s}",
+                JSONObject.quote(requestId),
+                JSONObject.quote(status)
+            )
+        );
+    }
+
     void dispatchWindowEvent(final String eventName, final String detailJsonLiteral) {
         if (getBridge() == null || getBridge().getWebView() == null) {
             return;
@@ -579,6 +633,32 @@ public class MainActivity extends BridgeActivity {
                 Intent stopIntent = new Intent(MainActivity.this, CallForegroundService.class);
                 stopIntent.setAction(CallForegroundService.ACTION_STOP);
                 startService(stopIntent);
+            });
+        }
+
+        @JavascriptInterface
+        public void saveFile(String requestId, String fileName, String mimeType, String base64Data) {
+            if (requestId == null || fileName == null || base64Data == null) {
+                return;
+            }
+            runOnUiThread(() -> {
+                if (pendingSaveRequestId != null) {
+                    dispatchFileSaveResult(requestId, "error");
+                    return;
+                }
+                try {
+                    pendingSaveBytes = Base64.decode(base64Data, Base64.DEFAULT);
+                    pendingSaveRequestId = requestId;
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType(mimeType == null ? "application/octet-stream" : mimeType);
+                    intent.putExtra(Intent.EXTRA_TITLE, fileName.replaceAll("[\\\\/\\p{Cntrl}]", "_"));
+                    saveFileLauncher.launch(intent);
+                } catch (Exception err) {
+                    pendingSaveRequestId = null;
+                    pendingSaveBytes = null;
+                    dispatchFileSaveResult(requestId, "error");
+                }
             });
         }
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
+import { saveFile } from "@/lib/codit-native-bridge";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
 import type {
@@ -195,15 +196,10 @@ export function PrivacyDataPanel({
       const blob = new Blob([JSON.stringify(full, null, 2)], {
         type: "application/json;charset=utf-8",
       });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `codit-dados-${profile.username || "conta"}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      setFeedback("Exportação JSON baixada com sucesso.");
+      const fileName = `codit-dados-${profile.username || "conta"}.json`;
+      if ((await saveFile(fileName, blob)) === "saved") {
+        setFeedback("Exportação JSON salva com sucesso.");
+      }
     } catch (err) {
       setError(
         err instanceof Error

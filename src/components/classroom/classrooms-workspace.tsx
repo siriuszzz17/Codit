@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { emitAppToast } from "@/lib/app-toast";
+import { saveFile } from "@/lib/codit-native-bridge";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
 import {
@@ -61,12 +62,9 @@ function toastError(title: string, error: unknown) {
 }
 
 function downloadText(fileName: string, content: string, mime: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void saveFile(fileName, new Blob([content], { type: mime })).catch((error) =>
+    toastError("Não foi possível exportar o arquivo", error),
+  );
 }
 
 export function ClassroomsWorkspace() {

@@ -11,6 +11,7 @@ import {
 import { LanguageBadge } from "@/components/sandbox/language-icon";
 import { ConsoleView } from "@/components/workspace/console-view";
 import { emitProblemToast } from "@/lib/app-toast";
+import { saveFile } from "@/lib/codit-native-bridge";
 import { createProblemDetails } from "@/lib/problem-details";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";
 import {
@@ -95,14 +96,16 @@ function getRuntimeLabel(language: SandboxLanguage): string {
 
 function downloadSourceFile(fileName: string, content: string): void {
   const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  void saveFile(fileName, blob).catch((error: unknown) =>
+    emitProblemToast(
+      createProblemDetails({
+        type: "https://codit.app/problems/sandbox-download-error",
+        title: "Não foi possível baixar o arquivo",
+        status: 500,
+        detail: error instanceof Error ? error.message : fileName,
+      }),
+    ),
+  );
 }
 
 export function SandboxPreview({

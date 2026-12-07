@@ -55,6 +55,72 @@ export interface CoditNativeBridge {
   startOrUpdateCallNotification?: (callJson: string) => void;
   stopCallNotification?: () => void;
   consumePendingNavigationHref?: () => string;
+  saveFile?: (
+    requestId: string,
+    fileName: string,
+    mimeType: string,
+    base64Data: string,
+  ) => void;
+}
+
+const FILE_SAVE_RESULT_EVENT = "codit:native-file-save-result";
+
+export type SaveFileResult = "saved" | "cancelled";
+
+/**
+ * Salva um arquivo gerado no cliente. O WebView do Android ignora
+ * `<a download>` com `blob:`, então no app o arquivo vai para a ponte nativa,
+ * que abre o seletor "Salvar como" do sistema.
+ */
+export async function saveFile(
+  fileName: string,
+  blob: Blob,
+): Promise<SaveFileResult> {
+  const bridge = window.CoditNative;
+  if (typeof bridge?.saveFile !== "function") {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = fileName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return "saved";
+  }
+
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  const requestId = crypto.randomUUID();
+  const mimeType = blob.type.split(";")[0] || "application/octet-stream";
+  const failure = "Não foi possível salvar o arquivo no aparelho.";
+
+  return new Promise((resolve, reject) => {
+    function handleResult(event: Event) {
+      const { detail } = event as CustomEvent<{
+        requestId?: string;
+        status?: string;
+      }>;
+      if (detail?.requestId !== requestId) return;
+      window.removeEventListener(FILE_SAVE_RESULT_EVENT, handleResult);
+      if (detail.status === "saved" || detail.status === "cancelled") {
+        resolve(detail.status);
+      } else {
+        reject(new Error(failure));
+      }
+    }
+
+    window.addEventListener(FILE_SAVE_RESULT_EVENT, handleResult);
+    try {
+      bridge.saveFile!(requestId, fileName, mimeType, btoa(binary));
+    } catch {
+      window.removeEventListener(FILE_SAVE_RESULT_EVENT, handleResult);
+      reject(new Error(failure));
+    }
+  });
 }
 
 declare global {

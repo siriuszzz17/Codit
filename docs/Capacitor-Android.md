@@ -33,6 +33,7 @@
 
 ### 3.1 Métodos JS → Java
 - **Layout & Navegação:** `getInsets(): string` (JSON `{ top, right, bottom, left, imeBottom }`) · `consumePendingNavigationHref(): string`.
+- **Arquivos:** `saveFile(requestId, fileName, mimeType, base64Data)` abre o "Salvar como" do sistema (`ACTION_CREATE_DOCUMENT`) e responde com o evento `codit:native-file-save-result` (`saved` | `cancelled` | `error`). Todo download gerado no cliente usa `saveFile()` de `codit-native-bridge.ts`; o WebView ignora `<a download>` com `blob:`.
 - **Sessão Background:** `syncAuthSession(sessionJson: string): void` · `clearAuthSession(): void`.
 - **Notificações & Chamadas:** `showRichNotification(payloadJson: string): void` · `dismissNotificationTag(tag: string): void` · `startOrUpdateCallNotification(callJson: string): void` · `stopCallNotification(): void`.
 - **Compartilhamento de Tela:** `isScreenCaptureSupported(): boolean` · `startScreenCapture(): void` · `stopScreenCapture(): void` · `getScreenFrameSeq(): number` · `getScreenFrameDataUrl(): string` · `getScreenDimensions(): string`.

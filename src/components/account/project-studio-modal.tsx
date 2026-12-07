@@ -46,6 +46,7 @@ import { CollabPresenceBar } from "@/components/sandbox/collab-presence-bar";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { ProjectCollaboratorsModal } from "@/components/sandbox/project-collaborators-modal";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
+import { saveFile } from "@/lib/codit-native-bridge";
 import { useVisualViewport } from "@/hooks/use-visual-viewport";
 import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
@@ -226,6 +227,11 @@ export function ProjectStudioModal({
   const isMultiFile = isMultiFileWebLanguage(language);
   const meta = getLanguageMeta(language);
   const isOwner = !isCollaboratorMode;
+  const [titleRequested, setTitleRequested] = useState(false);
+  const titleError =
+    titleRequested && !title.trim()
+      ? "Informe um título para salvar o projeto."
+      : null;
 
   const handleUpdateIdeLayout = useCallback(
     (updater: (prev: IdeLayoutPrefs) => IdeLayoutPrefs) => {
@@ -501,7 +507,17 @@ export function ProjectStudioModal({
   }, []);
 
   const handleManualSave = useCallback(async () => {
-    if (!isOwner || isSaving || !isOnline || !title.trim()) {
+    if (!isOwner || isSaving || !isOnline) {
+      return;
+    }
+    if (!title.trim()) {
+      // Leva o usuário até o campo: folha "Detalhes" no celular, barra no desktop.
+      setTitleRequested(true);
+      if (!window.matchMedia("(min-width: 1024px)").matches) {
+        setMobileDetailsOpen(true);
+      } else if (isFullscreen) {
+        handleExitFullscreen();
+      }
       return;
     }
     const snapshotSig = payloadSignature;
@@ -515,6 +531,8 @@ export function ProjectStudioModal({
     currentPayload,
     editingProject,
     files,
+    handleExitFullscreen,
+    isFullscreen,
     isOnline,
     isOwner,
     isSaving,
@@ -763,7 +781,7 @@ export function ProjectStudioModal({
     files,
   });
 
-  function handleExportProjectZip() {
+  async function handleExportProjectZip() {
     try {
       const bytes = exportProjectToZipBytes({
         language,
@@ -771,22 +789,15 @@ export function ProjectStudioModal({
         files,
       });
       const blob = new Blob([bytes as BlobPart], { type: "application/zip" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
       const fileName = buildProjectZipFileName(
         title.trim() || editingProject?.title || meta.label,
       );
-      anchor.href = url;
-      anchor.download = fileName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if ((await saveFile(fileName, blob)) === "cancelled") return;
 
       emitAppToast({
         tone: "success",
         title: "Projeto exportado",
-        detail: `Arquivo ${fileName} baixado com ${Object.keys(files).length} arquivo(s).`,
+        detail: `Arquivo ${fileName} salvo com ${Object.keys(files).length} arquivo(s).`,
         durationMs: 2500,
       });
     } catch (err) {
@@ -1222,7 +1233,7 @@ export function ProjectStudioModal({
                           ? "border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]"
                           : autoSaveStatus === "error"
                             ? "border-[var(--status-error)]/40 bg-[var(--status-error)]/10 text-[var(--status-error)]"
-                            : autoSaveStatus === "dirty"
+                            : autoSaveStatus === "dirty" || !title.trim()
                               ? "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                               : "border-[var(--status-success)]/40 bg-[var(--status-success)]/10 text-[var(--status-success)]"
                     }`}
@@ -1233,7 +1244,7 @@ export function ProjectStudioModal({
                         ? "conflito"
                         : autoSaveStatus === "error"
                           ? "erro"
-                          : autoSaveStatus === "dirty"
+                          : autoSaveStatus === "dirty" || !title.trim()
                             ? `v${editingProject.version} · pendente`
                             : `v${editingProject.version} · salvo`}
                   </span>
@@ -1301,7 +1312,7 @@ export function ProjectStudioModal({
                   role="menuitem"
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    handleExportProjectZip();
+                    void handleExportProjectZip();
                   }}
                   className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                 >
@@ -1393,7 +1404,7 @@ export function ProjectStudioModal({
 
             <button
               type="button"
-              onClick={handleExportProjectZip}
+              onClick={() => void handleExportProjectZip()}
               title="Baixar projeto como arquivo .zip"
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
@@ -1526,7 +1537,9 @@ export function ProjectStudioModal({
           />
         ) : null}
 
+        {/* noValidate: o título fica oculto no celular e a validação nativa bloquearia o envio sem aviso. */}
         <form
+          noValidate
           onSubmit={(event) => void handleFormSubmit(event)}
           className="flex min-h-0 flex-1 flex-col"
         >
@@ -1628,12 +1641,12 @@ export function ProjectStudioModal({
             }
           />
 
-          {error ? (
+          {titleError || error ? (
             <p
               role="alert"
               className="shrink-0 border-t border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-1.5 text-xs font-medium text-[var(--text-primary)]"
             >
-              {error}
+              {titleError ?? error}
             </p>
           ) : null}
 
@@ -1714,6 +1727,14 @@ export function ProjectStudioModal({
                   ✕
                 </button>
               </div>
+              {titleError ? (
+                <p
+                  role="alert"
+                  className="shrink-0 border-b border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+                >
+                  {titleError}
+                </p>
+              ) : null}
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <ProjectStudioMetadataBar
                   title={title}
