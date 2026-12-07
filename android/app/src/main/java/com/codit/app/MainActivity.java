@@ -66,7 +66,7 @@ public class MainActivity extends BridgeActivity {
         "style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: blob: https://*.supabase.co https://*.googleusercontent.com https://avatars.githubusercontent.com; " +
         "font-src 'self' data:; " +
-        "media-src 'self' blob:; " +
+        "media-src 'self' blob: https://*.supabase.co; " +
         "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net/pyodide/v0.27.4/full/ https://api.github.com https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com; " +
         "object-src 'none'; base-uri 'self'; form-action 'self'";
 

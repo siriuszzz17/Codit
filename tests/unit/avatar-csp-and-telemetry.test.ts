@@ -75,6 +75,28 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
     expect(notifAvatarSource).not.toContain("lh3.googleusercontent.com");
   });
 
+  it("libera https://*.supabase.co em media-src no vercel.json, tauri.conf.json e MainActivity.java (notas de voz)", () => {
+    const extractMediaSrc = (csp: string) =>
+      csp.match(/media-src\s+([^;"]+)/i)?.[1] ?? "";
+
+    const vercelSource = readRepoFile("vercel.json");
+    expect(extractMediaSrc(vercelSource)).toContain("https://*.supabase.co");
+
+    const tauriConf = JSON.parse(
+      readRepoFile("src-tauri/tauri.conf.json"),
+    ) as { app: { security: { csp: string } } };
+    expect(extractMediaSrc(tauriConf.app.security.csp)).toContain(
+      "https://*.supabase.co",
+    );
+
+    const mainActivitySource = readRepoFile(
+      "android/app/src/main/java/com/codit/app/MainActivity.java",
+    );
+    expect(extractMediaSrc(mainActivitySource)).toContain(
+      "https://*.supabase.co",
+    );
+  });
+
   it("aceita URLs de subdomínios *.googleusercontent.com (lh4, lh5, lh6) na validação de avatar do perfil", () => {
     const parsed = updateProfileSchema.safeParse({
       fullName: "Aluno Google",
