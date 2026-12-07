@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { VoiceNoteRecorder } from "@/components/messaging/voice-note-recorder";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   applyMention,
   findMentionQuery,
@@ -114,6 +115,7 @@ export function MessageComposer({
   onImageFileSelected,
   onAttachmentFileSelected,
 }: MessageComposerProps) {
+  const { t } = useI18n();
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const [mention, setMention] = useState<MentionQuery | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
@@ -739,8 +741,8 @@ export function MessageComposer({
                 disabled={sendingMessage}
                 placeholder={
                   isOnline
-                    ? "Mensagem..."
-                    : "Sem conexão: a mensagem fica na fila..."
+                    ? t("chat.composer.placeholder")
+                    : t("chat.composer.offlinePlaceholder")
                 }
                 className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base text-foreground placeholder:text-muted focus:outline-none sm:text-sm"
               />

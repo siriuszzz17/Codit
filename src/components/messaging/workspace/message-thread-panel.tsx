@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { splitMentions } from "@/components/messaging/workspace/mentions";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { CallStagePanel } from "@/components/messaging/call-stage-panel";
 import { ChatAudioAttachment } from "@/components/messaging/chat-audio-attachment";
 import { ChatFileAttachment } from "@/components/messaging/chat-file-attachment";
@@ -172,6 +173,7 @@ export function MessageThreadPanel({
   onPinMessage,
   onForwardMessage,
 }: MessageThreadPanelProps) {
+  const { t } = useI18n();
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const headerMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
@@ -1277,14 +1279,14 @@ export function MessageThreadPanel({
               </div>
               <div className="flex items-center justify-end gap-2 px-1 text-[10px] text-muted">
                 <span role="status">
-                  {isOnline ? "Enviando..." : "Na fila: sai quando a conexão voltar"}
+                  {isOnline ? t("chat.outbox.sending") : t("chat.outbox.queued")}
                 </span>
                 <button
                   type="button"
                   onClick={() => onCancelPendingMessage?.(item.clientId)}
                   className="font-medium hover:text-[var(--status-error)] hover:underline"
                 >
-                  Cancelar
+                  {t("chat.outbox.cancel")}
                 </button>
               </div>
             </div>
