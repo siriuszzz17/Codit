@@ -433,17 +433,31 @@ describe("social-service", () => {
       .mockResolvedValue({ data: clonedRow, error: null, status: 201 });
     const select = vi.fn().mockReturnValue({ single });
     const insert = vi.fn().mockReturnValue({ select });
+    const sourceFiles = {
+      "index.html": "<h1>Jogo</h1>",
+      "js/app.js": "console.log(1);",
+    };
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: { files: sourceFiles, entry_file: "index.html" },
+      error: null,
+    });
+    const filesSelect = vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({ maybeSingle }),
+    });
 
     const result = await cloneProjectToMySandbox(USER_A, sourceProject, {
-      from: vi.fn().mockReturnValue({ insert }),
+      from: vi.fn().mockReturnValue({ insert, select: filesSelect }),
     } as unknown as CoditSupabaseClient);
 
+    expect(filesSelect).toHaveBeenCalledWith("files,entry_file");
     expect(insert).toHaveBeenCalledWith(
       expect.objectContaining({
         user_id: USER_A,
         title: "Cópia de Jogo da Velha",
         visibility: "private",
         source_code: "<h1>Jogo</h1>",
+        files: sourceFiles,
+        entry_file: "index.html",
       }),
     );
     expect(result.visibility).toBe("private");

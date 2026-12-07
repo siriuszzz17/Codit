@@ -872,7 +872,7 @@ export function CommunityHub() {
                 return (
                   <article
                     key={item.project.id}
-                    className="space-y-3 border-b border-[var(--border-subtle)] px-2 py-5 transition-colors hover:bg-[var(--bg-elevated)]/40 sm:px-3"
+                    className="space-y-3 border-b border-[var(--border-subtle)] px-2 py-5 [content-visibility:auto] [contain-intrinsic-size:auto_320px] transition-colors hover:bg-[var(--bg-elevated)]/40 sm:px-3"
                   >
                     {/* Autor e metadados com Nameplate */}
                     <UserNameplateCard
@@ -1035,7 +1035,7 @@ export function CommunityHub() {
                 return (
                   <article
                     key={person.id}
-                    className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-2 py-5 transition-colors hover:bg-[var(--bg-elevated)]/40 sm:flex-row sm:items-start sm:justify-between sm:px-3"
+                    className="flex flex-col gap-3 border-b border-[var(--border-subtle)] px-2 py-5 [content-visibility:auto] [contain-intrinsic-size:auto_140px] transition-colors hover:bg-[var(--bg-elevated)]/40 sm:flex-row sm:items-start sm:justify-between sm:px-3"
                   >
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <UserNameplateCard

@@ -31,6 +31,13 @@ import {
   type RawPublicProfileDbRow,
 } from "@/modules/social/social-types";
 
+// Listagens (feed, perfil) não usam `files` (até 1M de caracteres por projeto)
+// nem as colunas legadas `language`/`code`: selecionar só o necessário corta
+// o tráfego do feed. A visualização usa `source_code`; a clonagem busca
+// `files` à parte.
+const SANDBOX_PROJECT_CARD_COLUMNS =
+  "id,user_id,title,description,primary_language,runtime_target,source_code,entry_file,visibility,share_slug,is_pinned,likes_count,tags,repository_url,live_url,version,created_at,updated_at,deleted_at";
+
 async function enrichProjectsWithSocialMeta(
   projects: SandboxProjectRow[],
   viewerId: string | null,
@@ -203,7 +210,7 @@ export async function listCommunityProjects(
   const runFeedQuery = async (effectiveSort: CommunityFeedSort) => {
     let query = client
       .from("sandbox_projects")
-      .select("*")
+      .select(SANDBOX_PROJECT_CARD_COLUMNS)
       .in(
         "visibility",
         options.scope === "friends"
@@ -318,7 +325,7 @@ export async function listVisibleProjectsByAuthor(
 
   const { data, error, status } = await client
     .from("sandbox_projects")
-    .select("*")
+    .select(SANDBOX_PROJECT_CARD_COLUMNS)
     .eq("user_id", validAuthorId)
     .in("visibility", ["public_portfolio", "friends"])
     .is("deleted_at", null)
@@ -597,6 +604,16 @@ export async function cloneProjectToMySandbox(
 
   const clonedTitle = `Cópia de ${sourceProject.title}`.slice(0, 120);
 
+  // Projetos multiarquivo: copia a árvore inteira, não só o arquivo principal.
+  const { data: sourceFiles } = await client
+    .from("sandbox_projects")
+    .select("files,entry_file")
+    .eq("id", sourceProject.id)
+    .maybeSingle();
+  const files = sourceFiles?.files ?? sourceProject.files ?? null;
+  const hasFiles = Boolean(files && Object.keys(files).length > 0);
+  const entryFile = sourceFiles?.entry_file ?? sourceProject.entry_file ?? null;
+
   return createSandboxProject(
     validUserId,
     {
@@ -604,6 +621,8 @@ export async function cloneProjectToMySandbox(
       description: sourceProject.description,
       primaryLanguage: sourceProject.primary_language,
       sourceCode: sourceProject.source_code,
+      ...(hasFiles && files ? { files } : {}),
+      ...(hasFiles && entryFile ? { entryFile } : {}),
       visibility: "private",
     },
     client,
