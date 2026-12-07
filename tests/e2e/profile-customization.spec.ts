@@ -84,7 +84,7 @@ test.describe("Personalização completa do perfil (Épico 2)", () => {
       await page.getByRole("button", { name: /Lora/ }).click();
 
       // 5. Salvar
-      await page.getByRole("button", { name: /Salvar/ }).click();
+      await page.getByRole("button", { name: "Salvar alterações" }).click();
       await expect(
         page.getByText("Personalizações salvas com sucesso no seu perfil!"),
       ).toBeVisible();

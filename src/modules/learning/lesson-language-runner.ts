@@ -1,19 +1,9 @@
-import {
-  runHtmlLessonAssertions,
-  runLessonAssertions,
-  type AssertRunSummary,
-} from "@/modules/learning/assert-runner";
+// Os runners de cada linguagem são carregados sob demanda: a lição de JS não baixa
+// o código de Python, SQL ou TypeScript.
+import type { AssertRunSummary } from "@/modules/learning/assert-runner";
 import type { LessonTestCase } from "@/modules/learning/learning-schemas";
-import {
-  PYODIDE_EXECUTION_TIMEOUT_MS,
-  runPythonLessonAssertions,
-  type PyodideLoadProgress,
-} from "@/modules/learning/pyodide-runner";
-import {
-  runSqlLessonAssertions,
-  type SqlLessonTestCase,
-} from "@/modules/learning/sql-lesson-runner";
-import { transpileTypeScript } from "@/modules/sandbox/typescript-runner";
+import type { PyodideLoadProgress } from "@/modules/learning/pyodide-runner";
+import type { SqlLessonTestCase } from "@/modules/learning/sql-lesson-runner";
 
 export {
   getLessonLanguageMeta,
@@ -36,28 +26,45 @@ export async function runLessonForLanguage(
 ): Promise<AssertRunSummary> {
   const language = normalizeLessonLanguage(rawLanguage);
   switch (language) {
-    case "python":
+    case "python": {
+      const { PYODIDE_EXECUTION_TIMEOUT_MS, runPythonLessonAssertions } =
+        await import("@/modules/learning/pyodide-runner");
       return runPythonLessonAssertions(code, testCases, {
         timeoutMs: PYODIDE_EXECUTION_TIMEOUT_MS,
         ...(options.onPyodideProgress
           ? { onProgress: options.onPyodideProgress }
           : {}),
       });
-    case "sql":
+    }
+    case "sql": {
+      const { runSqlLessonAssertions } =
+        await import("@/modules/learning/sql-lesson-runner");
       return runSqlLessonAssertions(
         code,
         testCases as unknown as SqlLessonTestCase[],
       );
-    case "html":
+    }
+    case "html": {
+      const { runHtmlLessonAssertions } =
+        await import("@/modules/learning/assert-runner");
       return runHtmlLessonAssertions(code, testCases);
+    }
     case "typescript": {
+      const [{ transpileTypeScript }, { runLessonAssertions }] =
+        await Promise.all([
+          import("@/modules/sandbox/typescript-runner"),
+          import("@/modules/learning/assert-runner"),
+        ]);
       const result = await transpileTypeScript(code);
       if (!result.ok) {
         throw new Error(result.error);
       }
       return runLessonAssertions(result.code, testCases);
     }
-    default:
+    default: {
+      const { runLessonAssertions } =
+        await import("@/modules/learning/assert-runner");
       return runLessonAssertions(code, testCases);
+    }
   }
 }

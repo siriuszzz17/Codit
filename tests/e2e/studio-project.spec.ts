@@ -106,9 +106,11 @@ test.describe("Estúdio de Projetos", () => {
       // 1. JavaScript (iframe isolado)
       await langSelect.selectOption("javascript");
       await restoreLanguageTemplate();
+      // O nome acessível do arquivo inclui marcadores ("★", "Alterações não salvas").
       await page
-        .getByRole("button", { name: "script.js", exact: true })
-        .last()
+        .getByRole("dialog", { name: "Novo mini-projeto" })
+        .getByRole("button", { name: /^script\.js(\s|$)/ })
+        .first()
         .click();
       await replaceStudioEditorCode('console.log("oi");');
       await page
