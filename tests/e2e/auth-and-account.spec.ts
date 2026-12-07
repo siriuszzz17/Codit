@@ -40,7 +40,7 @@ test.describe("Autenticação, exportação LGPD e exclusão de conta", () => {
         await signInViaUi(loginPage, user.email, user.password);
 
         // 3. Exportação LGPD JSON em /conta + histórico de consentimentos (sem banner antigo)
-        await loginPage.goto("/conta");
+        await loginPage.goto("/conta#privacy");
         await expect(
           loginPage.getByRole("heading", {
             name: "Privacidade, Moderação e Dados (LGPD)",
@@ -147,7 +147,7 @@ test.describe("Autenticação, exportação LGPD e exclusão de conta", () => {
       await expect(page.getByTestId("privacy-consent-dialog")).toHaveCount(0);
 
       // 3. Ao voltar para /conta, diálogo aparece; ao aceitar, grava 1 registro e não volta no reload
-      await page.goto("/conta");
+      await page.goto("/conta#privacy");
       await expect(dialog).toBeVisible();
       await dialog
         .getByRole("button", { name: "Aceitar e continuar" })

@@ -198,7 +198,8 @@ describe("request validation", () => {
   });
 });
 
-describe("assistant loop", () => {
+// O primeiro teste paga o carregamento das ferramentas; sob cobertura no CI passa de 5 s.
+describe("assistant loop", { timeout: 20_000 }, () => {
   const candidates = [CATALOG[0]!, CATALOG[1]!];
 
   async function run(stream: ProviderStream, extra: Partial<Parameters<typeof runAssistant>[0]> = {}) {

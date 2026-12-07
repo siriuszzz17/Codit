@@ -1759,10 +1759,13 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     )?.invite_code;
     expect(code).toMatch(/^[A-Z0-9]{8}$/);
 
-    const { error: badCode } = await userB.client.rpc("join_classroom", {
-      p_code: "00000000",
-    });
-    expect(badCode).not.toBeNull();
+    // Código inválido não revela nada: retorna NULL (e conta para o limite de tentativas).
+    const { data: badJoin, error: badCode } = await userB.client.rpc(
+      "join_classroom",
+      { p_code: "00000000" },
+    );
+    expect(badCode).toBeNull();
+    expect(badJoin).toBeNull();
 
     const { error: joinError } = await userB.client.rpc("join_classroom", {
       p_code: code,
@@ -1847,7 +1850,14 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
   });
 
   it("allows only active members to pin messages and blocks direct conversation updates", async () => {
-    // Garante amizade aceita (idempotente: ignora conflito se já existir).
+    // Remove o bloqueio criado em testes anteriores e garante amizade aceita
+    // (idempotente: ignora conflito se já existir).
+    await admin
+      .from("user_blocks")
+      .delete()
+      .or(
+        `and(blocker_id.eq.${userA.id},blocked_id.eq.${userB.id}),and(blocker_id.eq.${userB.id},blocked_id.eq.${userA.id})`,
+      );
     await admin.from("friendships").insert({
       requester_id: userA.id,
       addressee_id: userB.id,

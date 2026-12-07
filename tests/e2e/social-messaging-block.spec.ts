@@ -178,7 +178,7 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
       });
 
       // 6. Confirma listagem de bloqueio em /conta
-      await pageA.goto("/conta");
+      await pageA.goto("/conta#privacy");
       await expect(pageA.getByText(`@${userB.username}`)).toBeVisible({
         timeout: 15_000,
       });
