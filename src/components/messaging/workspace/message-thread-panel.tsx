@@ -105,6 +105,7 @@ interface MessageThreadPanelProps {
   onToggleReaction: (messageId: string, emoji: ChatReactionEmoji) => void;
   onDeleteMessage: (messageId: string) => void;
   onPinMessage: (messageId: string | null) => void;
+  onForwardMessage: (item: ChatMessageItem) => void;
 }
 
 export function MessageThreadPanel({
@@ -164,6 +165,7 @@ export function MessageThreadPanel({
   onToggleReaction,
   onDeleteMessage,
   onPinMessage,
+  onForwardMessage,
 }: MessageThreadPanelProps) {
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const headerMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -1207,6 +1209,16 @@ export function MessageThreadPanel({
                           >
                             Reagir
                           </button>
+                          {message.message_type === "text" ||
+                          message.message_type === "code" ? (
+                            <button
+                              type="button"
+                              onClick={() => onForwardMessage(item)}
+                              className="font-medium hover:text-foreground hover:underline"
+                            >
+                              Encaminhar
+                            </button>
+                          ) : null}
                         </>
                       ) : null}
                       {isEditable ? (

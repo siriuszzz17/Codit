@@ -251,6 +251,7 @@ describe("D3: Cabeçalho da conversa limpo com menu de três pontos e alvos >= 4
         onToggleReaction: vi.fn(),
         onDeleteMessage: vi.fn(),
         onPinMessage: vi.fn(),
+        onForwardMessage: vi.fn(),
       }),
     );
 

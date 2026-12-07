@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { emitAppToast } from "@/lib/app-toast";
+import { ForwardMessageModal } from "@/components/messaging/workspace/forward-message-modal";
 import { useSharedProjectViewer } from "@/components/messaging/workspace/use-shared-project-viewer";
 import { useMessageSearch } from "@/components/messaging/workspace/use-message-search";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -153,6 +155,8 @@ export function MessagesWorkspace() {
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [forwardItem, setForwardItem] = useState<ChatMessageItem | null>(null);
+  const [forwarding, setForwarding] = useState(false);
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
   const [reportTarget, setReportTarget] = useState<{
@@ -731,6 +735,57 @@ export function MessagesWorkspace() {
           ? error.message
           : "Não foi possível apagar esta mensagem.",
       );
+    }
+  }
+
+  async function handleForwardMessage(conversationId: string) {
+    if (!userId || !forwardItem || !isOnline) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    const source = forwardItem.message;
+    setForwarding(true);
+    setWorkspaceError(null);
+    try {
+      if (source.message_type === "code") {
+        await sendCodeConversationMessage(
+          userId,
+          conversationId,
+          {
+            code: source.content,
+            ...(source.metadata_json?.language
+              ? { language: source.metadata_json.language }
+              : {}),
+            ...(source.metadata_json?.filename
+              ? { filename: source.metadata_json.filename }
+              : {}),
+          },
+          client,
+        );
+      } else {
+        await sendConversationMessage(
+          userId,
+          conversationId,
+          source.content,
+          client,
+        );
+      }
+      setForwardItem(null);
+      await refreshWorkspace();
+      emitMessagesChanged();
+      emitAppToast({
+        tone: "success",
+        title: "Mensagem encaminhada",
+        detail: "A mensagem foi enviada para a conversa escolhida.",
+        durationMs: 2500,
+      });
+    } catch (error) {
+      setWorkspaceError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível encaminhar a mensagem.",
+      );
+    } finally {
+      setForwarding(false);
     }
   }
 
@@ -1431,6 +1486,7 @@ export function MessagesWorkspace() {
                   void handleDeleteMessage(messageId)
                 }
                 onPinMessage={(messageId) => void handlePinMessage(messageId)}
+                onForwardMessage={setForwardItem}
               />
 
               <MessageComposer
@@ -1520,6 +1576,17 @@ export function MessagesWorkspace() {
         onClose={() => setCreateGroupModalOpen(false)}
         onCreateGroup={handleCreateGroup}
         onOpenFindFriends={() => emitOpenFriendshipsDrawer("find")}
+      />
+
+      <ForwardMessageModal
+        item={forwardItem}
+        conversations={conversations}
+        currentConversationId={selectedSummary?.conversation.id ?? null}
+        sending={forwarding}
+        onForward={(conversationId) =>
+          void handleForwardMessage(conversationId)
+        }
+        onClose={() => setForwardItem(null)}
       />
 
       {selectedSummary && selectedSummary.conversation.kind === "group" ? (
