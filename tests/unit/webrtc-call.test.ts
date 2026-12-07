@@ -254,6 +254,82 @@ describe("webrtc-media & voice-call-manager", () => {
     }
   });
 
+  it("reopens the microphone when the headset track ends and keeps the mute state", async () => {
+    vi.useFakeTimers();
+    const convId = "11111111-1111-4111-8111-111111111111";
+    const userA = "22222222-2222-4222-8222-222222222222";
+    const userB = "33333333-3333-4333-8333-333333333333";
+
+    const endedListeners: Array<() => void> = [];
+    const firstTrack = {
+      ...createFakeTrack("audio"),
+      addEventListener: (_type: string, listener: () => void) => {
+        endedListeners.push(listener);
+      },
+    } as unknown as MediaStreamTrack;
+    const secondTrack = createFakeTrack("audio");
+    const getUserMedia = vi
+      .fn()
+      .mockResolvedValueOnce(createFakeStream([firstTrack]))
+      .mockResolvedValueOnce(createFakeStream([secondTrack]));
+
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+    vi.stubGlobal("RTCPeerConnection", vi.fn());
+
+    const channelStub = {
+      on: vi.fn().mockReturnThis(),
+      subscribe: vi.fn((cb?: (status: string) => void) => {
+        cb?.("SUBSCRIBED");
+        return channelStub;
+      }),
+      track: vi.fn().mockResolvedValue("ok"),
+      untrack: vi.fn().mockResolvedValue("ok"),
+      presenceState: vi.fn().mockReturnValue({}),
+      send: vi.fn().mockResolvedValue("ok"),
+    };
+    const client = {
+      channel: vi.fn().mockReturnValue(channelStub),
+      removeChannel: vi.fn().mockResolvedValue("ok"),
+    } as unknown as CoditSupabaseClient;
+
+    try {
+      const snapshots: VoiceCallSnapshot[] = [];
+      const manager = new VoiceCallSessionManager({
+        client,
+        conversationId: convId,
+        conversationTitle: "Bruno",
+        isGroup: false,
+        localUser: {
+          userId: userA,
+          username: "ana",
+          fullName: "Ana",
+          avatarUrl: null,
+        },
+        allowedMemberIds: [userA, userB],
+        onStateChange: (snapshot) => snapshots.push(snapshot),
+      });
+
+      await manager.start();
+      manager.toggleMute();
+      expect(manager.hasEverConnected()).toBe(false);
+
+      // Fone desligado: a trilha termina e o microfone é reaberto, ainda mudo.
+      for (const listener of endedListeners) listener();
+      await vi.advanceTimersByTimeAsync(600);
+
+      expect(getUserMedia).toHaveBeenCalledTimes(2);
+      const last = snapshots[snapshots.length - 1];
+      expect(last?.hasMicrophone).toBe(true);
+      expect(last?.isMuted).toBe(true);
+      expect(secondTrack.enabled).toBe(false);
+
+      await manager.leaveCall();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("deterministically resolves polite peer polarity", () => {
     const aPolite = isPolitePeer("user-a:1", "user-b:1");
     const bPolite = isPolitePeer("user-b:1", "user-a:1");
@@ -364,7 +440,10 @@ describe("webrtc-media & voice-call-manager", () => {
     const userC = "44444444-4444-4444-8444-444444444444";
 
     const handlers: { onPresenceSync?: () => void } = {};
-    const peerInstances: Array<{ close: ReturnType<typeof vi.fn>; setRemoteDescription: ReturnType<typeof vi.fn> }> = [];
+    const peerInstances: Array<{
+      close: ReturnType<typeof vi.fn>;
+      setRemoteDescription: ReturnType<typeof vi.fn>;
+    }> = [];
     const peerCtor = vi.fn().mockImplementation(function () {
       const instance = {
         signalingState: "stable",
@@ -718,7 +797,9 @@ describe("webrtc-media & voice-call-manager", () => {
       },
     ]);
     expect(parseIceServersPayload({ iceServers: [] })).toBeNull();
-    expect(parseIceServersPayload({ iceServers: [{ urls: "http://x" }] })).toBeNull();
+    expect(
+      parseIceServersPayload({ iceServers: [{ urls: "http://x" }] }),
+    ).toBeNull();
     expect(parseIceServersPayload(null)).toBeNull();
   });
 

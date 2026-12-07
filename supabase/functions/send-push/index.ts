@@ -44,6 +44,7 @@ import {
   deleteDeadPushTokens,
   broadcastRealtimeEvents,
   persistCallSessionRinging,
+  findRingingCallIdForConversation,
   isCallSessionStillRingingInDb,
   updateCallSessionStatusInDb,
 } from "./supabase-rest.ts";
@@ -1122,7 +1123,16 @@ async function handleVoiceCallStateChange(
       ? callRingingRegistry.markAnswered(conversationId, callId)
       : callRingingRegistry.markCancelled(conversationId, callId);
 
-  const effectiveCallId = callId ?? session?.callId ?? null;
+  // O registro de toques fica em memória de uma instância; outra instância pode
+  // atender o "answer". Sem callId, busca no banco a chamada que ainda toca.
+  const effectiveCallId =
+    callId ??
+    session?.callId ??
+    (await findRingingCallIdForConversation(
+      supabaseUrl,
+      serviceKey,
+      conversationId,
+    ));
   const nowIso = new Date().toISOString();
 
   if (effectiveCallId) {

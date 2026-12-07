@@ -135,7 +135,9 @@ export async function isCallSessionStillRingingInDb(
     }
     return rows[0]?.status === "ringing";
   } catch {
-    return true;
+    // Sem resposta do banco não dá para saber: não declara "não atendida", porque
+    // isso derrubava chamadas em andamento.
+    return false;
   }
 }
 
@@ -158,4 +160,22 @@ export async function updateCallSessionStatusInDb(
     },
     body: JSON.stringify(patch),
   }).catch(() => undefined);
+}
+
+/** Chamada que ainda toca na conversa (a mais recente), para quando o cliente não manda o callId. */
+export async function findRingingCallIdForConversation(
+  supabaseUrl: string,
+  serviceKey: string,
+  conversationId: string,
+): Promise<string | null> {
+  try {
+    const rows = await fetchSupabaseRest<Array<{ id?: string }>>(
+      supabaseUrl,
+      serviceKey,
+      `call_sessions?conversation_id=eq.${encodeURIComponent(conversationId)}&status=eq.ringing&select=id&order=started_at.desc&limit=1`,
+    );
+    return rows[0]?.id ?? null;
+  } catch {
+    return null;
+  }
 }

@@ -306,6 +306,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
                 if (
                   current &&
                   current.callId === startedCallId &&
+                  !managerRef.current?.hasEverConnected() &&
                   current.participants.length <= 1
                 ) {
                   setCallError("Chamada não atendida (tempo esgotado).");

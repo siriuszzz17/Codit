@@ -193,9 +193,14 @@ export function useCallInboxChannel({
         clearIncomingForConversation(notice.conversationId);
 
         const active = activeCallRef.current;
+        // O aviso de "não atendida" vale só para a chamada que ainda toca. Ignora
+        // aviso de outra chamada e chamada que já conectou: mutar/trocar fone faz a
+        // presença oscilar, e isso não pode derrubar uma ligação em andamento.
         if (
           active &&
           active.conversationId === notice.conversationId &&
+          (!notice.callId || notice.callId === active.callId) &&
+          !managerRef.current?.hasEverConnected() &&
           active.participants.length <= 1
         ) {
           setCallError("Chamada não atendida (tempo esgotado).");
@@ -252,6 +257,7 @@ export function useCallInboxChannel({
     };
   }, [
     activeCallRef,
+    managerRef,
     clearIncomingForConversation,
     isConfigured,
     leaveVoiceCall,

@@ -131,6 +131,7 @@ export class VoiceCallSessionManager {
     PeerCallDiagnostics
   >();
   private readonly everConnectedPeers = new Set<string>();
+  private micRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly everFailedPeers = new Set<string>();
   private turnFetchStatus: TurnFetchStatus = "pending";
   private turnServerCount = 0;
@@ -495,6 +496,7 @@ export class VoiceCallSessionManager {
           this.emit();
         },
       );
+      this.watchMicrophone(micStream);
     } catch (micErr) {
       if (this.disposed) {
         return;
@@ -573,7 +575,38 @@ export class VoiceCallSessionManager {
     }
   }
 
-  async retryMicrophone(): Promise<boolean> {
+  /**
+   * Trocar ou desligar o fone encerra a trilha do microfone ("ended"). Reabre o
+   * microfone padrão sem derrubar a chamada e sem desfazer o mudo do usuário.
+   */
+  private watchMicrophone(stream: MediaStream): void {
+    for (const track of stream.getAudioTracks()) {
+      if (typeof track.addEventListener !== "function") {
+        continue;
+      }
+      track.addEventListener("ended", () => {
+        if (
+          this.disposed ||
+          this.localAudioStream !== stream ||
+          this.micRecoveryTimer !== null
+        ) {
+          return;
+        }
+        const keepMuted = this.isMuted;
+        this.micRecoveryTimer = setTimeout(() => {
+          this.micRecoveryTimer = null;
+          if (this.disposed || this.localAudioStream !== stream) {
+            return;
+          }
+          void this.retryMicrophone({ keepMuted });
+        }, 500);
+      });
+    }
+  }
+
+  async retryMicrophone(
+    options: { keepMuted?: boolean } = {},
+  ): Promise<boolean> {
     if (this.disposed) {
       return false;
     }
@@ -591,7 +624,13 @@ export class VoiceCallSessionManager {
       this.localAudioStream = micStream;
       this.hasMicrophone = true;
       this.micWarning = null;
-      this.isMuted = false;
+      this.isMuted = options.keepMuted === true;
+      if (this.isMuted) {
+        for (const track of micStream.getAudioTracks()) {
+          track.enabled = false;
+        }
+      }
+      this.watchMicrophone(micStream);
       this.stopVoiceMonitor = createVoiceActivityMonitor(
         micStream,
         (speaking) => {
@@ -1176,6 +1215,11 @@ export class VoiceCallSessionManager {
     }
   }
 
+  /** True quando algum peer já chegou a conectar nesta sessão (a chamada foi atendida). */
+  hasEverConnected(): boolean {
+    return this.everConnectedPeers.size > 0;
+  }
+
   toggleMute(): boolean {
     if (!this.hasMicrophone) {
       this.isMuted = true;
@@ -1468,6 +1512,10 @@ export class VoiceCallSessionManager {
     }
     this.emitCallSessionSummary();
     this.disposed = true;
+    if (this.micRecoveryTimer !== null) {
+      clearTimeout(this.micRecoveryTimer);
+      this.micRecoveryTimer = null;
+    }
     if (this.diagnosticsTimer !== null) {
       clearInterval(this.diagnosticsTimer);
       this.diagnosticsTimer = null;
