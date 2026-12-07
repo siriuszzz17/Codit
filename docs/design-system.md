@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | :--- | :--- |
-| **Projeto** | Codit (`TCC-Codit` — `v0.1.39`) |
+| **Projeto** | Codit (`TCC-Codit` — `v0.1.40`) |
 | **Conceito Estético** | **Warm Technical Craft — Estúdio & Comunidade** |
 | **Implementação Técnica** | `src/app/globals.css` · `src/modules/theme/*` · `src/modules/profiles/*` · `src/hooks/use-dialog-a11y.ts` |
 | **Notas Relacionadas** | [[INDEX]] · [[DESIGN]] · [[Frontend]] · [[Arquitetura]] · [[Banco-Dados]] |

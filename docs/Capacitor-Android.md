@@ -1,13 +1,13 @@
 # Capacitor & Android Nativo — Codit (`TCC-Codit`)
 
-## 1. Configuração de Build & Identidade do Pacote (`v0.1.39`)
+## 1. Configuração de Build & Identidade do Pacote (`v0.1.40`)
 
 - **`capacitor.config.ts`:**
   - `appId: "com.codit.app"`, `appName: "Codit"`, `webDir: "out"`, `server.androidScheme: "https"` (WebView roda em `https://localhost`, exigido para Secure Context de WebRTC, WebCrypto, Audio/MediaRecorder e WASM).
   - `SystemBars.insetsHandling: "disable"` (a `MainActivity` calcula e injeta manualmente os insets reais de barra de status, gestos e IME/teclado virtual via CSS custom properties `--codit-safe-*`).
   - `PushNotifications.presentationOptions: []` (o `CoditFirebaseMessagingService` assume 100% da renderização nativa `MessagingStyle` e chamadas).
 - **`android/app/build.gradle`:**
-  - `versionCode 40`, `versionName "0.1.39"`, artefato final renomeado para `Codit-mobile.apk`.
+  - `versionCode 41`, `versionName "0.1.40"`, artefato final renomeado para `Codit-mobile.apk`.
   - Java 21 / Android SDK 36 + `com.google.firebase:firebase-messaging:25.0.1` (`google-services.json` local/CI).
 - **Regra Crítica de Empacotamento:** O APK carrega os arquivos estáticos gerados em `out/`. Sempre garanta que `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` estejam presentes em `.env.local` **antes** de rodar `npm run android:sync` (`npm run build && cap sync android`).
 
