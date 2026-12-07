@@ -1,14 +1,14 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.38`)
+## 1. Status de Build, Release & Qualidade (`v0.1.39`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.38` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.38"` / `versionCode 39`).
+- **Versão sincronizada em todas as plataformas:** `0.1.39` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.39"` / `versionCode 40`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.38_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 39`).
+  - Desktop Windows: `Codit_0.1.39_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 40`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
-  - **94 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
+  - **95 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 59 migrações).
   - **6 especificações E2E Playwright** (`tests/e2e/*.spec.ts`) servindo o export estático `out/` via `scripts/serve-static-out.mjs` com cabeçalhos/CSP idênticos ao `vercel.json`.
   - **Checks nativos automatizados:** `android-check` (`npm run android:sync` + `./gradlew assembleDebug`) e `tauri-check` (`cargo check` em `src-tauri/`) + testes Rust/Vitest de `installer/`.
@@ -117,3 +117,4 @@
 - 2026-12-07: chat e estúdio divididos em hooks; corrigidos o campo de mensagem cortado pela faixa offline e a bolha pendente fora da tela no celular. Verificação visual com Supabase simulado.
 - 2026-12-07: telemetria da chamada extraída para `voice-call-telemetry.ts`; voz, câmera, tela e encerramento conferidos entre dois navegadores com Realtime simulado.
 - 2026-12-07: release `v0.1.38` (`versionCode 39`). `fix/audit-2026-12-07` integrada à `master`.
+- 2026-12-07: release `v0.1.39` (`versionCode 40`). Desktop: links externos (inclusive "Baixar instalador") não abriam porque a capability não concedia `opener:allow-open-url`.
