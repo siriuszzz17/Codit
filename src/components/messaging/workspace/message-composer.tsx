@@ -736,9 +736,11 @@ export function MessageComposer({
                 }}
                 aria-autocomplete="list"
                 aria-controls={mentionOpen ? "codit-mention-list" : undefined}
-                disabled={!isOnline || sendingMessage}
+                disabled={sendingMessage}
                 placeholder={
-                  isOnline ? "Mensagem..." : "Sem conexão com a internet..."
+                  isOnline
+                    ? "Mensagem..."
+                    : "Sem conexão: a mensagem fica na fila..."
                 }
                 className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base text-foreground placeholder:text-muted focus:outline-none sm:text-sm"
               />
@@ -746,7 +748,7 @@ export function MessageComposer({
               {messageInput.trim() ? (
                 <button
                   type="submit"
-                  disabled={!isOnline || sendingMessage}
+                  disabled={sendingMessage}
                   className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-accent px-4 text-xs font-bold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   {sendingMessage ? "..." : "Enviar"}

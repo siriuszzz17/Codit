@@ -70,6 +70,14 @@ import {
   type ChatMessageItem,
   type ConversationSummary,
 } from "@/modules/messaging/messaging-service";
+import {
+  enqueueChatOutboxItem,
+  flushChatOutbox,
+  isNetworkSendError,
+  readChatOutbox,
+  removeChatOutboxItem,
+  type ChatOutboxItem,
+} from "@/modules/messaging/chat-outbox";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
 import type { VoiceRecordingResult } from "@/modules/messaging/voice-recorder";
 import { useNotificationsOptional } from "@/modules/notifications/notifications-provider";
@@ -524,6 +532,74 @@ export function MessagesWorkspace() {
       onResetEmptyConversation: handleResetEmptyConversation,
     });
 
+  const [outbox, setOutbox] = useState<ChatOutboxItem[]>([]);
+  const flushingOutboxRef = useRef(false);
+
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      setOutbox(userId ? readChatOutbox(userId) : []);
+    });
+  }, [userId]);
+
+  // Ao reconectar (ou ao abrir com fila pendente), envia a fila em ordem.
+  useEffect(() => {
+    if (
+      !userId ||
+      !isOnline ||
+      !isConfigured ||
+      outbox.length === 0 ||
+      flushingOutboxRef.current
+    ) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    flushingOutboxRef.current = true;
+    void flushChatOutbox(userId, async (item) => {
+      await sendConversationMessage(
+        userId,
+        item.conversationId,
+        item.content,
+        client,
+        item.replyToMessageId
+          ? { replyToMessageId: item.replyToMessageId }
+          : undefined,
+      );
+    })
+      .then((result) => {
+        setOutbox(result.remaining);
+        if (result.dropped.length > 0) {
+          setWorkspaceError(
+            result.dropped.length === 1
+              ? "Uma mensagem da fila foi recusada e não foi enviada."
+              : `${result.dropped.length} mensagens da fila foram recusadas e não foram enviadas.`,
+          );
+        }
+        if (result.sent > 0) {
+          broadcastMessageUpdate();
+          if (selectedId) {
+            void loadSelectedMessages(selectedId, { mode: "merge" });
+          }
+          void refreshWorkspace();
+          emitMessagesChanged();
+        }
+      })
+      .finally(() => {
+        flushingOutboxRef.current = false;
+      });
+  }, [
+    broadcastMessageUpdate,
+    isConfigured,
+    isOnline,
+    loadSelectedMessages,
+    outbox.length,
+    refreshWorkspace,
+    selectedId,
+    userId,
+  ]);
+
   useEffect(() => {
     void Promise.resolve().then(() => {
       setReplyTarget(null);
@@ -652,12 +728,35 @@ export function MessagesWorkspace() {
   }
 
   async function sendTextPayload(rawContent: string, clearComposer: boolean) {
-    if (!userId || !selectedSummary || !isOnline || sendingMessage) {
+    if (!userId || !selectedSummary || sendingMessage) {
       return;
     }
 
     const trimmed = rawContent.trim();
     if (!trimmed) {
+      return;
+    }
+
+    const activeReply = replyTarget;
+    const conversationId = selectedSummary.conversation.id;
+    // Sem rede, a mensagem vai para a fila local e sai quando a conexão voltar.
+    const queueForLater = () => {
+      setOutbox(
+        enqueueChatOutboxItem(userId, {
+          conversationId,
+          content: trimmed,
+          replyToMessageId: activeReply?.message.id ?? null,
+        }),
+      );
+      if (clearComposer) {
+        setMessageInput("");
+        setShowEmojiTray(false);
+        setReplyTarget(null);
+      }
+    };
+
+    if (!isOnline) {
+      queueForLater();
       return;
     }
 
@@ -668,7 +767,6 @@ export function MessagesWorkspace() {
 
     setSendingMessage(true);
     setWorkspaceError(null);
-    const activeReply = replyTarget;
     try {
       const created = await sendConversationMessage(
         userId,
@@ -701,6 +799,10 @@ export function MessagesWorkspace() {
       await refreshWorkspace();
       emitMessagesChanged();
     } catch (error) {
+      if (isNetworkSendError(error)) {
+        queueForLater();
+        return;
+      }
       setWorkspaceError(
         error instanceof Error
           ? error.message
@@ -709,6 +811,13 @@ export function MessagesWorkspace() {
     } finally {
       setSendingMessage(false);
     }
+  }
+
+  function handleCancelPendingMessage(clientId: string) {
+    if (!userId) {
+      return;
+    }
+    setOutbox(removeChatOutboxItem(userId, clientId));
   }
 
   async function handleSendMessage(event?: FormEvent<HTMLFormElement>) {
@@ -1447,6 +1556,10 @@ export function MessagesWorkspace() {
           ) : (
             <>
               <MessageThreadPanel
+                pendingMessages={outbox.filter(
+                  (item) => item.conversationId === selectedId,
+                )}
+                onCancelPendingMessage={handleCancelPendingMessage}
                 userId={userId}
                 selectedSummary={selectedSummary}
                 isOnline={isOnline}

@@ -42,6 +42,7 @@ import type {
   ConversationSummary,
 } from "@/modules/messaging/messaging-service";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
+import type { ChatOutboxItem } from "@/modules/messaging/chat-outbox";
 
 interface MessageThreadPanelProps {
   userId: string;
@@ -106,9 +107,13 @@ interface MessageThreadPanelProps {
   onDeleteMessage: (messageId: string) => void;
   onPinMessage: (messageId: string | null) => void;
   onForwardMessage: (item: ChatMessageItem) => void;
+  pendingMessages?: ChatOutboxItem[];
+  onCancelPendingMessage?: (clientId: string) => void;
 }
 
 export function MessageThreadPanel({
+  pendingMessages = [],
+  onCancelPendingMessage,
   userId,
   selectedSummary,
   isOnline,
@@ -1261,6 +1266,30 @@ export function MessageThreadPanel({
             );
           })
         )}
+
+        {pendingMessages.map((item) => (
+          <div key={item.clientId} className="flex items-end justify-end gap-2">
+            <div className="max-w-[82%] space-y-1 sm:max-w-[68%]">
+              <div className="rounded-2xl rounded-br-md border border-dashed border-accent bg-accent-soft px-3.5 py-2 text-foreground">
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                  {item.content}
+                </p>
+              </div>
+              <div className="flex items-center justify-end gap-2 px-1 text-[10px] text-muted">
+                <span role="status">
+                  {isOnline ? "Enviando..." : "Na fila: sai quando a conexão voltar"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onCancelPendingMessage?.(item.clientId)}
+                  className="font-medium hover:text-[var(--status-error)] hover:underline"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
 
         {typingLabel ? (
           <div className="flex items-center gap-2 pl-9 pt-1">
