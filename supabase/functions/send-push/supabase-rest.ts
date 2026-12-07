@@ -1,0 +1,161 @@
+import {
+  buildRealtimeBroadcastBody,
+  CALL_RINGING_TIMEOUT_MS,
+  CALL_RINGING_TIMEOUT_SECONDS,
+  type RealtimeBroadcastEventInput,
+} from "./helpers.ts";
+
+export function supabaseHeaders(serviceKey: string): Record<string, string> {
+  return {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    "Content-Type": "application/json",
+  };
+}
+
+export async function fetchSupabaseRest<T>(
+  supabaseUrl: string,
+  serviceKey: string,
+  pathAndQuery: string,
+): Promise<T> {
+  const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/${pathAndQuery}`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: supabaseHeaders(serviceKey),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(
+      `Supabase REST GET ${pathAndQuery} failed (${res.status}): ${detail.slice(0, 200)}`,
+    );
+  }
+  return (await res.json()) as T;
+}
+
+export async function callSupabaseRpc<T>(
+  supabaseUrl: string,
+  serviceKey: string,
+  fnName: string,
+  params: Record<string, unknown>,
+): Promise<T> {
+  const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/${fnName}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: supabaseHeaders(serviceKey),
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(
+      `Supabase RPC ${fnName} failed (${res.status}): ${detail.slice(0, 200)}`,
+    );
+  }
+  return (await res.json()) as T;
+}
+
+export async function deleteDeadPushTokens(
+  supabaseUrl: string,
+  serviceKey: string,
+  tokens: string[],
+): Promise<void> {
+  if (tokens.length === 0) {
+    return;
+  }
+  const encodedList = tokens
+    .map((t) => `"${t.replace(/["\\]/g, "\\$&")}"`)
+    .join(",");
+  const url = new URL(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/push_devices`);
+  url.searchParams.set("token", `in.(${encodedList})`);
+  await fetch(url.toString(), {
+    method: "DELETE",
+    headers: supabaseHeaders(serviceKey),
+  }).catch(() => undefined);
+}
+
+export async function broadcastRealtimeEvents(
+  supabaseUrl: string,
+  serviceKey: string,
+  messages: ReadonlyArray<RealtimeBroadcastEventInput>,
+): Promise<void> {
+  if (messages.length === 0) {
+    return;
+  }
+  const url = `${supabaseUrl.replace(/\/$/, "")}/realtime/v1/api/broadcast`;
+  await fetch(url, {
+    method: "POST",
+    headers: supabaseHeaders(serviceKey),
+    body: JSON.stringify(buildRealtimeBroadcastBody(messages)),
+  }).catch(() => undefined);
+}
+
+export async function persistCallSessionRinging(
+  supabaseUrl: string,
+  serviceKey: string,
+  input: {
+    callId: string;
+    conversationId: string;
+    callerId: string;
+    hasVideo: boolean;
+  },
+): Promise<void> {
+  const now = Date.now();
+  const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/call_sessions`;
+  await fetch(url, {
+    method: "POST",
+    headers: {
+      ...supabaseHeaders(serviceKey),
+      Prefer: "resolution=merge-duplicates,return=minimal",
+    },
+    body: JSON.stringify({
+      id: input.callId,
+      conversation_id: input.conversationId,
+      caller_id: input.callerId,
+      status: "ringing",
+      has_video: input.hasVideo,
+      ringing_timeout_seconds: CALL_RINGING_TIMEOUT_SECONDS,
+      started_at: new Date(now).toISOString(),
+      expires_at: new Date(now + CALL_RINGING_TIMEOUT_MS).toISOString(),
+    }),
+  }).catch(() => undefined);
+}
+
+export async function isCallSessionStillRingingInDb(
+  supabaseUrl: string,
+  serviceKey: string,
+  callId: string,
+): Promise<boolean> {
+  try {
+    const rows = await fetchSupabaseRest<Array<{ status?: string }>>(
+      supabaseUrl,
+      serviceKey,
+      `call_sessions?id=eq.${encodeURIComponent(callId)}&select=status&limit=1`,
+    );
+    if (rows.length === 0) {
+      return true;
+    }
+    return rows[0]?.status === "ringing";
+  } catch {
+    return true;
+  }
+}
+
+export async function updateCallSessionStatusInDb(
+  supabaseUrl: string,
+  serviceKey: string,
+  callId: string,
+  patch: Record<string, unknown>,
+  onlyIfRinging = false,
+): Promise<void> {
+  const filter = onlyIfRinging
+    ? `id=eq.${encodeURIComponent(callId)}&status=eq.ringing`
+    : `id=eq.${encodeURIComponent(callId)}`;
+  const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/call_sessions?${filter}`;
+  await fetch(url, {
+    method: "PATCH",
+    headers: {
+      ...supabaseHeaders(serviceKey),
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify(patch),
+  }).catch(() => undefined);
+}

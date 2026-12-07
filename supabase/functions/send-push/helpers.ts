@@ -157,11 +157,7 @@ export function validateQuickReplyInput(
 }
 
 export type CallSessionStatus =
-  | "ringing"
-  | "active"
-  | "missed"
-  | "cancelled"
-  | "ended";
+  "ringing" | "active" | "missed" | "cancelled" | "ended";
 
 export interface RingingCallSession {
   callId: string;
@@ -374,7 +370,11 @@ export function shouldHidePushPreview(rawPrefs: unknown): boolean {
 }
 
 function sanitizeSafeLinkPath(rawHref: unknown): string {
-  if (typeof rawHref === "string" && rawHref.startsWith("/") && !rawHref.startsWith("//")) {
+  if (
+    typeof rawHref === "string" &&
+    rawHref.startsWith("/") &&
+    !rawHref.startsWith("//")
+  ) {
     return rawHref.slice(0, 200);
   }
   return "/";
@@ -391,7 +391,8 @@ export function buildWebPushPayload(
 ): WebPushPayload {
   const hidePreview = options?.hidePreview === true;
   const safeLinkHref = sanitizeSafeLinkPath(spec.linkHref);
-  const isSilentCancel = spec.category === "voice_call_cancel" && !spec.body.trim();
+  const isSilentCancel =
+    spec.category === "voice_call_cancel" && !spec.body.trim();
 
   let title = spec.title.trim().slice(0, 140) || "Codit";
   let body = spec.body.trim().slice(0, 240);
@@ -466,7 +467,9 @@ function localMinutesOfDay(now: Date, timeZone: string): number | null {
     }).formatToParts(now);
     const hour = Number(parts.find((part) => part.type === "hour")?.value);
     const minute = Number(parts.find((part) => part.type === "minute")?.value);
-    return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : null;
+    return Number.isFinite(hour) && Number.isFinite(minute)
+      ? hour * 60 + minute
+      : null;
   } catch {
     return null;
   }
@@ -477,7 +480,10 @@ function localMinutesOfDay(now: Date, timeZone: string): number | null {
  * Janela que cruza a meia-noite (ex.: 22:00-07:00) é suportada. Dados inválidos
  * nunca silenciam (falha aberta).
  */
-export function isWithinQuietHours(rawPrefs: unknown, now: Date = new Date()): boolean {
+export function isWithinQuietHours(
+  rawPrefs: unknown,
+  now: Date = new Date(),
+): boolean {
   if (!rawPrefs || typeof rawPrefs !== "object") {
     return false;
   }
@@ -485,15 +491,24 @@ export function isWithinQuietHours(rawPrefs: unknown, now: Date = new Date()): b
   if ((record.quiet_hours_enabled ?? record.quietHoursEnabled) !== true) {
     return false;
   }
-  const start = minutesOfDay(record.quiet_hours_start ?? record.quietHoursStart);
+  const start = minutesOfDay(
+    record.quiet_hours_start ?? record.quietHoursStart,
+  );
   const end = minutesOfDay(record.quiet_hours_end ?? record.quietHoursEnd);
   const zone = record.quiet_hours_timezone ?? record.quietHoursTimezone;
-  if (start === null || end === null || start === end || typeof zone !== "string") {
+  if (
+    start === null ||
+    end === null ||
+    start === end ||
+    typeof zone !== "string"
+  ) {
     return false;
   }
   const current = localMinutesOfDay(now, zone);
   if (current === null) {
     return false;
   }
-  return start < end ? current >= start && current < end : current >= start || current < end;
+  return start < end
+    ? current >= start && current < end
+    : current >= start || current < end;
 }

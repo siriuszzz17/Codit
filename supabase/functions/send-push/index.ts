@@ -16,7 +16,6 @@
 
 import {
   buildFcmDataOnlyMessage,
-  buildRealtimeBroadcastBody,
   buildWebPushPayload,
   CALL_RINGING_TIMEOUT_MS,
   CALL_RINGING_TIMEOUT_SECONDS,
@@ -24,7 +23,6 @@ import {
   isWithinQuietHours,
   type PushMessageSpec,
   type PushNotificationCategory,
-  type RealtimeBroadcastEventInput,
   shouldHidePushPreview,
   UUID_REGEX,
   validateQuickReplyInput,
@@ -34,14 +32,26 @@ import {
   type VapidConfig,
   type WebPushSubscriptionRecord,
 } from "./web-push.ts";
+import {
+  getRequiredEnv,
+  timingSafeEqualStrings,
+  getGoogleAccessToken,
+} from "./firebase-auth.ts";
+import {
+  supabaseHeaders,
+  fetchSupabaseRest,
+  callSupabaseRpc,
+  deleteDeadPushTokens,
+  broadcastRealtimeEvents,
+  persistCallSessionRinging,
+  isCallSessionStillRingingInDb,
+  updateCallSessionStatusInDb,
+} from "./supabase-rest.ts";
 
-const DEFAULT_GOOGLE_TOKEN_URI = "https://oauth2.googleapis.com/token";
-const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 const VOICE_CALL_RATE_LIMIT_MS = 10_000;
 
 declare const EdgeRuntime:
-  | { waitUntil?: (promise: Promise<unknown>) => void }
-  | undefined;
+  { waitUntil?: (promise: Promise<unknown>) => void } | undefined;
 
 const ALLOWED_CORS_ORIGINS = new Set<string>([
   "https://codit-omega.vercel.app",
@@ -79,7 +89,10 @@ function buildCorsHeaders(req?: Request): Record<string, string> {
 
 let activeRequestForCors: Request | undefined;
 
-type NotificationCategory = Exclude<PushNotificationCategory, "voice_call_cancel">;
+type NotificationCategory = Exclude<
+  PushNotificationCategory,
+  "voice_call_cancel"
+>;
 
 type PrefCategoryKey =
   | "messages"
@@ -90,14 +103,6 @@ type PrefCategoryKey =
   | "friend_accepted"
   | "group_invites";
 
-interface OAuthTokenCache {
-  token: string;
-  expiresAtMs: number;
-  cacheKey: string;
-}
-
-let cachedOAuthToken: OAuthTokenCache | null = null;
-let cachedCryptoKey: { pemHash: string; key: CryptoKey } | null = null;
 const voiceCallRateLimits = new Map<string, number>();
 const callRingingRegistry = new CallRingingRegistry(CALL_RINGING_TIMEOUT_MS);
 
@@ -142,304 +147,6 @@ async function filterUnblockedRecipients(
   }
 }
 
-function getRequiredEnv(name: string): string {
-  const value = Deno.env.get(name)?.trim() ?? "";
-  if (!value) {
-    throw new Error(`Missing required environment secret: ${name}`);
-  }
-  return value;
-}
-
-async function sha256Bytes(input: string): Promise<Uint8Array> {
-  const encoded = new TextEncoder().encode(input);
-  const digest = await crypto.subtle.digest("SHA-256", encoded);
-  return new Uint8Array(digest);
-}
-
-async function timingSafeEqualStrings(a: string, b: string): Promise<boolean> {
-  if (!a || !b) {
-    return false;
-  }
-  const [hashA, hashB] = await Promise.all([sha256Bytes(a), sha256Bytes(b)]);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < hashA.length; i += 1) {
-    diff |= (hashA[i] ?? 0) ^ (hashB[i] ?? 0);
-  }
-  return diff === 0;
-}
-
-function base64UrlEncode(input: Uint8Array | string): string {
-  const bytes =
-    typeof input === "string" ? new TextEncoder().encode(input) : input;
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i] ?? 0);
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function pemToPkcs8Bytes(rawPem: string): Uint8Array {
-  const normalizedPem = rawPem.replace(/\\n/g, "\n").trim();
-  const base64Body = normalizedPem
-    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
-    .replace(/-----END PRIVATE KEY-----/g, "")
-    .replace(/\s+/g, "");
-
-  if (!base64Body) {
-    throw new Error("Invalid FIREBASE_PRIVATE_KEY PEM format.");
-  }
-
-  const binary = atob(base64Body);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-}
-
-async function getFirebaseSigningKey(rawPem: string): Promise<CryptoKey> {
-  const digestBytes = await sha256Bytes(rawPem);
-  const pemHash = base64UrlEncode(digestBytes);
-  if (cachedCryptoKey && cachedCryptoKey.pemHash === pemHash) {
-    return cachedCryptoKey.key;
-  }
-
-  const pkcs8 = pemToPkcs8Bytes(rawPem);
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    pkcs8,
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  cachedCryptoKey = { pemHash, key };
-  return key;
-}
-
-async function getGoogleAccessToken(): Promise<{
-  projectId: string;
-  accessToken: string;
-}> {
-  const projectId = getRequiredEnv("FIREBASE_PROJECT_ID");
-  const clientEmail = getRequiredEnv("FIREBASE_CLIENT_EMAIL");
-  const privateKey = getRequiredEnv("FIREBASE_PRIVATE_KEY");
-  const tokenUri =
-    Deno.env.get("FIREBASE_TOKEN_URI")?.trim() || DEFAULT_GOOGLE_TOKEN_URI;
-
-  const cacheKey = `${projectId}:${clientEmail}:${tokenUri}`;
-  if (
-    cachedOAuthToken &&
-    cachedOAuthToken.cacheKey === cacheKey &&
-    Date.now() < cachedOAuthToken.expiresAtMs - 60_000
-  ) {
-    return { projectId, accessToken: cachedOAuthToken.token };
-  }
-
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  const headerB64 = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const payloadB64 = base64UrlEncode(
-    JSON.stringify({
-      iss: clientEmail,
-      sub: clientEmail,
-      aud: tokenUri,
-      scope: FCM_SCOPE,
-      iat: nowSeconds,
-      exp: nowSeconds + 3600,
-    }),
-  );
-
-  const signingInput = `${headerB64}.${payloadB64}`;
-  const signingKey = await getFirebaseSigningKey(privateKey);
-  const signature = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    signingKey,
-    new TextEncoder().encode(signingInput),
-  );
-  const assertion = `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`;
-
-  const tokenRes = await fetch(tokenUri, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion,
-    }),
-  });
-
-  if (!tokenRes.ok) {
-    const errText = await tokenRes.text().catch(() => "");
-    throw new Error(
-      `Google OAuth2 token exchange failed (${tokenRes.status}): ${errText.slice(0, 240)}`,
-    );
-  }
-
-  const tokenJson = (await tokenRes.json()) as {
-    access_token?: string;
-    expires_in?: number;
-  };
-  if (!tokenJson.access_token) {
-    throw new Error("Google OAuth2 response missing access_token.");
-  }
-
-  const expiresInMs = Math.max((tokenJson.expires_in ?? 3600) * 1000, 120_000);
-  cachedOAuthToken = {
-    token: tokenJson.access_token,
-    expiresAtMs: Date.now() + expiresInMs,
-    cacheKey,
-  };
-
-  return { projectId, accessToken: tokenJson.access_token };
-}
-
-function supabaseHeaders(serviceKey: string): Record<string, string> {
-  return {
-    apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
-    "Content-Type": "application/json",
-  };
-}
-
-async function fetchSupabaseRest<T>(
-  supabaseUrl: string,
-  serviceKey: string,
-  pathAndQuery: string,
-): Promise<T> {
-  const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/${pathAndQuery}`;
-  const res = await fetch(url, {
-    method: "GET",
-    headers: supabaseHeaders(serviceKey),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`Supabase REST GET ${pathAndQuery} failed (${res.status}): ${detail.slice(0, 200)}`);
-  }
-  return (await res.json()) as T;
-}
-
-async function callSupabaseRpc<T>(
-  supabaseUrl: string,
-  serviceKey: string,
-  fnName: string,
-  params: Record<string, unknown>,
-): Promise<T> {
-  const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/${fnName}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: supabaseHeaders(serviceKey),
-    body: JSON.stringify(params),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`Supabase RPC ${fnName} failed (${res.status}): ${detail.slice(0, 200)}`);
-  }
-  return (await res.json()) as T;
-}
-
-async function deleteDeadPushTokens(
-  supabaseUrl: string,
-  serviceKey: string,
-  tokens: string[],
-): Promise<void> {
-  if (tokens.length === 0) {
-    return;
-  }
-  const encodedList = tokens.map((t) => `"${t.replace(/["\\]/g, "\\$&")}"`).join(",");
-  const url = new URL(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/push_devices`);
-  url.searchParams.set("token", `in.(${encodedList})`);
-  await fetch(url.toString(), {
-    method: "DELETE",
-    headers: supabaseHeaders(serviceKey),
-  }).catch(() => undefined);
-}
-
-async function broadcastRealtimeEvents(
-  supabaseUrl: string,
-  serviceKey: string,
-  messages: ReadonlyArray<RealtimeBroadcastEventInput>,
-): Promise<void> {
-  if (messages.length === 0) {
-    return;
-  }
-  const url = `${supabaseUrl.replace(/\/$/, "")}/realtime/v1/api/broadcast`;
-  await fetch(url, {
-    method: "POST",
-    headers: supabaseHeaders(serviceKey),
-    body: JSON.stringify(buildRealtimeBroadcastBody(messages)),
-  }).catch(() => undefined);
-}
-
-async function persistCallSessionRinging(
-  supabaseUrl: string,
-  serviceKey: string,
-  input: {
-    callId: string;
-    conversationId: string;
-    callerId: string;
-    hasVideo: boolean;
-  },
-): Promise<void> {
-  const now = Date.now();
-  const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/call_sessions`;
-  await fetch(url, {
-    method: "POST",
-    headers: {
-      ...supabaseHeaders(serviceKey),
-      Prefer: "resolution=merge-duplicates,return=minimal",
-    },
-    body: JSON.stringify({
-      id: input.callId,
-      conversation_id: input.conversationId,
-      caller_id: input.callerId,
-      status: "ringing",
-      has_video: input.hasVideo,
-      ringing_timeout_seconds: CALL_RINGING_TIMEOUT_SECONDS,
-      started_at: new Date(now).toISOString(),
-      expires_at: new Date(now + CALL_RINGING_TIMEOUT_MS).toISOString(),
-    }),
-  }).catch(() => undefined);
-}
-
-async function isCallSessionStillRingingInDb(
-  supabaseUrl: string,
-  serviceKey: string,
-  callId: string,
-): Promise<boolean> {
-  try {
-    const rows = await fetchSupabaseRest<Array<{ status?: string }>>(
-      supabaseUrl,
-      serviceKey,
-      `call_sessions?id=eq.${encodeURIComponent(callId)}&select=status&limit=1`,
-    );
-    if (rows.length === 0) {
-      return true;
-    }
-    return rows[0]?.status === "ringing";
-  } catch {
-    return true;
-  }
-}
-
-async function updateCallSessionStatusInDb(
-  supabaseUrl: string,
-  serviceKey: string,
-  callId: string,
-  patch: Record<string, unknown>,
-  onlyIfRinging = false,
-): Promise<void> {
-  const filter = onlyIfRinging
-    ? `id=eq.${encodeURIComponent(callId)}&status=eq.ringing`
-    : `id=eq.${encodeURIComponent(callId)}`;
-  const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/call_sessions?${filter}`;
-  await fetch(url, {
-    method: "PATCH",
-    headers: {
-      ...supabaseHeaders(serviceKey),
-      Prefer: "return=minimal",
-    },
-    body: JSON.stringify(patch),
-  }).catch(() => undefined);
-}
-
 async function authenticateBearerUser(
   req: Request,
   supabaseUrl: string,
@@ -452,13 +159,16 @@ async function authenticateBearerUser(
     return { error: jsonResponse({ error: "Autenticação obrigatória." }, 401) };
   }
 
-  const userRes = await fetch(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/user`, {
-    method: "GET",
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${jwt}`,
+  const userRes = await fetch(
+    `${supabaseUrl.replace(/\/$/, "")}/auth/v1/user`,
+    {
+      method: "GET",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${jwt}`,
+      },
     },
-  });
+  );
   if (!userRes.ok) {
     return {
       error: jsonResponse({ error: "Sessão inválida." }, 401),
@@ -549,7 +259,8 @@ function shouldSendPushForPrefs(
       prefKey === "voice_calls" ||
       prefKey === "group_invites")
   ) {
-    const mutedIds = record.muted_conversation_ids ?? record.mutedConversationIds;
+    const mutedIds =
+      record.muted_conversation_ids ?? record.mutedConversationIds;
     if (Array.isArray(mutedIds) && mutedIds.includes(conversationId)) {
       return false;
     }
@@ -559,7 +270,11 @@ function shouldSendPushForPrefs(
 }
 
 function sanitizeSafeLinkHref(rawHref: unknown): string {
-  if (typeof rawHref === "string" && rawHref.startsWith("/") && !rawHref.startsWith("//")) {
+  if (
+    typeof rawHref === "string" &&
+    rawHref.startsWith("/") &&
+    !rawHref.startsWith("//")
+  ) {
     return rawHref.slice(0, 200);
   }
   return "/";
@@ -570,7 +285,10 @@ function isUnregisteredFcmError(status: number, errorText: string): boolean {
     return true;
   }
   const upper = errorText.toUpperCase();
-  if (upper.includes("UNREGISTERED") || upper.includes("REGISTRATION-TOKEN-NOT-REGISTERED")) {
+  if (
+    upper.includes("UNREGISTERED") ||
+    upper.includes("REGISTRATION-TOKEN-NOT-REGISTERED")
+  ) {
     return true;
   }
   if (
@@ -589,7 +307,9 @@ async function sendFcmToTokens(
   tokens: string[],
   spec: PushMessageSpec,
 ): Promise<{ sent: number; failed: number; removed: number }> {
-  const uniqueTokens = Array.from(new Set(tokens.filter((t) => t.trim().length >= 20)));
+  const uniqueTokens = Array.from(
+    new Set(tokens.filter((t) => t.trim().length >= 20)),
+  );
   if (uniqueTokens.length === 0) {
     return { sent: 0, failed: 0, removed: 0 };
   }
@@ -810,8 +530,12 @@ async function handleNotificationsWebhook(
     return jsonResponse({ skipped: "already_read" });
   }
 
-  const recipientId = typeof record.recipient_id === "string" ? record.recipient_id : "";
-  const category = typeof record.category === "string" ? (record.category as NotificationCategory) : null;
+  const recipientId =
+    typeof record.recipient_id === "string" ? record.recipient_id : "";
+  const category =
+    typeof record.category === "string"
+      ? (record.category as NotificationCategory)
+      : null;
   const title = typeof record.title === "string" ? record.title.trim() : "";
   const id = typeof record.id === "string" ? record.id : "";
 
@@ -870,7 +594,13 @@ async function handleNotificationsWebhook(
     return jsonResponse({ skipped: "no_registered_devices" });
   }
 
-  if (!shouldSendPushForPrefs(profiles[0]?.notification_prefs, prefKey, conversationId)) {
+  if (
+    !shouldSendPushForPrefs(
+      profiles[0]?.notification_prefs,
+      prefKey,
+      conversationId,
+    )
+  ) {
     return jsonResponse({ skipped: "muted_by_preferences" });
   }
 
@@ -887,7 +617,10 @@ async function handleNotificationsWebhook(
     devices,
     {
       title: title.slice(0, 140),
-      body: (rawBody || "Você tem uma nova atualização no Codit.").slice(0, 240),
+      body: (rawBody || "Você tem uma nova atualização no Codit.").slice(
+        0,
+        240,
+      ),
       linkHref,
       category,
       conversationId,
@@ -896,7 +629,9 @@ async function handleNotificationsWebhook(
       tag: entityKey,
       ttl: "86400s",
       actorId,
-      actorName: actor ? formatActorDisplayName(actor, title.slice(0, 140)) : title.slice(0, 140),
+      actorName: actor
+        ? formatActorDisplayName(actor, title.slice(0, 140))
+        : title.slice(0, 140),
       actorUsername: actor?.username ?? null,
       actorAvatarUrl: actor?.avatar_url ?? null,
     },
@@ -924,14 +659,21 @@ async function handleChatMessageWebhook(
   const conversationId =
     typeof record.conversation_id === "string" ? record.conversation_id : "";
   const senderId = typeof record.sender_id === "string" ? record.sender_id : "";
-  const content = typeof record.content === "string" ? record.content.trim() : "";
+  const content =
+    typeof record.content === "string" ? record.content.trim() : "";
 
-  if (!UUID_REGEX.test(conversationId) || !UUID_REGEX.test(senderId) || !content) {
+  if (
+    !UUID_REGEX.test(conversationId) ||
+    !UUID_REGEX.test(senderId) ||
+    !content
+  ) {
     return jsonResponse({ skipped: "invalid_chat_message_record" });
   }
 
   const [conversations, senderProfiles, members] = await Promise.all([
-    fetchSupabaseRest<Array<{ id: string; kind: string; title: string | null }>>(
+    fetchSupabaseRest<
+      Array<{ id: string; kind: string; title: string | null }>
+    >(
       supabaseUrl,
       serviceKey,
       `chat_conversations?id=eq.${encodeURIComponent(conversationId)}&select=id,kind,title&limit=1`,
@@ -959,7 +701,9 @@ async function handleChatMessageWebhook(
     return jsonResponse({ skipped: "no_recipients" });
   }
 
-  const rawRecipientIds = members.map((m) => m.user_id).filter((id) => UUID_REGEX.test(id));
+  const rawRecipientIds = members
+    .map((m) => m.user_id)
+    .filter((id) => UUID_REGEX.test(id));
   const recipientIds = await filterUnblockedRecipients(
     supabaseUrl,
     serviceKey,
@@ -1039,7 +783,10 @@ async function handleChatMessageWebhook(
   return jsonResponse({ ok: true, table: "chat_messages", ...result });
 }
 
-function isVoiceCallRateLimited(callerId: string, conversationId: string): boolean {
+function isVoiceCallRateLimited(
+  callerId: string,
+  conversationId: string,
+): boolean {
   const now = Date.now();
   const key = `${callerId}:${conversationId}`;
   const prev = voiceCallRateLimits.get(key);
@@ -1084,7 +831,9 @@ async function handleVoiceCallPush(
   }
 
   const [conversations, activeMembers, callerProfiles] = await Promise.all([
-    fetchSupabaseRest<Array<{ id: string; kind: string; title: string | null }>>(
+    fetchSupabaseRest<
+      Array<{ id: string; kind: string; title: string | null }>
+    >(
       supabaseUrl,
       serviceKey,
       `chat_conversations?id=eq.${encodeURIComponent(conversationId)}&select=id,kind,title&limit=1`,
@@ -1112,7 +861,9 @@ async function handleVoiceCallPush(
     return jsonResponse({ error: "Conversa não encontrada." }, 404);
   }
 
-  const isCallerActiveMember = activeMembers.some((m) => m.user_id === callerId);
+  const isCallerActiveMember = activeMembers.some(
+    (m) => m.user_id === callerId,
+  );
   if (!isCallerActiveMember) {
     return jsonResponse({ error: "Você não participa desta conversa." }, 403);
   }
@@ -1143,7 +894,10 @@ async function handleVoiceCallPush(
       { p_user_a: callerId, p_user_b: peerId },
     );
     if (!areFriends) {
-      return jsonResponse({ error: "Apenas amigos aceitos podem chamar em DMs." }, 403);
+      return jsonResponse(
+        { error: "Apenas amigos aceitos podem chamar em DMs." },
+        403,
+      );
     }
   }
 
@@ -1276,14 +1030,18 @@ async function handleVoiceCallPush(
     },
   );
 
-  if (typeof EdgeRuntime !== "undefined" && typeof EdgeRuntime?.waitUntil === "function") {
+  if (
+    typeof EdgeRuntime !== "undefined" &&
+    typeof EdgeRuntime?.waitUntil === "function"
+  ) {
     EdgeRuntime.waitUntil(waitPromise);
   }
 
   if (eligibleDevices.length === 0) {
     return jsonResponse({
       ok: true,
-      skipped: devices.length === 0 ? "no_registered_devices" : "all_recipients_muted",
+      skipped:
+        devices.length === 0 ? "no_registered_devices" : "all_recipients_muted",
       callId,
       timeoutSeconds: CALL_RINGING_TIMEOUT_SECONDS,
     });
@@ -1408,21 +1166,16 @@ async function handleVoiceCallStateChange(
         })),
       ),
       devices.length > 0
-        ? dispatchPushToDevices(
-            supabaseUrl,
-            serviceKey,
-            devices,
-            {
-              title: "Chamada encerrada",
-              body: "",
-              linkHref: `/mensagens?c=${encodeURIComponent(conversationId)}`,
-              category: "voice_call_cancel",
-              conversationId,
-              tag: `call:${conversationId}`,
-              ttl: "30s",
-              callId: effectiveCallId,
-            },
-          )
+        ? dispatchPushToDevices(supabaseUrl, serviceKey, devices, {
+            title: "Chamada encerrada",
+            body: "",
+            linkHref: `/mensagens?c=${encodeURIComponent(conversationId)}`,
+            category: "voice_call_cancel",
+            conversationId,
+            tag: `call:${conversationId}`,
+            ttl: "30s",
+            callId: effectiveCallId,
+          })
         : Promise.resolve(),
     ]);
   }
@@ -1453,7 +1206,9 @@ async function handleQuickReply(
   const { conversationId, content } = validated;
 
   const [conversations, activeMembers] = await Promise.all([
-    fetchSupabaseRest<Array<{ id: string; kind: string; title: string | null }>>(
+    fetchSupabaseRest<
+      Array<{ id: string; kind: string; title: string | null }>
+    >(
       supabaseUrl,
       serviceKey,
       `chat_conversations?id=eq.${encodeURIComponent(conversationId)}&select=id,kind,title&limit=1`,
@@ -1516,7 +1271,9 @@ async function handleQuickReply(
 
   if (!insertRes.ok) {
     const detail = await insertRes.text().catch(() => "");
-    console.error(`[send-push] quick reply insert failed (${insertRes.status}): ${detail.slice(0, 160)}`);
+    console.error(
+      `[send-push] quick reply insert failed (${insertRes.status}): ${detail.slice(0, 160)}`,
+    );
     return jsonResponse(
       { error: "Não foi possível enviar a resposta agora." },
       500,
@@ -1553,14 +1310,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const supabaseUrl = getRequiredEnv("SUPABASE_URL");
     const serviceKey = getRequiredEnv("SUPABASE_SERVICE_ROLE_KEY");
 
-    const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    const body = (await req.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
     if (!body || typeof body !== "object") {
       return jsonResponse({ error: "Payload JSON inválido." }, 400);
     }
 
-    const webhookSecretHeader = req.headers.get("x-codit-webhook-secret")?.trim() ?? "";
+    const webhookSecretHeader =
+      req.headers.get("x-codit-webhook-secret")?.trim() ?? "";
     if (webhookSecretHeader) {
-      const configuredSecret = Deno.env.get("PUSH_WEBHOOK_SECRET")?.trim() ?? "";
+      const configuredSecret =
+        Deno.env.get("PUSH_WEBHOOK_SECRET")?.trim() ?? "";
       if (
         configuredSecret.length < 16 ||
         !(await timingSafeEqualStrings(webhookSecretHeader, configuredSecret))
@@ -1630,7 +1392,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     return jsonResponse({ error: "Requisição não autorizada." }, 401);
   } catch (error) {
-    console.error("[send-push] unhandled error:", error instanceof Error ? error.message : String(error));
-    return jsonResponse({ error: "Erro interno ao processar notificação." }, 500);
+    console.error(
+      "[send-push] unhandled error:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return jsonResponse(
+      { error: "Erro interno ao processar notificação." },
+      500,
+    );
   }
 });

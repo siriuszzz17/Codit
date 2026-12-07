@@ -46,7 +46,10 @@ export function base64UrlEncodeBytes(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 1) {
     binary += String.fromCharCode(bytes[i] ?? 0);
   }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 export function base64UrlDecodeBytes(input: string): Uint8Array<ArrayBuffer> {
@@ -109,7 +112,12 @@ export function isAllowedWebPushEndpoint(rawEndpoint: unknown): boolean {
   }
 
   const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "");
-  if (!hostname || hostname === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(hostname) || hostname.includes(":")) {
+  if (
+    !hostname ||
+    hostname === "localhost" ||
+    /^\d+\.\d+\.\d+\.\d+$/.test(hostname) ||
+    hostname.includes(":")
+  ) {
     return false;
   }
 
@@ -138,7 +146,9 @@ export function parseTtlSeconds(rawTtl: string, fallback = 86_400): number {
   return Math.min(parsed, 2_419_200);
 }
 
-export function sanitizeWebPushTopic(rawTag: string | null | undefined): string | null {
+export function sanitizeWebPushTopic(
+  rawTag: string | null | undefined,
+): string | null {
   if (!rawTag) {
     return null;
   }
@@ -146,7 +156,10 @@ export function sanitizeWebPushTopic(rawTag: string | null | undefined): string 
   return cleaned.length > 0 ? cleaned : null;
 }
 
-async function hmacSha256(keyBytes: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+async function hmacSha256(
+  keyBytes: Uint8Array,
+  data: Uint8Array,
+): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey(
     "raw",
     toArrayBuffer(keyBytes),
@@ -282,10 +295,14 @@ export async function buildVapidAuthorizationHeader(
   const publicBytes = base64UrlDecodeBytes(vapid.publicKey);
   const privateBytes = base64UrlDecodeBytes(vapid.privateKey);
   if (publicBytes.length !== 65 || publicBytes[0] !== 0x04) {
-    throw new Error("Invalid VAPID_PUBLIC_KEY (expected 65-byte uncompressed P-256 key).");
+    throw new Error(
+      "Invalid VAPID_PUBLIC_KEY (expected 65-byte uncompressed P-256 key).",
+    );
   }
   if (privateBytes.length !== 32) {
-    throw new Error("Invalid VAPID_PRIVATE_KEY (expected 32-byte raw P-256 scalar).");
+    throw new Error(
+      "Invalid VAPID_PRIVATE_KEY (expected 32-byte raw P-256 scalar).",
+    );
   }
 
   const x = base64UrlEncodeBytes(publicBytes.slice(1, 33));
@@ -308,7 +325,8 @@ export async function buildVapidAuthorizationHeader(
   );
 
   const nowSeconds = options?.nowSeconds ?? Math.floor(Date.now() / 1000);
-  const expSeconds = nowSeconds + Math.min(options?.ttlSeconds ?? 12 * 3600, 24 * 3600);
+  const expSeconds =
+    nowSeconds + Math.min(options?.ttlSeconds ?? 12 * 3600, 24 * 3600);
 
   const headerB64 = base64UrlEncodeBytes(
     TEXT_ENCODER.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })),
@@ -359,7 +377,11 @@ export async function sendWebPushNotification(
 
   const serializedPayload = JSON.stringify(payloadJson);
   const [encryptedBody, authorization] = await Promise.all([
-    encryptWebPushPayload(serializedPayload, subscription.p256dh, subscription.auth),
+    encryptWebPushPayload(
+      serializedPayload,
+      subscription.p256dh,
+      subscription.auth,
+    ),
     buildVapidAuthorizationHeader(subscription.endpoint, vapid),
   ]);
 
