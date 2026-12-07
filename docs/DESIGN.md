@@ -1,4 +1,4 @@
-# DESIGN.md — Especificação Visual e Tokens Semânticos (`v0.1.33`)
+# DESIGN.md — Especificação Visual e Tokens Semânticos (`v0.1.38`)
 
 ## 1. Direção Estética ("Craft Studio", nunca "AI SaaS")
 O Codit é um estúdio de código multi-arquivo com comunidade, mensagens ricas e tutoria socrática (**Octopy**), rodando em Web/PWA, Desktop Windows e Android.
