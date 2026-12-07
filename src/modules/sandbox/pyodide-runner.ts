@@ -446,6 +446,127 @@ export async function runPythonCode(
   });
 }
 
+export const PYODIDE_TRACE_SOURCE = "codit-pyodide-trace";
+
+export interface PyodideTraceResult {
+  /** Payload bruto do worker (normalizado em `execution-trace.ts`). */
+  payload: unknown;
+  timedOut: boolean;
+  failure: string | null;
+  executionMs: number;
+}
+
+/**
+ * Executa o código Python com `sys.settrace` (máx. 1.000 passos) e avalia a expressão
+ * do caso de teste no mesmo namespace. Mesmo watchdog de boot/execução de `runPythonCode`.
+ */
+export async function runPythonTrace(
+  code: string,
+  expression: string,
+  options?: RunPythonOptions,
+): Promise<PyodideTraceResult> {
+  const runId = createPyodideRunId();
+  const timeoutMs = options?.timeoutMs ?? PYODIDE_EXECUTION_TIMEOUT_MS;
+  const bootstrapTimeoutMs =
+    options?.bootstrapTimeoutMs ?? PYODIDE_BOOTSTRAP_TIMEOUT_MS;
+
+  if (!options?.workerFactory && (typeof window === "undefined" || typeof Worker === "undefined")) {
+    return {
+      payload: null,
+      timedOut: false,
+      failure: "Web Worker indisponível neste ambiente.",
+      executionMs: 0,
+    };
+  }
+
+  return new Promise((resolve) => {
+    const { worker, isShared } = getOrCreateSharedWorker(options?.workerFactory);
+    let settled = false;
+    let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const finish = (result: PyodideTraceResult, terminate: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (watchdogTimer !== null) clearTimeout(watchdogTimer);
+      worker.removeEventListener("message", handleMessage);
+      worker.removeEventListener("error", handleError);
+      if (terminate) terminateWorkerInstance(worker, isShared);
+      resolve(result);
+    };
+
+    const armWatchdog = (ms: number, phase: "bootstrap" | "execution") => {
+      if (watchdogTimer !== null) clearTimeout(watchdogTimer);
+      watchdogTimer = setTimeout(() => {
+        finish(
+          phase === "bootstrap"
+            ? {
+                payload: null,
+                timedOut: false,
+                failure: PYODIDE_BOOTSTRAP_ERROR_MESSAGE,
+                executionMs: 0,
+              }
+            : {
+                payload: null,
+                timedOut: true,
+                failure: `Tempo limite excedido (${Math.round(timeoutMs / 1000)}s). Procure um laço que nunca termina.`,
+                executionMs: timeoutMs,
+              },
+          true,
+        );
+      }, ms);
+    };
+
+    const handleMessage = (event: MessageEvent | ErrorEvent) => {
+      const data = (event as MessageEvent).data as Record<string, unknown> | null;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "progress" && (!data.runId || data.runId === runId)) {
+        options?.onProgress?.({
+          stage: data.stage as PyodideLoadStage,
+          percent: typeof data.percent === "number" ? data.percent : 0,
+          label: typeof data.label === "string" ? data.label : "",
+        });
+        if (data.stage === "running") armWatchdog(timeoutMs, "execution");
+        return;
+      }
+      if (data.source !== PYODIDE_TRACE_SOURCE || data.runId !== runId) return;
+      finish(
+        {
+          payload: data,
+          timedOut: false,
+          failure:
+            typeof data.failure === "string" && data.failure ? data.failure : null,
+          executionMs: Number(data.executionMs) || 0,
+        },
+        false,
+      );
+    };
+
+    const handleError = (event: MessageEvent | ErrorEvent) => {
+      event.preventDefault();
+      finish(
+        {
+          payload: null,
+          timedOut: false,
+          failure: (event as ErrorEvent).message || "Erro no Web Worker do Pyodide.",
+          executionMs: 0,
+        },
+        true,
+      );
+    };
+
+    worker.addEventListener("message", handleMessage);
+    worker.addEventListener("error", handleError);
+    armWatchdog(bootstrapTimeoutMs, "bootstrap");
+    worker.postMessage({
+      type: "trace",
+      runId,
+      code,
+      expression,
+      cdnBase: options?.cdnBase ?? PYODIDE_CDN_BASE,
+    });
+  });
+}
+
 /**
  * Executa asserts de lição Python no Web Worker dedicado (Pyodide),
  * reaproveitando o contrato AssertRunSummary e encerrando loops infinitos em 5s (RN-202).

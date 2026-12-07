@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LiveSessionBanner } from "@/components/classroom/live-session-banner";
+import { useClassroomLiveReporter } from "@/components/classroom/use-classroom-live-reporter";
+import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
+import { DuelBanner } from "@/components/learning/duel-banner";
+import { GhostRaceCard } from "@/components/learning/ghost-race-card";
 import { LessonAiAssistant } from "@/components/learning/lesson-ai-assistant";
+import { TraceStepper } from "@/components/learning/trace-stepper";
+import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
+import { useCodeDuel } from "@/components/learning/use-code-duel";
 import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
@@ -13,6 +21,12 @@ import type { RecordLessonAttemptRpcResult } from "@/lib/supabase/database.types
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import type { AssertRunSummary } from "@/modules/learning/assert-runner";
+import {
+  isTraceSupported,
+  runExecutionTrace,
+  summarizeTraceForTutor,
+  type ExecutionTrace,
+} from "@/modules/learning/execution-trace";
 import { extractFailedCasesForAi } from "@/modules/learning/lesson-ai-tutor-service";
 import {
   extractFunctionSignature,
@@ -43,6 +57,7 @@ import {
 export function LessonWorkbench() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug")?.trim() ?? "";
+  const duelId = searchParams.get("duelo")?.trim() || null;
 
   const {
     user,
@@ -66,6 +81,36 @@ export function LessonWorkbench() {
   const [lastRpcResult, setLastRpcResult] =
     useState<RecordLessonAttemptRpcResult | null>(null);
   const [hintLevelUsed, setHintLevelUsed] = useState(0);
+  const [trace, setTrace] = useState<{
+    caseId: string;
+    label: string;
+    expected: string;
+    failed: boolean;
+    code: string;
+    value: ExecutionTrace;
+  } | null>(null);
+  const [tracingCaseId, setTracingCaseId] = useState<string | null>(null);
+  const [replayOpen, setReplayOpen] = useState(false);
+
+  const timeline = useAttemptTimeline(bundle?.lesson.id ?? null, userId);
+  const { start: startTimeline } = timeline;
+  const { duel, report: reportDuel } = useCodeDuel(duelId, userId);
+  const live = useClassroomLiveReporter({
+    lessonId: bundle?.lesson.id ?? null,
+    code,
+    activity: running
+      ? "running"
+      : runSummary
+        ? runSummary.passed
+          ? "passed"
+          : "failing"
+        : bundle && code !== bundle.lesson.starter_code
+          ? "typing"
+          : "idle",
+    passedCases: runSummary?.passedCount ?? 0,
+    totalCases: bundle?.lesson.test_cases.length ?? 0,
+    enabled: Boolean(userId && bundle),
+  });
 
   const loading =
     Boolean(slug) && isConfigured && (isAuthLoading || loadedSlug !== slug);
@@ -127,8 +172,11 @@ export function LessonWorkbench() {
         setLastRpcResult(null);
         setHintLevelUsed(0);
         setErrorMessage(null);
+        setTrace(null);
         if (result) {
-          setCode(result.progress?.best_code || result.lesson.starter_code);
+          const initialCode = result.progress?.best_code || result.lesson.starter_code;
+          setCode(initialCode);
+          startTimeline(initialCode);
           // Guarda a lição aberta para estudar sem conexão (Android/PWA).
           saveLessonBundle(result, userId);
           const nextSlug = result.nextLessonSlug;
@@ -151,7 +199,10 @@ export function LessonWorkbench() {
           setLastRpcResult(null);
           setHintLevelUsed(0);
           setErrorMessage(null);
-          setCode(cached.progress?.best_code || cached.lesson.starter_code);
+          const initialCode = cached.progress?.best_code || cached.lesson.starter_code;
+          setCode(initialCode);
+          startTimeline(initialCode);
+          setTrace(null);
           setLoadedSlug(slug);
           emitAppToast({
             tone: "info",
@@ -176,7 +227,7 @@ export function LessonWorkbench() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthLoading, isConfigured, slug, userId]);
+  }, [isAuthLoading, isConfigured, slug, userId, startTimeline]);
 
   const alreadyCompleted =
     bundle?.progress?.status === "completed" ||
@@ -200,6 +251,7 @@ export function LessonWorkbench() {
       if (isPython) {
         setPyodideProgress(null);
       }
+      if (user) timeline.recordRun(summary, code);
 
       if (summary.timedOut) {
         emitAppToast({
@@ -241,6 +293,10 @@ export function LessonWorkbench() {
             }
             const rpcResult = await recordLessonAttempt(attemptInput, client);
             setLastRpcResult(rpcResult);
+            if (duel?.status === "active" && duel.lesson_id === bundle.lesson.id) {
+              // Depois do registro: a vitória é conferida pela submissão no banco.
+              void reportDuel(summary.passedCount).catch(() => undefined);
+            }
 
             if (summary.passed) {
               if (rpcResult.xp_earned > 0) {
@@ -297,7 +353,26 @@ export function LessonWorkbench() {
   function handleResetCode() {
     if (!bundle) return;
     setCode(bundle.lesson.starter_code);
+    timeline.recordChange(bundle.lesson.starter_code);
     setRunSummary(null);
+    setTrace(null);
+  }
+
+  async function handleTraceCase(testCase: { id: string; label: string; expression: string }, expected: string, failed: boolean) {
+    if (!bundle || tracingCaseId) return;
+    setTracingCaseId(testCase.id);
+    try {
+      const value = await runExecutionTrace(bundle.lesson.language, code, testCase.expression);
+      setTrace({ caseId: testCase.id, label: testCase.label, expected, failed, code, value });
+    } catch (err) {
+      emitAppToast({
+        tone: "error",
+        title: "Não foi possível depurar este caso",
+        detail: err instanceof Error ? err.message : "Erro inesperado.",
+      });
+    } finally {
+      setTracingCaseId(null);
+    }
   }
 
   if (!slug) {
@@ -350,6 +425,7 @@ export function LessonWorkbench() {
       ? Math.round((passedCases / totalCases) * 100)
       : 0;
   const failedCasesForAi = extractFailedCasesForAi(runSummary?.results);
+  const traceSupported = isTraceSupported(lessonLanguage);
 
   return (
     <main className="flex w-full flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
@@ -392,6 +468,15 @@ export function LessonWorkbench() {
           ) : null}
         </div>
       </div>
+
+      {live.session || (duel && userId) ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <LiveSessionBanner live={live} />
+          {duel && userId && duel.lesson_id === bundle.lesson.id ? (
+            <DuelBanner duel={duel} userId={userId} />
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Área dividida: Tarefa + Casos de teste | Editor + Console */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.15fr]">
@@ -589,6 +674,26 @@ export function LessonWorkbench() {
                           : `Esperado: ${res.expectedFormatted} · Recebido: ${res.actualFormatted}`}
                       </p>
                     ) : null}
+                    {traceSupported ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleTraceCase(
+                            tc,
+                            res?.expectedFormatted ?? JSON.stringify(tc.expected),
+                            Boolean(res && !res.passed),
+                          )
+                        }
+                        disabled={tracingCaseId !== null || running}
+                        aria-pressed={trace?.caseId === tc.id}
+                        className="mt-2 inline-flex min-h-7 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-2 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-50"
+                      >
+                        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 3.5v9l8-4.5z" />
+                        </svg>
+                        {tracingCaseId === tc.id ? "Rastreando..." : "Ver passo a passo"}
+                      </button>
+                    ) : null}
                   </li>
                 );
               })}
@@ -602,6 +707,12 @@ export function LessonWorkbench() {
             failedCases={failedCasesForAi}
             isAuthenticated={Boolean(user)}
             onHintLevelChange={setHintLevelUsed}
+            traceSummary={
+              trace && trace.code === code
+                ? summarizeTraceForTutor(trace.value, trace.expected)
+                : null
+            }
+            traceLabel={trace && trace.code === code ? trace.label : null}
           />
         </div>
 
@@ -648,12 +759,29 @@ export function LessonWorkbench() {
             <textarea
               aria-label={`Código da solução em ${languageMeta.label}`}
               value={code}
-              onChange={(event) => setCode(event.target.value)}
+              onChange={(event) => {
+                setCode(event.target.value);
+                timeline.recordChange(event.target.value);
+              }}
+              onPaste={(event) =>
+                timeline.recordPaste(event.clipboardData.getData("text").length)
+              }
               spellCheck={false}
               rows={15}
               className="block w-full resize-y bg-transparent p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)] focus:outline-none sm:text-sm"
             />
           </section>
+
+          {trace ? (
+            <TraceStepper
+              key={`${trace.caseId}-${trace.value.executionMs}`}
+              code={trace.code}
+              trace={trace.value}
+              caseLabel={trace.label}
+              caseFailed={trace.failed}
+              onClose={() => setTrace(null)}
+            />
+          ) : null}
 
           {/* Console de saída */}
           <section
@@ -718,8 +846,42 @@ export function LessonWorkbench() {
               )}
             </div>
           ) : null}
+
+          {userId ? (
+            <GhostRaceCard
+              key={bundle.lesson.id}
+              userId={userId}
+              lessonId={bundle.lesson.id}
+              latestRun={
+                runSummary
+                  ? {
+                      passed: runSummary.passedCount,
+                      total: runSummary.totalCount,
+                      allPassed: runSummary.passed,
+                    }
+                  : null
+              }
+              onStart={() => {
+                setCode(bundle.lesson.starter_code);
+                startTimeline(bundle.lesson.starter_code);
+                setRunSummary(null);
+                setTrace(null);
+              }}
+              onOpenReplays={() => setReplayOpen(true)}
+            />
+          ) : null}
         </div>
       </div>
+
+      {userId ? (
+        <AttemptReplayDialog
+          open={replayOpen}
+          onClose={() => setReplayOpen(false)}
+          userId={userId}
+          lessonId={bundle.lesson.id}
+          title={`Suas tentativas em ${bundle.lesson.title}`}
+        />
+      ) : null}
     </main>
   );
 }

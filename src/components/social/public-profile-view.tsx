@@ -24,6 +24,7 @@ import {
   ProfileSkillChips,
   ProfileSocialLinks,
 } from "@/components/profile/profile-identity";
+import { ProfileCertificates } from "@/components/social/profile-certificates";
 import {
   formatDatePtBr,
   SANDBOX_VISIBILITY_LABELS,
@@ -848,6 +849,8 @@ export function PublicProfileView() {
               </div>
             </div>
           </section>
+
+          <ProfileCertificates userId={displayProfile.id} />
 
           {/* Projetos visíveis do usuário em lista contínua */}
           <section

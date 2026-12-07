@@ -8,6 +8,7 @@ import { normalizeLessonMarkdown } from "@/modules/learning/lesson-markdown";
 
 export const LESSON_AI_MAX_INTERACTIONS = 3;
 export const LESSON_AI_MAX_MESSAGE_LENGTH = 500;
+export const LESSON_AI_MAX_TRACE_LENGTH = 1500;
 
 export interface FailedCasePayload {
   nome: string;
@@ -21,6 +22,8 @@ export interface RequestLessonAiHelpInput {
   codigoAtual: string;
   casosFalhados: FailedCasePayload[];
   mensagemUsuario?: string;
+  /** Resumo do passo a passo (`summarizeTraceForTutor`). */
+  rastreio?: string | null;
 }
 
 export class LessonAiTutorError extends Error {
@@ -87,6 +90,7 @@ export async function requestLessonAiHelp(
   }
 
   const trimmedMessage = input.mensagemUsuario?.trim() ?? "";
+  const trace = input.rastreio?.trim() ?? "";
   const body = {
     enunciado: normalizeLessonMarkdown(input.enunciado),
     codigoAtual: input.codigoAtual,
@@ -94,6 +98,7 @@ export async function requestLessonAiHelp(
     ...(trimmedMessage
       ? { mensagemUsuario: trimmedMessage.slice(0, LESSON_AI_MAX_MESSAGE_LENGTH) }
       : {}),
+    ...(trace ? { rastreio: trace.slice(0, LESSON_AI_MAX_TRACE_LENGTH) } : {}),
   };
 
   const { data, error } = await supabase.functions.invoke("lesson-ai-tutor", {

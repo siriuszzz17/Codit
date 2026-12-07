@@ -81,6 +81,8 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 | `codit:notifications:<userId>` | `topic uuid = auth.uid()` | Alertas instantâneos de curtidas, comentários, pedidos/aceites de amizade e convites de grupo/colaboração (`use-notification-channels.ts`). |
 | `codit:presence:<userId>` | `topic uuid = auth.uid()` | `postgres_changes` de `profile_presence` dos usuários visíveis na tela (`presence-store.ts`). |
 | `codit:collab:<projectId>` | `can_collaborate_on_project(projectId)` (dono ou colaborador `accepted` não bloqueado) | Sincronização binária/base64 CRDT Yjs (`yjs-sync`, `yjs-awareness`) em `supabase-yjs-provider.ts` (máx. 4 peers, mensagens `<= 64 KB`, doc `<= 200k` chars). |
+| `codit:classlive:<classroomId>` | dono ou membro da turma | `postgres_changes` de `classroom_live_status`/`classroom_live_sessions` (RLS: aluno vê só a própria linha). |
+| `codit:duel:<duelId>` | participante do duelo | `postgres_changes` de `code_duels` (placar ao vivo). |
 
 ---
 
@@ -120,3 +122,7 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 ## Horário de silêncio (push)
 
 `profiles.notification_prefs` aceita `quiet_hours_enabled`, `quiet_hours_start`/`quiet_hours_end` (`HH:MM`) e `quiet_hours_timezone` (IANA). `send-push` (`isWithinQuietHours` em `helpers.ts`) suprime pushes dentro da janela (cruzando a meia-noite), exceto `voice_calls`; dados inválidos nunca silenciam. Configurável em `/conta` > Notificações. Função publicada em produção.
+
+## `lesson-ai-tutor`: rastreio e geração de exercícios
+- Modo tutor aceita `rastreio?` (texto ≤1500 caracteres, de `summarizeTraceForTutor`): o prompt ganha o bloco `[RASTREIO]` com linha e variáveis do passo a passo.
+- `{ modo: "gerar_exercicio", tema, linguagem: "javascript"|"python", nivel, observacoes }` pede um exercício em JSON (`responseMimeType`/`response_format`). A resposta continua `{ reply }`; o cliente (`classroom-lesson-service.ts`) valida com Zod e confere no sandbox (solução passa, código inicial falha) antes de `upsert_classroom_lesson`.

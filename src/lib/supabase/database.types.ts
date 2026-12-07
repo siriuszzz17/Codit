@@ -284,7 +284,8 @@ export type NotificationCategory =
   | "friend_accepted"
   | "group_invite"
   | "classroom"
-  | "achievement";
+  | "achievement"
+  | "duel";
 
 export type NotificationPreferencesJson = {
   mute_all?: boolean;
@@ -308,6 +309,7 @@ export type NotificationPreferencesJson = {
     group_invites?: boolean;
     classrooms?: boolean;
     achievements?: boolean;
+    duels?: boolean;
   };
   muted_conversation_ids?: string[];
 };
@@ -1098,6 +1100,7 @@ export type TrackRow = {
   estimated_minutes: number;
   order_index: number;
   is_published: boolean;
+  classroom_id?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -1149,6 +1152,7 @@ export type LessonRow = {
   xp_reward: number;
   hints: LessonHintJson[];
   test_cases: LessonTestCaseJson[];
+  concepts?: string[];
   is_published: boolean;
   created_at: string;
   updated_at: string;
@@ -1427,6 +1431,183 @@ export type RecordLessonAttemptRpcResult = {
   attempts_count: number;
   completed_at: string | null;
   review?: LessonReviewScheduleResult | null;
+};
+
+export type ConceptMasteryRpcRow = {
+  concept: string;
+  lessons_total: number;
+  lessons_completed: number;
+  submissions: number;
+  failed_submissions: number;
+  reviews_total: number;
+  reviews_passed: number;
+  reviews_due: number;
+  next_lesson_slug: string | null;
+  next_lesson_title: string | null;
+};
+
+export type LessonAttemptTimelineRow = {
+  id: string;
+  user_id: string;
+  lesson_id: string;
+  events: unknown;
+  duration_ms: number;
+  event_count: number;
+  run_count: number;
+  pasted_chars: number;
+  passed: boolean;
+  final_passed_cases: number;
+  total_cases: number;
+  created_at: string;
+};
+
+export type AttemptTimelineSummaryRpcRow = {
+  id: string;
+  lesson_id: string;
+  lesson_slug: string;
+  lesson_title: string;
+  duration_ms: number;
+  event_count: number;
+  run_count: number;
+  pasted_chars: number;
+  passed: boolean;
+  final_passed_cases: number;
+  total_cases: number;
+  created_at: string;
+};
+
+export type ClassroomLiveActivity =
+  | "idle"
+  | "typing"
+  | "running"
+  | "passed"
+  | "failing";
+
+export type ClassroomLiveSessionRow = {
+  id: string;
+  classroom_id: string;
+  lesson_id: string | null;
+  started_by: string;
+  started_at: string;
+  ended_at: string | null;
+};
+
+export type ClassroomLiveStatusRow = {
+  session_id: string;
+  user_id: string;
+  classroom_id: string;
+  lesson_id: string | null;
+  activity: ClassroomLiveActivity;
+  passed_cases: number;
+  total_cases: number;
+  code_snapshot: string | null;
+  help_requested: boolean;
+  help_message: string | null;
+  teacher_note: string | null;
+  teacher_note_at: string | null;
+  updated_at: string;
+};
+
+export type ActiveLiveSessionRpcRow = {
+  session_id: string;
+  classroom_id: string;
+  classroom_name: string;
+  role: "owner" | "member";
+  lesson_id: string | null;
+  lesson_slug: string | null;
+  lesson_title: string | null;
+  started_at: string;
+};
+
+export type ClassroomLessonRpcRow = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  content_md: string;
+  language: string;
+  difficulty: string;
+  starter_code: string;
+  solution_code: string;
+  test_cases: LessonTestCaseJson[];
+  hints: LessonHintJson[];
+  concepts: string[];
+  order_index: number;
+  created_at: string;
+};
+
+export type CodeDuelStatus =
+  | "pending"
+  | "active"
+  | "finished"
+  | "declined"
+  | "expired"
+  | "cancelled";
+
+export type CodeDuelRow = {
+  id: string;
+  challenger_id: string;
+  opponent_id: string;
+  lesson_id: string;
+  status: CodeDuelStatus;
+  total_cases: number;
+  challenger_passed: number;
+  opponent_passed: number;
+  challenger_finished_ms: number | null;
+  opponent_finished_ms: number | null;
+  winner_id: string | null;
+  created_at: string;
+  started_at: string | null;
+  ended_at: string | null;
+};
+
+export type CodeDuelListRpcRow = {
+  id: string;
+  role: "challenger" | "opponent";
+  status: CodeDuelStatus;
+  other_user_id: string;
+  other_username: string;
+  other_full_name: string | null;
+  lesson_id: string;
+  lesson_slug: string;
+  lesson_title: string;
+  total_cases: number;
+  my_passed: number;
+  other_passed: number;
+  my_finished_ms: number | null;
+  other_finished_ms: number | null;
+  winner_id: string | null;
+  created_at: string;
+  started_at: string | null;
+  ended_at: string | null;
+};
+
+export type TrackCertificateRow = {
+  id: string;
+  user_id: string;
+  track_id: string;
+  code: string;
+  lessons_completed: number;
+  issued_at: string;
+};
+
+export type VerifiedCertificateRpcRow = {
+  code: string;
+  issued_at: string;
+  lessons_completed: number;
+  track_title: string;
+  track_language: string;
+  track_estimated_minutes: number;
+  holder_username: string;
+  holder_full_name: string | null;
+};
+
+export type UserCertificateRpcRow = {
+  code: string;
+  issued_at: string;
+  lessons_completed: number;
+  track_id: string;
+  track_title: string;
 };
 
 export type Database = {
@@ -1870,6 +2051,47 @@ export type Database = {
           due_date: string | null;
           created_at: string;
         };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      classroom_members: {
+        Row: {
+          classroom_id: string;
+          user_id: string;
+          joined_at: string;
+          replay_consent: boolean;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      lesson_attempt_timelines: {
+        Row: LessonAttemptTimelineRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      classroom_live_sessions: {
+        Row: ClassroomLiveSessionRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      classroom_live_status: {
+        Row: ClassroomLiveStatusRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      code_duels: {
+        Row: CodeDuelRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      track_certificates: {
+        Row: TrackCertificateRow;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -2601,6 +2823,125 @@ export type Database = {
           total_lessons: number;
           last_activity: string | null;
         }>;
+      };
+      get_concept_mastery: {
+        Args: Record<string, never>;
+        Returns: ConceptMasteryRpcRow[];
+      };
+      save_lesson_attempt_timeline: {
+        Args: {
+          p_lesson_id: string;
+          p_events: unknown;
+          p_duration_ms: number;
+          p_run_count: number;
+          p_pasted_chars: number;
+          p_passed: boolean;
+          p_passed_cases: number;
+          p_total_cases: number;
+        };
+        Returns: string;
+      };
+      set_classroom_replay_consent: {
+        Args: { p_classroom_id: string; p_consent: boolean };
+        Returns: undefined;
+      };
+      list_attempt_timelines: {
+        Args: { p_user_id: string; p_lesson_id?: string | null };
+        Returns: AttemptTimelineSummaryRpcRow[];
+      };
+      get_attempt_timeline: {
+        Args: { p_timeline_id: string };
+        Returns: LessonAttemptTimelineRow;
+      };
+      start_classroom_live_session: {
+        Args: { p_classroom_id: string; p_lesson_id?: string | null };
+        Returns: string;
+      };
+      end_classroom_live_session: {
+        Args: { p_session_id: string };
+        Returns: undefined;
+      };
+      get_my_active_live_sessions: {
+        Args: Record<string, never>;
+        Returns: ActiveLiveSessionRpcRow[];
+      };
+      report_classroom_live_status: {
+        Args: {
+          p_session_id: string;
+          p_lesson_id: string | null;
+          p_activity: ClassroomLiveActivity;
+          p_passed_cases: number;
+          p_total_cases: number;
+          p_code_snapshot: string | null;
+          p_help_requested: boolean;
+          p_help_message?: string | null;
+        };
+        Returns: undefined;
+      };
+      send_classroom_live_note: {
+        Args: { p_session_id: string; p_user_id: string; p_note: string };
+        Returns: undefined;
+      };
+      upsert_classroom_lesson: {
+        Args: {
+          p_classroom_id: string;
+          p_lesson_id: string | null;
+          p_title: string;
+          p_summary: string;
+          p_content_md: string;
+          p_language: string;
+          p_starter_code: string;
+          p_solution_code: string;
+          p_test_cases: unknown;
+          p_hints: unknown;
+          p_concepts: string[];
+          p_difficulty: string;
+        };
+        Returns: { lesson_id: string; slug: string; track_id: string };
+      };
+      archive_classroom_lesson: {
+        Args: { p_lesson_id: string };
+        Returns: undefined;
+      };
+      list_classroom_lessons: {
+        Args: { p_classroom_id: string };
+        Returns: ClassroomLessonRpcRow[];
+      };
+      create_code_duel: {
+        Args: { p_opponent_id: string; p_lesson_id?: string | null };
+        Returns: string;
+      };
+      respond_code_duel: {
+        Args: { p_duel_id: string; p_accept: boolean };
+        Returns: undefined;
+      };
+      report_code_duel_progress: {
+        Args: { p_duel_id: string; p_passed_cases: number };
+        Returns: {
+          status: CodeDuelStatus;
+          winner_id: string | null;
+          elapsed_ms?: number;
+        };
+      };
+      cancel_code_duel: {
+        Args: { p_duel_id: string };
+        Returns: undefined;
+      };
+      list_my_code_duels: {
+        Args: Record<string, never>;
+        Returns: CodeDuelListRpcRow[];
+      };
+      issue_track_certificate: {
+        Args: { p_track_id: string };
+        Returns: string;
+      };
+      verify_track_certificate: {
+        Args: { p_code: string };
+        Returns: VerifiedCertificateRpcRow[];
+      };
+      list_user_certificates: {
+        Args: { p_user_id: string };
+        Returns: UserCertificateRpcRow[];
       };
       admin_list_lessons: {
         Args: { p_track_id?: string | null };

@@ -191,3 +191,38 @@ export async function getClassroomProgress(
     total_lessons: Number(row.total_lessons),
   }));
 }
+
+/** Consentimento LGPD do aluno para o professor rever as tentativas gravadas. */
+export async function setClassroomReplayConsent(
+  classroomId: string,
+  consent: boolean,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<void> {
+  const { error } = await client.rpc("set_classroom_replay_consent", {
+    p_classroom_id: assertUuid(classroomId, "Turma"),
+    p_consent: consent,
+  });
+  if (error) {
+    throw toClassroomError(error, "Não foi possível atualizar o consentimento de replay.");
+  }
+}
+
+/** Mapa user_id → consentimento de replay; o RLS limita às linhas visíveis ao usuário. */
+export async function listReplayConsents(
+  classroomId: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<Map<string, boolean>> {
+  const { data, error } = await client
+    .from("classroom_members")
+    .select("user_id, replay_consent")
+    .eq("classroom_id", assertUuid(classroomId, "Turma"));
+  if (error) {
+    throw toClassroomError(error, "Não foi possível carregar os consentimentos de replay.");
+  }
+  return new Map(
+    ((data ?? []) as Array<{ user_id: string; replay_consent: boolean | null }>).map((row) => [
+      row.user_id,
+      row.replay_consent === true,
+    ]),
+  );
+}

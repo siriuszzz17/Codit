@@ -6,10 +6,14 @@ import {
   LESSON_LANGUAGES,
   type LessonLanguage,
 } from "@/modules/learning/lesson-language-meta";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { ContinueLearningCard } from "@/components/home/hero-workbench";
+import { CodeDuelPanel } from "@/components/learning/code-duel-panel";
+import { ConceptMasteryPanel } from "@/components/learning/concept-mastery-panel";
 import { LearningAnalyticsDrawer } from "@/components/learning/learning-analytics-drawer";
+import { TrackCertificateAction } from "@/components/learning/track-certificate-action";
 import {
   QuickPracticeModal,
   type QuickPracticeTarget,
@@ -67,6 +71,14 @@ const STATUS_META = {
       "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]",
   },
 } as const;
+
+/** Destaca o duelo vindo da notificação (`/trilhas?duelo=<id>`). */
+function DuelPanelFromQuery({ userId }: { userId: string }) {
+  const searchParams = useSearchParams();
+  return (
+    <CodeDuelPanel userId={userId} highlightId={searchParams.get("duelo")?.trim() || null} />
+  );
+}
 
 export function TracksOverview() {
   const {
@@ -338,6 +350,10 @@ export function TracksOverview() {
         <FirstStepsCard completedLessonsCount={totalCompletedLessons} />
       )}
 
+      {user && totalCompletedLessons > 0 ? (
+        <ConceptMasteryPanel refreshKey={totalCompletedLessons} />
+      ) : null}
+
       {user && (dailyChallenge || dueReviews.length > 0) ? (
         <section
           aria-label="Revisão espaçada e desafio diário"
@@ -463,6 +479,12 @@ export function TracksOverview() {
             ) : null}
           </div>
         </section>
+      ) : null}
+
+      {userId ? (
+        <Suspense fallback={<CodeDuelPanel userId={userId} />}>
+          <DuelPanelFromQuery userId={userId} />
+        </Suspense>
       ) : null}
 
       {user && friendsRanking.length > 0 ? (
@@ -700,6 +722,13 @@ export function TracksOverview() {
                         </p>
                       </div>
 
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {user &&
+                      !item.track.classroom_id &&
+                      item.totalCount > 0 &&
+                      item.completedCount === item.totalCount ? (
+                        <TrackCertificateAction trackId={item.track.id} />
+                      ) : null}
                       {nextLesson ? (
                         <Link
                           href={`/trilhas/licao?slug=${encodeURIComponent(nextLesson.lesson.slug)}`}
@@ -714,6 +743,7 @@ export function TracksOverview() {
                               : "Começar trilha"}
                         </Link>
                       ) : null}
+                      </div>
                     </div>
 
                     {/* Barra de progresso da trilha */}

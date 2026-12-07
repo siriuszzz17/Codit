@@ -15,7 +15,8 @@ export type PushNotificationCategory =
   | "friend_accepted"
   | "group_invite"
   | "classroom"
-  | "achievement";
+  | "achievement"
+  | "duel";
 
 export interface PushMessageSpec {
   title: string;

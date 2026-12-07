@@ -351,6 +351,140 @@ json.dumps({
   }
 }
 
+var TRACE_SOURCE = "codit-pyodide-trace";
+var TRACE_MAX_STEPS = 1000;
+
+// Execução passo a passo: sys.settrace só nos frames do código do aluno.
+async function handleTraceMessage(msg) {
+  var runId = msg.runId;
+  var code = typeof msg.code === "string" ? msg.code : "";
+  var expression = typeof msg.expression === "string" ? msg.expression : "";
+  var startedAt = Date.now();
+
+  try {
+    var pyodide = await ensurePyodide(runId, msg.cdnBase);
+    postProgress(runId, "running", 100, "Executando passo a passo...");
+
+    pyodide.globals.set("__codit_trace_code", code);
+    pyodide.globals.set("__codit_trace_expr", expression);
+    pyodide.globals.set("__codit_trace_max", TRACE_MAX_STEPS);
+
+    var rawJson = await pyodide.runPythonAsync(`
+import io, json, sys, contextlib, reprlib, types
+
+_FILE = "<codit-trace>"
+_steps = []
+_out = io.StringIO()
+_limit = {"hit": False}
+_repr = reprlib.Repr()
+_repr.maxstring = 60
+_repr.maxother = 60
+_repr.maxlist = 8
+_repr.maxtuple = 8
+_repr.maxdict = 6
+_repr.maxset = 6
+_repr.maxlevel = 2
+
+class _CoditLimit(BaseException):
+    pass
+
+def _stack(frame):
+    names = []
+    f = frame
+    while f is not None:
+        if f.f_code.co_filename == _FILE:
+            names.append("global" if f.f_code.co_name == "<module>" else f.f_code.co_name)
+        f = f.f_back
+    names.reverse()
+    if not names or names[0] != "global":
+        names.insert(0, "global")
+    return names
+
+def _vars(frame):
+    result = {}
+    for name, value in list(frame.f_locals.items()):
+        if name.startswith("_") or callable(value) or isinstance(value, types.ModuleType):
+            continue
+        try:
+            text = _repr.repr(value)
+        except Exception:
+            text = "?"
+        result[name] = text[:140]
+        if len(result) >= 20:
+            break
+    return result
+
+def _tracer(frame, event, arg):
+    if frame.f_code.co_filename != _FILE:
+        return None
+    if event == "line":
+        if len(_steps) >= int(__codit_trace_max):
+            _limit["hit"] = True
+            raise _CoditLimit()
+        _steps.append({
+            "line": frame.f_lineno,
+            "stack": _stack(frame),
+            "vars": _vars(frame),
+            "outLength": len(_out.getvalue()),
+        })
+    return _tracer
+
+_ns = {"__name__": "__main__"}
+_result = None
+_error = None
+_error_line = None
+
+try:
+    with contextlib.redirect_stdout(_out), contextlib.redirect_stderr(_out):
+        _code_obj = compile(__codit_trace_code, _FILE, "exec")
+        sys.settrace(_tracer)
+        try:
+            exec(_code_obj, _ns)
+            if __codit_trace_expr.strip():
+                _value = eval(compile(__codit_trace_expr.strip(), "<codit-expr>", "eval"), _ns)
+                _result = _repr.repr(_value)[:140]
+        finally:
+            sys.settrace(None)
+except _CoditLimit:
+    pass
+except SyntaxError as exc:
+    _error = f"SyntaxError: {exc.msg}"
+    _error_line = exc.lineno
+except BaseException as exc:
+    _error = f"{type(exc).__name__}: {exc}"
+    _tb = exc.__traceback__
+    while _tb is not None:
+        if _tb.tb_frame.f_code.co_filename == _FILE:
+            _error_line = _tb.tb_lineno
+        _tb = _tb.tb_next
+
+json.dumps({
+    "steps": _steps,
+    "output": _out.getvalue()[:16000],
+    "result": None if (_error or _limit["hit"]) else _result,
+    "error": {"message": _error[:400], "line": _error_line} if _error else None,
+    "limitReached": _limit["hit"],
+})
+`);
+
+    var parsed = JSON.parse(rawJson);
+    parsed.source = TRACE_SOURCE;
+    parsed.runId = runId;
+    parsed.executionMs = Math.max(1, Date.now() - startedAt);
+    self.postMessage(parsed);
+  } catch (err) {
+    var message =
+      err && err.message ? String(err.message) : "Falha ao executar Python passo a passo.";
+    postProgress(runId, "error", 0, message);
+    self.postMessage({
+      source: TRACE_SOURCE,
+      runId: runId,
+      failure: message,
+      executionMs: Math.max(1, Date.now() - startedAt),
+    });
+  }
+}
+
 self.onmessage = function (event) {
   var msg = event && event.data;
   if (!msg || typeof msg !== "object") {
@@ -358,6 +492,10 @@ self.onmessage = function (event) {
   }
   if (msg.type === "exec") {
     void handleExecMessage(msg);
+    return;
+  }
+  if (msg.type === "trace") {
+    void handleTraceMessage(msg);
     return;
   }
   if (msg.type === "run") {

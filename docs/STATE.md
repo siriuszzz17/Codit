@@ -46,6 +46,7 @@
   - Agendamento automático SM-2 em `lesson_reviews` (`record_lesson_attempt` + `schedule_lesson_review`), fila *"Revisar hoje"* e `QuickPracticeModal`.
   - Desafio diário determinístico por data UTC (`get_daily_challenge` / `complete_daily_challenge` em `daily_challenge_completions`, bônus de XP 1x/dia e badges `daily_challenger`, `daily_streak_7`, `memory_keeper`).
   - `LearningAnalyticsDrawer` com funil de aprovação, `failed_case_ids` recorrentes e taxa de retenção por lição (`get_learning_retention_analytics`), além de `FirstStepsCard` com atalho direto à próxima lição e lembretes locais opcionais.
+- **Diferenciais (`20261210000001`, branch `feat/learning-differentiators`):** passo a passo da execução lido pelo Octopy, replay de tentativas com consentimento LGPD, corrida contra o próprio recorde, mapa de conceitos com próxima lição adaptativa, duelos entre amigos, aula ao vivo com pedido de ajuda, exercícios de turma gerados por IA e conferidos no sandbox, e certificados verificáveis em `/certificado`. Migração aplicada no projeto remoto em 2026-12-07 (`supabase db push`).
 
 ### 2.4 Estúdio Multi-Arquivo IDE, 4 Runners & Colaboração Yjs (`/projetos`)
 - **IDE Completa & Mobile-Ready (`20261127000001`, `20261204000008`):**
