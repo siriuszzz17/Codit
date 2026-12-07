@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { logWarn } from "@/lib/logger";
 import {
   checkForDesktopUpdate,
   isTauriDesktop,
@@ -236,36 +237,51 @@ async function fetchAndroidUpdateFromManifest(
   }
 }
 
-async function fetchDesktopUpdateFromManifest(
+/**
+ * Plano B do desktop quando o updater nativo não acha nada. Usa a API do GitHub,
+ * que libera CORS: o download do latest.json redireciona para
+ * release-assets.githubusercontent.com, que não envia Access-Control-Allow-Origin
+ * e é bloqueado no webview.
+ */
+async function fetchDesktopUpdateFromGitHubApi(
   currentVersion: string,
 ): Promise<ManualDesktopAppUpdate | null> {
   try {
-    const response = await fetch(RELEASE_MANIFEST_URL, { cache: "no-store" });
+    const response = await fetch(GITHUB_LATEST_RELEASE_API_URL, {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store",
+    });
     if (!response.ok) {
+      logWarn("app_updater.desktop_fallback_http", { status: response.status });
       return null;
     }
 
-    const manifest = parseReleaseManifest(await response.json());
-    const downloadUrl = manifest?.platforms?.["windows-x86_64"]?.url;
-    if (
-      !manifest ||
-      !isNewerVersion(manifest.version, currentVersion) ||
-      !downloadUrl ||
-      !isAllowedReleaseDownloadUrl(downloadUrl)
-    ) {
+    const parsed = githubReleaseApiSchema.safeParse(await response.json());
+    if (!parsed.success || !isNewerVersion(parsed.data.tag_name, currentVersion)) {
+      return null;
+    }
+
+    const release = parsed.data;
+    const installer = release.assets.find(
+      (asset) =>
+        asset.name.toLowerCase().endsWith("-setup.exe") &&
+        isAllowedReleaseDownloadUrl(asset.browser_download_url),
+    );
+    if (!installer) {
       return null;
     }
 
     return {
       platform: "desktop",
       mode: "manual",
-      version: manifest.version.replace(/^v/i, ""),
+      version: release.tag_name.replace(/^v/i, ""),
       currentVersion,
-      ...(manifest.notes !== undefined ? { notes: manifest.notes } : {}),
-      ...(manifest.pub_date !== undefined ? { date: manifest.pub_date } : {}),
-      downloadUrl,
+      ...(release.body ? { notes: release.body } : {}),
+      ...(release.published_at ? { date: release.published_at } : {}),
+      downloadUrl: installer.browser_download_url,
     };
-  } catch {
+  } catch (error) {
+    logWarn("app_updater.desktop_fallback_failed", { error });
     return null;
   }
 }
@@ -403,7 +419,7 @@ export async function checkForAppUpdate(
       };
     }
 
-    return fetchDesktopUpdateFromManifest(currentVersion);
+    return fetchDesktopUpdateFromGitHubApi(currentVersion);
   }
 
   if (isCapacitorAndroid()) {
