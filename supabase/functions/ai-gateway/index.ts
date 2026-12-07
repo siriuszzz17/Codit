@@ -1,7 +1,7 @@
 // Edge Function ai-gateway: única porta de saída para provedores de IA.
 // POST { action: "chat" | "models", ... } com Bearer do usuário.
 import { runAssistant, type GatewayEvent } from "../_shared/ai/gateway.ts";
-import { createOpenAiCompatStream } from "../_shared/ai/openai-compat.ts";
+import { codeForStatus, createOpenAiCompatStream } from "../_shared/ai/openai-compat.ts";
 import { buildSystemPrompt } from "../_shared/ai/policy.ts";
 import { isProviderId, modelListHeaders, PROVIDERS, type ProviderId } from "../_shared/ai/providers.ts";
 import { redactSensitive } from "../_shared/ai/redaction.ts";
@@ -269,7 +269,7 @@ async function handleModels(req: Request, userId: string, provider: unknown) {
       headers: modelListHeaders(provider, key),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return fail(req, 502, res.status === 401 || res.status === 403 ? "auth_error" : "upstream_error");
+    if (!res.ok) return fail(req, 502, codeForStatus(res.status, await res.text()));
     const payload = (await res.json()) as { data?: { id?: string }[] };
     const models = (payload.data ?? [])
       .map((item) => (item.id ?? "").replace(/^models\//, ""))
@@ -277,8 +277,9 @@ async function handleModels(req: Request, userId: string, provider: unknown) {
       .slice(0, 400)
       .sort();
     return json(req, { models }, 200);
-  } catch {
-    return fail(req, 504, "timeout");
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    return fail(req, 504, timedOut ? "timeout" : "upstream_error");
   }
 }
 

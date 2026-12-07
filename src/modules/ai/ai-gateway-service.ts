@@ -13,8 +13,8 @@ import {
 
 export class AiGatewayError extends Error {
   readonly code: string;
-  constructor(code: string) {
-    super(describeAiError(code));
+  constructor(code: string, detail?: string) {
+    super(detail || describeAiError(code));
     this.name = "AiGatewayError";
     this.code = code;
   }
@@ -53,8 +53,10 @@ async function postGateway(
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as {
       code?: string;
+      error?: string;
     } | null;
-    throw new AiGatewayError(payload?.code ?? "upstream_error");
+    // `error` só vem da validação do próprio gateway, já em português.
+    throw new AiGatewayError(payload?.code ?? "upstream_error", payload?.error);
   }
   return response;
 }

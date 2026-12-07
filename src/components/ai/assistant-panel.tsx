@@ -279,7 +279,9 @@ export function AssistantPanel({
     } catch (err) {
       if (!controller.signal.aborted) {
         setError(
-          err instanceof AiGatewayError ? err.message : describeAiError(""),
+          err instanceof AiGatewayError
+            ? err.message
+            : describeAiError("network"),
         );
       }
     } finally {

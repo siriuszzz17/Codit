@@ -73,6 +73,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   missing_key: "Cadastre sua chave desse provedor em Conta.",
   auth_error: "O provedor recusou a chave. Confira ou cadastre novamente.",
   rate_limited: "Muitas solicitações. Aguarde um minuto.",
+  no_credit:
+    "Sua conta no provedor está sem saldo ou cota. Adicione créditos no painel dele.",
   daily_quota:
     "Sua franquia diária do Codit acabou. Use sua própria chave ou volte amanhã.",
   monthly_quota: "Sua franquia mensal do Codit acabou.",
@@ -85,6 +87,15 @@ const ERROR_MESSAGES: Record<string, string> = {
   timeout: "O provedor demorou demais para responder.",
   bad_request: "O provedor recusou a solicitação. Confira o modelo escolhido.",
   payload_too_large: "Conversa grande demais. Inicie uma nova.",
+  overloaded:
+    "O provedor está sobrecarregado ou fora do ar. Tente outro modelo ou aguarde alguns minutos.",
+  model_not_found:
+    "Esse modelo não está disponível para sua chave. Escolha outro.",
+  too_long:
+    "O pedido ficou grande demais para esse modelo. Inicie uma nova conversa.",
+  upstream_error: "O provedor falhou ao responder. Tente novamente.",
+  network: "Sem conexão com o assistente. Confira sua internet.",
+  not_configured: "O assistente não está configurado no servidor.",
 };
 
 export function describeAiError(code: string): string {

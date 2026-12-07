@@ -46,7 +46,15 @@ export type ProviderStream = (
 ) => Promise<ProviderResult>;
 
 export type AiErrorCode =
-  "auth_error" | "rate_limited" | "bad_request" | "timeout" | "upstream_error";
+  | "auth_error"
+  | "no_credit"
+  | "rate_limited"
+  | "bad_request"
+  | "model_not_found"
+  | "too_long"
+  | "overloaded"
+  | "timeout"
+  | "upstream_error";
 
 /** Nunca carrega o corpo do provedor: ele pode ecoar chaves ou prompts. */
 export class AiProviderError extends Error {
@@ -58,9 +66,16 @@ export class AiProviderError extends Error {
   }
 }
 
-function codeForStatus(status: number): AiErrorCode {
+export function codeForStatus(status: number, body: string): AiErrorCode {
   if (status === 401 || status === 403) return "auth_error";
+  // O Gemini responde 400 para chave inválida.
+  if (body.includes("API_KEY_INVALID")) return "auth_error";
+  // DeepSeek usa 402; a OpenAI usa 429 com `insufficient_quota`.
+  if (status === 402 || body.includes("insufficient_quota")) return "no_credit";
   if (status === 429) return "rate_limited";
+  if (status === 404) return "model_not_found";
+  if (status === 413 || body.includes("context_length_exceeded")) return "too_long";
+  if (status === 503 || status === 529) return "overloaded";
   if (status >= 500) return "upstream_error";
   return "bad_request";
 }
@@ -208,7 +223,8 @@ export function createOpenAiCompatStream(
   } = {},
 ): ProviderStream {
   const fetcher = options.fetcher ?? ((url, init) => fetch(url, init));
-  const timeoutMs = options.timeoutMs ?? 30_000;
+  // Modelos com raciocínio ficam em silêncio por bem mais de 30 s antes do texto.
+  const timeoutMs = options.timeoutMs ?? 90_000;
   const retryDelayMs = options.retryDelayMs ?? 800;
 
   async function attempt(call: ProviderCall, onText: (delta: string) => void) {
@@ -240,8 +256,13 @@ export function createOpenAiCompatStream(
         signal: controller.signal,
       });
       if (!response.ok) {
-        await response.body?.cancel();
-        throw new AiProviderError(codeForStatus(response.status));
+        // O corpo só classifica a falha; do log sai apenas o código curto.
+        const body = await response.text().catch(() => "");
+        const reason = /"(?:code|status|type)"s*:s*"([A-Za-z_]{1,60})"/.exec(body)?.[1];
+        console.warn(
+          `[ai-gateway] ${call.provider} respondeu ${response.status} ${reason ?? ""}`,
+        );
+        throw new AiProviderError(codeForStatus(response.status, body));
       }
       return await readStream(response, onText, arm);
     } catch (error) {
@@ -264,7 +285,8 @@ export function createOpenAiCompatStream(
     } catch (error) {
       // Uma única nova tentativa, e nunca depois de texto já entregue.
       const retryable =
-        error instanceof AiProviderError && error.code === "upstream_error";
+        error instanceof AiProviderError &&
+        (error.code === "upstream_error" || error.code === "overloaded");
       if (!retryable || emitted || call.signal?.aborted) throw error;
       await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
       return attempt(call, track);

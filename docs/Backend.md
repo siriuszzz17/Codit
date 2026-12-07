@@ -103,7 +103,7 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 
 ## Edge Function `ai-gateway` (assistente de IA)
 - `POST /functions/v1/ai-gateway` com JWT. `action:"chat"` responde SSE (`meta|fallback|delta|tool|patch|usage|error|done`); `action:"models"` lista modelos da chave do usuário.
-- Núcleo testável em `supabase/functions/_shared/ai/*`. Cota via `consume_ai_gateway_quota` (falha fechada); concorrência 2 por usuário por instância; até 6 turnos de modelo.
+- Núcleo testável em `supabase/functions/_shared/ai/*`. Cota via `consume_ai_gateway_quota` (falha fechada); concorrência 2 por usuário por instância; até 6 turnos de modelo. Espera do provedor: 90 s sem dados. Erros: `no_credit` (402 ou `insufficient_quota`), `auth_error`, `rate_limited`, `bad_request`, `model_not_found`, `too_long`, `overloaded` (503/529), `timeout`, `upstream_error`; o log guarda só status e código curto.
 - Secrets: `AI_GATEWAY_KEY_<PROVIDER>`, `AI_GATEWAY_CLOUDFLARE_ACCOUNT_ID`, `CORS_ALLOWED_ORIGINS`.
 - RPCs: `upsert_ai_credential`, `revoke_ai_credential`, `record_ai_patch_decision`, `export_my_ai_data`, `review_ai_provider_assessment` (founder), `admin_ai_usage_summary` (staff), `get_ai_credential_secret` e `consume_ai_gateway_quota` (somente `service_role`).
 
