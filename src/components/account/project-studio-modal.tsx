@@ -1,42 +1,41 @@
 "use client";
 
 import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type CSSProperties,
-  type FormEvent,
-  type KeyboardEvent,
+useCallback,
+useEffect,
+useId,
+useMemo,
+useRef,
+useState,type CSSProperties,
+type FormEvent,
+type KeyboardEvent
 } from "react";
 import {
-  readIdeLayoutPrefs,
-  writeIdeLayoutPrefs,
-  type IdeLayoutPrefs,
+readIdeLayoutPrefs,
+writeIdeLayoutPrefs,
+type IdeLayoutPrefs,
 } from "@/components/account/project-studio/ide-layout-prefs";
 import { useStudioFileOperations } from "@/components/account/project-studio/use-studio-file-operations";
+import { useStudioFileTransfer } from "@/components/account/project-studio/use-studio-file-transfer";
 import { AssistantPanel } from "@/components/ai/assistant-panel";
 import { WorkspaceWindowLayer } from "@/components/workspace/workspace-window-layer";
 import {
-  MAIN_SOURCE,
-  openWindow,
-  readWorkspace,
-  writeWorkspace,
-  type WorkspaceState,
+MAIN_SOURCE,
+openWindow,
+readWorkspace,
+writeWorkspace,
+type WorkspaceState,
 } from "@/modules/workspace/window-manager";
 import { ProjectStudioEditorPane } from "@/components/account/project-studio/project-studio-editor-pane";
 import { ProjectStudioEditorSettingsBar } from "@/components/account/project-studio/project-studio-editor-settings-bar";
 import { ProjectStudioMetadataBar } from "@/components/account/project-studio/project-studio-metadata-bar";
 import {
-  AUTO_SAVE_DEBOUNCE_MS,
-  canFormatStudioLanguage,
-  normalizeProjectTag,
-  type AutoSaveStatus,
-  type ProjectStudioModalProps,
-  type ProjectStudioSubmitPayload,
+AUTO_SAVE_DEBOUNCE_MS,
+canFormatStudioLanguage,
+normalizeProjectTag,
+type AutoSaveStatus,
+type ProjectStudioModalProps,
+type ProjectStudioSubmitPayload,
 } from "@/components/account/project-studio/project-studio-types";
 import { ProjectStudioVersionsDrawer } from "@/components/account/project-studio/project-studio-versions-drawer";
 import { useStudioVersionHistory } from "@/components/account/project-studio/use-studio-version-history";
@@ -46,47 +45,38 @@ import { CollabPresenceBar } from "@/components/sandbox/collab-presence-bar";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { ProjectCollaboratorsModal } from "@/components/sandbox/project-collaborators-modal";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
-import { saveFile } from "@/lib/codit-native-bridge";
 import { useVisualViewport } from "@/hooks/use-visual-viewport";
-import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
+import { emitAppToast,emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
-  SandboxLanguage,
-  SandboxProjectVersionRow,
-  SandboxVisibility,
+SandboxLanguage,
+SandboxProjectVersionRow,
+SandboxVisibility,
 } from "@/lib/supabase/database.types";
 import type { ProjectCollaboratorWithProfile } from "@/modules/sandbox/collab/collab-schemas";
 import { listProjectCollaborators } from "@/modules/sandbox/collab/collab-service";
 import { useProjectCollaboration } from "@/modules/sandbox/collab/use-project-collaboration";
 import {
-  getLanguageMeta,
-  isStarterCodeSample,
-  LANGUAGE_CATALOG,
+getLanguageMeta,
+isStarterCodeSample,
+LANGUAGE_CATALOG,
 } from "@/modules/sandbox/language-catalog";
 import {
-  formatCodeWithPrettier,
-  type PrettierTargetLanguage,
+formatCodeWithPrettier,
+type PrettierTargetLanguage,
 } from "@/modules/sandbox/prettier-formatter";
 import {
-  ALLOWED_PROJECT_FILE_EXTENSIONS,
-  buildProjectZipFileName,
-  compileProjectFilesToSource,
-  exportProjectToZipBytes,
-  getDefaultActiveTab,
-  getStarterFilesForLanguage,
-  getTotalFilesLength,
-  importProjectFromLocalFiles,
-  isMultiFileWebLanguage,
-  resolveEntryFile,
-  resolveProjectFiles,
-  SANDBOX_FILE_LIMITS,
-  SandboxFileImportError,
-  type SandboxProjectFiles,
+ALLOWED_PROJECT_FILE_EXTENSIONS,compileProjectFilesToSource,getDefaultActiveTab,
+getStarterFilesForLanguage,
+getTotalFilesLength,isMultiFileWebLanguage,
+resolveEntryFile,
+resolveProjectFiles,
+SANDBOX_FILE_LIMITS,type SandboxProjectFiles
 } from "@/modules/sandbox/sandbox-files";
 import {
-  buildSandboxProblemDetails,
-  SandboxProjectConflictError,
+buildSandboxProblemDetails,
+SandboxProjectConflictError,
 } from "@/modules/sandbox/sandbox-project-service";
 import { DEFAULT_EDITOR_PREFS } from "@/modules/theme/appearance-catalog";
 import { useAppearanceOptional } from "@/modules/theme/appearance-provider";
@@ -781,97 +771,19 @@ export function ProjectStudioModal({
     files,
   });
 
-  async function handleExportProjectZip() {
-    try {
-      const bytes = exportProjectToZipBytes({
-        language,
-        sourceCode: effectiveSourceCode,
-        files,
-      });
-      const blob = new Blob([bytes as BlobPart], { type: "application/zip" });
-      const fileName = buildProjectZipFileName(
-        title.trim() || editingProject?.title || meta.label,
-      );
-      if ((await saveFile(fileName, blob)) === "cancelled") return;
-
-      emitAppToast({
-        tone: "success",
-        title: "Projeto exportado",
-        detail: `Arquivo ${fileName} salvo com ${Object.keys(files).length} arquivo(s).`,
-        durationMs: 2500,
-      });
-    } catch (err) {
-      emitProblemToast(
-        createProblemDetails({
-          type: "https://codit.app/problems/sandbox-export-error",
-          title: "Não foi possível exportar o projeto",
-          status: 500,
-          detail:
-            err instanceof Error
-              ? err.message
-              : "Tente novamente em instantes.",
-        }),
-      );
-    }
-  }
-
-  async function handleImportFilesChange(event: ChangeEvent<HTMLInputElement>) {
-    const selected = Array.from(event.target.files ?? []);
-    event.target.value = "";
-    if (selected.length === 0) {
-      return;
-    }
-
-    try {
-      const imported = await importProjectFromLocalFiles(selected, {
-        currentLanguage: language,
-        currentFiles: files,
-      });
-
-      setLanguage(imported.language);
-      setFiles(imported.files);
-      setEntryFile(imported.entryFile);
-      const firstImported = imported.importedFileNames[0] ?? imported.entryFile;
-      setOpenTabs((prev) => {
-        const validPrev = prev.filter((p) =>
-          Object.prototype.hasOwnProperty.call(imported.files, p),
-        );
-        return validPrev.includes(firstImported)
-          ? validPrev
-          : [...validPrev, firstImported];
-      });
-      setActiveFile(firstImported);
-      setRunTrigger((current) => current + 1);
-
-      const skippedSummary =
-        imported.skippedFiles.length > 0
-          ? ` Ignorados (${imported.skippedFiles.length}): ${imported.skippedFiles
-              .slice(0, 3)
-              .map((s) => `${s.name} (${s.reason})`)
-              .join("; ")}.`
-          : "";
-
-      emitAppToast({
-        tone: imported.skippedFiles.length > 0 ? "warning" : "success",
-        title: "Arquivos importados",
-        detail: `${imported.importedFileNames.length} arquivo(s) carregado(s).${skippedSummary}`,
-        durationMs: imported.skippedFiles.length > 0 ? 6000 : 3000,
-      });
-    } catch (err) {
-      const detail =
-        err instanceof SandboxFileImportError
-          ? err.message
-          : "Não foi possível ler os arquivos selecionados.";
-      emitProblemToast(
-        createProblemDetails({
-          type: "https://codit.app/problems/sandbox-import-error",
-          title: "Falha ao importar arquivos",
-          status: 422,
-          detail,
-        }),
-      );
-    }
-  }
+  const { handleExportProjectZip, handleImportFilesChange } =
+    useStudioFileTransfer({
+      language,
+      files,
+      effectiveSourceCode,
+      exportBaseName: title.trim() || editingProject?.title || meta.label,
+      setLanguage,
+      setFiles,
+      setEntryFile,
+      setOpenTabs,
+      setActiveFile,
+      setRunTrigger,
+    });
 
   function handleSelectLanguage(nextLanguage: SandboxLanguage) {
     setLanguage(nextLanguage);

@@ -114,3 +114,4 @@
     - CSP do Tauri sem `'unsafe-inline'`: os runners usam `iframe srcdoc`, que herda o CSP.
     - Divisão dos componentes React gigantes.
     - Migração ampla do i18n.
+- 2026-12-07: chat e estúdio divididos em hooks; corrigidos o campo de mensagem cortado pela faixa offline e a bolha pendente fora da tela no celular. Verificação visual com Supabase simulado.

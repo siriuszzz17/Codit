@@ -126,3 +126,9 @@
 - `src/modules/messaging/chat-outbox.ts`: texto enviado sem rede (ou com falha de rede) vai para `localStorage` (`codit:chat-outbox:<userId>`, máx. 50). O item aparece como bolha pendente com "Cancelar" e é enviado em ordem ao reconectar. Mensagem recusada pelo servidor sai da fila com aviso. Anexos, áudio e código não entram na fila.
 - `VoiceCallSessionManager` é carregado sob demanda (`import()`), com pré-carga ociosa quando há sessão, fora do bundle do layout raiz.
 - Comunidade: o filtro de texto do feed busca no servidor (`listCommunityProjects({ textQuery })`: título, descrição e autor), com debounce de 350 ms. O feed seleciona colunas explícitas (`SANDBOX_PROJECT_CARD_COLUMNS`, sem `files`), e os cartões usam `content-visibility: auto`.
+
+## Hooks extraídos (2026-12-07)
+
+- `messaging/workspace/use-chat-outbox.ts`, `use-chat-attachments.ts` e `use-message-actions.ts`: fila offline, envios com anexo e ações sobre mensagens, antes em `messages-workspace.tsx`.
+- `account/project-studio/use-studio-file-transfer.ts`: importação de arquivos e exportação ZIP do estúdio.
+- `offline-banner.tsx` publica `--codit-offline-banner-height`; telas de altura fixa (`.codit-messages-viewport`) devem descontá-la.
