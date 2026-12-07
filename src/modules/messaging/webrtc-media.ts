@@ -691,9 +691,11 @@ export function createVoiceActivityMonitor(
   };
 }
 
-export function playIncomingCallChime(): void {
+/** Toca um ciclo do toque de chamada recebida e devolve como interrompê-lo. */
+export function playIncomingCallChime(): () => void {
+  const noop = () => {};
   if (typeof window === "undefined") {
-    return;
+    return noop;
   }
 
   const AudioContextCtor =
@@ -702,54 +704,62 @@ export function playIncomingCallChime(): void {
       .webkitAudioContext;
 
   if (!AudioContextCtor) {
-    return;
+    return noop;
   }
 
   try {
     const context = new AudioContextCtor();
+    const close = () => {
+      if (context.state !== "closed") {
+        void context.close().catch(() => undefined);
+      }
+    };
     const now = context.currentTime;
 
-    const notes = [523.25, 659.25];
-    notes.forEach((frequency, index) => {
+    // Duas frases de quatro notas, com onda triangular perto do volume máximo.
+    const phrase = [659.25, 830.61, 987.77, 1318.51];
+    [...phrase, ...phrase].forEach((frequency, index) => {
       const oscillator = context.createOscillator();
       const gain = context.createGain();
-      const start = now + index * 0.14;
-      const end = start + 0.18;
+      const start = now + index * 0.17 + (index >= phrase.length ? 0.2 : 0);
+      const end = start + 0.17;
 
-      oscillator.type = "sine";
+      oscillator.type = "triangle";
       oscillator.frequency.setValueAtTime(frequency, start);
 
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(0.06, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.8, start + 0.02);
+      gain.gain.setValueAtTime(0.8, end - 0.05);
       gain.gain.exponentialRampToValueAtTime(0.001, end);
 
       oscillator.connect(gain);
       gain.connect(context.destination);
 
       oscillator.start(start);
-      oscillator.stop(end + 0.02);
+      oscillator.stop(end + 0.01);
     });
 
-    setTimeout(() => {
-      if (context.state !== "closed") {
-        void context.close().catch(() => undefined);
-      }
-    }, 650);
+    const closeTimer = setTimeout(close, 1_900);
+    return () => {
+      clearTimeout(closeTimer);
+      close();
+    };
   } catch {
     // Autoplay pode bloquear antes da interação do usuário.
+    return noop;
   }
 }
 
-export function startIncomingCallRingtone(intervalMs = 2_800): () => void {
+export function startIncomingCallRingtone(intervalMs = 2_200): () => void {
   if (typeof window === "undefined") {
     return () => {};
   }
 
   let stopped = false;
-  playIncomingCallChime();
+  let stopChime = playIncomingCallChime();
   const timerId = window.setInterval(() => {
     if (!stopped) {
-      playIncomingCallChime();
+      stopChime = playIncomingCallChime();
     }
   }, intervalMs);
 
@@ -759,6 +769,7 @@ export function startIncomingCallRingtone(intervalMs = 2_800): () => void {
     }
     stopped = true;
     window.clearInterval(timerId);
+    stopChime();
   };
 }
 

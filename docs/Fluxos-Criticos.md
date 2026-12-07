@@ -64,6 +64,7 @@
 2. **ICE/TURN & Negociação Resiliente (`VoiceCallSessionManager` + `voice-call/*`):**
    - Busca credenciais temporárias em `POST /functions/v1/turn-credentials` (Cloudflare TTL 4h, sem porta 53; fallback para STUN se `503`).
    - Enfileira sinais recebidos antes do sync de `presence`, negocia `RTCPeerConnection` mesh com resolução de colisão polite-peer (`isPolitePeer`), confirma entrega de sinais e aciona watchdog de ICE restart (até 4 tentativas) se a conexão travar.
+   - O Realtime derruba o canal acima de 5 `track()` por cliente em 30 s: `call-presence-tracker.ts` limita o presence e o estado (mudo, fone, câmera, tela) vai na hora pelo broadcast `call:state`.
    - No Android, ativa `CallForegroundService` (`4101`) e, em screen share, captura frames via `ScreenCaptureService` (`MediaProjection`).
 - **Aviso perdido:** ao abrir ou voltar ao app, `ringing-recovery.ts` lê `call_sessions` em `ringing` e mostra "Atender". A `send-push` depende dos `GRANT`s de `20261206000001`.
 3. **Encerramento & Diagnóstico:** `leaveCall()` envia `hangup`, limpa trilhas/serviço nativo e emite 1 resumo sanitizado `webrtc:call_summary` (`call-telemetry.ts` → `error_events`, detalhado em [[call-diagnostics-report]]).

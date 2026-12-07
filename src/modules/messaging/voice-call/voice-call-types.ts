@@ -21,6 +21,8 @@ export interface CallParticipantPresence extends CallUserIdentity {
   cameraStreamId?: string | null;
   screenStreamId?: string | null;
   joinedAt: string;
+  /** Contador de mudanças de estado desta sessão (mudo, fone, câmera, tela). */
+  stateSeq?: number;
 }
 
 export type CallCandidateType =

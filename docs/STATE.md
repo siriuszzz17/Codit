@@ -15,6 +15,15 @@
 
 ---
 
+## Não lançado (branch `feat/profile-settings-and-calls`)
+
+- Chamadas: queda ao alternar microfone/fone corrigida (presence limitado a 3 por 30 s; estado imediato via broadcast `call:state`); toque recebido mais alto; painel flutuante arrastável.
+- Perfil: avatar abre o perfil público; engrenagem abre `/conta#security`; edição em `/conta#profile`.
+- Mídia/fontes: GIF em avatar, banner, fundo e nameplate; 19 fontes; nameplate só por upload.
+- **Pendente:** aplicar a migração `20261207000019` em produção antes de publicar o cliente.
+
+---
+
 ## 2. Inventário Consolidado do que Está Pronto na `master`
 
 ### 2.1 Autenticação, Governança Staff & Conformidade LGPD

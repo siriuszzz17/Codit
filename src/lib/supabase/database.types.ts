@@ -167,7 +167,16 @@ export type ProfileFontId =
   | "jetbrains_mono"
   | "fira_code"
   | "caveat"
-  | "patrick_hand";
+  | "patrick_hand"
+  | "nunito"
+  | "montserrat"
+  | "comfortaa"
+  | "orbitron"
+  | "playfair_display"
+  | "source_code_pro"
+  | "press_start_2p"
+  | "dancing_script"
+  | "pacifico";
 
 export type SandboxLanguage =
   | "html_css_js"

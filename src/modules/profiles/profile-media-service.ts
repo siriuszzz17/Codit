@@ -37,7 +37,7 @@ import {
 export const PROFILE_MEDIA_BUCKET = "profile-media";
 
 const PROFILE_MEDIA_PATH_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(avatar|banner|background|nameplate)-[a-z0-9-]+\.(png|jpe?g|webp)$/i;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(avatar|banner|background|nameplate)-[a-z0-9-]+\.(png|jpe?g|webp|gif)$/i;
 
 const NAMEPLATE_IMAGE_URL_REGEX =
   /^(?:\/icons\/[a-z0-9-]+\.(?:png|svg|webp)|https:\/\/(?:[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/profile-media\/|(?:[a-z0-9-]+\.)*googleusercontent\.com\/|avatars\.githubusercontent\.com\/).+)$/i;
@@ -84,7 +84,7 @@ export function isValidProfileMediaPath(
 export function buildProfileMediaPath(
   userId: string,
   slot: ProfileMediaSlot,
-  extension: "png" | "jpg" | "webp",
+  extension: "png" | "jpg" | "webp" | "gif",
 ): string {
   const randomSuffix =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"

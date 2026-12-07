@@ -72,10 +72,10 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     icon: "messages",
   },
   {
-    href: "/conta",
-    label: "Perfil",
-    shortLabel: "Perfil",
-    description: "Personalização e @usuário",
+    href: "/conta#security",
+    label: "Configurações",
+    shortLabel: "Ajustes",
+    description: "Senha, privacidade, voz e aparência",
     labelKey: "nav.profile",
     shortLabelKey: "nav.profileShort",
     descriptionKey: "nav.profileDesc",
@@ -158,7 +158,7 @@ export function resolveRouteTitleKey(
   if (normalizedPath.startsWith("/comunidade/perfil")) return "nav.route.profile";
   if (normalizedPath.startsWith("/comunidade")) return "nav.route.community";
   if (normalizedPath.startsWith("/mensagens")) return "nav.route.messages";
-  if (normalizedPath.startsWith("/conta")) return "nav.route.profile";
+  if (normalizedPath.startsWith("/conta")) return "nav.route.account";
   if (normalizedPath.startsWith("/privacidade")) return "nav.route.privacy";
   if (normalizedPath.startsWith("/admin")) return "nav.route.admin";
   if (normalizedPath.startsWith("/auth")) return "nav.route.auth";
@@ -175,7 +175,7 @@ export function resolveRouteTitle(pathname: string | null | undefined): string {
   if (normalizedPath.startsWith("/comunidade/perfil")) return "Perfil";
   if (normalizedPath.startsWith("/comunidade")) return "Comunidade";
   if (normalizedPath.startsWith("/mensagens")) return "Mensagens";
-  if (normalizedPath.startsWith("/conta")) return "Perfil";
+  if (normalizedPath.startsWith("/conta")) return "Minha conta";
   if (normalizedPath.startsWith("/privacidade")) return "Privacidade";
   if (normalizedPath.startsWith("/admin")) return "Painel Admin";
   if (normalizedPath.startsWith("/auth")) return "Entrar";

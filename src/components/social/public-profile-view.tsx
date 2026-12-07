@@ -632,10 +632,10 @@ export function PublicProfileView() {
                 <div className="flex flex-wrap items-center gap-2 sm:pb-1">
                   {bundle.relation.status === "self" ? (
                     <Link
-                      href="/conta"
+                      href="/conta#profile"
                       className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                     >
-                      Personalizar meu perfil
+                      Editar perfil
                     </Link>
                   ) : (
                     <>

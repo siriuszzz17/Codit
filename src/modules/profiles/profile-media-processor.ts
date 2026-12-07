@@ -1,12 +1,20 @@
 export type ProfileMediaSlot = "avatar" | "banner" | "background" | "nameplate";
 
-export type AllowedProfileImageMime = "image/png" | "image/jpeg" | "image/webp";
+export type AllowedProfileImageMime =
+  | "image/png"
+  | "image/jpeg"
+  | "image/webp"
+  | "image/gif";
 
 export const ALLOWED_PROFILE_IMAGE_MIMES: readonly AllowedProfileImageMime[] = [
   "image/png",
   "image/jpeg",
   "image/webp",
+  "image/gif",
 ] as const;
+
+/** GIF sobe sem recodificação (o canvas perderia a animação), com teto de tamanho em pixels. */
+export const PROFILE_GIF_MAX_DIMENSION = 2048;
 
 export const PROFILE_MEDIA_MAX_BYTES: Record<ProfileMediaSlot, number> = {
   avatar: 2 * 1024 * 1024, // 2 MB
@@ -39,7 +47,7 @@ export interface ProfileCropRect {
 export interface ProcessedProfileImage {
   blob: Blob;
   mimeType: AllowedProfileImageMime;
-  extension: "png" | "jpg" | "webp";
+  extension: "png" | "jpg" | "webp" | "gif";
   width: number;
   height: number;
   sizeBytes: number;
@@ -103,12 +111,25 @@ export function detectImageMimeFromBytes(
     return "image/webp";
   }
 
+  // GIF87a / GIF89a
+  if (
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) &&
+    bytes[5] === 0x61
+  ) {
+    return "image/gif";
+  }
+
   return null;
 }
 
 export function extensionForMime(
   mime: AllowedProfileImageMime,
-): "png" | "jpg" | "webp" {
+): "png" | "jpg" | "webp" | "gif" {
+  if (mime === "image/gif") return "gif";
   if (mime === "image/png") return "png";
   if (mime === "image/jpeg") return "jpg";
   return "webp";
@@ -152,13 +173,13 @@ export async function validateProfileImageFile(
   const normalizedType = (file.type || "").toLowerCase();
   if (normalizedType === "image/svg+xml" || /\.svg$/i.test(file.name || "")) {
     throw new ProfileMediaValidationError(
-      "Arquivos SVG não são permitidos. Envie PNG, JPEG ou WebP.",
+      "Arquivos SVG não são permitidos. Envie PNG, JPEG, WebP ou GIF.",
     );
   }
 
   if (normalizedType && !isAllowedProfileImageMime(normalizedType)) {
     throw new ProfileMediaValidationError(
-      "Formato não suportado. Use apenas PNG, JPEG ou WebP.",
+      "Formato não suportado. Use apenas PNG, JPEG, WebP ou GIF.",
     );
   }
 
@@ -168,7 +189,7 @@ export async function validateProfileImageFile(
 
   if (!detectedMime) {
     throw new ProfileMediaValidationError(
-      "O conteúdo do arquivo não corresponde a uma imagem PNG, JPEG ou WebP válida.",
+      "O conteúdo do arquivo não corresponde a uma imagem PNG, JPEG, WebP ou GIF válida.",
     );
   }
 
@@ -292,7 +313,31 @@ export async function processProfileImage(
   slot: ProfileMediaSlot,
   cropRect?: ProfileCropRect,
 ): Promise<ProcessedProfileImage> {
-  await validateProfileImageFile(file, slot);
+  const sourceMime = await validateProfileImageFile(file, slot);
+
+  if (sourceMime === "image/gif") {
+    const header = new DataView((await readFileBuffer(file)).slice(0, 10));
+    const width = header.getUint16(6, true);
+    const height = header.getUint16(8, true);
+    if (
+      width < 1 ||
+      height < 1 ||
+      width > PROFILE_GIF_MAX_DIMENSION ||
+      height > PROFILE_GIF_MAX_DIMENSION
+    ) {
+      throw new ProfileMediaValidationError(
+        `O GIF deve ter no máximo ${PROFILE_GIF_MAX_DIMENSION} × ${PROFILE_GIF_MAX_DIMENSION} pixels.`,
+      );
+    }
+    return {
+      blob: file,
+      mimeType: sourceMime,
+      extension: "gif",
+      width,
+      height,
+      sizeBytes: file.size,
+    };
+  }
 
   const decoded = await decodeImageSource(file);
   try {

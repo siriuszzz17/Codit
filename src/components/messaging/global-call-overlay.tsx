@@ -8,6 +8,7 @@ import {
   callButtonClass,
   CallIcon,
 } from "@/components/messaging/call-controls";
+import { DraggableCallPanel } from "@/components/messaging/draggable-call-panel";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { normalizePathname } from "@/lib/navigation";
 import { CALL_RINGING_TIMEOUT_SECONDS } from "@/modules/messaging/messaging-schemas";
@@ -231,10 +232,7 @@ export function GlobalCallOverlay() {
 
       {/* Barra flutuante quando a chamada segue ativa fora de /mensagens */}
       {showFloatingBar && activeCall ? (
-        <aside
-          aria-label="Chamada em andamento"
-          className="fixed bottom-[calc(4.75rem+var(--codit-safe-bottom))] right-3 left-3 z-40 mx-auto w-fit max-w-[calc(100vw-1.5rem)] md:bottom-4 md:left-auto md:right-4"
-        >
+        <DraggableCallPanel>
           <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-[var(--bg-code)] p-2.5 text-white shadow-xl">
             <p className="flex min-w-0 items-center gap-2 px-1 text-xs">
               <span
@@ -312,7 +310,7 @@ export function GlobalCallOverlay() {
               />
             </div>
           </div>
-        </aside>
+        </DraggableCallPanel>
       ) : null}
     </>
   );

@@ -26,7 +26,7 @@ describe("navigation helpers", () => {
       "/projetos",
       "/comunidade",
       "/mensagens",
-      "/conta",
+      "/conta#security",
     ]);
   });
 

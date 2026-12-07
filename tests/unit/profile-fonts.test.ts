@@ -9,8 +9,8 @@ import {
 } from "@/modules/profiles/profile-fonts";
 
 describe("profile-fonts", () => {
-  it("exposes 10 curated self-hosted fonts covering sans, serif, mono, and handwriting", () => {
-    expect(PROFILE_FONT_IDS.length).toBe(10);
+  it("exposes 19 curated self-hosted fonts covering sans, serif, mono, and handwriting", () => {
+    expect(PROFILE_FONT_IDS.length).toBe(19);
     const categories = new Set(
       PROFILE_FONT_IDS.map((id) => PROFILE_FONTS[id].category),
     );

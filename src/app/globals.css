@@ -898,6 +898,78 @@ input[type="number"]::-webkit-outer-spin-button {
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Codit Nunito";
+  src: url("/fonts/nunito.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Montserrat";
+  src: url("/fonts/montserrat.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Comfortaa";
+  src: url("/fonts/comfortaa.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Orbitron";
+  src: url("/fonts/orbitron.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Playfair Display";
+  src: url("/fonts/playfair-display.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Source Code Pro";
+  src: url("/fonts/source-code-pro.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Press Start 2P";
+  src: url("/fonts/press-start-2p.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Dancing Script";
+  src: url("/fonts/dancing-script.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Codit Pacifico";
+  src: url("/fonts/pacifico.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 .codit-profile-font-scope {
   font-family: var(--profile-font-family, inherit);
 }

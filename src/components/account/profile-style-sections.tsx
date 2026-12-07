@@ -219,7 +219,11 @@ export function ProfileStyleSections({
       return;
     }
 
-    if (slot === "avatar" || slot === "banner") {
+    // GIF não passa pelo recorte: o canvas manteria só o primeiro quadro.
+    if (
+      (slot === "avatar" || slot === "banner") &&
+      stableFile.type !== "image/gif"
+    ) {
       setPendingCrop({ slot, file: stableFile });
       return;
     }
@@ -287,7 +291,7 @@ export function ProfileStyleSections({
           <input
             ref={avatarInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,image/gif"
             className="sr-only"
             aria-label={t("profileCustom.photo.upload")}
             onChange={(event) => void handleFileSelect("avatar", event)}
@@ -424,7 +428,7 @@ export function ProfileStyleSections({
           <input
             ref={bannerInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,image/gif"
             className="sr-only"
             aria-label={t("profileCustom.banner.upload")}
             onChange={(event) => void handleFileSelect("banner", event)}
@@ -528,7 +532,7 @@ export function ProfileStyleSections({
           <input
             ref={backgroundInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,image/gif"
             className="sr-only"
             aria-label={t("profileCustom.background.upload")}
             onChange={(event) => void handleFileSelect("background", event)}
@@ -785,7 +789,7 @@ export function ProfileStyleSections({
             </div>
           </div>
 
-          {/* Imagem customizada (Upload ou URL) */}
+          {/* Imagem customizada (somente upload) */}
           <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -793,15 +797,14 @@ export function ProfileStyleSections({
                   Imagem personalizada (até 2 MB)
                 </p>
                 <p className="text-[11px] text-[var(--text-secondary)]">
-                  Envie PNG, JPEG ou WebP horizontal (900×240 recomendado) ou
-                  informe uma URL confiável.
+                  Envie PNG, JPEG, WebP ou GIF horizontal (900×240 recomendado).
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   ref={nameplateInputRef}
                   type="file"
-                  accept="image/png,image/jpeg,image/webp"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
                   onChange={(event) => void handleFileSelect("nameplate", event)}
                   className="sr-only"
                 />
@@ -816,38 +819,6 @@ export function ProfileStyleSections({
                     : "Enviar imagem"}
                 </button>
               </div>
-            </div>
-
-            <div className="space-y-1">
-              <label
-                htmlFor="codit-profile-nameplate-url"
-                className="block text-[11px] font-medium text-[var(--text-secondary)]"
-              >
-                Ou URL da imagem (opcional: /icons/... ou Supabase profile-media)
-              </label>
-              <input
-                id="codit-profile-nameplate-url"
-                type="text"
-                maxLength={500}
-                value={draft.nameplateImageUrl}
-                onChange={(event) => {
-                  const nextUrl = event.target.value;
-                  onChangeDraft((current) => ({
-                    ...current,
-                    nameplateImageUrl: nextUrl,
-                    nameplatePath: nextUrl.trim() ? null : current.nameplatePath,
-                    nameplateType: nextUrl.trim()
-                      ? "image"
-                      : current.nameplatePath
-                        ? "image"
-                        : current.nameplatePreset !== "none"
-                          ? "preset"
-                          : "none",
-                  }));
-                }}
-                placeholder="https://...supabase.co/storage/v1/object/public/profile-media/..."
-                className="min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
-              />
             </div>
           </div>
         </div>

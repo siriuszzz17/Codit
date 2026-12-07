@@ -51,6 +51,10 @@ import {
   CallTelemetry,
 } from "@/modules/messaging/voice-call/voice-call-telemetry";
 import {
+  applyCallStateOverrides,
+  createCallPresenceTracker,
+} from "@/modules/messaging/voice-call/call-presence-tracker";
+import {
   createSessionId,
   isPolitePeer,
   type CallCandidateType,
@@ -112,6 +116,13 @@ export class VoiceCallSessionManager {
   private readonly participants = new Map<string, CallParticipantPresence>();
   private readonly peers = new Map<string, PeerConnectionEntry>();
   private readonly speakingUserIds = new Set<string>();
+  private stateSeq = 0;
+  private readonly remoteStates = new Map<string, CallParticipantPresence>();
+  private readonly greetedSessions = new Set<string>();
+  private readonly presenceTracker = createCallPresenceTracker(() => {
+    // Falhas transitórias de presence não encerram a chamada ativa.
+    void this.channel?.track(this.buildLocalPresence()).catch(() => undefined);
+  });
   private readonly audioMonitors = new Map<string, () => void>();
   private readonly pendingSignalBuffer = new PendingSignalBuffer();
   private readonly telemetry = new CallTelemetry({
@@ -173,6 +184,7 @@ export class VoiceCallSessionManager {
       cameraStreamId: this.localCameraStream?.id ?? null,
       screenStreamId: this.localScreenStream?.id ?? null,
       joinedAt: this.joinedAt,
+      stateSeq: this.stateSeq,
     };
   }
 
@@ -365,6 +377,9 @@ export class VoiceCallSessionManager {
       .on("presence", { event: "sync" }, () => {
         this.handlePresenceSync();
       })
+      .on("broadcast", { event: "call:state" }, (event) => {
+        this.handleRemoteState(event?.payload);
+      })
       .on("broadcast", { event: "webrtc:signal" }, (event) => {
         const rawPayload =
           event && typeof event === "object" && "payload" in event
@@ -379,6 +394,7 @@ export class VoiceCallSessionManager {
         if (status === "SUBSCRIBED") {
           this.status = "connected";
           this.error = null;
+          this.presenceTracker.reset();
           void this.publishPresence();
           this.handlePresenceSync();
           this.emit();
@@ -501,14 +517,44 @@ export class VoiceCallSessionManager {
       return;
     }
 
-    const localPresence = this.buildLocalPresence();
-    this.participants.set(this.localUser.userId, localPresence);
+    this.stateSeq += 1;
+    this.participants.set(this.localUser.userId, this.buildLocalPresence());
+    this.presenceTracker.request();
+    this.broadcastLocalState();
+  }
 
-    try {
-      await this.channel.track(localPresence);
-    } catch {
-      // Falhas transitórias de presence não encerram a chamada ativa.
+  private broadcastLocalState(): void {
+    void this.channel
+      ?.send({
+        type: "broadcast",
+        event: "call:state",
+        payload: this.buildLocalPresence(),
+      })
+      .catch(() => undefined);
+  }
+
+  private handleRemoteState(payload: unknown): void {
+    const state = payload as Partial<CallParticipantPresence> | null;
+    if (
+      this.disposed ||
+      !state ||
+      typeof state.userId !== "string" ||
+      typeof state.sessionId !== "string" ||
+      typeof state.stateSeq !== "number" ||
+      state.userId === this.localUser.userId ||
+      !this.allowedMemberIds.has(state.userId)
+    ) {
+      return;
     }
+    const known = this.remoteStates.get(state.userId);
+    if (
+      known?.sessionId === state.sessionId &&
+      (known.stateSeq ?? 0) >= state.stateSeq
+    ) {
+      return;
+    }
+    this.remoteStates.set(state.userId, state as CallParticipantPresence);
+    this.handlePresenceSync();
   }
 
   updateAllowedMembers(memberIds: ReadonlyArray<string>): void {
@@ -534,7 +580,10 @@ export class VoiceCallSessionManager {
       return;
     }
 
-    const rawState = this.channel.presenceState<CallParticipantPresence>();
+    const rawState = applyCallStateOverrides(
+      this.channel.presenceState<CallParticipantPresence>(),
+      this.remoteStates,
+    );
     const { nextParticipants, activeRemoteIds } = parsePresenceEntries(
       rawState,
       this.buildLocalPresence(),
@@ -593,6 +642,11 @@ export class VoiceCallSessionManager {
       const presence = this.participants.get(remoteUserId);
       if (presence) {
         void this.flushPendingSignals(remoteUserId, presence.sessionId);
+        // Quem acabou de entrar recebe o estado atual, mesmo com presence atrasado.
+        if (!this.greetedSessions.has(presence.sessionId)) {
+          this.greetedSessions.add(presence.sessionId);
+          this.broadcastLocalState();
+        }
       }
     }
 
@@ -1347,6 +1401,7 @@ export class VoiceCallSessionManager {
       this.micRecoveryTimer = null;
     }
     this.telemetry.stopPolling();
+    this.presenceTracker.reset();
 
     for (const entry of this.peers.values()) {
       void this.sendSignal({

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeCenteredCropRect,
   detectImageMimeFromBytes,
+  processProfileImage,
   PROFILE_MEDIA_MAX_BYTES,
   ProfileMediaValidationError,
   validateProfileImageFile,
@@ -110,5 +111,26 @@ describe("profile-media-processor", () => {
     expect(bannerFromSquare.width).toBeCloseTo(1);
     expect(bannerFromSquare.height).toBeCloseTo(1 / 3);
     expect(bannerFromSquare.y).toBeCloseTo(1 / 3);
+  });
+});
+
+describe("GIF no perfil", () => {
+  // Cabeçalho GIF89a com tela lógica de 320×180.
+  const gif = (width: number) =>
+    new File(
+      [new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, width & 255, width >> 8, 180, 0, 0, 0])],
+      "anim.gif",
+      { type: "image/gif" },
+    );
+
+  it("envia os bytes originais, preservando a animação", async () => {
+    const file = gif(320);
+    const processed = await processProfileImage(file, "banner");
+    expect(processed.blob).toBe(file);
+    expect(processed).toMatchObject({ extension: "gif", width: 320, height: 180 });
+  });
+
+  it("recusa GIF com dimensões grandes demais", async () => {
+    await expect(processProfileImage(gif(5000), "avatar")).rejects.toThrow(/2048/);
   });
 });

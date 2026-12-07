@@ -186,3 +186,8 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 ## Busca trigram (`20261207000018`)
 
 `pg_trgm` (schema `extensions`) com índices GIN em `public_profiles.username/full_name`, `sandbox_projects.title/description` e `chat_messages.content` (os dois últimos parciais, só linhas com `deleted_at IS NULL`). Eles atendem os `ILIKE '%termo%'` da comunidade e de `search_conversation_messages`.
+
+## GIF e fontes de perfil (`20261207000019`)
+
+- Bucket `profile-media`, políticas, CHECKs de `*_path` e `update_profile_customization` aceitam `.gif`.
+- `profile_font` ganha `nunito`, `montserrat`, `playfair_display`, `source_code_pro`, `comfortaa`, `orbitron`, `dancing_script`, `pacifico`, `press_start_2p`.

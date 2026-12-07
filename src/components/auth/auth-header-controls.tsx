@@ -7,6 +7,44 @@ import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { isAllowedAvatarPath } from "@/modules/profiles/profile-themes";
 
+const SETTINGS_HREF = "/conta#security";
+
+/** Engrenagem das configurações, separada do link para o perfil. */
+function SettingsLink({ className }: { className: string }) {
+  const { t } = useI18n();
+  return (
+    <Link
+      href={SETTINGS_HREF}
+      aria-label={t("auth.settings")}
+      title={t("auth.settings")}
+      className={className}
+      onClick={(event) => {
+        // Já em /conta o router não dispara hashchange: troca a seção aqui.
+        if (window.location.pathname.replace(/\/$/, "") === "/conta") {
+          event.preventDefault();
+          window.history.replaceState(window.history.state, "", SETTINGS_HREF);
+          window.dispatchEvent(new Event("hashchange"));
+        }
+      }}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z" />
+      </svg>
+    </Link>
+  );
+}
+
 function resolveDisplayLabel(
   username: string | undefined,
   fullName: string | undefined,
@@ -74,11 +112,16 @@ export function AuthHeaderControls({
     const isPixelAvatar =
       Boolean(avatarUrl) && isAllowedAvatarPath(avatarUrl ?? "");
     const showAvatar = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
+    const profileHref = profile?.username
+      ? `/comunidade/perfil?u=${encodeURIComponent(profile.username)}`
+      : `/comunidade/perfil?id=${encodeURIComponent(user.id)}`;
 
     if (variant === "mobile-icon") {
       return (
+        <>
+        <SettingsLink className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]" />
         <Link
-          href="/conta"
+          href={profileHref}
           title={t("auth.profileTooltip", { label })}
           aria-label={t("auth.openProfile", { label })}
           className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
@@ -115,13 +158,14 @@ export function AuthHeaderControls({
             </svg>
           )}
         </Link>
+        </>
       );
     }
 
     return (
       <div className="flex items-center gap-1">
         <Link
-          href="/conta"
+          href={profileHref}
           title={t("auth.goToProfile")}
           className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2.5 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
         >
@@ -150,6 +194,7 @@ export function AuthHeaderControls({
             {label}
           </span>
         </Link>
+        <SettingsLink className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]" />
         <button
           type="button"
           onClick={() => void handleSignOut()}
