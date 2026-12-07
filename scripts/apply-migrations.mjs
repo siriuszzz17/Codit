@@ -31,9 +31,14 @@ function fail(message) {
 }
 
 function runSupabase(args) {
-  const result = spawnSync("npx", ["supabase", "db", "query", "--remote", ...args], {
+  // Sem shell: os argumentos (caminho do arquivo temporário) chegam intactos mesmo com espaços.
+  // No Windows o npx é um .cmd, que o Node só executa via cmd.exe; chamamos o cmd.exe explicitamente.
+  const isWindows = process.platform === "win32";
+  const command = isWindows ? process.env.ComSpec || "cmd.exe" : "npx";
+  const baseArgs = ["supabase", "db", "query", "--remote", ...args];
+  const commandArgs = isWindows ? ["/d", "/s", "/c", "npx.cmd", ...baseArgs] : baseArgs;
+  const result = spawnSync(command, commandArgs, {
     encoding: "utf8",
-    shell: process.platform === "win32",
   });
   if (result.error) fail(`Falha ao executar supabase: ${result.error.message}`);
   if (result.status !== 0) fail(`${result.stdout}
