@@ -1,6 +1,6 @@
 {
   "productName": "Codit Setup",
-  "version": "0.1.35",
+  "version": "0.1.36",
   "identifier": "com.codit.installer",
   "build": {
     "beforeDevCommand": "npm run dev",
