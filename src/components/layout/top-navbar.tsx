@@ -406,7 +406,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
     <>
       {/* Desktop (lg+): Sidebar fixa à esquerda w-[280px] */}
       <aside
-        aria-label="Barra lateral de navegação"
+        aria-label={t("nav.sidebarLabel")}
         className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-[280px] lg:flex-col lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-surface)]"
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5">
@@ -492,7 +492,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 </span>
                 {isMessages && activeCall ? (
                   <span
-                    aria-label="Chamada de voz ativa"
+                    aria-label={t("nav.activeCall")}
                     className="h-2 w-2 shrink-0 rounded-full bg-[var(--status-voice)]"
                   />
                 ) : isMessages && userId && effectiveUnreadMessagesCount > 0 ? (
@@ -533,7 +533,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setShortcutsHelpOpen(true)}
-            aria-label="Ver atalhos de teclado"
+            aria-label={t("nav.shortcutsLabel")}
             title="Atalhos de teclado (?)"
             className="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
@@ -613,7 +613,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
       </aside>
 
       {/* Mobile / Android Capacitor (< lg): Top Bar minimalista h-12 */}
-      <header className="codit-safe-top codit-safe-x sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:hidden">
+      <header className="codit-vt-topbar codit-safe-top codit-safe-x sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:hidden">
         <div className="flex h-12 w-full items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-2">
             {routeTitle === "Codit" ? (
@@ -637,7 +637,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
-              aria-label="Abrir paleta de comandos"
+              aria-label={t("nav.openPalette")}
               className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
             >
               <svg
@@ -698,7 +698,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
       {/* Mobile / Android Capacitor (< lg): Bottom Tab Bar fixa h-14 */}
       <nav
         aria-label={t("nav.mobileNavigation")}
-        className="codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="codit-vt-bottombar codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
         style={{ paddingBottom: "var(--codit-safe-bottom)" }}
       >
         <div className="grid h-14 grid-cols-5 items-stretch px-1">
@@ -732,7 +732,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 <span className="truncate">{t(item.shortLabelKey)}</span>
                 {isMessages && activeCall ? (
                   <span
-                    aria-label="Chamada de voz ativa"
+                    aria-label={t("nav.activeCall")}
                     className="absolute right-3 top-2 h-2 w-2 rounded-full bg-[var(--status-voice)]"
                   />
                 ) : isMessages && userId && effectiveUnreadMessagesCount > 0 ? (

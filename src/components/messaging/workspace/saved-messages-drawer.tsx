@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { LinkedText } from "@/components/messaging/linked-text";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   listSavedMessages,
   type SavedMessageEntry,
@@ -18,16 +20,16 @@ interface SavedMessagesDrawerProps {
   onUnsave: (conversationId: string, messageId: string) => void;
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  image: "Imagem",
-  file: "Arquivo",
-  audio: "Mensagem de voz",
-  project_share: "Projeto compartilhado",
+const TYPE_KEYS: Record<string, TranslationKey> = {
+  image: "chat.saved.type.image",
+  file: "chat.saved.type.file",
+  audio: "chat.saved.type.audio",
+  project_share: "chat.saved.type.project",
 };
 
-function formatSavedDate(iso: string): string {
+function formatSavedDate(iso: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat("pt-BR", {
+    return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "pt-BR", {
       day: "2-digit",
       month: "short",
       hour: "2-digit",
@@ -47,6 +49,7 @@ export function SavedMessagesDrawer({
   onOpenMessage,
   onUnsave,
 }: SavedMessagesDrawerProps) {
+  const { t, locale } = useI18n();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [items, setItems] = useState<SavedMessageEntry[]>([]);
   // O pai remonta o painel a cada abertura (key), então começa carregando.
@@ -66,7 +69,7 @@ export function SavedMessagesDrawer({
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Não foi possível carregar.");
+          setError(err instanceof Error ? err.message : t("chat.saved.loadFailed"));
         }
       })
       .finally(() => {
@@ -75,7 +78,7 @@ export function SavedMessagesDrawer({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, userId]);
+  }, [isOpen, userId, t]);
 
   if (!isOpen) return null;
 
@@ -94,35 +97,30 @@ export function SavedMessagesDrawer({
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div>
             <h2 id="codit-saved-title" className="text-base font-bold text-[var(--text-primary)]">
-              Mensagens salvas
+              {t("chat.saved.title")}
             </h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              Só você vê. Ficam salvas em todos os seus aparelhos.
-            </p>
+            <p className="text-xs text-[var(--text-muted)]">{t("chat.saved.subtitle")}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--border-subtle)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-3">
           {loading ? (
-            <p className="p-4 text-center text-xs text-[var(--text-muted)]">Carregando…</p>
+            <p className="p-4 text-center text-xs text-[var(--text-muted)]">{t("common.loading")}</p>
           ) : error ? (
             <p role="alert" className="p-4 text-center text-xs text-[var(--status-error)]">
               {error}
             </p>
           ) : items.length === 0 ? (
             <div className="space-y-1 p-6 text-center">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">Nada salvo ainda</p>
-              <p className="text-xs text-[var(--text-muted)]">
-                Use &quot;Salvar&quot; no menu de qualquer mensagem para guardar links, códigos e
-                combinados.
-              </p>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">{t("chat.saved.empty")}</p>
+              <p className="text-xs text-[var(--text-muted)]">{t("chat.saved.emptyHint")}</p>
             </div>
           ) : (
             <ul className="codit-stagger space-y-2">
@@ -131,8 +129,8 @@ export function SavedMessagesDrawer({
                 const preview = message
                   ? message.message_type === "text" || message.message_type === "code"
                     ? message.content
-                    : (TYPE_LABELS[message.message_type] ?? "Mensagem")
-                  : "Mensagem apagada";
+                    : t(TYPE_KEYS[message.message_type] ?? "chat.saved.type.other")
+                  : t("chat.saved.deleted");
                 return (
                   <li
                     key={item.message_id}
@@ -141,10 +139,10 @@ export function SavedMessagesDrawer({
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
                       <span className="truncate font-semibold text-[var(--text-secondary)]">
-                        {conversationTitles.get(item.conversation_id) ?? "Conversa"}
+                        {conversationTitles.get(item.conversation_id) ?? t("chat.saved.conversation")}
                       </span>
                       <span className="codit-num shrink-0">
-                        {message ? formatSavedDate(message.created_at) : ""}
+                        {message ? formatSavedDate(message.created_at, locale) : ""}
                       </span>
                     </div>
                     <p
@@ -163,17 +161,17 @@ export function SavedMessagesDrawer({
                             current.filter((row) => row.message_id !== item.message_id),
                           );
                         }}
-                        className="rounded-md px-2 py-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        className="min-h-9 rounded-md px-3 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       >
-                        Remover
+                        {t("chat.saved.remove")}
                       </button>
                       {message ? (
                         <button
                           type="button"
                           onClick={() => onOpenMessage(item.conversation_id, item.message_id)}
-                          className="rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                          className="min-h-9 rounded-md border border-[var(--border-strong)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                         >
-                          Ir para a mensagem
+                          {t("chat.saved.open")}
                         </button>
                       ) : null}
                     </div>

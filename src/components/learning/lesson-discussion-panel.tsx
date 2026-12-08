@@ -5,6 +5,7 @@ import { LinkedText } from "@/components/messaging/linked-text";
 import { emitAppToast } from "@/lib/app-toast";
 import { uiFeedback } from "@/lib/feedback/ui-feedback";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   deleteLessonDiscussion,
   listLessonDiscussion,
@@ -22,15 +23,17 @@ interface LessonDiscussionPanelProps {
   lessonPassed: boolean;
 }
 
-function formatAgo(iso: string): string {
+function formatAgo(iso: string, locale: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const minutes = Math.round(diff / 60_000);
-  if (minutes < 1) return "agora";
-  if (minutes < 60) return `há ${minutes} min`;
+  const rtf = new Intl.RelativeTimeFormat(locale === "en" ? "en" : "pt-BR", { numeric: "auto" });
+  if (minutes < 60) return rtf.format(-Math.max(0, minutes), "minute");
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `há ${hours} h`;
+  if (hours < 24) return rtf.format(-hours, "hour");
   const days = Math.round(hours / 24);
-  return days < 30 ? `há ${days} d` : new Date(iso).toLocaleDateString("pt-BR");
+  return days < 30
+    ? rtf.format(-days, "day")
+    : new Date(iso).toLocaleDateString(locale === "en" ? "en-US" : "pt-BR");
 }
 
 /**
@@ -43,6 +46,7 @@ export function LessonDiscussionPanel({
   isStaff,
   lessonPassed,
 }: LessonDiscussionPanelProps) {
+  const { t, locale } = useI18n();
   const headingId = useId();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<LessonDiscussionItem[] | null>(null);
@@ -59,9 +63,9 @@ export function LessonDiscussionPanel({
       setItems(await listLessonDiscussion(lessonId, userId, client));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível carregar a discussão.");
+      setError(err instanceof Error ? err.message : t("discussion.loadFailed"));
     }
-  }, [lessonId, userId]);
+  }, [lessonId, userId, t]);
 
   useEffect(() => {
     if (!open || items !== null) return;
@@ -82,8 +86,8 @@ export function LessonDiscussionPanel({
     } catch (err) {
       emitAppToast({
         tone: "error",
-        title: "Não foi possível publicar",
-        detail: err instanceof Error ? err.message : "Tente novamente.",
+        title: t("discussion.postFailed"),
+        detail: err instanceof Error ? err.message : t("common.tryAgainSoon"),
       });
     } finally {
       setPosting(false);
@@ -121,8 +125,8 @@ export function LessonDiscussionPanel({
     } catch (err) {
       emitAppToast({
         tone: "error",
-        title: "Não foi possível apagar",
-        detail: err instanceof Error ? err.message : "Tente novamente.",
+        title: t("discussion.deleteFailed"),
+        detail: err instanceof Error ? err.message : t("common.tryAgainSoon"),
       });
       void load();
     }
@@ -141,12 +145,14 @@ export function LessonDiscussionPanel({
       >
         <span>
           <span id={headingId} className="block text-sm font-semibold text-[var(--text-primary)]">
-            Discussão da lição
+            {t("discussion.title")}
           </span>
           <span className="block text-xs text-[var(--text-muted)]">
             {items === null
-              ? "Dúvidas e dicas de quem já passou por aqui"
-              : `${items.length} ${items.length === 1 ? "comentário" : "comentários"}`}
+              ? t("discussion.subtitle")
+              : t(items.length === 1 ? "discussion.countOne" : "discussion.countMany", {
+                  count: items.length,
+                })}
           </span>
         </span>
         <svg
@@ -178,8 +184,8 @@ export function LessonDiscussionPanel({
                   void handlePost();
                 }
               }}
-              placeholder="Pergunte algo ou compartilhe uma dica. Use `código` para trechos."
-              aria-label="Escrever comentário"
+              placeholder={t("discussion.placeholder")}
+              aria-label={t("discussion.inputLabel")}
               className="w-full resize-y rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -190,7 +196,7 @@ export function LessonDiscussionPanel({
                   onChange={(event) => setIsSpoiler(event.target.checked)}
                   className="accent-[var(--accent-primary)]"
                 />
-                Contém a resposta (esconder de quem não passou)
+                {t("discussion.spoilerToggle")}
               </label>
               <button
                 type="button"
@@ -198,7 +204,7 @@ export function LessonDiscussionPanel({
                 onClick={() => void handlePost()}
                 className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-50"
               >
-                {posting ? "Publicando…" : "Publicar"}
+                {posting ? t("discussion.posting") : t("discussion.post")}
               </button>
             </div>
           </div>
@@ -208,10 +214,10 @@ export function LessonDiscussionPanel({
               {error}
             </p>
           ) : items === null ? (
-            <p className="text-xs text-[var(--text-muted)]">Carregando…</p>
+            <p className="text-xs text-[var(--text-muted)]">{t("common.loading")}</p>
           ) : items.length === 0 ? (
             <p className="text-sm text-[var(--text-secondary)]">
-              Ninguém comentou ainda. Sua dúvida pode ser a de muita gente.
+              {t("discussion.empty")}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -221,7 +227,7 @@ export function LessonDiscussionPanel({
                   !lessonPassed &&
                   item.user_id !== userId &&
                   !revealed.has(item.id);
-                const name = item.author?.full_name || item.author?.username || "Participante";
+                const name = item.author?.full_name || item.author?.username || t("discussion.anonymous");
                 return (
                   <li
                     key={item.id}
@@ -232,12 +238,12 @@ export function LessonDiscussionPanel({
                         {name}
                         {item.is_spoiler ? (
                           <span className="ml-1.5 rounded bg-[var(--status-warning)]/15 px-1.5 py-px text-[10px] font-semibold text-[var(--status-warning)]">
-                            Spoiler
+                            {t("discussion.spoilerBadge")}
                           </span>
                         ) : null}
                       </span>
                       <span className="shrink-0 text-[var(--text-muted)]">
-                        {formatAgo(item.created_at)}
+                        {formatAgo(item.created_at, locale)}
                       </span>
                     </div>
                     {hidden ? (
@@ -246,34 +252,35 @@ export function LessonDiscussionPanel({
                         onClick={() => setRevealed((current) => new Set(current).add(item.id))}
                         className="mt-1.5 block w-full rounded-md border border-dashed border-[var(--border-strong)] px-3 py-2 text-left text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                       >
-                        Este comentário mostra a resposta. Mostrar mesmo assim?
+                        {t("discussion.reveal")}
                       </button>
                     ) : (
                       <p className="mt-1.5 whitespace-pre-wrap break-words text-sm text-[var(--text-primary)]">
                         <LinkedText text={item.content} />
                       </p>
                     )}
-                    <div className="mt-2 flex items-center gap-3 text-xs">
+                    <div className="mt-1.5 -ml-2 flex items-center gap-1 text-xs">
                       <button
                         type="button"
                         aria-pressed={item.votedByMe}
                         disabled={item.user_id === userId}
                         onClick={() => void handleVote(item)}
-                        className={`font-medium transition-colors disabled:cursor-default disabled:opacity-60 ${
+                        className={`min-h-9 rounded-md px-2 font-medium transition-colors disabled:cursor-default disabled:opacity-60 ${
                           item.votedByMe
                             ? "text-[var(--accent-primary)]"
                             : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         }`}
                       >
-                        Ajudou <span className="codit-num">{item.votes > 0 ? `· ${item.votes}` : ""}</span>
+                        {t("discussion.helpful")}{" "}
+                        <span className="codit-num">{item.votes > 0 ? `· ${item.votes}` : ""}</span>
                       </button>
                       {item.user_id === userId || isStaff ? (
                         <button
                           type="button"
                           onClick={() => void handleDelete(item)}
-                          className="font-medium text-[var(--text-muted)] hover:text-[var(--status-error)]"
+                          className="min-h-9 rounded-md px-2 font-medium text-[var(--text-muted)] hover:text-[var(--status-error)]"
                         >
-                          Apagar
+                          {t("discussion.delete")}
                         </button>
                       ) : null}
                     </div>

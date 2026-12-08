@@ -1290,6 +1290,19 @@ button:not(:disabled):not([data-no-press]):active,
   transition: outline-offset var(--dur-fast) var(--ease-out);
 }
 
+/* Linha de abas/filtros que rola de lado quando não cabe (sem barra visível). */
+.codit-scroll-row {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.codit-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
 /* Troca de rota (React <ViewTransition> em AppShell). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -1302,6 +1315,37 @@ button:not(:disabled):not([data-no-press]):active,
 
 ::view-transition-new(.codit-page-in) {
   animation: codit-page-in var(--dur-base) var(--ease-out) 60ms both;
+}
+
+/*
+ * Barras fixas do mobile ganham captura própria: sem isso, as imagens da página
+ * (que ocupam a altura toda) são desenhadas por cima delas durante a troca de
+ * rota e a barra inferior parece sumir e voltar. Grupos nomeados depois do
+ * conteúdo no DOM ficam por cima; animation: none mantém as barras paradas.
+ */
+.codit-vt-topbar {
+  view-transition-name: codit-topbar;
+}
+
+.codit-vt-bottombar {
+  view-transition-name: codit-bottombar;
+}
+
+::view-transition-group(codit-topbar),
+::view-transition-group(codit-bottombar),
+::view-transition-old(codit-topbar),
+::view-transition-old(codit-bottombar) {
+  animation: none;
+}
+
+::view-transition-old(codit-topbar),
+::view-transition-old(codit-bottombar) {
+  display: none;
+}
+
+::view-transition-new(codit-topbar),
+::view-transition-new(codit-bottombar) {
+  animation: none;
 }
 
 ::view-transition-group(.codit-pill) {

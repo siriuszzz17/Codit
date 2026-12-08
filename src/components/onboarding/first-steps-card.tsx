@@ -5,6 +5,7 @@ import { useState } from "react";
 import { emitAppToast } from "@/lib/app-toast";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { markOnboardingCompleted } from "@/modules/learning/learning-service";
 
 interface FirstStepsCardProps {
@@ -19,6 +20,7 @@ export function FirstStepsCard({
   nextLessonHref,
 }: FirstStepsCardProps) {
   const { user, profile, refreshProfile } = useAuth();
+  const { t } = useI18n();
   const [dismissed, setDismissed] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -37,29 +39,29 @@ export function FirstStepsCard({
     {
       id: "profile",
       number: "01",
-      title: "Personalize seu perfil e @usuário",
-      description: "Adicione bio, habilidades e escolha o visual do seu Octopy.",
+      title: t("onboarding.profile.title"),
+      description: t("onboarding.profile.detail"),
       done: hasCustomProfile,
       href: "/conta",
-      cta: "Abrir perfil",
+      cta: t("onboarding.profile.cta"),
     },
     {
       id: "lesson",
       number: "02",
-      title: "Conclua sua primeira lição prática",
-      description: "Execute os testes automáticos na trilha de JavaScript ou Python e ganhe XP.",
+      title: t("onboarding.lesson.title"),
+      description: t("onboarding.lesson.detail"),
       done: hasCompletedLesson,
       href: nextLessonHref ?? "/trilhas",
-      cta: nextLessonHref ? "Começar lição" : "Ir para trilhas",
+      cta: nextLessonHref ? t("onboarding.lesson.ctaStart") : t("onboarding.lesson.ctaTracks"),
     },
     {
       id: "project",
       number: "03",
-      title: "Experimente o Estúdio & Sandbox",
-      description: "Crie um mini-projeto interativo e compartilhe com a comunidade.",
+      title: t("onboarding.project.title"),
+      description: t("onboarding.project.detail"),
       done: hasProject,
       href: "/projetos",
-      cta: "Abrir estúdio",
+      cta: t("onboarding.project.cta"),
     },
   ];
 
@@ -81,8 +83,8 @@ export function FirstStepsCard({
       setDismissed(true);
       emitAppToast({
         tone: "success",
-        title: "Primeiros passos concluídos",
-        detail: "Você já pode explorar livremente as trilhas e o estúdio.",
+        title: t("onboarding.doneToast"),
+        detail: t("onboarding.doneToastDetail"),
       });
     } catch {
       setDismissed(true);
@@ -103,10 +105,10 @@ export function FirstStepsCard({
               id="onboarding-steps-title"
               className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
             >
-              Primeiros passos no Codit
+              {t("onboarding.title")}
             </h2>
             <p className="font-mono text-xs text-[var(--text-secondary)]">
-              {doneCount}/{steps.length} etapas concluídas ({percent}%)
+              {t("onboarding.progress", { done: doneCount, total: steps.length, percent })}
             </p>
           </div>
 
@@ -116,7 +118,7 @@ export function FirstStepsCard({
             disabled={saving}
             className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
           >
-            {doneCount === steps.length ? "Concluir guia" : "Ocultar guia"}
+            {doneCount === steps.length ? t("onboarding.finish") : t("onboarding.hide")}
           </button>
         </div>
 

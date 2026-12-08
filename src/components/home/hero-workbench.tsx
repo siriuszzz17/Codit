@@ -7,6 +7,7 @@ import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   getContinueLearningLesson,
   type ContinueLearningTarget,
@@ -199,14 +200,13 @@ export function ContinueLearningCard({
 }: {
   target: ContinueLearningTarget;
 }) {
+  const { t } = useI18n();
   const lessonHref = `/trilhas/licao?slug=${encodeURIComponent(target.lesson.slug)}`;
   const isResuming = target.status === "in_progress" || target.completedInTrack > 0;
   const statusLabel =
-    target.status === "in_progress" ? "Em andamento" : "Próxima lição";
-  const headingPrefix = isResuming
-    ? "Continuar de onde parou"
-    : "Comece por esta lição";
-  const ctaLabel = isResuming ? "Continuar lição" : "Começar lição";
+    target.status === "in_progress" ? t("learning.inProgressBadge") : t("learning.nextLesson");
+  const headingPrefix = isResuming ? t("learning.continueTitle") : t("learning.startHere");
+  const ctaLabel = isResuming ? t("learning.continueAction") : t("onboarding.lesson.ctaStart");
 
   return (
     <section

@@ -10,6 +10,7 @@ import {
   isUsernameCooldownError,
   mapSupabaseAuthError,
   mapSupabaseDatabaseError,
+  toUserFacingDatabaseDetail,
 } from "@/lib/supabase/errors";
 
 describe("supabase client configuration", () => {
@@ -62,6 +63,16 @@ describe("supabase client configuration", () => {
 });
 
 describe("supabase error mappers", () => {
+  it("hides SQL setup instructions from end users in production builds", () => {
+    const hint =
+      "Permissão de tabela ausente. Execute a migração 20261123000003_fix_grants_rls_and_username_cooldown.sql no SQL Editor.";
+    const shown = toUserFacingDatabaseDetail(hint, false);
+    expect(shown).not.toMatch(/SQL Editor|migração/);
+    expect(shown).toContain("indisponível");
+    expect(toUserFacingDatabaseDetail(hint, true)).toBe(hint);
+    expect(toUserFacingDatabaseDetail("Sem conexão.", false)).toBe("Sem conexão.");
+  });
+
   it("translates known Supabase Auth errors including SMTP, rate limits, and OTP expiry", () => {
     expect(
       mapSupabaseAuthError({ message: "Invalid login credentials" }),

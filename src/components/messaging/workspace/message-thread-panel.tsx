@@ -14,6 +14,11 @@ import {
 } from "react";
 import { splitMentions } from "@/components/messaging/workspace/mentions";
 import { LinkedText } from "@/components/messaging/linked-text";
+import {
+  MessageActionSheet,
+  type MessageAction,
+  type MessageActionSheetState,
+} from "@/components/messaging/workspace/message-action-sheet";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { CallStagePanel } from "@/components/messaging/call-stage-panel";
 import { ChatAudioAttachment } from "@/components/messaging/chat-audio-attachment";
@@ -187,6 +192,7 @@ export function MessageThreadPanel({
   onForwardMessage,
 }: MessageThreadPanelProps) {
   const { t } = useI18n();
+  const [actionSheet, setActionSheet] = useState<MessageActionSheetState | null>(null);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const headerMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
@@ -1191,114 +1197,118 @@ export function MessageThreadPanel({
                     ) : null}
 
                     <div
-                      className={`flex flex-wrap items-center gap-2 px-1.5 text-[10px] text-muted ${
+                      className={`flex flex-wrap items-center gap-2 px-1.5 text-[10px] text-muted [@media(pointer:coarse)]:text-[11px] ${
                         nextSameSender && !showDirectReadReceipt
-                          ? "opacity-0 transition-opacity group-hover:opacity-100"
+                          ? "opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                           : ""
                       }`}
                     >
                       <span>{formatShortTime(message.created_at)}</span>
                       {message.edited_at ? (
-                        <span className="italic">(editada)</span>
+                        <span className="italic">{t("chat.meta.edited")}</span>
                       ) : null}
                       {showDirectReadReceipt ? (
                         <span className="font-medium text-accent-strong">
-                          Visto
+                          {t("chat.meta.seen")}
                         </span>
                       ) : null}
-                      {selectedSummary.canSendMessages ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onReplyToMessage(item)}
-                            className="font-medium hover:text-foreground hover:underline"
-                          >
-                            Responder
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onPinMessage(
-                                selectedSummary.conversation
-                                  .pinned_message_id === message.id
-                                  ? null
-                                  : message.id,
-                              )
-                            }
-                            className="font-medium hover:text-foreground hover:underline"
-                          >
-                            {selectedSummary.conversation.pinned_message_id ===
-                            message.id
-                              ? "Desafixar"
-                              : "Fixar"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onToggleReactionPicker(message.id)}
-                            className="font-medium hover:text-foreground hover:underline"
-                          >
-                            Reagir
-                          </button>
-                          {onToggleSaveMessage ? (
-                            <button
-                              type="button"
-                              aria-pressed={savedMessageIds?.has(message.id) ?? false}
-                              onClick={() =>
-                                onToggleSaveMessage(
-                                  message.id,
-                                  !(savedMessageIds?.has(message.id) ?? false),
-                                )
+                      {(() => {
+                        const canWrite = selectedSummary.canSendMessages;
+                        const isPinned =
+                          selectedSummary.conversation.pinned_message_id === message.id;
+                        const isSaved = savedMessageIds?.has(message.id) ?? false;
+                        const actions: MessageAction[] = [
+                          ...(canWrite
+                            ? [
+                                { key: "reply", label: t("chat.action.reply"), run: () => onReplyToMessage(item) },
+                                { key: "react", label: t("chat.action.react"), run: () => onToggleReactionPicker(message.id) },
+                                {
+                                  key: "pin",
+                                  label: isPinned ? t("chat.action.unpin") : t("chat.action.pin"),
+                                  run: () => onPinMessage(isPinned ? null : message.id),
+                                },
+                              ]
+                            : []),
+                          ...(canWrite && onToggleSaveMessage
+                            ? [
+                                {
+                                  key: "save",
+                                  label: isSaved ? t("chat.action.saved") : t("chat.action.save"),
+                                  pressed: isSaved,
+                                  run: () => onToggleSaveMessage(message.id, !isSaved),
+                                },
+                              ]
+                            : []),
+                          ...(canWrite &&
+                          (message.message_type === "text" || message.message_type === "code")
+                            ? [{ key: "forward", label: t("chat.action.forward"), run: () => onForwardMessage(item) }]
+                            : []),
+                          ...(isEditable
+                            ? [{ key: "edit", label: t("chat.action.edit"), run: () => onStartEdit(item) }]
+                            : []),
+                          isOwn
+                            ? {
+                                key: "delete",
+                                label: t("chat.action.delete"),
+                                danger: true,
+                                run: () => onDeleteMessage(message.id),
                               }
-                              className="font-medium hover:text-foreground hover:underline"
-                            >
-                              {savedMessageIds?.has(message.id) ? "Salva" : "Salvar"}
-                            </button>
-                          ) : null}
-                          {message.message_type === "text" ||
-                          message.message_type === "code" ? (
+                            : {
+                                key: "report",
+                                label: t("chat.action.report"),
+                                danger: true,
+                                run: () =>
+                                  onOpenReport({
+                                    targetType: "message",
+                                    targetId: message.id,
+                                    targetLabel: `Mensagem de ${sender?.full_name ?? "Participante"}`,
+                                    blockUserId: message.sender_id,
+                                  }),
+                              },
+                        ];
+                        return (
+                          <>
+                            {/* Mouse: linha de ações. Toque: um botão abre a folha com alvos de 44 px. */}
+                            {actions.map((action) => (
+                              <button
+                                key={action.key}
+                                type="button"
+                                aria-pressed={action.pressed}
+                                onClick={action.run}
+                                className={`font-medium hover:underline [@media(pointer:coarse)]:hidden ${
+                                  action.danger
+                                    ? "hover:text-[var(--status-error)]"
+                                    : "hover:text-foreground"
+                                }`}
+                              >
+                                {action.label}
+                              </button>
+                            ))}
                             <button
                               type="button"
-                              onClick={() => onForwardMessage(item)}
-                              className="font-medium hover:text-foreground hover:underline"
+                              aria-haspopup="dialog"
+                              aria-label={t("chat.action.more")}
+                              onClick={() =>
+                                setActionSheet({
+                                  title: sender?.full_name ?? t("chat.action.messageFallback"),
+                                  preview:
+                                    message.message_type === "text" || message.message_type === "code"
+                                      ? message.content
+                                      : "",
+                                  actions,
+                                })
+                              }
+                              className="-my-1 hidden h-8 min-w-10 items-center justify-center rounded-full px-2 text-muted hover:bg-surface-muted hover:text-foreground [@media(pointer:coarse)]:inline-flex"
                             >
-                              Encaminhar
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <circle cx="5" cy="12" r="1.8" />
+                                <circle cx="12" cy="12" r="1.8" />
+                                <circle cx="19" cy="12" r="1.8" />
+                              </svg>
                             </button>
-                          ) : null}
-                        </>
-                      ) : null}
-                      {isEditable ? (
-                        <button
-                          type="button"
-                          onClick={() => onStartEdit(item)}
-                          className="font-medium hover:text-foreground hover:underline"
-                        >
-                          Editar
-                        </button>
-                      ) : null}
-                      {isOwn ? (
-                        <button
-                          type="button"
-                          onClick={() => onDeleteMessage(message.id)}
-                          className="font-medium hover:text-foreground hover:underline"
-                        >
-                          Apagar
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onOpenReport({
-                              targetType: "message",
-                              targetId: message.id,
-                              targetLabel: `Mensagem de ${sender?.full_name ?? "Participante"}`,
-                              blockUserId: message.sender_id,
-                            })
-                          }
-                          className="font-medium hover:text-[var(--status-error)] hover:underline"
-                        >
-                          Denunciar
-                        </button>
-                      )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -1345,6 +1355,7 @@ export function MessageThreadPanel({
         ) : null}
         <div ref={messagesEndRef} />
       </div>
+      <MessageActionSheet state={actionSheet} onClose={() => setActionSheet(null)} />
     </>
   );
 }

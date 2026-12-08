@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { CURRENT_APP_VERSION, isNewerVersion } from "@/lib/app-updater";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   WHATS_NEW,
   WHATS_NEW_SEEN_KEY,
@@ -27,6 +28,7 @@ function markSeen() {
 
 /** Resumo das novidades, uma vez por atualização. */
 export function WhatsNewDialog() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
@@ -69,10 +71,10 @@ export function WhatsNewDialog() {
           id="codit-whats-new-title"
           className="font-display text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]"
         >
-          O que há de novo
+          {t("whatsNew.title")}
         </h2>
         <p className="text-xs text-[var(--text-muted)]">
-          Versão <span className="codit-num">{CURRENT_APP_VERSION}</span>
+          {t("whatsNew.version")} <span className="codit-num">{CURRENT_APP_VERSION}</span>
         </p>
         <ul className="codit-stagger mt-4 space-y-3">
           {WHATS_NEW.items.map((item, index) => (
@@ -81,8 +83,8 @@ export function WhatsNewDialog() {
               style={{ "--i": index } as React.CSSProperties}
               className="border-l-2 border-[var(--accent-primary)] pl-3"
             >
-              <p className="text-sm font-semibold text-[var(--text-primary)]">{item.title}</p>
-              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{item.detail}</p>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">{t(item.title)}</p>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{t(item.detail)}</p>
             </li>
           ))}
         </ul>
@@ -91,7 +93,7 @@ export function WhatsNewDialog() {
           onClick={close}
           className="mt-5 inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
         >
-          Entendi
+          {t("whatsNew.ok")}
         </button>
       </div>
     </div>

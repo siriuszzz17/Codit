@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AdminAiTab } from "@/components/admin/admin-ai-tab";
 import { AdminAnnouncementsTab } from "@/components/admin/admin-announcements-tab";
 import { AdminModerationTab } from "@/components/admin/admin-moderation-tab";
@@ -12,6 +12,8 @@ import { AdminReportsTab } from "@/components/admin/admin-reports-tab";
 import { AdminRolesTab } from "@/components/admin/admin-roles-tab";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { getRoleDisplayLabel } from "@/modules/auth/role-guards";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 type AdminTabId =
   | "badges"
@@ -23,8 +25,30 @@ type AdminTabId =
   | "ai"
   | "health";
 
+const TAB_ORDER: AdminTabId[] = [
+  "badges",
+  "admins",
+  "reports",
+  "moderation",
+  "announcements",
+  "lessons",
+  "ai",
+  "health",
+];
+
+const TAB_LABEL_KEYS: Record<AdminTabId, TranslationKey> = {
+  badges: "admin.tab.badges",
+  admins: "admin.tab.admins",
+  reports: "admin.tab.reports",
+  moderation: "admin.tab.moderation",
+  announcements: "admin.tab.announcements",
+  lessons: "admin.tab.lessons",
+  ai: "admin.tab.ai",
+  health: "admin.tab.health",
+};
+
 const TAB_CLASS = (active: boolean) =>
-  `rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+  `shrink-0 whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
     active
       ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -42,9 +66,17 @@ export function AdminWorkspace() {
     refreshProfile,
   } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTabId>("badges");
+  const { t } = useI18n();
+  const activeTabRef = useRef<HTMLButtonElement | null>(null);
 
   const effectiveTab: AdminTabId =
     activeTab === "admins" && !canManageAdmins ? "badges" : activeTab;
+  const visibleTabs = TAB_ORDER.filter((tab) => tab !== "admins" || canManageAdmins);
+
+  // A aba escolhida fica sempre visível na linha rolável.
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [effectiveTab]);
 
   if (!isConfigured) {
     return (
@@ -116,11 +148,11 @@ export function AdminWorkspace() {
 
   return (
     <main className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+      <header className="space-y-4 border-b border-[var(--border-subtle)] pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
-              Painel Administrador
+            <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-2xl">
+              {t("admin.title")}
             </h1>
             <span
               className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
@@ -132,113 +164,31 @@ export function AdminWorkspace() {
               {getRoleDisplayLabel(profile?.role)}
             </span>
           </div>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Gerencie emblemas da comunidade
-            {canManageAdmins ? " e permissões de administradores." : "."}
-          </p>
+          <p className="text-sm text-[var(--text-secondary)]">{t("admin.subtitle")}</p>
         </div>
 
+        {/* Uma linha só, com rolagem lateral no celular (8 abas não cabem em 360 px). */}
         <nav
-          aria-label="Abas do painel administrador"
-          className="inline-flex max-w-full flex-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
+          aria-label={t("admin.tabsLabel")}
+          className="codit-scroll-row -mx-4 px-4 sm:mx-0 sm:px-0"
         >
-          <button
-            type="button"
-            onClick={() => setActiveTab("badges")}
-            aria-current={effectiveTab === "badges" ? "page" : undefined}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-              effectiveTab === "badges"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            Emblemas
-          </button>
-
-          {canManageAdmins ? (
-            <button
-              type="button"
-              onClick={() => setActiveTab("admins")}
-              aria-current={effectiveTab === "admins" ? "page" : undefined}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-                effectiveTab === "admins"
-                  ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              Administradores
-            </button>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("reports")}
-            aria-current={effectiveTab === "reports" ? "page" : undefined}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-              effectiveTab === "reports"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            Denúncias
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("moderation")}
-            aria-current={effectiveTab === "moderation" ? "page" : undefined}
-            className={TAB_CLASS(effectiveTab === "moderation")}
-          >
-            Moderação
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("announcements")}
-            aria-current={effectiveTab === "announcements" ? "page" : undefined}
-            className={TAB_CLASS(effectiveTab === "announcements")}
-          >
-            Avisos
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("lessons")}
-            aria-current={effectiveTab === "lessons" ? "page" : undefined}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-              effectiveTab === "lessons"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            Lições
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("ai")}
-            aria-current={effectiveTab === "ai" ? "page" : undefined}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-              effectiveTab === "ai"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            IA
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("health")}
-            aria-current={effectiveTab === "health" ? "page" : undefined}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-              effectiveTab === "health"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            Saúde
-          </button>
+          <div className="inline-flex gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+            {visibleTabs.map((tab) => {
+              const active = effectiveTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  ref={active ? activeTabRef : undefined}
+                  onClick={() => setActiveTab(tab)}
+                  aria-current={active ? "page" : undefined}
+                  className={TAB_CLASS(active)}
+                >
+                  {t(TAB_LABEL_KEYS[tab])}
+                </button>
+              );
+            })}
+          </div>
         </nav>
       </header>
 

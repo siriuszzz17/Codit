@@ -26,7 +26,12 @@ export class RoadmapServiceError extends Error {
 }
 
 /** Mensagens em português levantadas pelo banco passam direto para a pessoa. */
-function toServiceError(error: unknown, table: string, operation: string): RoadmapServiceError {
+function toServiceError(
+  error: unknown,
+  table: string,
+  operation: string,
+  silent = false,
+): RoadmapServiceError {
   const meta = extractSupabaseErrorMeta(error, {});
   const raw =
     typeof error === "object" && error !== null && "message" in error
@@ -42,7 +47,7 @@ function toServiceError(error: unknown, table: string, operation: string): Roadm
     );
   }
   return new RoadmapServiceError(
-    mapSupabaseDatabaseError(error, { status: meta.status, table, operation }),
+    mapSupabaseDatabaseError(error, { status: meta.status, table, operation, silent }),
     meta.code || undefined,
   );
 }
@@ -62,7 +67,7 @@ export async function listSavedMessageIds(
     .select("message_id")
     .eq("user_id", userId)
     .limit(500);
-  if (error) throw toServiceError(error, "saved_messages", "select");
+  if (error) throw toServiceError(error, "saved_messages", "select", true);
   return new Set((data ?? []).map((row) => row.message_id));
 }
 
@@ -143,7 +148,8 @@ export async function listLiveAnnouncements(
     .or(`ends_at.is.null,ends_at.gt.${now}`)
     .order("starts_at", { ascending: false })
     .limit(5);
-  if (error) throw toServiceError(error, "app_announcements", "select");
+  // Busca em segundo plano (faixa global): erro nunca vira toast.
+  if (error) throw toServiceError(error, "app_announcements", "select", true);
   return (data ?? []) as AppAnnouncementRow[];
 }
 
@@ -270,7 +276,7 @@ export async function getMyStreakFreezes(
     .select("available, last_used_on")
     .eq("user_id", userId)
     .maybeSingle();
-  if (error) throw toServiceError(error, "streak_freezes", "select");
+  if (error) throw toServiceError(error, "streak_freezes", "select", true);
   if (!data) {
     return { available: 1, lastUsedOn: null };
   }
@@ -383,4 +389,36 @@ export async function setDiscussionVote(
     .eq("discussion_id", params.discussionId)
     .eq("user_id", params.userId);
   if (error) throw toServiceError(error, "lesson_discussion_votes", "delete");
+}
+
+// ---------------------------------------------------------------------------
+// Rótulos legíveis para IDs (fila de denúncias, silenciados)
+// ---------------------------------------------------------------------------
+
+/** @usuário por ID. IDs que a RLS esconde simplesmente ficam de fora do mapa. */
+export async function getProfileLabels(
+  ids: readonly string[],
+  client: CoditSupabaseClient,
+): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)].filter(Boolean);
+  if (unique.length === 0) return new Map();
+  const { data } = await client
+    .from("public_profiles")
+    .select("id, username")
+    .in("id", unique.slice(0, 200));
+  return new Map((data ?? []).map((row) => [row.id, `@${row.username}`]));
+}
+
+/** Título por ID de projeto (só os que a pessoa logada pode ler). */
+export async function getProjectLabels(
+  ids: readonly string[],
+  client: CoditSupabaseClient,
+): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)].filter(Boolean);
+  if (unique.length === 0) return new Map();
+  const { data } = await client
+    .from("sandbox_projects")
+    .select("id, title")
+    .in("id", unique.slice(0, 200));
+  return new Map((data ?? []).map((row) => [row.id, row.title]));
 }

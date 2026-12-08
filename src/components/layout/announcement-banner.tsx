@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { isCapacitorAndroid } from "@/lib/app-updater";
 import { isTauriDesktop } from "@/lib/desktop-updater";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import type {
   AppAnnouncementPlatform,
   AppAnnouncementRow,
@@ -70,6 +71,7 @@ function publishBannerHeight(node: HTMLDivElement | null) {
 
 /** Faixa de avisos da equipe (manutenção, novidades), segmentada por plataforma. */
 export function AnnouncementBanner() {
+  const { t } = useI18n();
   const [rows, setRows] = useState<AppAnnouncementRow[]>([]);
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
 
@@ -126,7 +128,7 @@ export function AnnouncementBanner() {
         {current.link_href ? (
           current.link_href.startsWith("/") ? (
             <Link href={current.link_href} className="ml-1.5 font-semibold underline underline-offset-2">
-              Ver mais
+              {t("announcement.more")}
             </Link>
           ) : (
             <a
@@ -135,7 +137,7 @@ export function AnnouncementBanner() {
               rel="noopener noreferrer"
               className="ml-1.5 font-semibold underline underline-offset-2"
             >
-              Ver mais
+              {t("announcement.more")}
             </a>
           )
         ) : null}
@@ -143,8 +145,8 @@ export function AnnouncementBanner() {
       <button
         type="button"
         onClick={() => dismiss(current.id)}
-        aria-label="Dispensar aviso"
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+        aria-label={t("announcement.dismiss")}
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
           <path d="M18 6 6 18M6 6l12 12" />
