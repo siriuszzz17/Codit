@@ -82,7 +82,7 @@ export function LessonMarkdownBlocks({ blocks }: LessonMarkdownBlocksProps) {
         return (
           <pre
             key={index}
-            className="overflow-x-auto rounded-xl border border-border/80 bg-[#0f101a] p-3 font-mono text-xs leading-relaxed text-[#eef0ff] dark:border-white/10"
+            className="overflow-x-auto rounded-xl border border-border/80 bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-[#eef0ff] dark:border-white/10"
           >
             <code>{block.content}</code>
           </pre>

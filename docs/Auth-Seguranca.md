@@ -23,10 +23,10 @@
 
 ### 2.2 Governança `founder` e `admin` (4 Travas Independentes)
 Implementada em `20261204000006_founder_admin_badges_and_nameplates.sql` + `src/modules/auth/role-guards.ts`:
-1. **`CHECK (role <> 'founder' OR lower(email) = 'gustavo.mnf12@gmail.com')`** em `public.profiles`.
+1. **`CHECK (role <> 'founder' OR lower(email) = <e-mail do fundador>)`** em `public.profiles`.
 2. **Índice único parcial `uq_profiles_single_founder`** (`ON public.profiles ((1)) WHERE role = 'founder'`), garantindo matematicamente no máximo 1 fundador no banco.
 3. **Triggers `enforce_founder_on_profile_insert` e `prevent_profile_role_escalation`:** atribuem `founder` automaticamente no cadastro desse e-mail verificado, proíbem remover/rebaixar `founder`, proíbem alterar o e-mail do `founder` e bloqueiam qualquer mudança de `role` fora da RPC `set_user_admin_role` (`codit.founder_role_rpc = '1'`).
-4. **Função `public.is_founder()` (`SECURITY DEFINER`):** cruza `public.profiles` com `auth.users` exigindo `email_confirmed_at IS NOT NULL` e `lower(u.email) = 'gustavo.mnf12@gmail.com'`. Apenas `is_founder()` promove/rebaixa `admin`; `public.is_staff()` (`founder` ou `admin`) gerencia emblemas (`badges`, `user_badges`, bucket `badge-media`).
+4. **Função `public.is_founder()` (`SECURITY DEFINER`):** cruza `public.profiles` com `auth.users` exigindo `email_confirmed_at IS NOT NULL` e `lower(u.email) = <e-mail do fundador>`. Apenas `is_founder()` promove/rebaixa `admin`; `public.is_staff()` (`founder` ou `admin`) gerencia emblemas (`badges`, `user_badges`, bucket `badge-media`).
 
 ---
 

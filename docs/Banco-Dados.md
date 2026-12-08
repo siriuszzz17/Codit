@@ -235,3 +235,8 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - `list_orphan_profile_media(p_min_age_hours, p_limit)` (SECURITY DEFINER, só `service_role`): arquivos de `profile-media` sem referência em `profiles` (avatar, banner, fundo, nameplate) e com 24 h ou mais.
 - `invoke_profile_media_cleanup()` (sem GRANT a clientes): lê URL e segredo do Vault e chama a Edge Function `storage-cleanup` com `pg_net`. Sem os segredos, não faz nada.
 - pg_cron `codit-profile-media-cleanup` às 07:15 UTC. Aplicada em produção em 2026-12-08 e testada ponta a ponta (`200 {"removed":0}`).
+
+## Auditoria v0.1.47 (`20261213000001`–`20261213000003`)
+- `guard_exercise_submission_integrity()` (trigger `BEFORE INSERT` em `exercise_submissions`): quando `passed`, recusa código igual ao `starter_code` (ignora espaços) e recusa a 9ª conclusão com XP em 10 min (`P0001`).
+- `chk_profiles_octopy_status_gif` / `chk_public_profiles_octopy_status_gif`: só `*.giphy.com`, `media.tenor.com` e `c.tenor.com`; valores antigos fora da lista viram `NULL`.
+- Tabela `voice_call_push_rate_limits` (RLS sem políticas) + `consume_voice_call_push_slot(p_user_id, p_conversation_id, p_cooldown_seconds = 10, p_max_conversations_per_hour = 20)`, só `service_role`.

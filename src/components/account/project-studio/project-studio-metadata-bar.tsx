@@ -155,7 +155,7 @@ export function ProjectStudioMetadataBar({
             <div className="space-y-1">
               <label
                 htmlFor="codit-studio-description"
-                className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
                 Descrição curta
               </label>
@@ -173,7 +173,7 @@ export function ProjectStudioMetadataBar({
             <div className="space-y-1">
               <label
                 htmlFor="codit-studio-tag-input"
-                className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
                 Tags ({tags.length}/6)
               </label>
@@ -224,7 +224,7 @@ export function ProjectStudioMetadataBar({
             <div className="space-y-1">
               <label
                 htmlFor="codit-studio-repo"
-                className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
                 Repositório GitHub
               </label>
@@ -241,7 +241,7 @@ export function ProjectStudioMetadataBar({
             <div className="space-y-1">
               <label
                 htmlFor="codit-studio-live"
-                className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
                 Demo / deploy
               </label>

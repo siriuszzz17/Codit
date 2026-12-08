@@ -330,7 +330,7 @@ export function PublicProfileView() {
         >
           Voltar para comunidade
         </Link>
-        <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+        <span className="font-mono text-[11px] text-[var(--text-muted)]">
           Perfil público
         </span>
       </div>

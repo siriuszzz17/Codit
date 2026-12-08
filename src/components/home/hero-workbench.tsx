@@ -153,7 +153,7 @@ export function HeroWorkbench() {
 
         {/* Output real do Sandbox */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-4 py-2.5 font-mono text-xs tracking-tight">
-          <span className="shrink-0 text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
+          <span className="shrink-0 text-[11px] text-[var(--status-success)]">
             stdout
           </span>
           <span className="min-w-0 break-words text-[var(--text-primary)]">

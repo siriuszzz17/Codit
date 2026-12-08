@@ -619,6 +619,22 @@ async function handleVoiceCallPush(
     return jsonResponse({ error: "Você não participa desta conversa." }, 403);
   }
 
+  // O Map em memória só vale dentro de uma instância; o limite real fica no
+  // banco. Se o RPC falhar, segue com o resultado do Map.
+  try {
+    const slotGranted = await callSupabaseRpc<boolean>(
+      supabaseUrl,
+      serviceKey,
+      "consume_voice_call_push_slot",
+      { p_user_id: callerId, p_conversation_id: conversationId },
+    );
+    if (slotGranted === false) {
+      return jsonResponse({ skipped: "rate_limited", callId });
+    }
+  } catch (error) {
+    console.warn("[send-push] consume_voice_call_push_slot failed", error);
+  }
+
   const rawRecipientIds = activeMembers
     .map((m) => m.user_id)
     .filter((id) => id !== callerId && UUID_REGEX.test(id));

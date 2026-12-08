@@ -2460,6 +2460,24 @@ export type Database = {
           },
         ];
       };
+      voice_call_push_rate_limits: {
+        Row: {
+          user_id: string;
+          conversation_id: string;
+          last_sent_at: string;
+        };
+        Insert: {
+          user_id: string;
+          conversation_id: string;
+          last_sent_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          conversation_id?: string;
+          last_sent_at?: string;
+        };
+        Relationships: [];
+      };
       lesson_reviews: {
         Row: LessonReviewRow;
         Insert: {
@@ -3204,6 +3222,15 @@ export type Database = {
           allowed: boolean;
           retry_after_seconds: number;
         };
+      };
+      consume_voice_call_push_slot: {
+        Args: {
+          p_user_id: string;
+          p_conversation_id: string;
+          p_cooldown_seconds?: number;
+          p_max_conversations_per_hour?: number;
+        };
+        Returns: boolean;
       };
       can_collaborate_on_project: {
         Args: {

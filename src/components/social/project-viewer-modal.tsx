@@ -552,7 +552,7 @@ export function ProjectViewerModal({
           >
             <h3
               id="codit-project-comments-title"
-              className="font-mono text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]"
+              className="font-mono text-xs font-medium text-[var(--text-muted)]"
             >
               Comentários ({loadingComments ? "..." : comments.length})
             </h3>

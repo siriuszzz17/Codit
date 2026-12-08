@@ -806,7 +806,7 @@ export function ProjectsWorkspace() {
       >
         <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           <div className="px-3.5 py-2.5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <p className="font-mono text-[11px] text-[var(--text-muted)]">
               Projetos
             </p>
             <p className="mt-0.5 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -815,7 +815,7 @@ export function ProjectsWorkspace() {
           </div>
 
           <div className="px-3.5 py-2.5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <p className="font-mono text-[11px] text-[var(--text-muted)]">
               Linguagens
             </p>
             <div className="mt-0.5 flex items-center gap-2">
@@ -838,7 +838,7 @@ export function ProjectsWorkspace() {
           </div>
 
           <div className="px-3.5 py-2.5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <p className="font-mono text-[11px] text-[var(--text-muted)]">
               Comunidade
             </p>
             <p className="mt-0.5 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -850,7 +850,7 @@ export function ProjectsWorkspace() {
           </div>
 
           <div className="px-3.5 py-2.5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <p className="font-mono text-[11px] text-[var(--text-muted)]">
               Fixados
             </p>
             <p className="mt-0.5 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -861,7 +861,7 @@ export function ProjectsWorkspace() {
 
         {/* Barra de início rápido estilo h-9 */}
         <div className="flex min-h-9 flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5">
-          <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+          <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
             Novo em
           </span>
           <div className="codit-no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">

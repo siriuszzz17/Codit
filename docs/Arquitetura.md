@@ -61,6 +61,10 @@ AuthProvider                        # Sessão PKCE, ensureProfile(), syncNativeA
 | **4. Desktop Windows (Tauri v2)** | `src-tauri/tauri.conf.json` (`security.csp` & `devCsp`) | **Exige** `"dangerousDisableAssetCspModification": ["script-src", "style-src"]` (caso contrário o Tauri injeta nonces que anulam `'unsafe-inline'` e quebram os `<iframe srcdoc>`), além de `ipc:`, `asset.localhost` e domínios do GitHub Releases (`github.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com`) em `connect-src`. |
 | **5. Android WebView (Capacitor)** | `android/app/src/main/java/com/codit/app/MainActivity.java` | CSP injetada nas respostas interceptadas pelo `BridgeWebViewClient`. Se adicionar novo host de avatar, atualizar também `NotificationAvatarLoader.java`, `src/modules/profiles/profile-service.ts` e constraints SQL em `public.profiles`. |
 
+- **Host Supabase fixo (v0.1.47):** as CSPs liberam só `yirtthdqdttxufoxvvml.supabase.co` (https/wss), não `*.supabase.co`. Trocar de projeto Supabase exige atualizar os 4 arquivos com valor literal e `tests/unit/avatar-csp-and-telemetry.test.ts`.
+- **`img-src` de GIF de status:** `*.giphy.com`, `media.tenor.com`, `c.tenor.com`, iguais ao CHECK `chk_profiles_octopy_status_gif` e a `src/modules/profiles/status-gif.ts`.
+- **Por que `script-src 'unsafe-inline'` fica:** o export estático do Next injeta scripts inline sem nonce, e os `iframe srcdoc` dos sandboxes herdam a CSP da página. Tirar exige hashes gerados no build para cada página e outro mecanismo para os sandboxes.
+
 ---
 
 ## 5. Desktop Tauri (`src-tauri/`) & Instalador Octopy (`installer/`)

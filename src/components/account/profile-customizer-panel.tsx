@@ -504,7 +504,7 @@ export function ProfileCustomizerPanel({
                 Texto, emoji e presença ficam no botão Definir status, no topo.
               </p>
               <label className="space-y-1.5 text-xs font-medium text-foreground sm:col-span-3">
-                GIF pequeno (URL HTTPS terminada em .gif)
+                GIF pequeno (link .gif do Giphy ou Tenor)
                 <input
                   type="url"
                   value={draft.octopyStatusGifUrl}
@@ -514,7 +514,7 @@ export function ProfileCustomizerPanel({
                       octopyStatusGifUrl: event.target.value,
                     }))
                   }
-                  placeholder="https://exemplo.com/status.gif"
+                  placeholder="https://media.giphy.com/media/…/giphy.gif"
                   className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
                 />
               </label>

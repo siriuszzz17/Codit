@@ -1,6 +1,7 @@
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import type { OctopyCompanionMood } from "@/lib/supabase/database.types";
 import { getOctopyCompanionMeta } from "@/modules/profiles/profile-themes";
+import { isAllowedStatusGifUrl } from "@/modules/profiles/status-gif";
 
 interface OctopyProfileStatusProps {
   mood: OctopyCompanionMood;
@@ -16,10 +17,7 @@ export function OctopyProfileStatus({
   gifUrl,
 }: OctopyProfileStatusProps) {
   const companion = getOctopyCompanionMeta(mood);
-  const safeGifUrl =
-    gifUrl && /^https:\/\//i.test(gifUrl) && /\.gif(?:$|[?#])/i.test(gifUrl)
-      ? gifUrl
-      : null;
+  const safeGifUrl = isAllowedStatusGifUrl(gifUrl) ? gifUrl : null;
   const customText = text?.trim();
 
   return (

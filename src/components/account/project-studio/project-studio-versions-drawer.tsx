@@ -163,7 +163,7 @@ export function ProjectStudioVersionsDrawer({
                         ? "bg-[var(--status-success)]/15 text-[var(--status-success)]"
                         : line.type === "removed"
                           ? "bg-[var(--status-error)]/15 text-[var(--status-error)]"
-                          : "text-[#C5CAD6]";
+                          : "text-[var(--text-secondary)]";
                     const marker =
                       line.type === "added"
                         ? "+"
@@ -175,10 +175,10 @@ export function ProjectStudioVersionsDrawer({
                         key={`${idx}-${line.type}`}
                         className={`flex whitespace-pre px-2 ${rowClass}`}
                       >
-                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[#666C7A]">
+                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[var(--text-muted)]">
                           {line.oldLineNumber ?? ""}
                         </span>
-                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[#666C7A]">
+                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[var(--text-muted)]">
                           {line.newLineNumber ?? ""}
                         </span>
                         <span className="w-4 shrink-0 select-none font-bold">

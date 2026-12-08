@@ -24,7 +24,8 @@ export interface LocalePreferenceOption {
 export const LOCALE_PREFERENCE_OPTIONS: readonly LocalePreferenceOption[] = [
   { id: "system", nativeLabel: "Auto" },
   { id: "pt-BR", nativeLabel: "Português" },
-  { id: "en", nativeLabel: "English" },
+  // Beta: parte das telas ainda não tem tradução e aparece em português.
+  { id: "en", nativeLabel: "English (beta)" },
 ];
 
 export function normalizeLocaleTag(raw: string | null | undefined): AppLocale {

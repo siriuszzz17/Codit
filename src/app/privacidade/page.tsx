@@ -57,6 +57,13 @@ export default function PrivacyPage() {
           executados no Sandbox rodam isoladamente no navegador do aluno, sem
           acesso à sua sessão ou ao servidor principal.
         </p>
+        <p className="text-sm leading-relaxed text-muted">
+          Avatar, banner, fundo e nameplate do perfil ficam em armazenamento
+          público: quem tiver o link do arquivo consegue abri-lo, inclusive
+          alguém que você bloqueou. Anexos do chat são privados e abrem só por
+          links temporários. O GIF do status vem do Giphy ou do Tenor, que
+          recebem o endereço IP de quem vê o seu perfil.
+        </p>
       </section>
 
       <section className="codit-panel space-y-3 p-5 sm:p-6">

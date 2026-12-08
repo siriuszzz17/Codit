@@ -682,7 +682,7 @@ export function SandboxPreview({
             <div className="space-y-3">
               {pythonResult.stdout ? (
                 <div>
-                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
+                  <p className="mb-1 font-mono text-[11px] text-[var(--status-success)]">
                     stdout
                   </p>
                   <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
@@ -693,7 +693,7 @@ export function SandboxPreview({
 
               {pythonResult.stderr ? (
                 <div>
-                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-error)]">
+                  <p className="mb-1 font-mono text-[11px] text-[var(--status-error)]">
                     stderr
                   </p>
                   <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]">
@@ -1101,7 +1101,7 @@ export function SandboxPreview({
 
               {remoteResult.stdout ? (
                 <div>
-                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
+                  <p className="mb-1 font-mono text-[11px] text-[var(--status-success)]">
                     stdout
                   </p>
                   <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
@@ -1112,7 +1112,7 @@ export function SandboxPreview({
 
               {remoteResult.stderr ? (
                 <div>
-                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-error)]">
+                  <p className="mb-1 font-mono text-[11px] text-[var(--status-error)]">
                     stderr
                   </p>
                   <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]">

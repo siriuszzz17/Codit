@@ -10,12 +10,14 @@ describe("GET /api/v1/health", () => {
 
     const body = (await response.json()) as {
       status: string;
+      scope: string;
       service: string;
       version: string;
       timestamp: string;
     };
 
     expect(body.status).toBe("ok");
+    expect(body.scope).toBe("static");
     expect(body.service).toBe("codit");
     expect(body.version).toBe("0.1.47");
     expect(Number.isNaN(Date.parse(body.timestamp))).toBe(false);

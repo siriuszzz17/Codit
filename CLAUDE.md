@@ -10,7 +10,7 @@ Você está operando no repositório **Codit (`v0.1.47`)**: plataforma educacion
 
 1. **Passo 0 Inegociável — Leia `docs/INDEX.md` primeiro:**
    - Antes de usar `Glob`, `Grep`, `Bash` ou disparar subagentes `Task`/`Explore`, execute `Read("docs/INDEX.md")`.
-   - `docs/INDEX.md` já mapeia todos os 15 domínios de `src/modules/`, 23 pastas de `src/components/`, 16 rotas, 6 Edge Functions, 42 tabelas e 95 suítes unitárias.
+   - `docs/INDEX.md` já mapeia todos os 17 domínios de `src/modules/`, 26 pastas de `src/components/`, 17 rotas, 6 Edge Functions, 58 tabelas e 109 suítes unitárias.
 2. **Navegação Guiada pelo Grafo `docs/`:**
    - A partir da tabela roteadora de `docs/INDEX.md`, abra **apenas** as 1 ou 2 notas relevantes (`docs/STATE.md`, `docs/Arquitetura.md`, `docs/Backend.md`, `docs/Banco-Dados.md`, `docs/Frontend.md`, `docs/Auth-Seguranca.md`, `docs/Capacitor-Android.md`, `docs/Fluxos-Criticos.md`, `docs/DESIGN.md`, `docs/design-system.md`, `docs/call-diagnostics-report.md`).
 3. **Leitura Fatiada de Código (`offset` + `limit`):**
@@ -49,10 +49,10 @@ Verifique suas ferramentas MCP disponíveis no início da sessão:
 2. **Sincronização Obrigatória de CSP em 5 Pontos:**
    - Qualquer alteração em diretivas CSP (`script-src`, `worker-src`, `img-src`, `media-src`, `connect-src`) **deve** ser replicada nos 5 arquivos: `next.config.ts`, `vercel.json`, `src-tauri/tauri.conf.json` (preservando `"dangerousDisableAssetCspModification": ["script-src", "style-src"]`), `android/app/src/main/java/com/codit/app/MainActivity.java` e `scripts/serve-static-out.mjs`.
 3. **Banco, RLS & GUC Guards (`docs/Banco-Dados.md`):**
-   - 100% das 42 tabelas usam RLS + guarda client-side `assertSessionMatchesUserId()` (`src/lib/supabase/session-guard.ts`).
+   - 100% das 58 tabelas usam RLS + guarda client-side `assertSessionMatchesUserId()` (`src/lib/supabase/session-guard.ts`).
    - **Proibido `UPDATE` direto** em colunas protegidas de `public.profiles` (`role`, `email`, `xp_total`, `current_streak`, `badges`, `discord_badges`, `terms_accepted_at`, `privacy_version`, `avatar_path`, `banner_path`, `background_*`, `profile_font`, `nameplate_*`) — o trigger `prevent_profile_role_escalation` bloqueia; use exclusivamente as RPCs `SECURITY DEFINER` (`codit.profile_rpc = '1'`).
    - **Proibido `UPDATE` direto** em `public.chat_conversation_members` (`codit.chat_rpc = '1'`).
-   - Papel `founder` (`gustavo.mnf12@gmail.com`) é único e imutável.
+   - Papel `founder` é único e imutável (garantido no banco; o cliente só lê `profiles.role`, sem e-mail no bundle).
    - Migrações em `supabase/migrations/` são append-only; qualquer nova coluna/RPC exige atualizar `src/lib/supabase/database.types.ts`.
 4. **Canais Realtime Sempre Privados:**
    - Toda instância `.channel(topic, { config: { private: true } })` exige `private: true` (`codit:conv:*`, `codit:call:*`, `codit:user-inbox:*`, `codit:notifications:*`, `codit:collab:*`).

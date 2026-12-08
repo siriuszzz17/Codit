@@ -47,7 +47,7 @@ export function ConsoleList({
   return (
     <div className={`flex min-h-0 flex-col codit-code-surface ${className}`}>
       <div className="flex h-8 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3 font-mono text-[11px]">
-        <span className="uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+        <span className="text-[var(--text-secondary)]">
           console ({logs.length})
         </span>
         {logs.length > 0 ? (

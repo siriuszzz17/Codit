@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => {
-  it("libera https://*.googleusercontent.com em img-src no vercel.json, next.config.ts, tauri.conf.json (csp/devCsp) e MainActivity.java", () => {
+  it("libera https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com em img-src no vercel.json, next.config.ts, tauri.conf.json (csp/devCsp) e MainActivity.java", () => {
     const vercel = JSON.parse(readRepoFile("vercel.json")) as {
       headers: Array<{
         source: string;
@@ -37,11 +37,11 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
     const vercelCsp =
       rootRule?.headers.find((h) => h.key === "Content-Security-Policy")
         ?.value ?? "";
-    expect(extractImgSrc(vercelCsp)).toContain("https://*.googleusercontent.com");
+    expect(extractImgSrc(vercelCsp)).toContain("https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com");
     expect(extractImgSrc(vercelCsp)).not.toContain("lh3.googleusercontent.com");
 
     const nextConfigSource = readRepoFile("next.config.ts");
-    expect(nextConfigSource).toContain("https://*.googleusercontent.com");
+    expect(nextConfigSource).toContain("https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com");
     expect(nextConfigSource).not.toContain("lh3.googleusercontent.com");
 
     const tauriConf = JSON.parse(
@@ -50,13 +50,13 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
       app: { security: { csp: string; devCsp: string } };
     };
     expect(extractImgSrc(tauriConf.app.security.csp)).toContain(
-      "https://*.googleusercontent.com",
+      "https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com",
     );
     expect(extractImgSrc(tauriConf.app.security.csp)).not.toContain(
       "lh3.googleusercontent.com",
     );
     expect(extractImgSrc(tauriConf.app.security.devCsp)).toContain(
-      "https://*.googleusercontent.com",
+      "https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com",
     );
     expect(extractImgSrc(tauriConf.app.security.devCsp)).not.toContain(
       "lh3.googleusercontent.com",
@@ -65,7 +65,7 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
     const mainActivitySource = readRepoFile(
       "android/app/src/main/java/com/codit/app/MainActivity.java",
     );
-    expect(mainActivitySource).toContain("https://*.googleusercontent.com");
+    expect(mainActivitySource).toContain("https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com");
     expect(mainActivitySource).not.toContain("lh3.googleusercontent.com");
 
     const notifAvatarSource = readRepoFile(
@@ -75,25 +75,25 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
     expect(notifAvatarSource).not.toContain("lh3.googleusercontent.com");
   });
 
-  it("libera https://*.supabase.co em media-src no vercel.json, tauri.conf.json e MainActivity.java (notas de voz)", () => {
+  it("libera https://yirtthdqdttxufoxvvml.supabase.co em media-src no vercel.json, tauri.conf.json e MainActivity.java (notas de voz)", () => {
     const extractMediaSrc = (csp: string) =>
       csp.match(/media-src\s+([^;"]+)/i)?.[1] ?? "";
 
     const vercelSource = readRepoFile("vercel.json");
-    expect(extractMediaSrc(vercelSource)).toContain("https://*.supabase.co");
+    expect(extractMediaSrc(vercelSource)).toContain("https://yirtthdqdttxufoxvvml.supabase.co");
 
     const tauriConf = JSON.parse(
       readRepoFile("src-tauri/tauri.conf.json"),
     ) as { app: { security: { csp: string } } };
     expect(extractMediaSrc(tauriConf.app.security.csp)).toContain(
-      "https://*.supabase.co",
+      "https://yirtthdqdttxufoxvvml.supabase.co",
     );
 
     const mainActivitySource = readRepoFile(
       "android/app/src/main/java/com/codit/app/MainActivity.java",
     );
     expect(extractMediaSrc(mainActivitySource)).toContain(
-      "https://*.supabase.co",
+      "https://yirtthdqdttxufoxvvml.supabase.co",
     );
   });
 

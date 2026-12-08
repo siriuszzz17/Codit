@@ -2,14 +2,14 @@
 
 ## 1. Status de Build, Release & Qualidade (`v0.1.47`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.47` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.45"` / `versionCode 45`).
+- **Versão sincronizada em todas as plataformas:** `0.1.47` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.47"` / `versionCode 48`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
   - Desktop Windows: `Codit_0.1.47_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
   - Android: `Codit-mobile.apk` (`versionCode 48`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
-  - **108 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
-  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 70 migrações).
+  - **109 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
+  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 73 migrações).
   - **6 especificações E2E Playwright** (`tests/e2e/*.spec.ts`) servindo o export estático `out/` via `scripts/serve-static-out.mjs` com cabeçalhos/CSP idênticos ao `vercel.json`.
   - **Checks nativos automatizados:** `android-check` (`npm run android:sync` + `./gradlew assembleDebug`) e `tauri-check` (`cargo check` em `src-tauri/`) + testes Rust/Vitest de `installer/`.
 
@@ -20,7 +20,7 @@
 ### 2.1 Autenticação, Governança Staff & Conformidade LGPD
 - **Auth Multiplataforma PKCE:** E-mail/senha + confirmação `token_hash` (`verifyOtp`) e Google OAuth PKCE na Web (`/auth/callback`), Desktop Tauri (`127.0.0.1:43823` → `codit://oauth-callback`) e Android (`/auth/native-callback` → `intent://` / App Links `autoVerify`), bloqueando `#access_token` implícito.
 - **Hierarquia `founder` / `admin` & Emblemas (`20261204000006`, `20261204000007`):**
-  - Papel `founder` único e imutável travado exclusivamente para `gustavo.mnf12@gmail.com` (`CHECK` + índice parcial `uq_profiles_single_founder` + triggers + `is_founder()`).
+  - Papel `founder` único e imutável travado exclusivamente para o e-mail do fundador (`CHECK` + índice parcial `uq_profiles_single_founder` + triggers + `is_founder()`).
   - Rota `/admin` (`AdminWorkspace`) restrita a staff (`is_staff()`): CRUD de emblemas (`badges` + bucket `badge-media` + atribuição em `user_badges` sincronizada no cache `discord_badges`) e promoção/rebaixamento de `admin` exclusiva do `founder` (`set_user_admin_role`, `admin_list_users`).
 - **Consentimento & Direitos LGPD (`20261204000001`, `/privacidade`, `/conta`):**
   - Tabela imutável `public.privacy_consents` + RPC `record_privacy_consent` acionada no cadastro por e-mail e no `PrivacyConsentGate` (modal único para contas OAuth ou atualização de política, sem bloquear `/privacidade` nem exclusão de conta).
@@ -133,3 +133,11 @@
 - 2026-12-08: release `v0.1.45` (`versionCode 46`). Movimento, sons e vibração; trilha Algoritmos + 25 lições; QoL do chat (rascunhos, arrastar/colar, mensagens salvas, desfazer); moderação com silenciar e auditoria; avisos globais; discussão por lição; congelamento de sequência. Migrações `20261211000001`/`20261211000002` aplicadas.
 - 2026-12-08: release `v0.1.46` (`versionCode 47`). Correções da auditoria B1–B10 (erro na primeira abertura, barra piscando, admin e chat no celular, i18n parcial) e +7 lições de HTML/CSS e TypeScript avançado.
 - 2026-12-08: release `v0.1.47` (`versionCode 48`). Mídia de perfil até 3 MB; GIF reduzido e regravado no aparelho; limpeza diária de arquivos sem dono (`storage-cleanup`); badges com cache de 1 ano.
+- 2026-12-08 (branch `fix/audit-v0.1.47`): auditoria v0.1.47.
+  - Antifraude das lições (`20261213000001`): trigger em `exercise_submissions` recusa conclusão com o código inicial e limita 8 conclusões com XP a cada 10 min. A correção segue no cliente; prova real exige rodar os testes no servidor (`code-runner`).
+  - Fundador decidido só por `profiles.role`; o e-mail saiu do bundle e da documentação (continua nas migrações antigas e no histórico do Git).
+  - CSP nos 4 arquivos com valores literais (`next.config.ts`, `vercel.json`, `tauri.conf.json`, `MainActivity.java`): `*.supabase.co` virou `yirtthdqdttxufoxvvml.supabase.co`; `img-src` aceita Giphy e Tenor.
+  - GIF do status só do Giphy ou Tenor (`20261213000002`, `status-gif.ts`); URLs fora da lista são apagadas.
+  - Toques de chamada com limite no banco (`20261213000003`, `consume_voice_call_push_slot`).
+  - Home com trilhas reais, inglês marcado como beta, `robots.txt` e `sitemap.xml`, health com `scope: "static"`, cores e `uppercase` trocados por tokens.
+  - **Pendente:** aplicar as 3 migrações por SQL (não usar `supabase db push`) e republicar `send-push`.

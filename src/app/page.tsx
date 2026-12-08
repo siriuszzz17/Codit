@@ -9,24 +9,24 @@ const LEARNING_PILLARS: ReadonlyArray<{
   description: string;
 }> = [
   {
-    title: "Programação do básico ao avançado",
+    title: "Lógica e algoritmos",
     description:
-      "Fundamentos de lógica, estruturas de dados, desenvolvimento web e Python com exercícios práticos.",
+      "Exercícios de lógica, laços e estruturas de dados corrigidos na hora, com dicas graduais.",
   },
   {
-    title: "Inteligência Artificial aplicada",
+    title: "JavaScript, TypeScript e Python",
     description:
-      "Uso consciente de modelos de linguagem, engenharia de prompts e integração com projetos reais.",
+      "Do básico ao intermediário, com revisão espaçada, desafio diário e o tutor Octopy.",
   },
   {
-    title: "Git, GitHub e boas práticas",
+    title: "HTML e CSS na prática",
     description:
-      "Versionamento limpo, pull requests e organização de código alinhada a times de engenharia.",
+      "Páginas montadas no estúdio, com pré-visualização isolada e arquivos organizados em pastas.",
   },
   {
-    title: "Carreira tech e portfólio",
+    title: "Projetos e certificados",
     description:
-      "Mini-projetos compartilháveis, checklist de currículo e preparação estruturada para entrevistas.",
+      "Projetos compartilháveis na comunidade e certificado verificável ao concluir cada trilha.",
   },
 ];
 
@@ -46,7 +46,7 @@ const ROADMAP_STEPS: ReadonlyArray<{
     code: "02",
     status: "Disponível",
     tone: "success",
-    title: "Trilhas práticas em JS e Python, revisão espaçada, desafio diário e tutor Octopy",
+    title: "Trilhas de JavaScript, TypeScript, Python, HTML/CSS e algoritmos, com revisão espaçada e tutor Octopy",
   },
   {
     code: "03",

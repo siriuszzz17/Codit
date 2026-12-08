@@ -194,7 +194,7 @@ export function LearningAnalyticsDrawer({
                   className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-5 sm:divide-x sm:divide-y-0"
                 >
                   <div className="p-3">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    <p className="font-mono text-[11px] text-[var(--text-muted)]">
                       Conclusão média
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -202,7 +202,7 @@ export function LearningAnalyticsDrawer({
                     </p>
                   </div>
                   <div className="p-3">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    <p className="font-mono text-[11px] text-[var(--text-muted)]">
                       Retenção média
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -210,7 +210,7 @@ export function LearningAnalyticsDrawer({
                     </p>
                   </div>
                   <div className="p-3">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    <p className="font-mono text-[11px] text-[var(--text-muted)]">
                       Tentativas médias
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -218,7 +218,7 @@ export function LearningAnalyticsDrawer({
                     </p>
                   </div>
                   <div className="p-3">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    <p className="font-mono text-[11px] text-[var(--text-muted)]">
                       Tempo médio
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -226,7 +226,7 @@ export function LearningAnalyticsDrawer({
                     </p>
                   </div>
                   <div className="p-3">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                    <p className="font-mono text-[11px] text-[var(--text-muted)]">
                       Nível médio Octopy
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -256,7 +256,7 @@ export function LearningAnalyticsDrawer({
                 />
               ) : (
                 <section aria-label="Funil por lição" className="space-y-3">
-                  <h3 className="font-mono text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  <h3 className="font-mono text-xs font-medium text-[var(--text-muted)]">
                     Funil por lição ({rows.length})
                   </h3>
 
