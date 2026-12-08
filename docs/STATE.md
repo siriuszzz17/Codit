@@ -1,15 +1,15 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.44`)
+## 1. Status de Build, Release & Qualidade (`v0.1.45`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.44` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.44"` / `versionCode 45`).
+- **Versão sincronizada em todas as plataformas:** `0.1.45` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.45"` / `versionCode 45`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.44_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 45`).
+  - Desktop Windows: `Codit_0.1.45_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 46`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
-  - **100 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
-  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 62 migrações).
+  - **108 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
+  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 67 migrações).
   - **6 especificações E2E Playwright** (`tests/e2e/*.spec.ts`) servindo o export estático `out/` via `scripts/serve-static-out.mjs` com cabeçalhos/CSP idênticos ao `vercel.json`.
   - **Checks nativos automatizados:** `android-check` (`npm run android:sync` + `./gradlew assembleDebug`) e `tauri-check` (`cargo check` em `src-tauri/`) + testes Rust/Vitest de `installer/`.
 
@@ -61,7 +61,7 @@
   - `remote_judge0` / `remote_piston`: proxy autenticado `code-runner` para `nodejs`, `java`, `csharp`, `cpp`, `go`, `rust` e `php`, com estado explícito `service_not_configured` quando não há secrets de provedor remoto.
 - **Colaboração em Tempo Real (`20261203000006`):** CRDT Yjs + `y-codemirror.next` (`SupabaseYjsProvider`) sobre canal privado `codit:collab:<projectId>` (até 4 colaboradores simultâneos, cursores/presença em `CollabPresenceBar`, convites/revogação via RPCs e corte automático por `user_blocks`).
 
-- **Roadmap de qualidade (branch `feat/roadmap-quality-pass`, migrações `20261211000001`/`20261211000002` ainda não aplicadas):** trilha Algoritmos + 25 lições; discussão por lição com spoiler (`LessonDiscussionPanel`); congelamento de sequência; card "Onde você travou" em `/trilhas` (`src/modules/roadmap/practice.ts`).
+- **Roadmap de qualidade (`v0.1.45`, migrações `20261211000001`/`20261211000002` aplicadas em 2026-12-08):** trilha Algoritmos + 25 lições; discussão por lição com spoiler (`LessonDiscussionPanel`); congelamento de sequência; card "Onde você travou" em `/trilhas` (`src/modules/roadmap/practice.ts`).
 
 ### 2.5 Comunidade, Mensagens Ricas, Voz, WebRTC & Push
 - **Comunidade (`/comunidade`, `20261203000002`):** paginação por cursor, ordenação `recent` / `most_liked` (`likes_count`), busca `@username`, ranking semanal de XP entre amigos aceitos sem expor PII (`get_friends_weekly_xp_ranking`), curtidas/comentários, bloqueio bilateral (`user_blocks`) e denúncias (`moderation_reports`).
@@ -70,8 +70,8 @@
   - Respostas (`reply_to_message_id`), edição de mensagens próprias (`edit_chat_message`), recibos de leitura (`last_read_at`), 6 reações, busca na conversa, grupos (`<= 10` membros) e layout `.codit-messages-viewport` com compositor compacto (`+`) e cabeçalho enxuto (`Voz`, `Vídeo`, menu `⋮`).
 - **Chamadas WebRTC Resilientes & Diagnóstico (`v0.1.27`, Épico 6 Etapa 1):**
   - Malha polite-peer de áudio, câmera e tela (Web `getDisplayMedia` + Android `ScreenCaptureService`), fila de sinais pré-presence, confirmação de envio, watchdog de renegociação/ICE restart, timeout `60s` (`call_sessions`), `CallForegroundService` no Android, credenciais TURN temporárias via `turn-credentials` e telemetria `getStats()` zero-PII (`call-telemetry.ts`, auditável em [[call-diagnostics-report]]).
-- **QoL do chat (`feat/roadmap-quality-pass`):** rascunho por conversa (`use-conversation-draft.ts`), colar/arrastar arquivos, ``` vira mensagem de código, formatação inline (`inline-format.ts`), mensagens salvas sincronizadas (`SavedMessagesDrawer`) e apagar com "Desfazer" (`emitUndoableToast`).
-- **Admin e retenção (`feat/roadmap-quality-pass`):** abas Moderação (silenciar temporário + auditoria só do founder) e Avisos (`AnnouncementBanner` global por plataforma); `WhatsNewDialog` uma vez por atualização; sons/vibração/movimento (`src/lib/feedback/`, `docs/design-system.md`).
+- **QoL do chat (`v0.1.45`):** rascunho por conversa (`use-conversation-draft.ts`), colar/arrastar arquivos, ``` vira mensagem de código, formatação inline (`inline-format.ts`), mensagens salvas sincronizadas (`SavedMessagesDrawer`) e apagar com "Desfazer" (`emitUndoableToast`).
+- **Admin e retenção (`v0.1.45`):** abas Moderação (silenciar temporário + auditoria só do founder) e Avisos (`AnnouncementBanner` global por plataforma); `WhatsNewDialog` uma vez por atualização; sons/vibração/movimento (`src/lib/feedback/`, `docs/design-system.md`).
 - **Notificações & Push Multiplataforma (`20261203000005`):**
   - Centro in-app (`notifications`), Android FCM HTTP v1 `data-only` com `RemoteInput` offline (`NativeSessionStore`) e Web Push VAPID RFC 8291 (`aes128gcm` em `send-push/web-push.ts` + `sw.js`), expondo `webPushConfigStatus` (`configured`/`missing_vapid`/`unsupported`) e opção `hidePushPreview`.
 
@@ -128,3 +128,4 @@
 - 2026-12-07: jogo atual no perfil (`modules/profiles/activity.ts`). Tauri detecta por lista fixa de processos (`src-tauri/src/activity.rs`, opt-in no modal de status); Web/Android usam nome manual. Atividade vence em 5 min sem reenvio. Migração `20261209000001` aplicada no remoto. Release `v0.1.42` (`versionCode 43`).
 - 2026-12-07: nameplate ocupa todo o painel do usuário; banner do perfil menor no desktop (`18/5`, presets `h-48`); links clicáveis nas mensagens; bandeja de downloads in-app (anexos, exportação JSON, projetos). Release `v0.1.43` (`versionCode 44`).
 - 2026-12-07: promoção/revogação de admin corrigida (`20261209000002`, erro `42804` em `set_user_admin_role`), aplicada em produção.
+- 2026-12-08: release `v0.1.45` (`versionCode 46`). Movimento, sons e vibração; trilha Algoritmos + 25 lições; QoL do chat (rascunhos, arrastar/colar, mensagens salvas, desfazer); moderação com silenciar e auditoria; avisos globais; discussão por lição; congelamento de sequência. Migrações `20261211000001`/`20261211000002` aplicadas.

@@ -224,4 +224,4 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - **`app_announcements`**: avisos com tom, plataformas (`web`/`desktop`/`android`), janela `starts_at`/`ends_at` e link (`/` ou `https://`). Leitura pública só do que está no ar; escrita só staff.
 - **`streak_freezes`**: trigger `apply_streak_freeze()` (BEFORE UPDATE de `current_streak`/`last_activity_date`) mantém a sequência quando falta exatamente 1 dia e há congelamento; ganha +1 a cada 7 dias seguidos (máx. 2). Sem linha = 1 disponível.
 - **`lesson_discussions`** (FK `user_id` → `profiles`, flag `is_spoiler`) e **`lesson_discussion_votes`** (não vota no próprio). Leitura respeita `are_users_blocked`; apagar: autor ou staff.
-- Validado em PGlite com stubs do Supabase (idempotente; congelamento, silêncio e auditoria conferidos). **Não aplicado em produção.**
+- Validado em PGlite com stubs do Supabase e aplicado em produção em 2026-12-08 via `scripts/apply-migrations.mjs` (`20261210000001` só registrada com `baseline`: já estava no banco).
