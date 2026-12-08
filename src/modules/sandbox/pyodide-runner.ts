@@ -6,7 +6,24 @@ import {
 } from "@/modules/learning/assert-runner";
 import type { LessonTestCase } from "@/modules/learning/learning-schemas";
 
-export const PYODIDE_CDN_BASE = "https://cdn.jsdelivr.net/pyodide/v0.27.4/full/";
+export const PYODIDE_VERSION = "0.27.4";
+export const PYODIDE_CDN_BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+/** Caminho servido pelo build web (scripts/copy-pyodide.mjs); desktop/Android usam o CDN. */
+export const PYODIDE_SELF_HOSTED_PATH = `/pyodide/v${PYODIDE_VERSION}/full/`;
+
+/**
+ * Base do runtime Pyodide: no build web serve do próprio domínio (redes escolares
+ * costumam bloquear CDNs); o worker cai para o CDN se o arquivo local falhar.
+ */
+export function resolvePyodideBase(
+  selfHosted: boolean = process.env.NEXT_PUBLIC_PYODIDE_SELF_HOSTED === "1",
+  origin: string | null = typeof window !== "undefined" ? window.location.origin : null,
+): string {
+  if (!selfHosted || !origin || !/^https?:\/\//.test(origin)) {
+    return PYODIDE_CDN_BASE;
+  }
+  return `${origin}${PYODIDE_SELF_HOSTED_PATH}`;
+}
 export const PYODIDE_WORKER_URL = "/workers/pyodide-runner.worker.js";
 export const PYODIDE_SANDBOX_SOURCE = "codit-pyodide-sandbox";
 /** RN-202: Watchdog obrigatório de 5s com worker.terminate(). */
@@ -116,8 +133,10 @@ function createSandboxedIframePyodideWorker(): PyodideWorkerLike {
   iframe.setAttribute("aria-hidden", "true");
   iframe.style.display = "none";
 
-  const bridgeCsp =
-    "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.27.4/full/; worker-src blob:; connect-src https://cdn.jsdelivr.net/pyodide/v0.27.4/full/;";
+  const pyodideBase = resolvePyodideBase();
+  const pyodideSources =
+    pyodideBase === PYODIDE_CDN_BASE ? PYODIDE_CDN_BASE : `${pyodideBase} ${PYODIDE_CDN_BASE}`;
+  const bridgeCsp = `default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' ${pyodideSources}; worker-src blob:; connect-src ${pyodideSources};`;
 
   iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="${bridgeCsp}" /></head><body><script>
 (function(){
@@ -441,7 +460,7 @@ export async function runPythonCode(
       code,
       ...(options?.files ? { files: options.files } : {}),
       ...(options?.entryFile ? { entryFile: options.entryFile } : {}),
-      cdnBase: options?.cdnBase ?? PYODIDE_CDN_BASE,
+      cdnBase: options?.cdnBase ?? resolvePyodideBase(),
     });
   });
 }
@@ -562,7 +581,7 @@ export async function runPythonTrace(
       runId,
       code,
       expression,
-      cdnBase: options?.cdnBase ?? PYODIDE_CDN_BASE,
+      cdnBase: options?.cdnBase ?? resolvePyodideBase(),
     });
   });
 }
@@ -717,7 +736,7 @@ export async function runPythonLessonAssertions(
       type: "run",
       runId,
       userCode,
-      cdnBase: options?.cdnBase ?? PYODIDE_CDN_BASE,
+      cdnBase: options?.cdnBase ?? resolvePyodideBase(),
       testCases: testCases.map((tc) => ({
         id: tc.id,
         label: tc.label,

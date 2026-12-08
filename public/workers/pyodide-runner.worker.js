@@ -54,15 +54,32 @@ function truncateUtf8(text, maxBytes) {
   return { text: value.slice(0, maxBytes), truncated: true };
 }
 
-async function ensurePyodide(runId) {
-  if (pyodideInstance) {
-    return pyodideInstance;
-  }
-  var base = PYODIDE_CDN_BASE;
+// Só aceita a cópia própria da mesma versão (build web) além do CDN fixo.
+var PYODIDE_SELF_HOSTED_BASE_PATTERN = /^https?:\/\/[^/?#]+\/pyodide\/v0\.27\.4\/full\/$/;
+
+async function loadPyodideFrom(runId, base) {
   postProgress(runId, "downloading", 25, "Baixando runtime Python (Pyodide)...");
   importScripts(base + "pyodide.js");
   postProgress(runId, "initializing", 65, "Inicializando interpretador Python (WASM)...");
-  pyodideInstance = await loadPyodide({ indexURL: base });
+  return await loadPyodide({ indexURL: base });
+}
+
+async function ensurePyodide(runId, requestedBase) {
+  if (pyodideInstance) {
+    return pyodideInstance;
+  }
+  var base =
+    typeof requestedBase === "string" && PYODIDE_SELF_HOSTED_BASE_PATTERN.test(requestedBase)
+      ? requestedBase
+      : PYODIDE_CDN_BASE;
+  try {
+    pyodideInstance = await loadPyodideFrom(runId, base);
+  } catch (error) {
+    if (base === PYODIDE_CDN_BASE) {
+      throw error;
+    }
+    pyodideInstance = await loadPyodideFrom(runId, PYODIDE_CDN_BASE);
+  }
   postProgress(runId, "ready", 100, "Python pronto.");
   return pyodideInstance;
 }

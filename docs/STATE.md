@@ -142,3 +142,4 @@
   - Home com trilhas reais, inglês marcado como beta, `robots.txt` e `sitemap.xml`, health com `scope: "static"`, cores e `uppercase` trocados por tokens.
   - Aplicado em produção em 2026-12-08: as 3 migrações via `scripts/apply-migrations.mjs` (73/73), `send-push` v33 (`--no-verify-jwt`). Trigger e RPC testados numa transação desfeita. O trigger ignora lições sem testes (2 lições Python têm código inicial igual à solução).
   - Auth em produção: `minimum_password_length = 8` (igual ao cliente) e `secure_password_change = true`. `enable_confirmations` já era `true` em produção; o `false` do `config.toml` vale só para o ambiente local.
+  - Pyodide hospedado no próprio domínio só na web (`scripts/copy-pyodide.mjs` como `postbuild`, ligado por `VERCEL=1` ou `CODIT_SELF_HOST_PYODIDE=1`), com o CDN como reserva. Testado num navegador real com o jsdelivr bloqueado. Tradução completa e divisão dos componentes grandes ficaram para depois, por decisão do usuário.
