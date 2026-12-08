@@ -237,6 +237,6 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - pg_cron `codit-profile-media-cleanup` às 07:15 UTC. Aplicada em produção em 2026-12-08 e testada ponta a ponta (`200 {"removed":0}`).
 
 ## Auditoria v0.1.47 (`20261213000001`–`20261213000003`)
-- `guard_exercise_submission_integrity()` (trigger `BEFORE INSERT` em `exercise_submissions`): quando `passed`, recusa código igual ao `starter_code` (ignora espaços) e recusa a 9ª conclusão com XP em 10 min (`P0001`).
+- `guard_exercise_submission_integrity()` (trigger `BEFORE INSERT` em `exercise_submissions`): quando `passed` e a lição tem casos de teste, recusa código igual ao `starter_code` (ignora espaços) e recusa a 9ª conclusão com XP em 10 min (`P0001`).
 - `chk_profiles_octopy_status_gif` / `chk_public_profiles_octopy_status_gif`: só `*.giphy.com`, `media.tenor.com` e `c.tenor.com`; valores antigos fora da lista viram `NULL`.
 - Tabela `voice_call_push_rate_limits` (RLS sem políticas) + `consume_voice_call_push_slot(p_user_id, p_conversation_id, p_cooldown_seconds = 10, p_max_conversations_per_hour = 20)`, só `service_role`.

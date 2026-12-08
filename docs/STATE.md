@@ -140,4 +140,5 @@
   - GIF do status só do Giphy ou Tenor (`20261213000002`, `status-gif.ts`); URLs fora da lista são apagadas.
   - Toques de chamada com limite no banco (`20261213000003`, `consume_voice_call_push_slot`).
   - Home com trilhas reais, inglês marcado como beta, `robots.txt` e `sitemap.xml`, health com `scope: "static"`, cores e `uppercase` trocados por tokens.
-  - **Pendente:** aplicar as 3 migrações por SQL (não usar `supabase db push`) e republicar `send-push`.
+  - Aplicado em produção em 2026-12-08: as 3 migrações via `scripts/apply-migrations.mjs` (73/73), `send-push` v33 (`--no-verify-jwt`). Trigger e RPC testados numa transação desfeita. O trigger ignora lições sem testes (2 lições Python têm código inicial igual à solução).
+  - Auth em produção: `minimum_password_length = 8` (igual ao cliente) e `secure_password_change = true`. `enable_confirmations` já era `true` em produção; o `false` do `config.toml` vale só para o ambiente local.
