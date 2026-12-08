@@ -1060,3 +1060,319 @@ html[data-strong-focus="true"] :where(a, button, input, select, textarea, summar
     animation: none;
   }
 }
+
+/* ============================================================================
+   Movimento (docs/design-system.md › Movimento)
+   Entradas desaceleram (ease-out), saídas são mais curtas que entradas.
+   Tudo aqui usa `translate`/`scale`/`opacity` com fill `backwards`, para não
+   sobrescrever transforms dos componentes depois que a animação termina.
+   ============================================================================ */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* Mola suave (~6% de overshoot), sem biblioteca. */
+  --ease-spring: linear(
+    0, 0.06 3.4%, 0.23 7.4%, 0.48 12.3%, 0.75 18.4%, 0.93 24.6%, 1.03 31%,
+    1.06 37%, 1.05 44%, 1.02 53%, 1 64%, 0.995 76%, 1
+  );
+  --dur-press: 90ms;
+  --dur-fast: 160ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+}
+
+/* Clique: o botão afunda levemente enquanto pressionado. */
+button:not(:disabled):not([data-no-press]):active,
+[role="button"]:not([aria-disabled="true"]):not([data-no-press]):active {
+  scale: 0.97;
+  transition: scale var(--dur-press) var(--ease-out);
+}
+
+/* Overlays (modais, drawers, folhas): o fundo escurece e o painel chega do
+   lado de onde vem. Cobre todos os overlays `fixed inset-0 bg-black/*`. */
+.fixed.inset-0[class*="bg-black/"] {
+  animation: codit-backdrop-in var(--dur-base) var(--ease-out) backwards;
+}
+
+.fixed.inset-0[class*="bg-black/"] > :not([aria-hidden="true"]) {
+  animation: codit-panel-in 260ms var(--ease-out) backwards;
+}
+
+.fixed.inset-0.justify-end[class*="bg-black/"] > :not([aria-hidden="true"]) {
+  animation-name: codit-drawer-in;
+  animation-duration: var(--dur-slow);
+}
+
+@media (max-width: 639px) {
+  .fixed.inset-0.items-end[class*="bg-black/"] > :not([aria-hidden="true"]) {
+    animation-name: codit-sheet-in;
+    animation-duration: var(--dur-slow);
+  }
+}
+
+/* Menus suspensos nascem do gatilho. */
+[role="menu"] {
+  animation: codit-pop-in var(--dur-fast) var(--ease-out) backwards;
+  transform-origin: top;
+}
+
+@keyframes codit-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes codit-panel-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 6px;
+  }
+}
+
+@keyframes codit-drawer-in {
+  from {
+    opacity: 0.4;
+    translate: 48px 0;
+  }
+}
+
+@keyframes codit-sheet-in {
+  from {
+    opacity: 0.6;
+    translate: 0 40px;
+  }
+}
+
+@keyframes codit-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 -4px;
+  }
+}
+
+/* Toasts entram com mola pela direita (pela parte de cima no celular). */
+.codit-toast {
+  animation: codit-toast-in 340ms var(--ease-spring) backwards;
+}
+
+@keyframes codit-toast-in {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+    scale: 0.98;
+  }
+}
+
+@media (max-width: 639px) {
+  @keyframes codit-toast-in {
+    from {
+      opacity: 0;
+      translate: 0 -16px;
+    }
+  }
+}
+
+/* Itens que chegam numa lista viva (mensagem nova, notificação). */
+.codit-enter {
+  animation: codit-enter var(--dur-base) var(--ease-out) backwards;
+}
+
+@keyframes codit-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* Lista que aparece como lista: atraso por item via --i (máx. ~10 itens). */
+.codit-stagger > * {
+  animation: codit-enter var(--dur-base) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 40ms);
+}
+
+/* Reação/emblema/contador que acabou de mudar. */
+.codit-pop {
+  animation: codit-pop 380ms var(--ease-spring) backwards;
+}
+
+@keyframes codit-pop {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+
+/* Falha: um tremor curto, uma vez. */
+.codit-shake {
+  animation: codit-shake 320ms var(--ease-out);
+}
+
+@keyframes codit-shake {
+  20% {
+    translate: -3px 0;
+  }
+  40% {
+    translate: 3px 0;
+  }
+  60% {
+    translate: -2px 0;
+  }
+  80% {
+    translate: 1px 0;
+  }
+}
+
+/* Marca de aprovado desenhada (SVG com pathLength="1"). */
+.codit-check-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: codit-check-draw 360ms var(--ease-out) forwards;
+  animation-delay: var(--check-delay, 0ms);
+}
+
+@keyframes codit-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Skeleton → conteúdo sem corte seco. */
+.codit-fade-in {
+  animation: codit-backdrop-in var(--dur-fast) var(--ease-out) backwards;
+}
+
+/* Indicador de digitação: três pontos em onda. */
+.codit-typing-dot {
+  animation: codit-typing 1.1s var(--ease-out) infinite;
+}
+
+.codit-typing-dot:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.codit-typing-dot:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+@keyframes codit-typing {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+    opacity: 0.45;
+  }
+  30% {
+    translate: 0 -3px;
+    opacity: 1;
+  }
+}
+
+/* Números que contam (XP, sequência, contadores) não dançam de largura. */
+.codit-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Superfícies do navegador no tom do tema. */
+::selection {
+  background: color-mix(in srgb, var(--accent-primary) 30%, transparent);
+  color: inherit;
+}
+
+:where(input, textarea, [contenteditable="true"]) {
+  caret-color: var(--accent-primary);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  transition: outline-offset var(--dur-fast) var(--ease-out);
+}
+
+/* Troca de rota (React <ViewTransition> em AppShell). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(.codit-page-out) {
+  animation: codit-page-out 120ms var(--ease-in) both;
+}
+
+::view-transition-new(.codit-page-in) {
+  animation: codit-page-in var(--dur-base) var(--ease-out) 60ms both;
+}
+
+::view-transition-group(.codit-pill) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out);
+}
+
+@keyframes codit-page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes codit-page-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* Celebração (lição concluída, trilha, nível). */
+.codit-celebrate-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+
+/* Reduzir animações: troca deslocamento/escala por opacidade, sem tirar o feedback. */
+@media (prefers-reduced-motion: reduce) {
+  .fixed.inset-0[class*="bg-black/"] > :not([aria-hidden="true"]),
+  [role="menu"],
+  .codit-toast,
+  .codit-enter,
+  .codit-stagger > *,
+  .codit-pop,
+  .codit-shake,
+  .codit-typing-dot {
+    animation: none;
+  }
+  .codit-check-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  button:active,
+  [role="button"]:active {
+    scale: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .codit-celebrate-layer {
+    display: none;
+  }
+}
+
+html[data-reduce-motion="true"] .codit-check-draw {
+  stroke-dashoffset: 0;
+}
+
+html[data-reduce-motion="true"] button:active,
+html[data-reduce-motion="true"] [role="button"]:active {
+  scale: none;
+}
+
+html[data-reduce-motion="true"]::view-transition-group(*),
+html[data-reduce-motion="true"]::view-transition-old(*),
+html[data-reduce-motion="true"]::view-transition-new(*) {
+  animation: none !important;
+}
+
+html[data-reduce-motion="true"] .codit-celebrate-layer {
+  display: none;
+}

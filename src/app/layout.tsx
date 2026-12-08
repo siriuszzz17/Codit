@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { PresenceHeartbeat } from "@/components/profile/presence-heartbeat";
 import { DownloadTray } from "@/components/downloads/download-tray";
+import { UiFeedbackBridge } from "@/components/feedback/ui-feedback-bridge";
 import { Geist, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { AppShell } from "@/components/layout/top-navbar";
 import { GlobalCallOverlay } from "@/components/messaging/global-call-overlay";
@@ -112,6 +113,7 @@ export default function RootLayout({
                     <PrivacyConsentGate />
                     <MfaGate />
                     <NotificationToastViewport />
+                    <UiFeedbackBridge />
                     <GlobalCallOverlay />
                     <AppShell>{children}</AppShell>
                   </div>

@@ -15,6 +15,7 @@ import {
   isTablePrivilegeError,
   mapSupabaseDatabaseError,
 } from "@/lib/supabase/errors";
+import { uiFeedback } from "@/lib/feedback/ui-feedback";
 import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
 import {
   createDefaultNotificationPreferences,
@@ -546,50 +547,11 @@ export function writeLocalTransientAlerts(
   }
 }
 
-export function playNotificationChime(): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as Window & { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) {
-      return;
-    }
-
-    const context = new AudioCtx();
-    const now = context.currentTime;
-    const notes = [587.33, 880];
-
-    notes.forEach((frequency, index) => {
-      const oscillator = context.createOscillator();
-      const gainNode = context.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(frequency, now + index * 0.09);
-      gainNode.gain.setValueAtTime(0.0001, now + index * 0.09);
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.05,
-        now + index * 0.09 + 0.02,
-      );
-      gainNode.gain.exponentialRampToValueAtTime(
-        0.0001,
-        now + index * 0.09 + 0.22,
-      );
-      oscillator.connect(gainNode);
-      gainNode.connect(context.destination);
-      oscillator.start(now + index * 0.09);
-      oscillator.stop(now + index * 0.09 + 0.24);
-    });
-
-    setTimeout(() => {
-      void context.close().catch(() => undefined);
-    }, 600);
-  } catch {
-    // Web Audio indisponível ou bloqueado sem gesto prévio.
-  }
+export function playNotificationChime(
+  kind: "receive" | "mention" = "receive",
+): void {
+  // Som sintetizado da categoria "Mensagens" (Configurações > Sons e vibração).
+  uiFeedback(kind, { noHaptic: true });
 }
 
 export function hasStudiedToday(

@@ -1,0 +1,155 @@
+"use client";
+
+import {
+  SecondaryButton,
+  SettingsGroupTitle,
+  SettingsPanel,
+  SliderRow,
+  ToggleRow,
+} from "@/components/settings/settings-controls";
+import { playUiSound, type UiFeedbackEvent } from "@/lib/feedback/ui-feedback";
+import {
+  feedbackPrefsStore,
+  isDefaultFeedbackPrefs,
+  type FeedbackSoundCategory,
+} from "@/modules/settings/feedback-settings";
+
+const CATEGORY_ROWS: ReadonlyArray<{
+  key: FeedbackSoundCategory;
+  label: string;
+  description: string;
+  sample: UiFeedbackEvent;
+}> = [
+  {
+    key: "messages",
+    label: "Mensagens",
+    description: "Enviar, receber e ser mencionado.",
+    sample: "receive",
+  },
+  {
+    key: "calls",
+    label: "Chamadas",
+    description: "Entrar, sair, mutar e desmutar.",
+    sample: "callJoin",
+  },
+  {
+    key: "learning",
+    label: "Aprendizado",
+    description: "Teste aprovado, lição concluída e subida de nível.",
+    sample: "complete",
+  },
+  {
+    key: "interface",
+    label: "Cliques e interruptores",
+    description: "Um tique bem baixo a cada clique.",
+    sample: "toggleOn",
+  },
+];
+
+let lastPreviewAt = 0;
+
+function previewVolume(volume: number) {
+  const now = Date.now();
+  if (now - lastPreviewAt < 120) {
+    return;
+  }
+  lastPreviewAt = now;
+  playUiSound("tap", volume);
+}
+
+export function FeedbackSettingsPanel() {
+  const prefs = feedbackPrefsStore.useValue();
+  const soundsOff = !prefs.soundsEnabled;
+
+  return (
+    <SettingsPanel
+      title="Sons e vibração"
+      description="Sons curtos gerados no próprio aparelho, sem baixar arquivos. Valem só neste aparelho."
+      actions={
+        <SecondaryButton
+          onClick={() => feedbackPrefsStore.reset()}
+          disabled={isDefaultFeedbackPrefs(prefs)}
+        >
+          Restaurar padrões
+        </SecondaryButton>
+      }
+    >
+      <div className="grid gap-3 lg:grid-cols-2">
+        <ToggleRow
+          label="Sons da interface"
+          description="Desligar aqui silencia todas as categorias abaixo. O toque de chamada não muda."
+          checked={prefs.soundsEnabled}
+          onChange={(soundsEnabled) =>
+            feedbackPrefsStore.update({ soundsEnabled })
+          }
+        />
+        <SliderRow
+          label="Volume"
+          value={prefs.volume}
+          min={0}
+          max={100}
+          step={5}
+          unit="%"
+          disabled={soundsOff}
+          onChange={(volume) => {
+            feedbackPrefsStore.update({ volume });
+            previewVolume(volume);
+          }}
+        />
+      </div>
+
+      <SettingsGroupTitle>Categorias</SettingsGroupTitle>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {CATEGORY_ROWS.map((row) => (
+          <div key={row.key} className="flex items-stretch gap-2">
+            <div className="min-w-0 flex-1">
+              <ToggleRow
+                label={row.label}
+                description={row.description}
+                checked={prefs[row.key]}
+                disabled={soundsOff}
+                onChange={(enabled) =>
+                  feedbackPrefsStore.update({ [row.key]: enabled })
+                }
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => playUiSound(row.sample, prefs.volume)}
+              disabled={soundsOff || prefs.volume === 0}
+              aria-label={`Ouvir exemplo: ${row.label}`}
+              title="Ouvir"
+              className="flex w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:opacity-40"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M11 5 6 9H2v6h4l5 4V5z" />
+                <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                <path d="M19 5a10 10 0 0 1 0 14" />
+              </svg>
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <SettingsGroupTitle>Vibração</SettingsGroupTitle>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <ToggleRow
+          label="Vibrar ao interagir"
+          description="Toques curtos ao ligar opções, enviar mensagens, acertar ou errar testes. Só em celulares."
+          checked={prefs.haptics}
+          onChange={(haptics) => feedbackPrefsStore.update({ haptics })}
+        />
+      </div>
+    </SettingsPanel>
+  );
+}

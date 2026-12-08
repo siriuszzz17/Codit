@@ -115,6 +115,12 @@ interface MessageThreadPanelProps {
   onCancelPendingMessage?: (clientId: string) => void;
 }
 
+/** Mensagem que acabou de chegar (enviada ou recebida agora) entra animada. */
+function isFreshMessage(createdAt: string): boolean {
+  const created = Date.parse(createdAt);
+  return !Number.isNaN(created) && Math.abs(Date.now() - created) < 4_000;
+}
+
 export function MessageThreadPanel({
   pendingMessages = [],
   onCancelPendingMessage,
@@ -895,7 +901,7 @@ export function MessageThreadPanel({
                 data-message-id={message.id}
                 className={`space-y-1 rounded-xl transition-colors ${
                   isHighlighted ? "bg-accent-soft/60 ring-1 ring-accent" : ""
-                }`}
+                } ${isFreshMessage(message.created_at) ? "codit-enter" : ""}`}
               >
                 {showDateDivider ? (
                   <div className="flex justify-center py-2.5">
@@ -1307,9 +1313,13 @@ export function MessageThreadPanel({
         ))}
 
         {typingLabel ? (
-          <div className="flex items-center gap-2 pl-9 pt-1">
-            <span className="inline-flex items-center gap-1 rounded-lg bg-surface-muted px-3 py-1.5 text-[11px] font-medium text-muted">
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted" />
+          <div className="codit-enter flex items-center gap-2 pl-9 pt-1">
+            <span className="inline-flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-1.5 text-[11px] font-medium text-muted">
+              <span aria-hidden="true" className="inline-flex items-center gap-0.5">
+                <span className="codit-typing-dot h-1.5 w-1.5 rounded-full bg-current" />
+                <span className="codit-typing-dot h-1.5 w-1.5 rounded-full bg-current" />
+                <span className="codit-typing-dot h-1.5 w-1.5 rounded-full bg-current" />
+              </span>
               <span>{typingLabel}</span>
             </span>
           </div>

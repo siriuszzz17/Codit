@@ -6,6 +6,7 @@ import { UserAvatar } from "@/components/social/user-avatar";
 import {
   dismissAppToast,
   getAppToastsSnapshot,
+  runAppToastAction,
   subscribeAppToasts,
   type AppToastTone,
 } from "@/lib/app-toast";
@@ -112,7 +113,7 @@ export function NotificationToastViewport() {
             key={toast.id}
             role={isAlert ? "alert" : "status"}
             aria-live={isAlert ? "assertive" : "polite"}
-            className={`pointer-events-auto w-full rounded-2xl border ${toneStyle.border} bg-surface-elevated/95 p-3.5 shadow-xl backdrop-blur-md transition-opacity motion-reduce:transition-none`}
+            className={`codit-toast pointer-events-auto w-full rounded-2xl border ${toneStyle.border} bg-surface-elevated/95 p-3.5 shadow-xl backdrop-blur-md transition-opacity motion-reduce:transition-none`}
           >
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -131,9 +132,22 @@ export function NotificationToastViewport() {
                 </button>
               </div>
               <p className="text-xs font-bold text-foreground">{toast.title}</p>
-              <p className="text-[11px] leading-relaxed text-muted">
-                {toast.detail}
-              </p>
+              {toast.detail ? (
+                <p className="text-[11px] leading-relaxed text-muted">
+                  {toast.detail}
+                </p>
+              ) : null}
+              {toast.action ? (
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={() => runAppToastAction(toast.id)}
+                    className="rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:bg-[var(--bg-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {toast.action.label}
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
         );
@@ -143,7 +157,7 @@ export function NotificationToastViewport() {
         <div
           key={toast.id}
           role="status"
-          className="pointer-events-auto w-full rounded-2xl border border-border bg-surface-elevated/95 p-3.5 shadow-xl backdrop-blur-md transition-opacity motion-reduce:transition-none"
+          className="codit-toast pointer-events-auto w-full rounded-2xl border border-border bg-surface-elevated/95 p-3.5 shadow-xl backdrop-blur-md transition-opacity motion-reduce:transition-none"
         >
           <div className="flex items-start gap-2.5">
             {toast.actor ? (

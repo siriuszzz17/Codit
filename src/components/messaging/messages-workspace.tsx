@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { uiFeedback } from "@/lib/feedback/ui-feedback";
 import {
   ForwardMessageModal,
 } from "@/components/messaging/workspace/forward-message-modal";
@@ -781,6 +782,7 @@ export function MessagesWorkspace() {
       }
       const createdWithReply = withReplyPreview(created, activeReply);
       setMessages((current) => [...current, createdWithReply]);
+      uiFeedback("send");
 
       broadcastMessageUpdate();
       await refreshWorkspace();

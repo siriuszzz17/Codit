@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LiveSessionBanner } from "@/components/classroom/live-session-banner";
 import { useClassroomLiveReporter } from "@/components/classroom/use-classroom-live-reporter";
 import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
@@ -16,6 +16,8 @@ import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { emitAppToast } from "@/lib/app-toast";
+import { celebrate } from "@/lib/feedback/celebrate";
+import { uiFeedback } from "@/lib/feedback/ui-feedback";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type { RecordLessonAttemptRpcResult } from "@/lib/supabase/database.types";
 import { useAuth } from "@/modules/auth/auth-provider";
@@ -76,6 +78,9 @@ export function LessonWorkbench() {
   const [running, setRunning] = useState(false);
   const [savingAttempt, setSavingAttempt] = useState(false);
   const [runSummary, setRunSummary] = useState<AssertRunSummary | null>(null);
+  // Conta execuções para reiniciar a revelação dos casos a cada nova rodada.
+  const [runSeq, setRunSeq] = useState(0);
+  const testsSectionRef = useRef<HTMLElement | null>(null);
   const [pyodideProgress, setPyodideProgress] =
     useState<PyodideLoadProgress | null>(null);
   const [lastRpcResult, setLastRpcResult] =
@@ -248,6 +253,8 @@ export function LessonWorkbench() {
         { onPyodideProgress: (progress) => setPyodideProgress(progress) },
       );
       setRunSummary(summary);
+      setRunSeq((current) => current + 1);
+      uiFeedback(summary.passed ? "success" : "error");
       if (isPython) {
         setPyodideProgress(null);
       }
@@ -300,6 +307,12 @@ export function LessonWorkbench() {
 
             if (summary.passed) {
               if (rpcResult.xp_earned > 0) {
+                const unlocked = rpcResult.newly_unlocked_badges.length > 0;
+                uiFeedback(unlocked ? "levelUp" : "complete");
+                celebrate({
+                  origin: testsSectionRef.current,
+                  size: unlocked ? "large" : "small",
+                });
                 emitAppToast({
                   tone: "success",
                   title: `Lição concluída (+${rpcResult.xp_earned} XP)`,
@@ -560,6 +573,7 @@ export function LessonWorkbench() {
 
           {/* Status dos casos de teste */}
           <section
+            ref={testsSectionRef}
             aria-labelledby="lesson-tests-title"
             className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
           >
@@ -584,7 +598,10 @@ export function LessonWorkbench() {
                         : "border-[var(--status-error)]/35 bg-[var(--status-error)]/10 text-[var(--status-error)]"
                     }`}
                   >
-                    {runSummary.passedCount}/{runSummary.totalCount} aprovados ·{" "}
+                    <span className="codit-num">
+                      {runSummary.passedCount}/{runSummary.totalCount}
+                    </span>{" "}
+                    aprovados ·{" "}
                     {runSummary.executionMs}ms
                   </span>
                 ) : (
@@ -597,7 +614,7 @@ export function LessonWorkbench() {
               {runSummary ? (
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                   <div
-                    className={`h-full rounded-full transition-all duration-200 ${
+                    className={`h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out)] ${
                       runSummary.passed
                         ? "bg-[var(--status-success)]"
                         : "bg-[var(--status-error)]"
@@ -638,8 +655,10 @@ export function LessonWorkbench() {
             </div>
 
             <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
-              {bundle.lesson.test_cases.map((tc) => {
+              {bundle.lesson.test_cases.map((tc, caseIndex) => {
                 const res = runSummary?.results.find((r) => r.id === tc.id);
+                // Os casos se revelam em sequência (70 ms entre eles, até 10).
+                const revealDelay = `${Math.min(caseIndex, 10) * 70}ms`;
                 const rowBg = !res
                   ? ""
                   : res.passed
@@ -647,13 +666,25 @@ export function LessonWorkbench() {
                     : "bg-[var(--status-error)]/5";
 
                 return (
-                  <li key={tc.id} className={`px-4 py-3 text-xs ${rowBg}`}>
-                    <div className="flex items-center justify-between gap-2">
+                  <li
+                    key={tc.id}
+                    className={`px-4 py-3 text-xs transition-colors duration-300 ${rowBg}`}
+                  >
+                    <div
+                      key={res ? `run-${runSeq}` : "idle"}
+                      className={`flex items-center justify-between gap-2 ${res && !res.passed ? "codit-shake" : ""}`}
+                      style={
+                        res && !res.passed
+                          ? { animationDelay: `calc(${revealDelay} + 220ms)` }
+                          : undefined
+                      }
+                    >
                       <span className="font-medium text-[var(--text-primary)]">
                         {tc.label}
                       </span>
                       <span
-                        className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${
+                        style={res ? { animationDelay: revealDelay } : undefined}
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${res ? "codit-pop" : ""} ${
                           !res
                             ? "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
                             : res.passed
@@ -661,6 +692,29 @@ export function LessonWorkbench() {
                               : "border-[var(--status-error)]/35 bg-[var(--status-error)]/15 text-[var(--status-error)]"
                         }`}
                       >
+                        {res?.passed ? (
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            className="size-3"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path
+                              d="M3.5 8.5 6.5 11.5 12.5 4.5"
+                              pathLength={1}
+                              className="codit-check-draw"
+                              style={
+                                {
+                                  "--check-delay": `calc(${revealDelay} + 120ms)`,
+                                } as React.CSSProperties
+                              }
+                            />
+                          </svg>
+                        ) : null}
                         {!res ? "Aguardando" : res.passed ? "Passou" : "Falhou"}
                       </span>
                     </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, ViewTransition } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { AppearanceNavbarControl } from "@/components/layout/appearance-menu";
@@ -468,12 +468,24 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 title={itemDesc}
-                className={`flex h-9 items-center justify-between gap-2 rounded-md px-2.5 text-[13px] transition-colors ${
+                className={`relative isolate flex h-9 items-center justify-between gap-2 rounded-md px-2.5 text-[13px] transition-colors ${
                   active
-                    ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]"
+                    ? "font-medium text-[var(--accent-primary)]"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 }`}
               >
+                {active ? (
+                  <ViewTransition
+                    name="codit-nav-pill"
+                    share="codit-pill"
+                    default="none"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 -z-10 rounded-md bg-[var(--accent-soft)]"
+                    />
+                  </ViewTransition>
+                ) : null}
                 <span className="flex min-w-0 items-center gap-2.5">
                   <NavItemIcon icon={item.icon} size={16} />
                   <span className="truncate">{itemLabel}</span>
@@ -672,7 +684,14 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
       {/* Área principal fluida */}
       {children ? (
         <div className="codit-mobile-nav-clearance min-w-0 flex-1 pl-[var(--codit-safe-left)] pr-[var(--codit-safe-right)] lg:pl-[calc(280px+var(--codit-safe-left))]">
-          {children}
+          <ViewTransition
+            key={pathname}
+            enter="codit-page-in"
+            exit="codit-page-out"
+            default="none"
+          >
+            {children}
+          </ViewTransition>
         </div>
       ) : null}
 
@@ -698,10 +717,16 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 }`}
               >
                 {active ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0 h-0.5 w-6 bg-[var(--accent-primary)]"
-                  />
+                  <ViewTransition
+                    name="codit-tab-pill"
+                    share="codit-pill"
+                    default="none"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 h-0.5 w-6 rounded-full bg-[var(--accent-primary)]"
+                    />
+                  </ViewTransition>
                 ) : null}
                 <NavItemIcon icon={item.icon} size={18} />
                 <span className="truncate">{t(item.shortLabelKey)}</span>

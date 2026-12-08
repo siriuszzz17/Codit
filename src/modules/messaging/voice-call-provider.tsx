@@ -28,6 +28,8 @@ import type {
   VoiceCallSessionManager,
   VoiceCallSnapshot,
 } from "@/modules/messaging/voice-call-manager";
+import { uiFeedback } from "@/lib/feedback/ui-feedback";
+import { diffCallFeedback } from "@/modules/messaging/voice-call/call-feedback";
 import { useCallInboxChannel } from "@/modules/messaging/voice-call/use-call-inbox-channel";
 import { useCallRinging } from "@/modules/messaging/voice-call/use-call-ringing";
 import { useNotificationsOptional } from "@/modules/notifications/notifications-provider";
@@ -99,6 +101,16 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
 
   const [activeCall, setActiveCall] = useState<VoiceCallSnapshot | null>(null);
   const [callError, setCallError] = useState<string | null>(null);
+
+  // Sons de entrar/sair/mutar, como em apps de voz.
+  const previousCallRef = useRef<VoiceCallSnapshot | null>(null);
+  useEffect(() => {
+    const event = diffCallFeedback(previousCallRef.current, activeCall);
+    previousCallRef.current = activeCall;
+    if (event) {
+      uiFeedback(event);
+    }
+  }, [activeCall]);
   const [isJoiningCall, setIsJoiningCall] = useState(false);
 
   const {
