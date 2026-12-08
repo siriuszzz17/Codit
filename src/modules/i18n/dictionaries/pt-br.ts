@@ -291,7 +291,7 @@ export const PT_BR_DICTIONARY = {
   "profileCustom.section.theme": "Tema",
   "profileCustom.photo.title": "Foto de perfil",
   "profileCustom.photo.hint":
-    "Envie PNG, JPEG, WebP ou GIF (máx. 2 MB), recorte em círculo ou escolha um avatar do Octopy.",
+    "Envie PNG, JPEG, WebP ou GIF (máx. 3 MB), recorte em círculo ou escolha um avatar do Octopy.",
   "profileCustom.photo.upload": "Enviar foto",
   "profileCustom.photo.uploading": "Enviando foto...",
   "profileCustom.photo.remove": "Remover foto",

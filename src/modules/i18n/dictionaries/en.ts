@@ -289,7 +289,7 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "profileCustom.section.theme": "Theme",
   "profileCustom.photo.title": "Profile photo",
   "profileCustom.photo.hint":
-    "Upload PNG, JPEG, WebP, or GIF (max 2 MB), crop in a circle, or pick an Octopy avatar.",
+    "Upload PNG, JPEG, WebP, or GIF (max 3 MB), crop in a circle, or pick an Octopy avatar.",
   "profileCustom.photo.upload": "Upload photo",
   "profileCustom.photo.uploading": "Uploading photo...",
   "profileCustom.photo.remove": "Remove photo",

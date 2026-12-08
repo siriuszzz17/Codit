@@ -17,10 +17,10 @@ export const ALLOWED_PROFILE_IMAGE_MIMES: readonly AllowedProfileImageMime[] = [
 export const PROFILE_GIF_MAX_DIMENSION = 2048;
 
 export const PROFILE_MEDIA_MAX_BYTES: Record<ProfileMediaSlot, number> = {
-  avatar: 2 * 1024 * 1024, // 2 MB
+  avatar: 3 * 1024 * 1024, // 3 MB
   banner: 3 * 1024 * 1024, // 3 MB
   background: 3 * 1024 * 1024, // 3 MB
-  nameplate: 2 * 1024 * 1024, // 2 MB
+  nameplate: 3 * 1024 * 1024, // 3 MB
 };
 
 export const PROFILE_MEDIA_TARGET_DIMENSIONS: Record<

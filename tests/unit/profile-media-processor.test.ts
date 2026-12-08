@@ -76,13 +76,13 @@ describe("profile-media-processor", () => {
       ),
     ).rejects.toThrow(ProfileMediaValidationError);
 
-    // Avatar > 2 MB
+    // Avatar > 3 MB
     await expect(
       validateProfileImageFile(
         makeFakeFile(PNG_MAGIC, "image/png", "big.png", PROFILE_MEDIA_MAX_BYTES.avatar + 1),
         "avatar",
       ),
-    ).rejects.toThrow(/2 MB/);
+    ).rejects.toThrow(/3 MB/);
 
     // Banner > 3 MB
     await expect(

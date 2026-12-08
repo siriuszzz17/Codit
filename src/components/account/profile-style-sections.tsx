@@ -796,7 +796,7 @@ export function ProfileStyleSections({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  Imagem personalizada (até 2 MB)
+                  Imagem personalizada (até 3 MB)
                 </p>
                 <p className="text-[11px] text-[var(--text-secondary)]">
                   Envie PNG, JPEG, WebP ou GIF horizontal (900×240 recomendado).
