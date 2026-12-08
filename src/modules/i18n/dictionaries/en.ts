@@ -805,4 +805,12 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "nav.shortcutsLabel": "Show keyboard shortcuts",
   "nav.openPalette": "Open command palette",
   "lesson.number": "Lesson {{n}}",
+  "whatsNew.v46.fixes.title": "Fewer hiccups",
+  "whatsNew.v46.fixes.detail": "No more error popup on first launch, and the bottom bar no longer flickers when you switch tabs.",
+  "whatsNew.v46.lessons.title": "7 new lessons",
+  "whatsNew.v46.lessons.detail": "HTML & CSS adds links, accessible forms, tables and flexbox. TypeScript gets an advanced level.",
+  "whatsNew.v46.chat.title": "Message actions on touch",
+  "whatsNew.v46.chat.detail": "On your phone, tap ⋯ next to a message to reply, react, save and more.",
+  "whatsNew.v46.language.title": "More screens in English",
+  "whatsNew.v46.language.detail": "Tracks, lessons, the admin panel and the newest screens now follow your chosen language.",
 };

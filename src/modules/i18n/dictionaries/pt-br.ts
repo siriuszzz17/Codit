@@ -807,6 +807,14 @@ export const PT_BR_DICTIONARY = {
   "nav.shortcutsLabel": "Ver atalhos de teclado",
   "nav.openPalette": "Abrir paleta de comandos",
   "lesson.number": "Lição {{n}}",
+  "whatsNew.v46.fixes.title": "Menos tropeços",
+  "whatsNew.v46.fixes.detail": "Some o aviso de erro na primeira abertura, e a barra de baixo não pisca mais ao trocar de aba.",
+  "whatsNew.v46.lessons.title": "7 lições novas",
+  "whatsNew.v46.lessons.detail": "HTML e CSS ganharam links, formulário acessível, tabela e flexbox. TypeScript ganhou nível avançado.",
+  "whatsNew.v46.chat.title": "Ações da mensagem no toque",
+  "whatsNew.v46.chat.detail": "No celular, toque em ⋯ ao lado da mensagem para responder, reagir, salvar e mais.",
+  "whatsNew.v46.language.title": "Mais telas em inglês",
+  "whatsNew.v46.language.detail": "Trilhas, lições, painel administrador e as telas novas agora seguem o idioma escolhido.",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

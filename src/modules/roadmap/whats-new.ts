@@ -8,13 +8,12 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry = {
-  version: "0.1.45",
+  version: "0.1.46",
   items: [
-    { title: "whatsNew.motion.title", detail: "whatsNew.motion.detail" },
-    { title: "whatsNew.content.title", detail: "whatsNew.content.detail" },
-    { title: "whatsNew.chat.title", detail: "whatsNew.chat.detail" },
-    { title: "whatsNew.discussion.title", detail: "whatsNew.discussion.detail" },
-    { title: "whatsNew.freeze.title", detail: "whatsNew.freeze.detail" },
+    { title: "whatsNew.v46.fixes.title", detail: "whatsNew.v46.fixes.detail" },
+    { title: "whatsNew.v46.lessons.title", detail: "whatsNew.v46.lessons.detail" },
+    { title: "whatsNew.v46.chat.title", detail: "whatsNew.v46.chat.detail" },
+    { title: "whatsNew.v46.language.title", detail: "whatsNew.v46.language.detail" },
   ],
 };
 

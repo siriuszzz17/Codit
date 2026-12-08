@@ -4,7 +4,7 @@
 
 1. **Rota Next.js Estática (`src/app/api/v1/health/route.ts`):**
    - `GET /api/v1/health` (`export const dynamic = "force-static"`, `Cache-Control: no-store`).
-   - Resposta `200 OK`: `{ "status": "ok", "service": "codit", "version": "0.1.45", "timestamp": "<ISO-8601>" }`.
+   - Resposta `200 OK`: `{ "status": "ok", "service": "codit", "version": "0.1.46", "timestamp": "<ISO-8601>" }`.
 2. **Supabase PostgREST + RPCs `SECURITY DEFINER`:**
    - URL base REST: `${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/<table>` e `${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/<fn>`.
    - Headers padrão injetados por `src/lib/supabase/client.ts`: `apikey: <ANON_KEY>`, `Authorization: Bearer <access_token>`.
