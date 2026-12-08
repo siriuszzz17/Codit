@@ -21,6 +21,7 @@ import { SettingsPanel } from "@/components/settings/settings-controls";
 import { useSettingsSection } from "@/components/settings/use-settings-section";
 import { VoiceVideoSettingsPanel } from "@/components/settings/voice-video-settings-panel";
 import { SecurityPanel } from "@/components/account/security-panel";
+import { ProfessionalProfilePanel } from "@/components/account/professional-profile-panel";
 import { PrivacyDataPanel } from "@/components/account/privacy-data-panel";
 import { ProfileHeroCard } from "@/components/account/profile-hero-card";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
@@ -642,6 +643,10 @@ export function AccountWorkspace() {
               onSave={handleSaveProfile}
             />
           </>
+        ) : null}
+
+        {activeSection === "portfolio" ? (
+          <ProfessionalProfilePanel userId={user.id} />
         ) : null}
 
         {activeSection === "security" ? (

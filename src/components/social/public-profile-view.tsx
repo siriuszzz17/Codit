@@ -50,6 +50,15 @@ import {
 } from "@/modules/profiles/profile-themes";
 import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
 import {
+  PORTFOLIO_SOCIAL_NETWORKS,
+  getProfilePortfolio,
+  type ProfilePortfolio,
+} from "@/modules/profiles/portfolio-service";
+import {
+  FeaturedRepos,
+  OpenToWorkBadge,
+} from "@/components/profile/featured-repos";
+import {
   computeLanguageBreakdown,
   getLanguageMeta,
 } from "@/modules/sandbox/language-catalog";
@@ -194,6 +203,36 @@ export function PublicProfileView() {
     usernameParam,
     viewerId,
   ]);
+
+  const portfolioUserId = bundle?.profile.id ?? null;
+  const [portfolioState, setPortfolioState] = useState<{
+    userId: string;
+    data: ProfilePortfolio;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!portfolioUserId) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    let cancelled = false;
+    void getProfilePortfolio(portfolioUserId, client).then((data) => {
+      if (!cancelled) setPortfolioState({ userId: portfolioUserId, data });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [portfolioUserId]);
+
+  const portfolio =
+    portfolioState && portfolioState.userId === portfolioUserId
+      ? portfolioState.data
+      : null;
+  const portfolioLinks = portfolio
+    ? PORTFOLIO_SOCIAL_NETWORKS.flatMap((network) => {
+        const href = portfolio.socialLinks[network.id];
+        return href ? [{ id: network.id, label: network.label, href }] : [];
+      })
+    : [];
 
   async function reloadBundle() {
     if (missingParams) {
@@ -623,10 +662,15 @@ export function PublicProfileView() {
                       </div>
                     ) : null}
 
-                    {displayProfile.headline ? (
-                      <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-                        {displayProfile.headline}
-                      </p>
+                    {displayProfile.headline || portfolio?.openToWork ? (
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                        {displayProfile.headline ? (
+                          <p className="text-sm text-[var(--text-secondary)]">
+                            {displayProfile.headline}
+                          </p>
+                        ) : null}
+                        {portfolio?.openToWork ? <OpenToWorkBadge /> : null}
+                      </div>
                     ) : null}
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                       <OctopyProfileStatus
@@ -734,6 +778,7 @@ export function PublicProfileView() {
                   githubUsername={displayProfile.github_username}
                   linkedinUrl={linkedinUrl}
                   websiteUrl={websiteUrl}
+                  extraLinks={portfolioLinks}
                 />
                 <ProfileSkillChips skills={displayProfile.skills} />
               </div>
@@ -849,6 +894,8 @@ export function PublicProfileView() {
               </div>
             </div>
           </section>
+
+          <FeaturedRepos repos={portfolio?.featuredRepos ?? []} />
 
           <ProfileCertificates userId={displayProfile.id} />
 
