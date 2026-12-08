@@ -32,7 +32,8 @@ import {
   getEmailResendStatus,
   resendSignUpConfirmationEmail,
   signInWithEmail,
-  signInWithGoogle,
+  signInWithOAuthProvider,
+  type OAuthLoginProvider,
   signUpWithEmail,
 } from "@/modules/auth/auth-service";
 
@@ -63,6 +64,21 @@ function getModeQuerySnapshot(): AuthMode | null {
 
 function getServerModeQuerySnapshot(): AuthMode | null {
   return null;
+}
+
+function GitHubIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="shrink-0"
+      fill="currentColor"
+    >
+      <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
+    </svg>
+  );
 }
 
 function GoogleIcon() {
@@ -134,8 +150,10 @@ export function AuthScreen() {
   const [resendError, setResendError] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState<string | null>(null);
   const [submittingAction, setSubmittingAction] = useState<
-    "email" | "google" | "signout" | null
+    "email" | OAuthLoginProvider | "signout" | null
   >(null);
+  const [oauthProvider, setOAuthProvider] =
+    useState<OAuthLoginProvider>("google");
   const [externalAuthPlatform, setExternalAuthPlatform] = useState<
     "desktop" | "mobile" | null
   >(null);
@@ -152,7 +170,8 @@ export function AuthScreen() {
   const isWaitingExternalOAuth =
     externalAuthPlatform !== null && !user && !hasActiveAuthError;
   const effectiveAction =
-    submittingAction === "google" && hasActiveAuthError
+    (submittingAction === "google" || submittingAction === "github") &&
+    hasActiveAuthError
       ? null
       : submittingAction;
   const isBusy = effectiveAction !== null || isWaitingExternalOAuth;
@@ -191,7 +210,7 @@ export function AuthScreen() {
         if (!cancelled) {
           setExternalAuthPlatform(null);
           setSubmittingAction((current) =>
-            current === "google" ? null : current,
+            current === "google" || current === "github" ? null : current,
           );
         }
       }, 1500);
@@ -387,7 +406,8 @@ export function AuthScreen() {
     }
   }
 
-  async function handleGoogleLogin() {
+  async function handleOAuthLogin(provider: OAuthLoginProvider) {
+    const providerLabel = provider === "github" ? "GitHub" : "Google";
     setFieldErrors({});
     setFormError(null);
     setSuccessMessage(null);
@@ -395,7 +415,7 @@ export function AuthScreen() {
 
     if (!isOnline) {
       setFormError(
-        "Você está offline. Conecte-se à internet para continuar com o Google.",
+        `Você está offline. Conecte-se à internet para continuar com o ${providerLabel}.`,
       );
       return;
     }
@@ -408,9 +428,10 @@ export function AuthScreen() {
       return;
     }
 
-    setSubmittingAction("google");
+    setOAuthProvider(provider);
+    setSubmittingAction(provider);
     try {
-      const result = await signInWithGoogle(client);
+      const result = await signInWithOAuthProvider(provider, client);
       if (result.mode === "external_desktop") {
         setExternalAuthPlatform("desktop");
         setSubmittingAction(null);
@@ -422,7 +443,7 @@ export function AuthScreen() {
       setFormError(
         error instanceof Error
           ? error.message
-          : "Não foi possível iniciar o login com o Google.",
+          : `Não foi possível iniciar o login com o ${providerLabel}.`,
       );
       setExternalAuthPlatform(null);
       setSubmittingAction(null);
@@ -696,7 +717,8 @@ export function AuthScreen() {
                     Aguardando conclusão no navegador...
                   </p>
                   <p className="text-muted">
-                    Conclua o acesso com Google na janela aberta. Assim que
+                    Conclua o acesso com{" "}
+                    {oauthProvider === "github" ? "GitHub" : "Google"} na janela aberta. Assim que
                     finalizar, o retorno para o Codit acontece automaticamente.
                   </p>
                   <button
@@ -711,7 +733,7 @@ export function AuthScreen() {
 
               <button
                 type="button"
-                onClick={() => void handleGoogleLogin()}
+                onClick={() => void handleOAuthLogin("google")}
                 disabled={actionsDisabled}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-surface-muted/70 px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -722,6 +744,20 @@ export function AuthScreen() {
                     : isWaitingExternalOAuth
                       ? t("auth.submitting")
                       : t("auth.continueWithGoogle")}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleOAuthLogin("github")}
+                disabled={actionsDisabled}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-surface-muted/70 px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <GitHubIcon />
+                <span>
+                  {effectiveAction === "github"
+                    ? t("auth.submitting")
+                    : t("auth.continueWithGitHub")}
                 </span>
               </button>
 

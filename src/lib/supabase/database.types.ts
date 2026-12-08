@@ -2460,6 +2460,72 @@ export type Database = {
           },
         ];
       };
+      profile_portfolios: {
+        Row: {
+          user_id: string;
+          open_to_work: boolean;
+          social_links: Record<string, string>;
+          featured_repos: unknown[];
+          featured_repos_synced_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          open_to_work?: boolean;
+          social_links?: Record<string, string>;
+          featured_repos?: unknown[];
+          featured_repos_synced_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          open_to_work?: boolean;
+          social_links?: Record<string, string>;
+          featured_repos?: unknown[];
+          featured_repos_synced_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      sandbox_project_github_links: {
+        Row: {
+          project_id: string;
+          owner_id: string;
+          repo_full_name: string;
+          branch: string;
+          root_path: string;
+          base_commit_sha: string;
+          tracked_paths: string[];
+          imported_at: string;
+          last_pushed_at: string | null;
+        };
+        Insert: {
+          project_id: string;
+          owner_id: string;
+          repo_full_name: string;
+          branch: string;
+          root_path?: string;
+          base_commit_sha: string;
+          tracked_paths?: string[];
+          imported_at?: string;
+          last_pushed_at?: string | null;
+        };
+        Update: {
+          project_id?: string;
+          owner_id?: string;
+          repo_full_name?: string;
+          branch?: string;
+          root_path?: string;
+          base_commit_sha?: string;
+          tracked_paths?: string[];
+          imported_at?: string;
+          last_pushed_at?: string | null;
+        };
+        Relationships: [];
+      };
       voice_call_push_rate_limits: {
         Row: {
           user_id: string;

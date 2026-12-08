@@ -52,7 +52,9 @@ pub(crate) fn validate_oauth_authorize_url(raw_url: &str) -> Result<tauri::Url, 
         return Err("Host de autenticação não autorizado.".to_string());
     }
 
-    if url.path() != "/auth/v1/authorize" {
+    // `/functions/v1/github-bridge` redireciona para a autorização do GitHub
+    // (conexão de repositórios), sem tocar na sessão do Supabase.
+    if url.path() != "/auth/v1/authorize" && url.path() != "/functions/v1/github-bridge" {
         return Err("Caminho de autorização inválido.".to_string());
     }
 
@@ -285,6 +287,11 @@ mod tests {
             validate_oauth_authorize_url("http://127.0.0.1:54321/auth/v1/authorize?provider=google")
                 .is_ok()
         );
+
+        assert!(validate_oauth_authorize_url(
+            "https://yirtthdqdttxufoxvvml.supabase.co/functions/v1/github-bridge?action=authorize&state=abc"
+        )
+        .is_ok());
     }
 
     #[test]
@@ -295,6 +302,7 @@ mod tests {
             "https://evil.example/auth/v1/authorize",
             "https://supabase.co/auth/v1/authorize",
             "https://yirtthdqdttxufoxvvml.supabase.co/rest/v1/profiles",
+            "https://yirtthdqdttxufoxvvml.supabase.co/functions/v1/code-runner",
             "https://user:pass@yirtthdqdttxufoxvvml.supabase.co/auth/v1/authorize",
         ];
 

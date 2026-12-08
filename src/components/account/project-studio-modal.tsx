@@ -43,6 +43,10 @@ import {
   ProjectStudioMetadataBar,
 } from "@/components/account/project-studio/project-studio-metadata-bar";
 import {
+  GitHubPushDialog,
+  useProjectGitHubLink,
+} from "@/components/sandbox/github-push-dialog";
+import {
   AUTO_SAVE_DEBOUNCE_MS,
   canFormatStudioLanguage,
   normalizeProjectTag,
@@ -236,6 +240,7 @@ export function ProjectStudioModal({
   );
   const [editorSettingsOpen, setEditorSettingsOpen] = useState(false);
   const [collabModalOpen, setCollabModalOpen] = useState(false);
+  const [githubPushOpen, setGitHubPushOpen] = useState(false);
   const [collaborators, setCollaborators] = useState<
     ProjectCollaboratorWithProfile[]
   >([]);
@@ -761,6 +766,15 @@ export function ProjectStudioModal({
     }
     return dirty;
   }, [files, savedFilesSnapshot]);
+
+  const { link: githubLink, setLink: setGitHubLink } = useProjectGitHubLink(
+    editingProject?.id ?? null,
+    Boolean(editingProject && isOwner),
+  );
+  const hasUnsavedStudioChanges =
+    autoSaveStatus === "dirty" ||
+    autoSaveStatus === "saving" ||
+    dirtyFiles.size > 0;
 
   const {
     handleCreateFile,
@@ -1300,6 +1314,19 @@ export function ProjectStudioModal({
                     >
                       Histórico de versões
                     </button>
+                    {githubLink ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          setGitHubPushOpen(true);
+                        }}
+                        className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                      >
+                        Enviar ao GitHub
+                      </button>
+                    ) : null}
                   </>
                 ) : null}
                 <button
@@ -1355,6 +1382,17 @@ export function ProjectStudioModal({
             >
               Exportar .zip
             </button>
+
+            {githubLink ? (
+              <button
+                type="button"
+                onClick={() => setGitHubPushOpen(true)}
+                title={`Enviar commit para ${githubLink.repoFullName}@${githubLink.branch}`}
+                className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+              >
+                Enviar ao GitHub
+              </button>
+            ) : null}
 
             {appearance ? (
               <button
@@ -1760,6 +1798,16 @@ export function ProjectStudioModal({
           }}
           onClose={() => setSearchVisible(false)}
         />
+
+        {githubPushOpen && githubLink ? (
+          <GitHubPushDialog
+            link={githubLink}
+            hasUnsavedChanges={hasUnsavedStudioChanges}
+            isOnline={isOnline}
+            onClose={() => setGitHubPushOpen(false)}
+            onPushed={setGitHubLink}
+          />
+        ) : null}
 
         {editingProject && isOwner && userId ? (
           <ProjectCollaboratorsModal

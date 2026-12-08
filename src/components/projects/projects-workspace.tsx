@@ -58,6 +58,14 @@ function sortProjects(items: SandboxProjectRow[]): SandboxProjectRow[] {
 }
 
 // CodeMirror, Yjs e demais dependências do IDE só são baixados ao abrir o estúdio.
+const GitHubImportModal = dynamic(
+  () =>
+    import("@/components/projects/github-import-modal").then(
+      (module) => module.GitHubImportModal,
+    ),
+  { ssr: false },
+);
+
 const ProjectStudioModal = dynamic(
   () =>
     import("@/components/account/project-studio-modal").then(
@@ -91,6 +99,7 @@ export function ProjectsWorkspace() {
   );
 
   const [studioOpen, setStudioOpen] = useState(false);
+  const [githubImportOpen, setGitHubImportOpen] = useState(false);
   const [studioSessionKey, setStudioSessionKey] = useState(1);
   const [studioInitialLanguage, setStudioInitialLanguage] =
     useState<SandboxLanguage>("html_css_js");
@@ -780,7 +789,7 @@ export function ProjectsWorkspace() {
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+        <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:items-center">
           <button
             type="button"
             onClick={() => void loadProjects(userId)}
@@ -788,6 +797,14 @@ export function ProjectsWorkspace() {
             className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-60 sm:text-sm"
           >
             {loadingProjects ? "Atualizando..." : "Atualizar"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setGitHubImportOpen(true)}
+            disabled={!isOnline}
+            className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-60 sm:text-sm"
+          >
+            Importar do GitHub
           </button>
           <button
             type="button"
@@ -1028,6 +1045,24 @@ export function ProjectsWorkspace() {
             })}
           </ul>
         </section>
+      ) : null}
+
+      {githubImportOpen ? (
+        <GitHubImportModal
+          userId={userId}
+          isOnline={isOnline}
+          onClose={() => setGitHubImportOpen(false)}
+          onImported={(project) => {
+            setGitHubImportOpen(false);
+            setProjects((current) => [project, ...current]);
+            openEditProjectStudio(project);
+            emitAppToast({
+              tone: "success",
+              title: "Repositório importado",
+              detail: "Edite no Estúdio e use Enviar ao GitHub para fazer commit.",
+            });
+          }}
+        />
       ) : null}
 
       {studioOpen ? (

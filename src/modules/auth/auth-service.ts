@@ -373,9 +373,38 @@ export async function resendSignUpConfirmationEmail(
   };
 }
 
+export type OAuthLoginProvider = "google" | "github";
+
+const OAUTH_PROVIDER_LABELS: Record<OAuthLoginProvider, string> = {
+  google: "Google",
+  github: "GitHub",
+};
+
+function buildOAuthQueryParams(
+  provider: OAuthLoginProvider,
+): Record<string, string> | undefined {
+  // O GitHub não tem seletor de contas; o Google mostra o seletor sempre.
+  return provider === "google" ? { prompt: "select_account" } : undefined;
+}
+
 export async function signInWithGoogle(
   client: CoditSupabaseClient = requireSupabaseClient(),
 ): Promise<GoogleSignInResult> {
+  return signInWithOAuthProvider("google", client);
+}
+
+export async function signInWithGitHub(
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<GoogleSignInResult> {
+  return signInWithOAuthProvider("github", client);
+}
+
+export async function signInWithOAuthProvider(
+  provider: OAuthLoginProvider,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<GoogleSignInResult> {
+  const label = OAUTH_PROVIDER_LABELS[provider];
+  const queryParams = buildOAuthQueryParams(provider);
   const runtimeConfig = getRuntimeSupabaseConfig();
   const platform = getAuthPlatform();
 
@@ -383,23 +412,21 @@ export async function signInWithGoogle(
     const prepared = await prepareDesktopOAuth();
     try {
       const { data, error } = await client.auth.signInWithOAuth({
-        provider: "google",
+        provider,
         options: {
           redirectTo: prepared.redirectUrl,
           skipBrowserRedirect: true,
-          queryParams: {
-            prompt: "select_account",
-          },
+          queryParams,
         },
       });
 
       if (error) {
-        throw toAuthServiceError(error, "signInWithGoogle.tauri");
+        throw toAuthServiceError(error, `signIn.${provider}.tauri`);
       }
 
       if (!data.url) {
         throw new AuthServiceError(
-          "Não foi possível iniciar o login com o Google.",
+          `Não foi possível iniciar o login com o ${label}.`,
         );
       }
 
@@ -414,7 +441,7 @@ export async function signInWithGoogle(
       throw new AuthServiceError(
         error instanceof Error
           ? error.message
-          : "Não foi possível abrir o navegador para entrar com o Google.",
+          : `Não foi possível abrir o navegador para entrar com o ${label}.`,
       );
     }
   }
@@ -425,23 +452,21 @@ export async function signInWithGoogle(
     );
 
     const { data, error } = await client.auth.signInWithOAuth({
-      provider: "google",
+      provider,
       options: {
         redirectTo,
         skipBrowserRedirect: true,
-        queryParams: {
-          prompt: "select_account",
-        },
+        queryParams,
       },
     });
 
     if (error) {
-      throw toAuthServiceError(error, "signInWithGoogle.capacitor");
+      throw toAuthServiceError(error, `signIn.${provider}.capacitor`);
     }
 
     if (!data.url) {
       throw new AuthServiceError(
-        "Não foi possível iniciar o login com o Google.",
+        `Não foi possível iniciar o login com o ${label}.`,
       );
     }
 
@@ -450,7 +475,7 @@ export async function signInWithGoogle(
       await openCapacitorOAuthBrowser(data.url);
     } catch {
       throw new AuthServiceError(
-        "Não foi possível abrir o navegador seguro para login com o Google.",
+        `Não foi possível abrir o navegador seguro para login com o ${label}.`,
       );
     }
 
@@ -462,17 +487,15 @@ export async function signInWithGoogle(
   });
 
   const { data, error } = await client.auth.signInWithOAuth({
-    provider: "google",
+    provider,
     options: {
       redirectTo,
-      queryParams: {
-        prompt: "select_account",
-      },
+      queryParams,
     },
   });
 
   if (error) {
-    throw toAuthServiceError(error, "signInWithGoogle.web");
+    throw toAuthServiceError(error, `signIn.${provider}.web`);
   }
 
   return { mode: "redirect", url: data.url ?? null };
