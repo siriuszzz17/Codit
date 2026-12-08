@@ -148,8 +148,10 @@ describe("D1: Menu único de anexos na barra de envio (MessageComposer)", () => 
     expect(source).toContain("Bloco de código");
     expect(source).toContain("Imagem");
     expect(source).toContain("Arquivo");
-    expect(source).toContain("Mensagem de voz");
     expect(source).toContain("Compartilhar projeto");
+    // Voz fica só no botão de microfone do composer, sem item duplicado no menu.
+    expect(source).not.toContain("Mensagem de voz");
+    expect(source).toContain('"Gravar mensagem de voz"');
   });
 });
 

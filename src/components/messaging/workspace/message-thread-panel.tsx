@@ -10,15 +10,26 @@ import {
   useState,
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
 import { splitMentions } from "@/components/messaging/workspace/mentions";
 import { LinkedText } from "@/components/messaging/linked-text";
 import {
+  MessageActionIcon,
   MessageActionSheet,
   type MessageAction,
   type MessageActionSheetState,
 } from "@/components/messaging/workspace/message-action-sheet";
+import {
+  ChatWallpaperDialog,
+  ChatWallpaperLayer,
+} from "@/components/messaging/workspace/chat-wallpaper-dialog";
+import {
+  resolveChatWallpaper,
+  useChatWallpaperStore,
+} from "@/modules/messaging/chat-wallpaper";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { CallStagePanel } from "@/components/messaging/call-stage-panel";
 import { ChatAudioAttachment } from "@/components/messaging/chat-audio-attachment";
@@ -122,6 +133,10 @@ interface MessageThreadPanelProps {
   onCancelPendingMessage?: (clientId: string) => void;
 }
 
+/** Tempo segurando a bolha (toque) até abrir as ações, como no WhatsApp. */
+const LONG_PRESS_MS = 450;
+const LONG_PRESS_SLOP_PX = 10;
+
 /** Mensagem que acabou de chegar (enviada ou recebida agora) entra animada. */
 function isFreshMessage(createdAt: string): boolean {
   const created = Date.parse(createdAt);
@@ -196,6 +211,71 @@ export function MessageThreadPanel({
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const headerMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
+  const [wallpaperDialogOpen, setWallpaperDialogOpen] = useState(false);
+  const wallpaperStore = useChatWallpaperStore();
+  const wallpaper = resolveChatWallpaper(
+    wallpaperStore,
+    selectedSummary.conversation.id,
+  );
+
+  // Toque longo na bolha abre as ações; o clique que vem depois é engolido.
+  const longPressRef = useRef<{ timer: number; x: number; y: number } | null>(
+    null,
+  );
+  const longPressFiredRef = useRef(false);
+
+  function cancelLongPress() {
+    if (longPressRef.current) {
+      window.clearTimeout(longPressRef.current.timer);
+      longPressRef.current = null;
+    }
+  }
+
+  function startLongPress(
+    event: ReactPointerEvent<HTMLElement>,
+    open: () => void,
+  ) {
+    if (event.pointerType === "mouse" || event.button !== 0) return;
+    cancelLongPress();
+    longPressFiredRef.current = false;
+    const timer = window.setTimeout(() => {
+      longPressRef.current = null;
+      longPressFiredRef.current = true;
+      navigator.vibrate?.(12);
+      open();
+    }, LONG_PRESS_MS);
+    longPressRef.current = { timer, x: event.clientX, y: event.clientY };
+  }
+
+  function moveLongPress(event: ReactPointerEvent<HTMLElement>) {
+    const state = longPressRef.current;
+    if (
+      state &&
+      Math.hypot(event.clientX - state.x, event.clientY - state.y) >
+        LONG_PRESS_SLOP_PX
+    ) {
+      cancelLongPress();
+    }
+  }
+
+  function swallowClickAfterLongPress(event: ReactMouseEvent<HTMLElement>) {
+    if (!longPressFiredRef.current) return;
+    longPressFiredRef.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function preventTouchContextMenu(event: ReactMouseEvent<HTMLElement>) {
+    const native = event.nativeEvent as globalThis.MouseEvent & {
+      pointerType?: string;
+    };
+    const fromTouch = native.pointerType
+      ? native.pointerType !== "mouse"
+      : window.matchMedia("(hover: none)").matches;
+    if (fromTouch) event.preventDefault();
+  }
+
+  useEffect(() => () => cancelLongPress(), []);
 
   useDialogA11y({
     open: headerMenuOpen,
@@ -482,6 +562,34 @@ export function MessageThreadPanel({
                   </span>
                 </button>
 
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHeaderMenuOpen(false);
+                    setWallpaperDialogOpen(true);
+                  }}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="shrink-0 text-muted"
+                  >
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <circle cx="9" cy="9" r="2" />
+                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                  </svg>
+                  <span>{t("chat.wallpaper.menuItem")}</span>
+                </button>
+
                 {hasNotifications ? (
                   <button
                     type="button"
@@ -706,7 +814,9 @@ export function MessageThreadPanel({
         />
       ) : null}
 
-      {/* Histórico de mensagens */}
+      {/* Histórico de mensagens, sobre o plano de fundo escolhido */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+      <ChatWallpaperLayer wallpaper={wallpaper} />
       <div
         ref={messagesContainerRef}
         onScroll={(event) => {
@@ -720,7 +830,7 @@ export function MessageThreadPanel({
             onLoadOlderMessages();
           }
         }}
-        className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-4 sm:px-5"
+        className="relative min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-4 sm:px-5"
       >
         {/* Cartão de introdução no topo da conversa */}
         <div className="mb-6 flex flex-col items-center space-y-2 border-b border-border/50 pb-5 text-center">
@@ -877,6 +987,97 @@ export function MessageThreadPanel({
               });
             }
 
+            const canWrite = selectedSummary.canSendMessages;
+            const isPinned =
+              selectedSummary.conversation.pinned_message_id === message.id;
+            const isSaved = savedMessageIds?.has(message.id) ?? false;
+            const isCopyable =
+              message.message_type === "text" || message.message_type === "code";
+            const actions: MessageAction[] = [
+              ...(canWrite
+                ? [
+                    { key: "reply", label: t("chat.action.reply"), run: () => onReplyToMessage(item) },
+                    { key: "react", label: t("chat.action.react"), run: () => onToggleReactionPicker(message.id) },
+                  ]
+                : []),
+              ...(isCopyable
+                ? [
+                    {
+                      key: "copy",
+                      label: t("chat.action.copy"),
+                      run: () => {
+                        void navigator.clipboard
+                          ?.writeText(message.content)
+                          .catch(() => undefined);
+                      },
+                    },
+                  ]
+                : []),
+              ...(canWrite
+                ? [
+                    {
+                      key: "pin",
+                      label: isPinned ? t("chat.action.unpin") : t("chat.action.pin"),
+                      pressed: isPinned,
+                      run: () => onPinMessage(isPinned ? null : message.id),
+                    },
+                  ]
+                : []),
+              ...(canWrite && onToggleSaveMessage
+                ? [
+                    {
+                      key: "save",
+                      label: isSaved ? t("chat.action.saved") : t("chat.action.save"),
+                      pressed: isSaved,
+                      run: () => onToggleSaveMessage(message.id, !isSaved),
+                    },
+                  ]
+                : []),
+              ...(canWrite && isCopyable
+                ? [{ key: "forward", label: t("chat.action.forward"), run: () => onForwardMessage(item) }]
+                : []),
+              ...(isEditable
+                ? [{ key: "edit", label: t("chat.action.edit"), run: () => onStartEdit(item) }]
+                : []),
+              isOwn
+                ? {
+                    key: "delete",
+                    label: t("chat.action.delete"),
+                    danger: true,
+                    run: () => onDeleteMessage(message.id),
+                  }
+                : {
+                    key: "report",
+                    label: t("chat.action.report"),
+                    danger: true,
+                    run: () =>
+                      onOpenReport({
+                        targetType: "message",
+                        targetId: message.id,
+                        targetLabel: `Mensagem de ${sender?.full_name ?? "Participante"}`,
+                        blockUserId: message.sender_id,
+                      }),
+                  },
+            ];
+            const openActionSheet = () =>
+              setActionSheet({
+                title: sender?.full_name ?? t("chat.action.messageFallback"),
+                preview: isCopyable ? message.content : "",
+                actions,
+                reactions: canWrite
+                  ? {
+                      emojis: CHAT_REACTION_EMOJIS,
+                      active: new Set(
+                        Array.from(reactionCounts.entries())
+                          .filter(([, info]) => info.byMe)
+                          .map(([emoji]) => emoji),
+                      ),
+                      onPick: (emoji) =>
+                        onToggleReaction(message.id, emoji as ChatReactionEmoji),
+                    }
+                  : undefined,
+              });
+
             const prevSameSender =
               Boolean(prev) &&
               prev?.message_type === "text" &&
@@ -943,10 +1144,65 @@ export function MessageThreadPanel({
                   ) : null}
 
                   <div
-                    className={`max-w-[82%] space-y-1 sm:max-w-[68%] ${
+                    onPointerDown={
+                      isEditing
+                        ? undefined
+                        : (event) => startLongPress(event, openActionSheet)
+                    }
+                    onPointerMove={moveLongPress}
+                    onPointerUp={cancelLongPress}
+                    onPointerCancel={cancelLongPress}
+                    onPointerLeave={cancelLongPress}
+                    onClickCapture={swallowClickAfterLongPress}
+                    onContextMenu={isEditing ? undefined : preventTouchContextMenu}
+                    className={`relative flex max-w-[82%] flex-col space-y-1 [-webkit-touch-callout:none] sm:max-w-[68%] [@media(hover:none)]:select-none ${
                       isOwn ? "items-end" : "items-start"
-                    } flex flex-col`}
+                    }`}
                   >
+                    {/* Mouse: ações aparecem ao passar o mouse. Toque: segurar a bolha. */}
+                    {!isEditing ? (
+                      <div
+                        role="toolbar"
+                        aria-label={t("chat.action.more")}
+                        className={`pointer-events-none absolute top-0 z-10 flex items-center gap-0.5 whitespace-nowrap rounded-full border border-border bg-surface p-0.5 opacity-0 shadow-[0_6px_16px_-8px_rgb(0_0_0/0.5)] transition-opacity duration-150 focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden ${
+                          isOwn ? "right-full mr-1.5" : "left-full ml-1.5"
+                        }`}
+                      >
+                        {actions.map((action) => (
+                          <button
+                            key={action.key}
+                            type="button"
+                            title={action.label}
+                            aria-label={action.label}
+                            aria-pressed={action.pressed}
+                            onClick={action.run}
+                            style={
+                              action.pressed
+                                ? ({ "--codit-icon-fill": "currentColor" } as React.CSSProperties)
+                                : undefined
+                            }
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-surface-muted ${
+                              action.danger
+                                ? "text-muted hover:text-[var(--status-error)]"
+                                : action.pressed
+                                  ? "text-accent-strong"
+                                  : "text-muted hover:text-foreground"
+                            }`}
+                          >
+                            <MessageActionIcon actionKey={action.key} size={15} />
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={openActionSheet}
+                      className="sr-only [@media(hover:hover)]:hidden"
+                    >
+                      {t("chat.action.more")}
+                    </button>
+
                     {!isOwn &&
                     !prevSameSender &&
                     selectedSummary.conversation.kind === "group" ? (
@@ -1212,103 +1468,6 @@ export function MessageThreadPanel({
                           {t("chat.meta.seen")}
                         </span>
                       ) : null}
-                      {(() => {
-                        const canWrite = selectedSummary.canSendMessages;
-                        const isPinned =
-                          selectedSummary.conversation.pinned_message_id === message.id;
-                        const isSaved = savedMessageIds?.has(message.id) ?? false;
-                        const actions: MessageAction[] = [
-                          ...(canWrite
-                            ? [
-                                { key: "reply", label: t("chat.action.reply"), run: () => onReplyToMessage(item) },
-                                { key: "react", label: t("chat.action.react"), run: () => onToggleReactionPicker(message.id) },
-                                {
-                                  key: "pin",
-                                  label: isPinned ? t("chat.action.unpin") : t("chat.action.pin"),
-                                  run: () => onPinMessage(isPinned ? null : message.id),
-                                },
-                              ]
-                            : []),
-                          ...(canWrite && onToggleSaveMessage
-                            ? [
-                                {
-                                  key: "save",
-                                  label: isSaved ? t("chat.action.saved") : t("chat.action.save"),
-                                  pressed: isSaved,
-                                  run: () => onToggleSaveMessage(message.id, !isSaved),
-                                },
-                              ]
-                            : []),
-                          ...(canWrite &&
-                          (message.message_type === "text" || message.message_type === "code")
-                            ? [{ key: "forward", label: t("chat.action.forward"), run: () => onForwardMessage(item) }]
-                            : []),
-                          ...(isEditable
-                            ? [{ key: "edit", label: t("chat.action.edit"), run: () => onStartEdit(item) }]
-                            : []),
-                          isOwn
-                            ? {
-                                key: "delete",
-                                label: t("chat.action.delete"),
-                                danger: true,
-                                run: () => onDeleteMessage(message.id),
-                              }
-                            : {
-                                key: "report",
-                                label: t("chat.action.report"),
-                                danger: true,
-                                run: () =>
-                                  onOpenReport({
-                                    targetType: "message",
-                                    targetId: message.id,
-                                    targetLabel: `Mensagem de ${sender?.full_name ?? "Participante"}`,
-                                    blockUserId: message.sender_id,
-                                  }),
-                              },
-                        ];
-                        return (
-                          <>
-                            {/* Mouse: linha de ações. Toque: um botão abre a folha com alvos de 44 px. */}
-                            {actions.map((action) => (
-                              <button
-                                key={action.key}
-                                type="button"
-                                aria-pressed={action.pressed}
-                                onClick={action.run}
-                                className={`font-medium hover:underline [@media(pointer:coarse)]:hidden ${
-                                  action.danger
-                                    ? "hover:text-[var(--status-error)]"
-                                    : "hover:text-foreground"
-                                }`}
-                              >
-                                {action.label}
-                              </button>
-                            ))}
-                            <button
-                              type="button"
-                              aria-haspopup="dialog"
-                              aria-label={t("chat.action.more")}
-                              onClick={() =>
-                                setActionSheet({
-                                  title: sender?.full_name ?? t("chat.action.messageFallback"),
-                                  preview:
-                                    message.message_type === "text" || message.message_type === "code"
-                                      ? message.content
-                                      : "",
-                                  actions,
-                                })
-                              }
-                              className="-my-1 hidden h-8 min-w-10 items-center justify-center rounded-full px-2 text-muted hover:bg-surface-muted hover:text-foreground [@media(pointer:coarse)]:inline-flex"
-                            >
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <circle cx="5" cy="12" r="1.8" />
-                                <circle cx="12" cy="12" r="1.8" />
-                                <circle cx="19" cy="12" r="1.8" />
-                              </svg>
-                            </button>
-                          </>
-                        );
-                      })()}
                     </div>
                   </div>
                 </div>
@@ -1355,7 +1514,15 @@ export function MessageThreadPanel({
         ) : null}
         <div ref={messagesEndRef} />
       </div>
+      </div>
       <MessageActionSheet state={actionSheet} onClose={() => setActionSheet(null)} />
+      {wallpaperDialogOpen ? (
+        <ChatWallpaperDialog
+          conversationId={selectedSummary.conversation.id}
+          conversationTitle={selectedSummary.displayTitle}
+          onClose={() => setWallpaperDialogOpen(false)}
+        />
+      ) : null}
     </>
   );
 }

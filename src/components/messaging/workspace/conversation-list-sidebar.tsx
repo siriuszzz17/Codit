@@ -1,5 +1,6 @@
 "use client";
 
+import { PresenceDot } from "@/components/profile/presence-indicators";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { UserNameplateCard } from "@/components/social/user-nameplate-card";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
@@ -253,16 +254,18 @@ export function ConversationListSidebar({
                 onClick={() => onStartDirectConversation(friend.id)}
                 className="flex w-14 shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60"
               >
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full p-0.5 ring-2 ring-accent/40 transition-transform hover:scale-105">
+                <span className="relative block h-14 w-14 shrink-0 rounded-full border-2 border-accent/50 p-0.5 transition-transform hover:scale-105">
                   <UserAvatar
-                    userId={friend.id}
                     name={friend.full_name}
                     username={friend.username}
                     avatarUrl={friend.avatar_url}
                     avatarPath={friend.avatar_path}
                     size="md"
-                    className="rounded-full"
+                    className="h-full! w-full! rounded-full! border-0!"
                   />
+                  <span className="absolute bottom-0 right-0 leading-none">
+                    <PresenceDot userId={friend.id} size={12} />
+                  </span>
                 </span>
                 <span className="w-full truncate text-[11px] font-medium text-foreground">
                   {getFirstName(friend.full_name, friend.username)}
