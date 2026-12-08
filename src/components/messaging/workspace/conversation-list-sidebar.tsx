@@ -4,6 +4,7 @@ import { UserAvatar } from "@/components/social/user-avatar";
 import { UserNameplateCard } from "@/components/social/user-nameplate-card";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { emitOpenFriendshipsDrawer } from "@/lib/social-events";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { MAX_GROUP_MEMBERS } from "@/modules/messaging/messaging-schemas";
 import type { ConversationSummary } from "@/modules/messaging/messaging-service";
 import type { FriendshipListItem } from "@/modules/social/social-service";
@@ -58,6 +59,7 @@ export function ConversationListSidebar({
   onStartDirectConversation,
   onSelectConversation,
 }: ConversationListSidebarProps) {
+  const { t } = useI18n();
   return (
     <aside
       className={`flex min-h-0 flex-1 flex-col border-border md:border-r ${
@@ -84,8 +86,8 @@ export function ConversationListSidebar({
             <button
               type="button"
               onClick={onOpenSaved}
-              title="Mensagens salvas"
-              aria-label="Mensagens salvas"
+              title={t("chat.saved.title")}
+              aria-label={t("chat.saved.title")}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-muted/70 text-foreground transition-colors hover:border-accent hover:text-accent-strong"
             >
               <svg
@@ -106,10 +108,33 @@ export function ConversationListSidebar({
           <button
             type="button"
             onClick={() => emitOpenFriendshipsDrawer("friends")}
-            title="Gerenciar amigos"
-            className="inline-flex h-9 items-center justify-center rounded-full border border-border bg-surface-muted/70 px-3 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+            title={t("chat.sidebar.manageFriends")}
+            aria-label={t("chat.sidebar.friendsCount", { count: friends.length })}
+            className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full border border-border bg-surface-muted/70 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
           >
-            Amigos ({friends.length})
+            {/* Tela estreita: ícone + número, para o @usuário não sumir. */}
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="min-[420px]:hidden"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span aria-hidden="true" className="hidden min-[420px]:inline">
+              {t("chat.sidebar.friends")}
+            </span>
+            <span aria-hidden="true" className="codit-num">
+              {friends.length}
+            </span>
           </button>
           <button
             type="button"

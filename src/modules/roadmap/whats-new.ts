@@ -1,33 +1,19 @@
 // Notas "O que há de novo": aparecem uma vez depois que o app é atualizado.
 
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+
 export interface WhatsNewEntry {
   version: string;
-  items: { title: string; detail: string }[];
+  items: { title: TranslationKey; detail: TranslationKey }[];
 }
 
 export const WHATS_NEW: WhatsNewEntry = {
-  version: "0.1.45",
+  version: "0.1.46",
   items: [
-    {
-      title: "Sons, vibração e movimento",
-      detail: "Cliques, envios e conquistas agora têm resposta. Ajuste em Configurações, Acessibilidade e sons.",
-    },
-    {
-      title: "Trilha de Algoritmos e 25 lições novas",
-      detail: "Mais exercícios de JavaScript, Python, SQL e TypeScript, e uma trilha inteira de lógica.",
-    },
-    {
-      title: "Chat mais rápido de usar",
-      detail: "Rascunhos por conversa, colar ou arrastar arquivos, blocos de código com ``` e mensagens salvas.",
-    },
-    {
-      title: "Discussão em cada lição",
-      detail: "Tire dúvidas sem sair do exercício. Respostas com spoiler ficam escondidas até você passar.",
-    },
-    {
-      title: "Congelamento de sequência",
-      detail: "Perdeu um dia? Um congelamento guardado mantém sua sequência. Ganhe um a cada 7 dias.",
-    },
+    { title: "whatsNew.v46.fixes.title", detail: "whatsNew.v46.fixes.detail" },
+    { title: "whatsNew.v46.lessons.title", detail: "whatsNew.v46.lessons.detail" },
+    { title: "whatsNew.v46.chat.title", detail: "whatsNew.v46.chat.detail" },
+    { title: "whatsNew.v46.language.title", detail: "whatsNew.v46.language.detail" },
   ],
 };
 

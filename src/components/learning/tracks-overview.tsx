@@ -24,6 +24,7 @@ import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import { pickStuckLessons } from "@/modules/roadmap/practice";
@@ -50,25 +51,25 @@ import {
 } from "@/modules/learning/review-service";
 import { formatNextReviewLabel } from "@/modules/learning/spaced-repetition";
 
-const DIFFICULTY_LABELS: Record<string, string> = {
-  beginner: "Iniciante",
-  intermediate: "Intermediário",
-  advanced: "Avançado",
+const DIFFICULTY_KEYS: Record<string, TranslationKey> = {
+  beginner: "learning.levelBeginner",
+  intermediate: "learning.levelIntermediate",
+  advanced: "learning.levelAdvanced",
 };
 
 const STATUS_META = {
   completed: {
-    label: "Concluída",
+    labelKey: "learning.completedBadge" as TranslationKey,
     className:
       "border-[var(--status-success)]/35 bg-[var(--status-success)]/10 text-[var(--status-success)]",
   },
   in_progress: {
-    label: "Em andamento",
+    labelKey: "learning.inProgressBadge" as TranslationKey,
     className:
       "border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]",
   },
   not_started: {
-    label: "Disponível",
+    labelKey: "learning.availableBadge" as TranslationKey,
     className:
       "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]",
   },
@@ -177,7 +178,7 @@ export function TracksOverview() {
         setErrorMessage(
           err instanceof Error
             ? err.message
-            : "Não foi possível carregar as trilhas.",
+            : t("learning.loadError"),
         );
       } finally {
         if (!cancelled) {
@@ -190,7 +191,7 @@ export function TracksOverview() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthLoading, isConfigured, userId]);
+  }, [isAuthLoading, isConfigured, userId, t]);
 
   const reloadRetentionWidgets = useCallback(async () => {
     if (!userId) {
@@ -243,6 +244,10 @@ export function TracksOverview() {
       .filter((item) => item.lessons.length > 0);
   }, [difficultyFilter, languageFilter, tracks]);
 
+  const difficultyLabel = (value: string): string | null => {
+    const key = DIFFICULTY_KEYS[value];
+    return key ? t(key) : null;
+  };
   const stuckLessons = useMemo(() => pickStuckLessons(tracks, 3), [tracks]);
   const xpTotal = profile?.xp_total ?? 0;
   const currentStreak = profile?.current_streak ?? 0;
@@ -285,47 +290,51 @@ export function TracksOverview() {
       {/* Faixa de gamificação do aluno */}
       {user ? (
         <section
-          aria-label="Resumo de progresso e gamificação"
+          aria-label={t("learning.stats.label")}
           className="space-y-3"
         >
           <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             <div className="px-4 py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                XP total
+              <p className="text-xs text-[var(--text-muted)]">
+                {t("learning.stats.xp")}
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 {xpTotal} XP
               </p>
             </div>
             <div className="px-4 py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                Sequência
+              <p className="text-xs text-[var(--text-muted)]">
+                {t("learning.stats.streak")}
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                {currentStreak} {currentStreak === 1 ? "dia" : "dias"}
+                {t(currentStreak === 1 ? "learning.stats.dayOne" : "learning.stats.dayMany", {
+                  count: currentStreak,
+                })}
               </p>
               {streakFreezes !== null ? (
                 <p
                   className="mt-0.5 text-[11px] text-[var(--text-muted)]"
-                  title="Se você perder um dia, um congelamento mantém sua sequência. Ganhe mais a cada 7 dias seguidos (máximo 2)."
+                  title={t("learning.freeze.hint")}
                 >
                   {streakFreezes === 0
-                    ? "Sem congelamentos guardados"
-                    : `${streakFreezes} ${streakFreezes === 1 ? "congelamento guardado" : "congelamentos guardados"}`}
+                    ? t("learning.freeze.none")
+                    : t(streakFreezes === 1 ? "learning.freeze.one" : "learning.freeze.many", {
+                        count: streakFreezes,
+                      })}
                 </p>
               ) : null}
             </div>
             <div className="px-4 py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                Lições concluídas
+              <p className="text-xs text-[var(--text-muted)]">
+                {t("learning.stats.completed")}
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 {totalCompletedLessons}
               </p>
             </div>
             <div className="px-4 py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                Badges
+              <p className="text-xs text-[var(--text-muted)]">
+                {t("learning.stats.badges")}
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 {badges.length}
@@ -387,10 +396,10 @@ export function TracksOverview() {
             id="codit-stuck-title"
             className="font-display text-sm font-semibold text-[var(--text-primary)]"
           >
-            Onde você travou
+            {t("learning.stuck.title")}
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            Lições que você tentou e ainda não fechou. Voltar a elas é o treino que mais rende.
+            {t("learning.stuck.subtitle")}
           </p>
           <ul className="codit-stagger mt-3 grid gap-2 sm:grid-cols-3">
             {stuckLessons.map((item, index) => (
@@ -405,7 +414,9 @@ export function TracksOverview() {
                   <span className="mt-0.5 block truncate text-xs text-[var(--text-muted)]">
                     {item.trackTitle} ·{" "}
                     <span className="codit-num">
-                      {item.attempts} {item.attempts === 1 ? "tentativa" : "tentativas"}
+                      {t(item.attempts === 1 ? "learning.stuck.attemptOne" : "learning.stuck.attemptMany", {
+                        count: item.attempts,
+                      })}
                     </span>
                   </span>
                 </Link>
@@ -421,7 +432,7 @@ export function TracksOverview() {
 
       {user && (dailyChallenge || dueReviews.length > 0) ? (
         <section
-          aria-label="Revisão espaçada e desafio diário"
+          aria-label={t("learning.practice.label")}
           className="grid grid-cols-1 gap-4 lg:grid-cols-2"
         >
           {/* Desafio diário */}
@@ -444,8 +455,8 @@ export function TracksOverview() {
                       }`}
                     >
                       {dailyChallenge.completedToday
-                        ? "Concluído hoje"
-                        : "Disponível hoje"}
+                        ? t("learning.dailyChallengeCompleted")
+                        : t("learning.dailyChallengeAvailable")}
                     </span>
                   </div>
                 </div>
@@ -454,7 +465,7 @@ export function TracksOverview() {
                 </p>
                 <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                   {dailyChallenge.lesson.summary ||
-                    "Resolva o exercício do dia para manter sua sequência ativa e ganhar bônus de XP."}
+                    t("learning.dailyChallengeFallback")}
                 </p>
               </div>
 
@@ -477,8 +488,8 @@ export function TracksOverview() {
                   className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                 >
                   {dailyChallenge.completedToday
-                    ? "Praticar novamente"
-                    : "Resolver desafio"}
+                    ? t("learning.dailyChallengeAgain")
+                    : t("learning.dailyChallengeAction")}
                 </button>
               </div>
             </div>
@@ -499,8 +510,7 @@ export function TracksOverview() {
 
               {dueReviews.length === 0 ? (
                 <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                  Tudo em dia por enquanto. Conforme você pratica lições, o
-                  Codit agenda revisões automáticas para reforçar a memória.
+                  {t("learning.reviewEmptyDetail")}
                 </p>
               ) : (
                 <ul className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
@@ -539,7 +549,7 @@ export function TracksOverview() {
 
             {dueReviews.length > 4 ? (
               <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                +{dueReviews.length - 4} outras lições na fila de revisão.
+                {t("learning.reviewMore", { count: dueReviews.length - 4 })}
               </p>
             ) : null}
           </div>
@@ -650,7 +660,7 @@ export function TracksOverview() {
           description="Configure as variáveis do Supabase em .env.local para carregar o catálogo de trilhas."
         />
       ) : loading ? (
-        <SkeletonList count={3} label="Carregando trilhas de aprendizado..." />
+        <SkeletonList count={3} label={t("learning.loadingTracks")} />
       ) : migrationMissing ? (
         <div
           role="alert"
@@ -670,17 +680,17 @@ export function TracksOverview() {
         </div>
       ) : errorMessage ? (
         <EmptyStateCard
-          title="Não foi possível carregar as trilhas"
+          title={t("learning.loadError")}
           description={errorMessage}
           action={{
-            label: "Tentar novamente",
+            label: t("common.retry"),
             onClick: () => window.location.reload(),
           }}
         />
       ) : tracks.length === 0 ? (
         <EmptyStateCard
-          title="Nenhuma trilha publicada ainda"
-          description="Assim que o catálogo inicial for aplicado no banco, as trilhas aparecerão aqui."
+          title={t("learning.noTracksTitle")}
+          description={t("learning.noTracksDetail")}
         />
       ) : (
         <div className="space-y-6">
@@ -688,14 +698,14 @@ export function TracksOverview() {
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div
               role="group"
-              aria-label="Filtrar por nível"
+              aria-label={t("learning.filterLevelLabel")}
               className="flex flex-wrap items-center gap-1.5"
             >
               {(
                 [
-                  { id: "all", label: "Todos os níveis" },
-                  { id: "beginner", label: "Iniciante" },
-                  { id: "intermediate", label: "Intermediário" },
+                  { id: "all", label: t("learning.filterAllLevels") },
+                  { id: "beginner", label: t("learning.levelBeginner") },
+                  { id: "intermediate", label: t("learning.levelIntermediate") },
                 ] as const
               ).map((option) => (
                 <button
@@ -727,7 +737,7 @@ export function TracksOverview() {
                 }
                 className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               >
-                <option value="all">Todas as linguagens</option>
+                <option value="all">{t("learning.filterAllLanguages")}</option>
                 {LESSON_LANGUAGES.map((language) => (
                   <option key={language} value={language}>
                     {getLessonLanguageMeta(language).label}
@@ -739,10 +749,10 @@ export function TracksOverview() {
 
           {filteredTracks.length === 0 ? (
             <EmptyStateCard
-              title="Nenhuma lição encontrada para este filtro"
-              description="Altere o nível ou a linguagem selecionada para visualizar outras lições disponíveis."
+              title={t("learning.emptyTracks")}
+              description={t("learning.emptyTracksDetail")}
               action={{
-                label: "Limpar filtros",
+                label: t("learning.clearFilters"),
                 onClick: () => {
                   setDifficultyFilter("all");
                   setLanguageFilter("all");
@@ -766,13 +776,15 @@ export function TracksOverview() {
                       <div className="min-w-0 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                           <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                            {DIFFICULTY_LABELS[item.track.difficulty] ??
+                            {difficultyLabel(item.track.difficulty) ??
                               item.track.difficulty}
                           </span>
                           <span className="text-[var(--text-secondary)]">
-                            {item.totalCount} lições · ~
-                            {item.track.estimated_minutes} min · até{" "}
-                            {item.totalXpAvailable} XP
+                            {t("learning.trackMeta", {
+                              lessons: item.totalCount,
+                              minutes: item.track.estimated_minutes,
+                              xp: item.totalXpAvailable,
+                            })}
                           </span>
                         </div>
 
@@ -801,11 +813,11 @@ export function TracksOverview() {
                         >
                           {item.completedCount > 0 &&
                           item.completedCount < item.totalCount
-                            ? "Continuar trilha"
+                            ? t("learning.continueTrack")
                             : item.completedCount === item.totalCount &&
                                 item.totalCount > 0
-                              ? "Revisar trilha"
-                              : "Começar trilha"}
+                              ? t("learning.reviewTrack")
+                              : t("learning.startTrack")}
                         </Link>
                       ) : null}
                       </div>
@@ -870,7 +882,7 @@ export function TracksOverview() {
 
                             <div className="flex shrink-0 items-center gap-2.5 pl-10 sm:pl-0">
                               <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                                {DIFFICULTY_LABELS[entry.lesson.difficulty] ??
+                                {difficultyLabel(entry.lesson.difficulty) ??
                                   entry.lesson.difficulty}
                               </span>
                               <span className="font-mono text-xs text-[var(--text-secondary)]">
@@ -879,7 +891,7 @@ export function TracksOverview() {
                               <span
                                 className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${statusMeta.className}`}
                               >
-                                {statusMeta.label}
+                                {t(statusMeta.labelKey)}
                               </span>
                             </div>
                           </Link>
@@ -928,7 +940,7 @@ export function TracksOverview() {
 
           <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             <div className="px-4 py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Tentativas
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
@@ -936,7 +948,7 @@ export function TracksOverview() {
               </p>
             </div>
             <div className="px-4 py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Aprovações
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--status-success)]">
@@ -944,7 +956,7 @@ export function TracksOverview() {
               </p>
             </div>
             <div className="px-4 py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Tempo médio
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
@@ -952,7 +964,7 @@ export function TracksOverview() {
               </p>
             </div>
             <div className="px-4 py-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Maior dica Octopy
               </p>
               <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">

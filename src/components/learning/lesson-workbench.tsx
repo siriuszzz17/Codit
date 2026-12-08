@@ -70,6 +70,11 @@ export function LessonWorkbench() {
     refreshProfile,
   } = useAuth();
   const { t } = useI18n();
+  // Trocar de idioma não deve recarregar a lição (e apagar o código digitado).
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
   const userId = user?.id ?? null;
 
   const [bundle, setBundle] = useState<LessonDetailBundle | null>(null);
@@ -143,7 +148,7 @@ export function LessonWorkbench() {
       if (sent > 0) {
         emitAppToast({
           tone: "success",
-          title: "Progresso sincronizado",
+          title: t("lesson.toast.synced"),
           detail: `${sent} tentativa(s) feitas offline foram salvas.`,
         });
         await refreshProfile();
@@ -152,7 +157,7 @@ export function LessonWorkbench() {
     void flush();
     window.addEventListener("online", flush);
     return () => window.removeEventListener("online", flush);
-  }, [user, refreshProfile]);
+  }, [user, refreshProfile, t]);
 
   useEffect(() => {
     if (!isConfigured || isAuthLoading || !slug) {
@@ -213,9 +218,9 @@ export function LessonWorkbench() {
           setLoadedSlug(slug);
           emitAppToast({
             tone: "info",
-            title: "Lição salva no aparelho",
+            title: tRef.current("lesson.toast.offlineCopy"),
             detail:
-              "Sem conexão: abrimos a cópia offline. Suas tentativas serão enviadas quando a internet voltar.",
+              tRef.current("lesson.toast.offlineCopyDetail"),
             durationMs: 4000,
           });
           return;
@@ -224,7 +229,7 @@ export function LessonWorkbench() {
         setErrorMessage(
           err instanceof Error
             ? err.message
-            : "Não foi possível carregar esta lição.",
+            : tRef.current("lesson.loadFailed"),
         );
         setLoadedSlug(slug);
       }
@@ -265,10 +270,12 @@ export function LessonWorkbench() {
       if (summary.timedOut) {
         emitAppToast({
           tone: "warning",
-          title: "Execução interrompida por tempo limite",
+          title: t("lesson.toast.timeout"),
           detail: isPython
-            ? "Seu código Python excedeu 5 segundos e o Worker foi encerrado (RN-202)."
-            : `Seu código excedeu ${getLessonLanguageMeta(bundle.lesson.language).timeoutLabel}. Verifique possíveis loops infinitos.`,
+            ? t("lesson.toast.timeoutPython")
+            : t("lesson.toast.timeoutOther", {
+                limit: getLessonLanguageMeta(bundle.lesson.language).timeoutLabel,
+              }),
         });
       }
 
@@ -294,9 +301,9 @@ export function LessonWorkbench() {
               enqueueOfflineAttempt(user.id, attemptInput);
               emitAppToast({
                 tone: "info",
-                title: "Sem conexão",
+                title: t("lesson.toast.offline"),
                 detail:
-                  "Seu resultado foi guardado e será salvo quando a internet voltar.",
+                  t("lesson.toast.offlineQueued"),
               });
               return;
             }
@@ -317,19 +324,21 @@ export function LessonWorkbench() {
                 });
                 emitAppToast({
                   tone: "success",
-                  title: `Lição concluída (+${rpcResult.xp_earned} XP)`,
+                  title: t("lesson.toast.completed", { xp: rpcResult.xp_earned }),
                   detail:
                     rpcResult.newly_unlocked_badges.length > 0
-                      ? `Nova conquista: ${rpcResult.newly_unlocked_badges
-                          .map((id) => getBadgeMeta(id).label)
-                          .join(", ")}.`
-                      : `Seu total agora é ${rpcResult.xp_total} XP.`,
+                      ? t("lesson.toast.newBadge", {
+                          badges: rpcResult.newly_unlocked_badges
+                            .map((id) => getBadgeMeta(id).label)
+                            .join(", "),
+                        })
+                      : t("lesson.toast.total", { xp: rpcResult.xp_total }),
                 });
               } else {
                 emitAppToast({
                   tone: "info",
-                  title: "Todos os testes passaram",
-                  detail: "Lição já concluída anteriormente (XP mantido).",
+                  title: t("lesson.toast.allPassed"),
+                  detail: t("lesson.toast.alreadyDone"),
                 });
               }
               await refreshProfile();
@@ -338,9 +347,9 @@ export function LessonWorkbench() {
             if (!(err instanceof LearningServiceError)) {
               emitAppToast({
                 tone: "error",
-                title: "Erro ao registrar tentativa",
+                title: t("lesson.toast.saveFailed"),
                 detail:
-                  "Os testes rodaram, mas o progresso não pôde ser salvo.",
+                  t("lesson.toast.saveFailedDetail"),
               });
             }
           } finally {
@@ -350,15 +359,15 @@ export function LessonWorkbench() {
       } else if (summary.passed) {
         emitAppToast({
           tone: "success",
-          title: "Todos os testes passaram",
-          detail: "Entre na sua conta para salvar o progresso e ganhar XP.",
+          title: t("lesson.toast.allPassed"),
+          detail: t("lesson.toast.signInToSave"),
         });
       }
     } catch (err) {
       emitAppToast({
         tone: "error",
-        title: "Não foi possível executar o código",
-        detail: err instanceof Error ? err.message : "Erro inesperado.",
+        title: t("lesson.toast.runFailed"),
+        detail: err instanceof Error ? err.message : t("lesson.unexpectedError"),
       });
     } finally {
       setRunning(false);
@@ -382,8 +391,8 @@ export function LessonWorkbench() {
     } catch (err) {
       emitAppToast({
         tone: "error",
-        title: "Não foi possível depurar este caso",
-        detail: err instanceof Error ? err.message : "Erro inesperado.",
+        title: t("lesson.toast.traceFailed"),
+        detail: err instanceof Error ? err.message : t("lesson.unexpectedError"),
       });
     } finally {
       setTracingCaseId(null);
@@ -394,9 +403,9 @@ export function LessonWorkbench() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
-          title="Nenhuma lição selecionada"
-          description="Escolha uma lição na página de trilhas para abrir o ambiente de prática."
-          action={{ label: "Ver trilhas", href: "/trilhas" }}
+          title={t("lesson.noneSelected")}
+          description={t("lesson.noneSelectedDetail")}
+          action={{ label: t("lesson.seeTracks"), href: "/trilhas" }}
         />
       </main>
     );
@@ -405,7 +414,7 @@ export function LessonWorkbench() {
   if (loading) {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
-        <SkeletonList count={3} label="Carregando ambiente da lição..." />
+        <SkeletonList count={3} label={t("lesson.loading")} />
       </main>
     );
   }
@@ -417,7 +426,7 @@ export function LessonWorkbench() {
           title={t("lesson.notFound")}
           description={
             errorMessage ??
-            "Não encontramos essa lição publicada no catálogo do Codit."
+            t("lesson.notFoundDetail")
           }
           action={{ label: t("lesson.backToTracks"), href: "/trilhas" }}
         />
@@ -456,7 +465,7 @@ export function LessonWorkbench() {
             </Link>
             <span aria-hidden="true">/</span>
             <span>
-              Lição {String(bundle.lesson.order_index).padStart(2, "0")}
+              {t("lesson.number", { n: String(bundle.lesson.order_index).padStart(2, "0") })}
             </span>
           </div>
           <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
@@ -470,7 +479,7 @@ export function LessonWorkbench() {
               href={`/trilhas/licao?slug=${encodeURIComponent(bundle.previousLessonSlug)}`}
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
             >
-              Lição anterior
+              {t("lesson.previous")}
             </Link>
           ) : null}
           {bundle.nextLessonSlug ? (
@@ -506,9 +515,9 @@ export function LessonWorkbench() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2
                   id="lesson-instructions-title"
-                  className="font-mono text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                  className="text-sm font-semibold text-[var(--text-primary)]"
                 >
-                  Objetivo
+                  {t("lesson.section.goal")}
                 </h2>
                 <div className="flex items-center gap-2 font-mono text-[11px]">
                   <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-medium text-[var(--text-primary)]">
@@ -544,8 +553,8 @@ export function LessonWorkbench() {
             {/* Assinatura da função */}
             {functionSignature ? (
               <div className="bg-[var(--bg-elevated)]/30 px-4 py-3.5 sm:px-5">
-                <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                  Assinatura da função
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  {t("lesson.section.signature")}
                 </p>
                 <div className="mt-2 overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)]">
                   <code>{functionSignature}</code>
@@ -556,8 +565,8 @@ export function LessonWorkbench() {
             {/* Regras */}
             {lessonSections.rulesBlocks.length > 0 ? (
               <div className="p-4 sm:p-5">
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                  Regras
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  {t("lesson.section.rules")}
                 </h3>
                 <div className="mt-2.5">
                   <LessonMarkdownBlocks blocks={lessonSections.rulesBlocks} />
@@ -584,9 +593,9 @@ export function LessonWorkbench() {
                 <div className="flex items-center gap-2">
                   <h2
                     id="lesson-tests-title"
-                    className="font-mono text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                    className="text-sm font-semibold text-[var(--text-primary)]"
                   >
-                    Casos de teste
+                    {t("lesson.section.cases")}
                   </h2>
                   <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
                     {totalCases}
@@ -608,7 +617,7 @@ export function LessonWorkbench() {
                   </span>
                 ) : (
                   <span className="font-mono text-xs text-[var(--text-muted)]">
-                    Aguardando execução
+                    {t("lesson.section.awaiting")}
                   </span>
                 )}
               </div>
@@ -717,7 +726,7 @@ export function LessonWorkbench() {
                             />
                           </svg>
                         ) : null}
-                        {!res ? "Aguardando" : res.passed ? "Passou" : "Falhou"}
+                        {!res ? t("lesson.case.waiting") : res.passed ? t("lesson.case.passed") : t("lesson.case.failed")}
                       </span>
                     </div>
                     <p className="mt-1.5 overflow-x-auto font-mono text-xs text-[var(--text-secondary)]">
@@ -726,8 +735,11 @@ export function LessonWorkbench() {
                     {res && !res.passed ? (
                       <p className="mt-1 font-mono text-xs text-[var(--status-error)]">
                         {res.errorMessage
-                          ? `Erro: ${res.errorMessage}`
-                          : `Esperado: ${res.expectedFormatted} · Recebido: ${res.actualFormatted}`}
+                          ? t("lesson.case.error", { message: res.errorMessage ?? "" })
+                          : t("lesson.case.diff", {
+                              expected: res.expectedFormatted,
+                              actual: res.actualFormatted,
+                            })}
                       </p>
                     ) : null}
                     {traceSupported ? (
@@ -747,7 +759,7 @@ export function LessonWorkbench() {
                         <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M4 3.5v9l8-4.5z" />
                         </svg>
-                        {tracingCaseId === tc.id ? "Rastreando..." : "Ver passo a passo"}
+                        {tracingCaseId === tc.id ? t("lesson.case.tracing") : t("lesson.case.trace")}
                       </button>
                     ) : null}
                   </li>
@@ -775,7 +787,7 @@ export function LessonWorkbench() {
         {/* Coluna direita: Editor técnico */}
         <div className="min-w-0 space-y-4">
           <section
-            aria-label={`Editor de código ${languageMeta.label}`}
+            aria-label={t("lesson.editorLabel", { language: languageMeta.label })}
             className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] text-[var(--text-primary)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
@@ -795,7 +807,7 @@ export function LessonWorkbench() {
                   disabled={running}
                   className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-strong)] px-2.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
                 >
-                  Restaurar inicial
+                  {t("lesson.reset")}
                 </button>
                 <button
                   type="button"
@@ -804,16 +816,16 @@ export function LessonWorkbench() {
                   className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
                 >
                   {running
-                    ? "Executando..."
+                    ? t("lesson.running")
                     : savingAttempt
-                      ? "Salvando..."
-                      : "Executar testes"}
+                      ? t("lesson.saving")
+                      : t("lesson.runTests")}
                 </button>
               </div>
             </div>
 
             <textarea
-              aria-label={`Código da solução em ${languageMeta.label}`}
+              aria-label={t("lesson.solutionLabel", { language: languageMeta.label })}
               value={code}
               onChange={(event) => {
                 setCode(event.target.value);
@@ -841,15 +853,15 @@ export function LessonWorkbench() {
 
           {/* Console de saída */}
           <section
-            aria-label="Saída do console"
+            aria-label={t("lesson.console.label")}
             className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
               {isPythonLesson
-                ? "Console isolado Pyodide (timeout 5s · máx. 16 KB)"
+                ? t("lesson.console.python")
                 : lessonLanguage === "sql"
-                  ? "Banco SQLite isolado (timeout 5s)"
-                  : "Console isolado (timeout 4s)"}
+                  ? t("lesson.console.sql")
+                  : t("lesson.console.js")}
             </p>
             {runSummary && runSummary.consoleLines.length > 0 ? (
               <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs text-[var(--text-primary)]">
@@ -874,14 +886,22 @@ export function LessonWorkbench() {
             >
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--status-success)]">
-                  Desafio concluído com sucesso!
+                  {t("lesson.done.title")}
                 </p>
                 <p className="mt-0.5 font-mono text-xs text-[var(--text-secondary)]">
                   {lastRpcResult
                     ? lastRpcResult.xp_earned > 0
-                      ? `+${lastRpcResult.xp_earned} XP creditados · Sequência atual: ${lastRpcResult.current_streak} ${lastRpcResult.current_streak === 1 ? "dia" : "dias"}.`
-                      : "Lição já concluída anteriormente — seu progresso e XP permanecem intactos."
-                    : "Todos os casos de teste passaram no sandbox isolado."}
+                      ? t("lesson.done.xp", {
+                          xp: lastRpcResult.xp_earned,
+                          streak: t(
+                            lastRpcResult.current_streak === 1
+                              ? "learning.stats.dayOne"
+                              : "learning.stats.dayMany",
+                            { count: lastRpcResult.current_streak },
+                          ),
+                        })
+                      : t("lesson.done.already")
+                    : t("lesson.done.allPassed")}
                 </p>
               </div>
 
@@ -890,14 +910,14 @@ export function LessonWorkbench() {
                   href={`/trilhas/licao?slug=${encodeURIComponent(bundle.nextLessonSlug)}`}
                   className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                 >
-                  Ir para próxima lição
+                  {t("lesson.next")}
                 </Link>
               ) : (
                 <Link
                   href="/trilhas"
                   className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                 >
-                  Voltar para trilhas
+                  {t("lesson.backToTracksShort")}
                 </Link>
               )}
             </div>
@@ -945,7 +965,7 @@ export function LessonWorkbench() {
           onClose={() => setReplayOpen(false)}
           userId={userId}
           lessonId={bundle.lesson.id}
-          title={`Suas tentativas em ${bundle.lesson.title}`}
+          title={t("lesson.replayTitle", { title: bundle.lesson.title })}
         />
       ) : null}
     </main>

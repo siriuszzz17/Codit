@@ -13,27 +13,31 @@ import {
   listModerationReports,
   resolveModerationReport,
 } from "@/modules/admin/admin-service";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { getProfileLabels, getProjectLabels } from "@/modules/roadmap/roadmap-service";
 
-const REASON_LABELS: Record<ModerationReportReason, string> = {
-  spam: "Spam ou divulgação abusiva",
-  harassment: "Assédio ou ofensas",
-  inappropriate_content: "Conteúdo inadequado",
-  impersonation: "Falsa identidade",
-  copyright: "Violação de direitos autorais",
-  other: "Outro motivo",
+const REASON_KEYS: Record<ModerationReportReason, TranslationKey> = {
+  spam: "admin.reports.reason.spam",
+  harassment: "admin.reports.reason.harassment",
+  inappropriate_content: "admin.reports.reason.inappropriate",
+  impersonation: "admin.reports.reason.impersonation",
+  copyright: "admin.reports.reason.copyright",
+  other: "admin.reports.reason.other",
 };
 
-const TARGET_LABELS: Record<ModerationTargetType, string> = {
-  user: "Usuário",
-  project: "Projeto",
-  message: "Mensagem",
+const TARGET_KEYS: Record<ModerationTargetType, TranslationKey> = {
+  user: "admin.reports.target.user",
+  project: "admin.reports.target.project",
+  message: "admin.reports.target.message",
 };
 
-const STATUS_LABELS: Record<ModerationReportStatus, string> = {
-  open: "Aberta",
-  reviewing: "Em análise",
-  resolved: "Resolvida",
-  dismissed: "Descartada",
+const STATUS_KEYS: Record<ModerationReportStatus | "all", TranslationKey> = {
+  open: "admin.reports.status.open",
+  reviewing: "admin.reports.status.reviewing",
+  resolved: "admin.reports.status.resolved",
+  dismissed: "admin.reports.status.dismissed",
+  all: "admin.reports.status.all",
 };
 
 type StatusFilter = ModerationReportStatus | "all";
@@ -47,7 +51,10 @@ const FILTERS: StatusFilter[] = [
 ];
 
 export function AdminReportsTab() {
+  const { t, locale } = useI18n();
   const [filter, setFilter] = useState<StatusFilter>("open");
+  // Alvo legível: @usuário (perfil e autor da mensagem) ou título do projeto.
+  const [targetLabels, setTargetLabels] = useState<Map<string, string>>(() => new Map());
   const [reports, setReports] = useState<AdminModerationReportRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -63,23 +70,25 @@ export function AdminReportsTab() {
     setLoading(true);
     setError(null);
     try {
-      setReports(
-        await listModerationReports(
-          status === "all" ? null : status,
-          50,
-          client,
-        ),
+      const rows = await listModerationReports(
+        status === "all" ? null : status,
+        50,
+        client,
       );
+      setReports(rows);
+      const idsOf = (type: ModerationTargetType) =>
+        rows.filter((row) => row.target_type === type).map((row) => row.target_id);
+      const [users, projects] = await Promise.all([
+        getProfileLabels(idsOf("user"), client).catch(() => new Map<string, string>()),
+        getProjectLabels(idsOf("project"), client).catch(() => new Map<string, string>()),
+      ]);
+      setTargetLabels(new Map([...users, ...projects]));
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível carregar as denúncias.",
-      );
+      setError(err instanceof Error ? err.message : t("admin.reports.loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -104,17 +113,16 @@ export function AdminReportsTab() {
       );
       emitAppToast({
         tone: "success",
-        title: "Denúncia atualizada",
-        detail: `Status: ${STATUS_LABELS[decision]}.`,
+        title: t("admin.reports.updated"),
+        detail: t("admin.reports.updatedDetail", { status: t(STATUS_KEYS[decision]) }),
         durationMs: 2500,
       });
       await load(filter);
     } catch (err) {
       emitAppToast({
         tone: "error",
-        title: "Falha ao atualizar denúncia",
-        detail:
-          err instanceof Error ? err.message : "Tente novamente em instantes.",
+        title: t("admin.reports.updateFailed"),
+        detail: err instanceof Error ? err.message : t("common.tryAgainSoon"),
       });
     } finally {
       setBusyId(null);
@@ -126,17 +134,16 @@ export function AdminReportsTab() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div>
           <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
-            Fila de denúncias
+            {t("admin.reports.title")}
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            Revise denúncias de usuários, projetos e mensagens e registre a
-            decisão.
+            {t("admin.reports.subtitle")}
           </p>
         </div>
         <div
           role="group"
-          aria-label="Filtrar denúncias por status"
-          className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1"
+          aria-label={t("admin.reports.filterLabel")}
+          className="codit-scroll-row inline-flex gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1"
         >
           {FILTERS.map((item) => (
             <button
@@ -144,13 +151,13 @@ export function AdminReportsTab() {
               type="button"
               aria-pressed={filter === item}
               onClick={() => setFilter(item)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+              className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium ${
                 filter === item
                   ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              {item === "all" ? "Todas" : STATUS_LABELS[item]}
+              {t(STATUS_KEYS[item])}
             </button>
           ))}
         </div>
@@ -167,7 +174,7 @@ export function AdminReportsTab() {
         <div className="h-24 animate-pulse rounded-lg bg-[var(--bg-elevated)]" />
       ) : reports.length === 0 ? (
         <p className="rounded-lg border border-dashed border-[var(--border-subtle)] p-6 text-center text-sm text-[var(--text-muted)]">
-          Nenhuma denúncia neste filtro.
+          {t("admin.reports.empty")}
         </p>
       ) : (
         <ul className="space-y-3">
@@ -179,19 +186,29 @@ export function AdminReportsTab() {
                 key={report.id}
                 className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-[var(--text-primary)]">
-                    {TARGET_LABELS[report.target_type]} ·{" "}
-                    {REASON_LABELS[report.reason]}
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 text-sm font-medium text-[var(--text-primary)]">
+                    {t(TARGET_KEYS[report.target_type])} ·{" "}
+                    {t(REASON_KEYS[report.reason])}
                   </p>
-                  <span className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                    {STATUS_LABELS[report.status]}
+                  <span className="shrink-0 rounded-full border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                    {t(STATUS_KEYS[report.status])}
                   </span>
                 </div>
-                <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                  alvo {report.target_id} · por @
-                  {report.reporter_username ?? "removido"} ·{" "}
-                  {new Date(report.created_at).toLocaleString("pt-BR")}
+                <p className="text-xs text-[var(--text-muted)]">
+                  <span className="font-medium text-[var(--text-secondary)]">
+                    {targetLabels.get(report.target_id) ??
+                      t("admin.reports.targetFallback", { id: report.target_id.slice(0, 8) })}
+                  </span>
+                  {" · "}
+                  {t("admin.reports.by", { user: report.reporter_username ?? t("admin.reports.removed") })}
+                  {" · "}
+                  <span className="codit-num">
+                    {new Date(report.created_at).toLocaleString(locale === "en" ? "en-US" : "pt-BR", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </span>
                 </p>
                 {report.details ? (
                   <p className="whitespace-pre-wrap text-sm text-[var(--text-secondary)]">
@@ -200,10 +217,10 @@ export function AdminReportsTab() {
                 ) : null}
                 {decided ? (
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Decidida por @{report.resolved_by_username ?? "removido"}
-                    {report.resolution_note
-                      ? `: ${report.resolution_note}`
-                      : "."}
+                    {t("admin.reports.decidedBy", {
+                      user: report.resolved_by_username ?? t("admin.reports.removed"),
+                    })}
+                    {report.resolution_note ? `: ${report.resolution_note}` : "."}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -211,7 +228,7 @@ export function AdminReportsTab() {
                       htmlFor={`report-note-${report.id}`}
                       className="sr-only"
                     >
-                      Nota da decisão
+                      {t("admin.reports.notePlaceholder")}
                     </label>
                     <input
                       id={`report-note-${report.id}`}
@@ -224,10 +241,12 @@ export function AdminReportsTab() {
                           [report.id]: event.target.value,
                         }))
                       }
-                      placeholder="Nota da decisão (opcional)"
+                      placeholder={t("admin.reports.notePlaceholder")}
                       className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
-                    <div className="flex flex-wrap gap-2">
+                    <div
+                      className={`grid gap-2 ${report.status === "open" ? "grid-cols-1 min-[400px]:grid-cols-3" : "grid-cols-2"}`}
+                    >
                       {report.status === "open" ? (
                         <button
                           type="button"
@@ -235,26 +254,26 @@ export function AdminReportsTab() {
                           onClick={() =>
                             void handleDecision(report, "reviewing")
                           }
-                          className="min-h-9 rounded-md border border-[var(--border-strong)] px-3 text-xs font-medium text-[var(--text-primary)] disabled:opacity-50"
+                          className="min-h-10 rounded-md border border-[var(--border-strong)] px-3 text-xs font-medium text-[var(--text-primary)] disabled:opacity-50"
                         >
-                          Marcar em análise
+                          {t("admin.reports.markReviewing")}
                         </button>
                       ) : null}
                       <button
                         type="button"
                         disabled={busyId === report.id}
                         onClick={() => void handleDecision(report, "resolved")}
-                        className="min-h-9 rounded-md bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
+                        className="min-h-10 rounded-md bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
                       >
-                        Resolver
+                        {t("admin.reports.resolve")}
                       </button>
                       <button
                         type="button"
                         disabled={busyId === report.id}
                         onClick={() => void handleDecision(report, "dismissed")}
-                        className="min-h-9 rounded-md border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] disabled:opacity-50"
+                        className="min-h-10 rounded-md border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] disabled:opacity-50"
                       >
-                        Descartar
+                        {t("admin.reports.dismiss")}
                       </button>
                     </div>
                   </div>

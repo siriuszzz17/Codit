@@ -935,11 +935,30 @@ function resolveSupabaseDatabaseErrorMessage(
   };
 }
 
+const SETUP_HINT_PATTERN = /SQL Editor|Execute a migração/;
+
+/**
+ * Instruções de setup ("execute a migração X no SQL Editor") servem a quem
+ * desenvolve (dev e testes). No build de produção, a pessoa vê uma mensagem que
+ * ela consegue entender, sem pedido para rodar SQL.
+ */
+export function toUserFacingDatabaseDetail(
+  detail: string,
+  isDevelopment = process.env.NODE_ENV !== "production",
+): string {
+  if (isDevelopment || !SETUP_HINT_PATTERN.test(detail)) {
+    return detail;
+  }
+  return "Este recurso está indisponível no momento. Tente novamente mais tarde; se continuar, avise a equipe do Codit.";
+}
+
 export function mapSupabaseDatabaseError(
   error: unknown,
   context?: SupabaseErrorContext,
 ): string {
-  const { detail, meta } = resolveSupabaseDatabaseErrorMessage(error, context);
+  const resolved = resolveSupabaseDatabaseErrorMessage(error, context);
+  const meta = resolved.meta;
+  const detail = toUserFacingDatabaseDetail(resolved.detail);
   emitSupabaseProblemToast("database", detail, meta, context);
   return detail;
 }

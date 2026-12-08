@@ -36,6 +36,7 @@ import { parseFencedCode } from "@/components/messaging/workspace/inline-format"
 import { useConversationDraft } from "@/components/messaging/workspace/use-conversation-draft";
 import { SavedMessagesDrawer } from "@/components/messaging/workspace/saved-messages-drawer";
 import { emitAppToast, emitUndoableToast } from "@/lib/app-toast";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   listSavedMessageIds,
   setMessageSaved,
@@ -111,6 +112,7 @@ export function MessagesWorkspace() {
 
   const isOnline = useIsOnline();
   const { user, profile, isLoading: isAuthLoading, isConfigured } = useAuth();
+  const { t } = useI18n();
   const userId = user?.id ?? null;
 
   const {
@@ -620,8 +622,8 @@ export function MessagesWorkspace() {
         if (saved) {
           emitAppToast({
             tone: "success",
-            title: "Mensagem salva",
-            detail: "Encontre em Salvas, no topo da lista de conversas.",
+            title: t("chat.saved.toast"),
+            detail: t("chat.saved.toastDetail"),
             durationMs: 2600,
           });
         }
@@ -634,7 +636,7 @@ export function MessagesWorkspace() {
           return next;
         });
         setWorkspaceError(
-          error instanceof Error ? error.message : "Não foi possível salvar a mensagem.",
+          error instanceof Error ? error.message : t("chat.saved.failed"),
         );
       });
   }
@@ -648,8 +650,9 @@ export function MessagesWorkspace() {
         return next;
       });
     emitUndoableToast({
-      title: "Mensagem apagada",
-      detail: "Ela some para todos quando este aviso fechar.",
+      title: t("chat.delete.toast"),
+      detail: t("chat.delete.toastDetail"),
+      undoLabel: t("toast.undo"),
       onUndo: unhide,
       onCommit: async () => {
         await handleDeleteMessage(messageId);
@@ -1182,7 +1185,7 @@ export function MessagesWorkspace() {
             >
               <div className="codit-pop text-center">
                 <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  Solte para enviar
+                  {t("chat.drop.title")}
                 </p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
                   Imagens e arquivos, até 5 por vez.

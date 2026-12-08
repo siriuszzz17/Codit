@@ -225,3 +225,8 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - **`streak_freezes`**: trigger `apply_streak_freeze()` (BEFORE UPDATE de `current_streak`/`last_activity_date`) mantém a sequência quando falta exatamente 1 dia e há congelamento; ganha +1 a cada 7 dias seguidos (máx. 2). Sem linha = 1 disponível.
 - **`lesson_discussions`** (FK `user_id` → `profiles`, flag `is_spoiler`) e **`lesson_discussion_votes`** (não vota no próprio). Leitura respeita `are_users_blocked`; apagar: autor ou staff.
 - Validado em PGlite com stubs do Supabase e aplicado em produção em 2026-12-08 via `scripts/apply-migrations.mjs` (`20261210000001` só registrada com `baseline`: já estava no banco).
+
+## Correções da auditoria (`20261212000001`, `20261212000002`)
+- **`20261212000001`**: a policy de leitura de `app_announcements` chamava `is_staff()`, que `anon` não pode executar; todo visitante deslogado recebia `42501`. Agora são duas policies: `anon` vê só avisos no ar; `authenticated` vê os no ar ou todos, se for staff.
+- **`20261212000002`**: +4 lições de HTML/CSS (links e imagens, formulário acessível, tabela, flexbox) e +3 de TypeScript avançado (uniões discriminadas, `Pick`/`Partial`, `Resultado<T>`). Soluções conferidas no Chromium e com sucrase; os códigos iniciais não passam. Idempotente.
+- Ambas validadas em PGlite e aplicadas em produção em 2026-12-08.

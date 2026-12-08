@@ -180,6 +180,8 @@ export function emitUndoableToast(input: {
   durationMs?: number;
   onUndo: () => void;
   onCommit: () => void | Promise<void>;
+  /** Rótulo do botão no idioma da pessoa (padrão: "Desfazer"). */
+  undoLabel?: string;
 }): () => void {
   let settled = false;
   const durationMs = input.durationMs ?? 6000;
@@ -195,7 +197,7 @@ export function emitUndoableToast(input: {
     detail: input.detail ?? "",
     durationMs,
     action: {
-      label: "Desfazer",
+      label: input.undoLabel ?? "Desfazer",
       onAction: () => {
         if (settled) return;
         settled = true;

@@ -8,17 +8,19 @@ import type {
   AppAnnouncementRow,
   AppAnnouncementTone,
 } from "@/lib/supabase/database.types";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   createAnnouncement,
   listAllAnnouncements,
   setAnnouncementActive,
 } from "@/modules/roadmap/roadmap-service";
 
-const TONE_LABELS: Record<AppAnnouncementTone, string> = {
-  info: "Informativo",
-  success: "Novidade",
-  warning: "Atenção",
-  maintenance: "Manutenção",
+const TONE_KEYS: Record<AppAnnouncementTone, TranslationKey> = {
+  info: "admin.announcements.tone.info",
+  success: "admin.announcements.tone.success",
+  warning: "admin.announcements.tone.warning",
+  maintenance: "admin.announcements.tone.maintenance",
 };
 
 const PLATFORM_LABELS: Record<AppAnnouncementPlatform, string> = {
@@ -30,21 +32,13 @@ const PLATFORM_LABELS: Record<AppAnnouncementPlatform, string> = {
 const ALL_PLATFORMS: AppAnnouncementPlatform[] = ["web", "desktop", "android"];
 
 const fieldClass =
-  "w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none";
+  "w-full min-w-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none";
+
+const labelClass = "block min-w-0 space-y-1 text-xs font-medium text-[var(--text-secondary)]";
 
 function toLocalInput(date: Date): string {
   const offset = date.getTimezoneOffset() * 60_000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
-}
-
-function formatWhen(iso: string | null): string {
-  if (!iso) return "sem fim";
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
 }
 
 function isLive(row: AppAnnouncementRow, now: number): boolean {
@@ -57,6 +51,7 @@ function isLive(row: AppAnnouncementRow, now: number): boolean {
 
 /** Avisos globais: manutenção, novidades e incidentes, por plataforma e janela de tempo. */
 export function AdminAnnouncementsTab() {
+  const { t, locale } = useI18n();
   const [rows, setRows] = useState<AppAnnouncementRow[]>([]);
   const [loading, setLoading] = useState(true);
   // Momento da última carga: base para o selo "No ar" sem ler o relógio no render.
@@ -71,6 +66,16 @@ export function AdminAnnouncementsTab() {
   const [startsAt, setStartsAt] = useState(() => toLocalInput(new Date()));
   const [endsAt, setEndsAt] = useState("");
 
+  const formatWhen = (iso: string | null) =>
+    iso
+      ? new Intl.DateTimeFormat(locale === "en" ? "en-US" : "pt-BR", {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(new Date(iso))
+      : t("admin.announcements.noEnd");
+
   const load = useCallback(async () => {
     const client = getSupabaseClient();
     if (!client) {
@@ -83,11 +88,11 @@ export function AdminAnnouncementsTab() {
       setRows(await listAllAnnouncements(client));
       setLoadedAt(Date.now());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível carregar os avisos.");
+      setError(err instanceof Error ? err.message : t("admin.announcements.loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -108,8 +113,8 @@ export function AdminAnnouncementsTab() {
     if (platforms.length === 0) {
       emitAppToast({
         tone: "warning",
-        title: "Escolha ao menos uma plataforma",
-        detail: "Marque Web, Desktop ou Android.",
+        title: t("admin.announcements.pickPlatform"),
+        detail: t("admin.announcements.pickPlatformDetail"),
       });
       return;
     }
@@ -129,8 +134,8 @@ export function AdminAnnouncementsTab() {
       );
       emitAppToast({
         tone: "success",
-        title: "Aviso publicado",
-        detail: "Aparece no próximo carregamento de cada pessoa.",
+        title: t("admin.announcements.published"),
+        detail: t("admin.announcements.publishedDetail"),
         durationMs: 2500,
       });
       setTitle("");
@@ -141,8 +146,8 @@ export function AdminAnnouncementsTab() {
     } catch (err) {
       emitAppToast({
         tone: "error",
-        title: "Não foi possível publicar",
-        detail: err instanceof Error ? err.message : "Tente novamente.",
+        title: t("admin.announcements.publishFailed"),
+        detail: err instanceof Error ? err.message : t("common.tryAgainSoon"),
       });
     } finally {
       setBusy(false);
@@ -162,61 +167,60 @@ export function AdminAnnouncementsTab() {
     } catch (err) {
       emitAppToast({
         tone: "error",
-        title: "Falha ao atualizar aviso",
-        detail: err instanceof Error ? err.message : "Tente novamente.",
+        title: t("admin.announcements.updateFailed"),
+        detail: err instanceof Error ? err.message : t("common.tryAgainSoon"),
       });
     }
   }
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-      <section className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+      <section className="min-w-0 space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div>
           <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
-            Novo aviso
+            {t("admin.announcements.newTitle")}
           </h2>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Aparece como faixa no topo do app. Cada pessoa pode dispensar.
-          </p>
+          <p className="text-xs text-[var(--text-secondary)]">{t("admin.announcements.newSubtitle")}</p>
         </div>
-        <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-          Título
+        <label className={labelClass}>
+          {t("admin.announcements.fieldTitle")}
           <input
             value={title}
             maxLength={120}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="Manutenção programada no sábado"
+            placeholder={t("admin.announcements.fieldTitlePlaceholder")}
             className={fieldClass}
           />
         </label>
-        <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-          Detalhes
+        <label className={labelClass}>
+          {t("admin.announcements.fieldBody")}
           <textarea
             value={body}
             maxLength={600}
             rows={3}
             onChange={(event) => setBody(event.target.value)}
-            placeholder="O chat fica indisponível das 22h às 23h."
+            placeholder={t("admin.announcements.fieldBodyPlaceholder")}
             className={`${fieldClass} resize-y`}
           />
         </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-            Tipo
+        {/* Uma coluna no celular: datetime-local tem largura mínima grande no Android. */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className={labelClass}>
+            {t("admin.announcements.fieldTone")}
             <select
               value={tone}
               onChange={(event) => setTone(event.target.value as AppAnnouncementTone)}
               className={fieldClass}
             >
-              {(Object.keys(TONE_LABELS) as AppAnnouncementTone[]).map((key) => (
+              {(Object.keys(TONE_KEYS) as AppAnnouncementTone[]).map((key) => (
                 <option key={key} value={key}>
-                  {TONE_LABELS[key]}
+                  {t(TONE_KEYS[key])}
                 </option>
               ))}
             </select>
           </label>
-          <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-            Link (opcional)
+          <label className={labelClass}>
+            {t("admin.announcements.fieldLink")}
             <input
               value={linkHref}
               onChange={(event) => setLinkHref(event.target.value)}
@@ -224,8 +228,8 @@ export function AdminAnnouncementsTab() {
               className={fieldClass}
             />
           </label>
-          <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-            Começa em
+          <label className={labelClass}>
+            {t("admin.announcements.fieldStarts")}
             <input
               type="datetime-local"
               value={startsAt}
@@ -233,8 +237,8 @@ export function AdminAnnouncementsTab() {
               className={fieldClass}
             />
           </label>
-          <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-            Termina em
+          <label className={labelClass}>
+            {t("admin.announcements.fieldEnds")}
             <input
               type="datetime-local"
               value={endsAt}
@@ -244,12 +248,14 @@ export function AdminAnnouncementsTab() {
           </label>
         </div>
         <fieldset className="space-y-1.5">
-          <legend className="text-xs font-medium text-[var(--text-secondary)]">Plataformas</legend>
+          <legend className="text-xs font-medium text-[var(--text-secondary)]">
+            {t("admin.announcements.fieldPlatforms")}
+          </legend>
           <div className="flex flex-wrap gap-2">
             {ALL_PLATFORMS.map((platform) => (
               <label
                 key={platform}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-3 text-xs text-[var(--text-primary)]"
               >
                 <input
                   type="checkbox"
@@ -268,22 +274,22 @@ export function AdminAnnouncementsTab() {
           disabled={busy || title.trim().length < 3}
           className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {busy ? "Publicando…" : "Publicar aviso"}
+          {busy ? t("admin.announcements.publishing") : t("admin.announcements.publish")}
         </button>
       </section>
 
-      <section className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+      <section className="min-w-0 space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
-          Avisos recentes
+          {t("admin.announcements.recentTitle")}
         </h2>
         {loading ? (
-          <p className="text-xs text-[var(--text-muted)]">Carregando…</p>
+          <p className="text-xs text-[var(--text-muted)]">{t("common.loading")}</p>
         ) : error ? (
           <p role="alert" className="text-xs text-[var(--status-error)]">
             {error}
           </p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-[var(--text-secondary)]">Nenhum aviso publicado ainda.</p>
+          <p className="text-sm text-[var(--text-secondary)]">{t("admin.announcements.empty")}</p>
         ) : (
           <ul className="space-y-2">
             {rows.map((row) => {
@@ -291,34 +297,38 @@ export function AdminAnnouncementsTab() {
               return (
                 <li
                   key={row.id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
+                  className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
                 >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">{row.title}</p>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {TONE_LABELS[row.tone]} ·{" "}
-                      {row.platforms.map((item) => PLATFORM_LABELS[item]).join(", ")} ·{" "}
-                      <span className="codit-num">
-                        {formatWhen(row.starts_at)} até {formatWhen(row.ends_at)}
-                      </span>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 text-sm font-semibold text-[var(--text-primary)]">{row.title}</p>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                         live
                           ? "bg-[var(--status-success)]/15 text-[var(--status-success)]"
                           : "bg-[var(--bg-elevated)] text-[var(--text-muted)]"
                       }`}
                     >
-                      {live ? "No ar" : row.is_active ? "Agendado ou expirado" : "Pausado"}
+                      {live
+                        ? t("admin.announcements.live")
+                        : row.is_active
+                          ? t("admin.announcements.scheduled")
+                          : t("admin.announcements.paused")}
                     </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="min-w-0 text-xs text-[var(--text-muted)]">
+                      {t(TONE_KEYS[row.tone])} ·{" "}
+                      {row.platforms.map((item) => PLATFORM_LABELS[item]).join(", ")} ·{" "}
+                      <span className="codit-num">
+                        {formatWhen(row.starts_at)} – {formatWhen(row.ends_at)}
+                      </span>
+                    </p>
                     <button
                       type="button"
                       onClick={() => void handleToggle(row)}
-                      className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+                      className="min-h-9 shrink-0 rounded-md border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                     >
-                      {row.is_active ? "Pausar" : "Reativar"}
+                      {row.is_active ? t("admin.announcements.pause") : t("admin.announcements.resume")}
                     </button>
                   </div>
                 </li>
