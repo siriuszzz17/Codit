@@ -1,12 +1,12 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.46`)
+## 1. Status de Build, Release & Qualidade (`v0.1.47`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.46` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.45"` / `versionCode 45`).
+- **Versão sincronizada em todas as plataformas:** `0.1.47` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.45"` / `versionCode 45`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.46_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 47`).
+  - Desktop Windows: `Codit_0.1.47_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 48`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **108 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 70 migrações).
@@ -132,3 +132,4 @@
 - 2026-12-07: promoção/revogação de admin corrigida (`20261209000002`, erro `42804` em `set_user_admin_role`), aplicada em produção.
 - 2026-12-08: release `v0.1.45` (`versionCode 46`). Movimento, sons e vibração; trilha Algoritmos + 25 lições; QoL do chat (rascunhos, arrastar/colar, mensagens salvas, desfazer); moderação com silenciar e auditoria; avisos globais; discussão por lição; congelamento de sequência. Migrações `20261211000001`/`20261211000002` aplicadas.
 - 2026-12-08: release `v0.1.46` (`versionCode 47`). Correções da auditoria B1–B10 (erro na primeira abertura, barra piscando, admin e chat no celular, i18n parcial) e +7 lições de HTML/CSS e TypeScript avançado.
+- 2026-12-08: release `v0.1.47` (`versionCode 48`). Mídia de perfil até 3 MB; GIF reduzido e regravado no aparelho; limpeza diária de arquivos sem dono (`storage-cleanup`); badges com cache de 1 ano.

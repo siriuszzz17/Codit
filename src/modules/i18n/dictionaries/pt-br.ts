@@ -815,6 +815,10 @@ export const PT_BR_DICTIONARY = {
   "whatsNew.v46.chat.detail": "No celular, toque em ⋯ ao lado da mensagem para responder, reagir, salvar e mais.",
   "whatsNew.v46.language.title": "Mais telas em inglês",
   "whatsNew.v46.language.detail": "Trilhas, lições, painel administrador e as telas novas agora seguem o idioma escolhido.",
+  "whatsNew.v47.media.title": "Imagens de perfil até 3 MB",
+  "whatsNew.v47.media.detail": "Avatar, banner, fundo e nameplate agora aceitam arquivos de até 3 MB.",
+  "whatsNew.v47.gif.title": "GIFs mais leves",
+  "whatsNew.v47.gif.detail": "GIFs são ajustados ao tamanho em que aparecem, carregando mais rápido no seu perfil.",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

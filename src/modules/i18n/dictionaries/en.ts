@@ -813,4 +813,8 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "whatsNew.v46.chat.detail": "On your phone, tap ⋯ next to a message to reply, react, save and more.",
   "whatsNew.v46.language.title": "More screens in English",
   "whatsNew.v46.language.detail": "Tracks, lessons, the admin panel and the newest screens now follow your chosen language.",
+  "whatsNew.v47.media.title": "Profile images up to 3 MB",
+  "whatsNew.v47.media.detail": "Avatar, banner, background and nameplate now accept files up to 3 MB.",
+  "whatsNew.v47.gif.title": "Lighter GIFs",
+  "whatsNew.v47.gif.detail": "GIFs are resized to how they're shown, so your profile loads faster.",
 };
