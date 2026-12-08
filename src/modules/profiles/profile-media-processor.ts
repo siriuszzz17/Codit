@@ -13,7 +13,7 @@ export const ALLOWED_PROFILE_IMAGE_MIMES: readonly AllowedProfileImageMime[] = [
   "image/gif",
 ] as const;
 
-/** GIF sobe sem recodificação (o canvas perderia a animação), com teto de tamanho em pixels. */
+/** Maior GIF aceito na entrada (protege a memória ao decodificar os quadros). */
 export const PROFILE_GIF_MAX_DIMENSION = 2048;
 
 export const PROFILE_MEDIA_MAX_BYTES: Record<ProfileMediaSlot, number> = {
@@ -316,27 +316,7 @@ export async function processProfileImage(
   const sourceMime = await validateProfileImageFile(file, slot);
 
   if (sourceMime === "image/gif") {
-    const header = new DataView((await readFileBuffer(file)).slice(0, 10));
-    const width = header.getUint16(6, true);
-    const height = header.getUint16(8, true);
-    if (
-      width < 1 ||
-      height < 1 ||
-      width > PROFILE_GIF_MAX_DIMENSION ||
-      height > PROFILE_GIF_MAX_DIMENSION
-    ) {
-      throw new ProfileMediaValidationError(
-        `O GIF deve ter no máximo ${PROFILE_GIF_MAX_DIMENSION} × ${PROFILE_GIF_MAX_DIMENSION} pixels.`,
-      );
-    }
-    return {
-      blob: file,
-      mimeType: sourceMime,
-      extension: "gif",
-      width,
-      height,
-      sizeBytes: file.size,
-    };
+    return processProfileGif(file, slot);
   }
 
   const decoded = await decodeImageSource(file);
@@ -406,4 +386,71 @@ export async function processProfileImage(
   } finally {
     decoded.cleanup();
   }
+}
+
+/**
+ * GIF: reduz ao tamanho em que o espaço é exibido (avatar 512 px, banner
+ * 1200×400 etc.) e regrava os quadros, o que costuma cortar o arquivo várias
+ * vezes. Sem `ImageDecoder` no navegador, o arquivo sobe como veio, desde que
+ * já caiba no tamanho do espaço.
+ */
+async function processProfileGif(
+  file: File,
+  slot: ProfileMediaSlot,
+): Promise<ProcessedProfileImage> {
+  const header = new DataView((await readFileBuffer(file)).slice(0, 10));
+  const width = header.getUint16(6, true);
+  const height = header.getUint16(8, true);
+  if (
+    width < 1 ||
+    height < 1 ||
+    width > PROFILE_GIF_MAX_DIMENSION ||
+    height > PROFILE_GIF_MAX_DIMENSION
+  ) {
+    throw new ProfileMediaValidationError(
+      `O GIF deve ter no máximo ${PROFILE_GIF_MAX_DIMENSION} × ${PROFILE_GIF_MAX_DIMENSION} pixels.`,
+    );
+  }
+
+  const box = PROFILE_MEDIA_TARGET_DIMENSIONS[slot];
+  const fitsBox = width <= box.width && height <= box.height;
+  const original: ProcessedProfileImage = {
+    blob: file,
+    mimeType: "image/gif",
+    extension: "gif",
+    width,
+    height,
+    sizeBytes: file.size,
+  };
+
+  const { canTranscodeGif, transcodeGif, GIF_RECOMPRESS_THRESHOLD_BYTES } = await import(
+    "@/modules/profiles/gif-transcoder"
+  );
+  const worthTranscoding = !fitsBox || file.size > GIF_RECOMPRESS_THRESHOLD_BYTES;
+
+  if (worthTranscoding && canTranscodeGif()) {
+    try {
+      const result = await transcodeGif(file, box);
+      if (!fitsBox || result.blob.size < file.size) {
+        return {
+          blob: result.blob,
+          mimeType: "image/gif",
+          extension: "gif",
+          width: result.width,
+          height: result.height,
+          sizeBytes: result.blob.size,
+        };
+      }
+      return original;
+    } catch {
+      // Cai na regra de pixels abaixo.
+    }
+  }
+
+  if (!fitsBox) {
+    throw new ProfileMediaValidationError(
+      `Neste navegador, o GIF deste espaço deve ter no máximo ${box.width} × ${box.height} pixels.`,
+    );
+  }
+  return original;
 }

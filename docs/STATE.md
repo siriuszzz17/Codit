@@ -9,7 +9,7 @@
   - Android: `Codit-mobile.apk` (`versionCode 47`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **108 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
-  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 69 migrações).
+  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 70 migrações).
   - **6 especificações E2E Playwright** (`tests/e2e/*.spec.ts`) servindo o export estático `out/` via `scripts/serve-static-out.mjs` com cabeçalhos/CSP idênticos ao `vercel.json`.
   - **Checks nativos automatizados:** `android-check` (`npm run android:sync` + `./gradlew assembleDebug`) e `tauri-check` (`cargo check` em `src-tauri/`) + testes Rust/Vitest de `installer/`.
 
@@ -63,6 +63,7 @@
 
 - **Roadmap de qualidade (`v0.1.45`, migrações `20261211000001`/`20261211000002` aplicadas em 2026-12-08):** trilha Algoritmos + 25 lições; discussão por lição com spoiler (`LessonDiscussionPanel`); congelamento de sequência; card "Onde você travou" em `/trilhas` (`src/modules/roadmap/practice.ts`).
 - **Auditoria pós-`v0.1.45` (2026-12-08, `docs/Auditoria-Bugs.md`):** B1–B10 corrigidos. Policy de avisos separada por papel (`20261212000001`, sem `is_staff()` para `anon`); buscas em segundo plano sem toast; dicas de SQL escondidas no build de produção (`toUserFacingDatabaseDetail`); barras fixas com `view-transition-name` próprio; admin com abas roláveis, alvos por @usuário e i18n; folha de ações da mensagem no toque (`MessageActionSheet`); +7 lições de HTML/CSS e TS avançado (`20261212000002`, 61 lições). Ambas aplicadas em produção.
+- **Mídia de perfil mais leve (2026-12-08):** limite de 3 MB em todos os espaços; GIF é reduzido ao tamanho do espaço (avatar 512 px, banner 1200×400, fundo 1600×900, nameplate 900×240) e regravado no aparelho (`src/modules/profiles/gif-transcoder.ts`, `ImageDecoder` + `gifenc`, até 120 quadros, mesma duração); sem `ImageDecoder`, o GIF precisa já caber no espaço. Arquivos sem dono são apagados todo dia pela Edge Function `storage-cleanup` (`20261212000003`). Badges com cache de 1 ano.
 
 ### 2.5 Comunidade, Mensagens Ricas, Voz, WebRTC & Push
 - **Comunidade (`/comunidade`, `20261203000002`):** paginação por cursor, ordenação `recent` / `most_liked` (`likes_count`), busca `@username`, ranking semanal de XP entre amigos aceitos sem expor PII (`get_friends_weekly_xp_ranking`), curtidas/comentários, bloqueio bilateral (`user_blocks`) e denúncias (`moderation_reports`).

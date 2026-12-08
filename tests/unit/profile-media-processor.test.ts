@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { canTranscodeGif, fitWithinBox, planGifFrames } from "@/modules/profiles/gif-transcoder";
 import {
   computeCenteredCropRect,
   detectImageMimeFromBytes,
@@ -132,5 +133,40 @@ describe("GIF no perfil", () => {
 
   it("recusa GIF com dimensões grandes demais", async () => {
     await expect(processProfileImage(gif(5000), "avatar")).rejects.toThrow(/2048/);
+  });
+
+  it("sem ImageDecoder, exige que o GIF caiba no tamanho do espaço", async () => {
+    // 1000×180 passa no limite geral, mas não na caixa do avatar (512×512).
+    await expect(processProfileImage(gif(1000), "avatar")).rejects.toThrow(/512 × 512/);
+    // No banner (1200×400) o mesmo GIF cabe e sobe como veio.
+    const processed = await processProfileImage(gif(1000), "banner");
+    expect(processed.width).toBe(1000);
+  });
+});
+
+describe("gif-transcoder", () => {
+  it("reduz para caber na caixa sem ampliar e mantendo a proporção", () => {
+    expect(fitWithinBox(1024, 512, { width: 512, height: 512 })).toEqual({ width: 512, height: 256 });
+    expect(fitWithinBox(300, 200, { width: 1200, height: 400 })).toEqual({ width: 300, height: 200 });
+    expect(fitWithinBox(2048, 2048, { width: 1200, height: 400 })).toEqual({ width: 400, height: 400 });
+  });
+
+  it("amostra quadros preservando a duração total", () => {
+    const delays = Array.from({ length: 300 }, () => 40);
+    const plan = planGifFrames(delays, 120);
+    expect(plan).toHaveLength(120);
+    expect(plan.reduce((sum, step) => sum + step.delayMs, 0)).toBe(12_000);
+    expect(plan[0]?.index).toBe(0);
+    expect(new Set(plan.map((step) => step.index)).size).toBe(120);
+  });
+
+  it("mantém todos os quadros quando já está abaixo do teto", () => {
+    const plan = planGifFrames([100, 0, 50], 120);
+    expect(plan.map((step) => step.index)).toEqual([0, 1, 2]);
+    expect(plan.map((step) => step.delayMs)).toEqual([100, 20, 50]);
+  });
+
+  it("não tenta recodificar fora do navegador", () => {
+    expect(canTranscodeGif()).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 # CLAUDE.md — Protocolo de Precisão Cirúrgica & Economia de Tokens (`TCC-Codit`)
 
-Você está operando no repositório **Codit (`v0.1.46`)**: plataforma educacional client-first (Next.js `16.4.6` App Router `output: "export"` + React `19.3.1` + TypeScript `5.9.3` `strict` + Tailwind `4.3.5` + Zod `4.6.7` + Supabase PostgreSQL/RLS/Realtime/Storage/5 Edge Functions + Tauri v2 + Capacitor 8 Android).
+Você está operando no repositório **Codit (`v0.1.46`)**: plataforma educacional client-first (Next.js `16.4.6` App Router `output: "export"` + React `19.3.1` + TypeScript `5.9.3` `strict` + Tailwind `4.3.5` + Zod `4.6.7` + Supabase PostgreSQL/RLS/Realtime/Storage/6 Edge Functions + Tauri v2 + Capacitor 8 Android).
 
 > **Diretriz Central:** Cada token deve gerar código correto na primeira tentativa. É **proibido** explorar o repositório às cegas, ler arquivos gigantes inteiros ou despejar logs brutos na janela de contexto.
 
@@ -10,7 +10,7 @@ Você está operando no repositório **Codit (`v0.1.46`)**: plataforma educacion
 
 1. **Passo 0 Inegociável — Leia `docs/INDEX.md` primeiro:**
    - Antes de usar `Glob`, `Grep`, `Bash` ou disparar subagentes `Task`/`Explore`, execute `Read("docs/INDEX.md")`.
-   - `docs/INDEX.md` já mapeia todos os 15 domínios de `src/modules/`, 23 pastas de `src/components/`, 16 rotas, 5 Edge Functions, 42 tabelas e 95 suítes unitárias.
+   - `docs/INDEX.md` já mapeia todos os 15 domínios de `src/modules/`, 23 pastas de `src/components/`, 16 rotas, 6 Edge Functions, 42 tabelas e 95 suítes unitárias.
 2. **Navegação Guiada pelo Grafo `docs/`:**
    - A partir da tabela roteadora de `docs/INDEX.md`, abra **apenas** as 1 ou 2 notas relevantes (`docs/STATE.md`, `docs/Arquitetura.md`, `docs/Backend.md`, `docs/Banco-Dados.md`, `docs/Frontend.md`, `docs/Auth-Seguranca.md`, `docs/Capacitor-Android.md`, `docs/Fluxos-Criticos.md`, `docs/DESIGN.md`, `docs/design-system.md`, `docs/call-diagnostics-report.md`).
 3. **Leitura Fatiada de Código (`offset` + `limit`):**

@@ -230,3 +230,8 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - **`20261212000001`**: a policy de leitura de `app_announcements` chamava `is_staff()`, que `anon` não pode executar; todo visitante deslogado recebia `42501`. Agora são duas policies: `anon` vê só avisos no ar; `authenticated` vê os no ar ou todos, se for staff.
 - **`20261212000002`**: +4 lições de HTML/CSS (links e imagens, formulário acessível, tabela, flexbox) e +3 de TypeScript avançado (uniões discriminadas, `Pick`/`Partial`, `Resultado<T>`). Soluções conferidas no Chromium e com sucrase; os códigos iniciais não passam. Idempotente.
 - Ambas validadas em PGlite e aplicadas em produção em 2026-12-08.
+
+## Limpeza de mídia de perfil (`20261212000003`)
+- `list_orphan_profile_media(p_min_age_hours, p_limit)` (SECURITY DEFINER, só `service_role`): arquivos de `profile-media` sem referência em `profiles` (avatar, banner, fundo, nameplate) e com 24 h ou mais.
+- `invoke_profile_media_cleanup()` (sem GRANT a clientes): lê URL e segredo do Vault e chama a Edge Function `storage-cleanup` com `pg_net`. Sem os segredos, não faz nada.
+- pg_cron `codit-profile-media-cleanup` às 07:15 UTC. Aplicada em produção em 2026-12-08 e testada ponta a ponta (`200 {"removed":0}`).

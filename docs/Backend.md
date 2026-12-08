@@ -9,7 +9,7 @@
    - URL base REST: `${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/<table>` e `${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/<fn>`.
    - Headers padrão injetados por `src/lib/supabase/client.ts`: `apikey: <ANON_KEY>`, `Authorization: Bearer <access_token>`.
    - Erros normalizados em `src/lib/supabase/errors.ts` para **RFC 9457 Problem Details** (`src/lib/problem-details.ts` / `problem-response.ts`), reportando falhas HTTP `>= 500` automaticamente ao observador de telemetria.
-3. **5 Edge Functions Deno (`supabase/functions/`), com CORS único em `_shared/cors.ts` (`buildSharedCorsHeaders`, `resolveCorsOrigin`; origens extras via `CORS_ALLOWED_ORIGINS`):**
+3. **6 Edge Functions Deno (`supabase/functions/`), com CORS único em `_shared/cors.ts` (`buildSharedCorsHeaders`, `resolveCorsOrigin`; origens extras via `CORS_ALLOWED_ORIGINS`):**
    - Base URL: `${NEXT_PUBLIC_SUPABASE_URL}/functions/v1/<function-name>`.
    - CORS dinâmico com `Vary: Origin` restrito à allowlist (`https://codit-omega.vercel.app`, `http(s)://localhost`, `capacitor://localhost`, `tauri://localhost`, `http(s)://tauri.localhost`, `http://localhost:3000`, `http://127.0.0.1:3000` + `CORS_ALLOWED_ORIGINS`).
 
@@ -115,6 +115,11 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 - RPCs: `upsert_ai_credential`, `revoke_ai_credential`, `record_ai_patch_decision`, `export_my_ai_data`, `review_ai_provider_assessment` (founder), `admin_ai_usage_summary` (staff), `get_ai_credential_secret`, `consume_ai_gateway_quota`, `acquire_ai_gateway_slot` e `release_ai_gateway_slot` (somente `service_role`).
 
 ---
+
+## Edge Function `storage-cleanup` (limpeza de mídia de perfil)
+- Apaga do bucket `profile-media` os arquivos sem referência em `profiles` e com mais de 24 h (lotes de 100, até 1.000 por execução), via RPC `list_orphan_profile_media` + API do Storage com a service role.
+- Publicada com `--no-verify-jwt`; autenticação pelo cabeçalho `x-codit-cron-secret` (comparação em tempo constante com o secret `STORAGE_CLEANUP_SECRET`). Sem o cabeçalho certo responde `401`.
+- Chamada pelo pg_cron `codit-profile-media-cleanup` (07:15 UTC) através de `public.invoke_profile_media_cleanup()`, que lê URL e segredo do Vault (`codit_storage_cleanup_url`, `codit_storage_cleanup_secret`). Resposta: `{ removed, freedBytes }`.
 
 ## 6. Navegação
 [[INDEX]] · [[Banco-Dados]] · [[Arquitetura]] · [[Auth-Seguranca]] · [[Frontend]] · [[Capacitor-Android]] · [[Fluxos-Criticos]] · [[STATE]]

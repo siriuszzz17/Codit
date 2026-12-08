@@ -2942,6 +2942,16 @@ export type Database = {
         };
         Returns: SetUserAdminRoleResult[];
       };
+      /** Só `service_role` (Edge Function `storage-cleanup`). */
+      list_orphan_profile_media: {
+        Args: { p_min_age_hours?: number; p_limit?: number };
+        Returns: Array<{ name: string; size_bytes: number }>;
+      };
+      /** Só o pg_cron (`codit-profile-media-cleanup`); sem GRANT a clientes. */
+      invoke_profile_media_cleanup: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
       list_my_classrooms: {
         Args: Record<string, never>;
         Returns: Array<{
