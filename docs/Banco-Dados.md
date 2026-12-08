@@ -240,3 +240,10 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - `guard_exercise_submission_integrity()` (trigger `BEFORE INSERT` em `exercise_submissions`): quando `passed` e a lição tem casos de teste, recusa código igual ao `starter_code` (ignora espaços) e recusa a 9ª conclusão com XP em 10 min (`P0001`).
 - `chk_profiles_octopy_status_gif` / `chk_public_profiles_octopy_status_gif`: só `*.giphy.com`, `media.tenor.com` e `c.tenor.com`; valores antigos fora da lista viram `NULL`.
 - Tabela `voice_call_push_rate_limits` (RLS sem políticas) + `consume_voice_call_push_slot(p_user_id, p_conversation_id, p_cooldown_seconds = 10, p_max_conversations_per_hour = 20)`, só `service_role`.
+
+## Integração GitHub & perfil profissional (`20261214000001`)
+- `profile_portfolios` (PK `user_id`): `open_to_work`, `social_links` (x, youtube, instagram, devto, medium, behance; https ≤ 200), `featured_repos` (≤ 6). Leitura pública (autenticado respeita `are_users_blocked`); o dono grava, mas o trigger `guard_profile_portfolio_write` só deixa o service role mudar `featured_repos`.
+- `github_connections` (token cifrado) e `github_oauth_states` (state SHA-256, 10 min, `purge_expired_github_oauth_states()`): RLS sem políticas, só service role.
+- `sandbox_project_github_links` (PK `project_id`): repo, branch, `root_path`, `base_commit_sha`, `tracked_paths` (≤ 20). O dono lê; só a Edge Function `github-bridge` grava.
+- `export_my_account_data()` encadeia `export_my_account_data_before_github()` e acrescenta `profile_portfolio`, `github_connection` (sem token) e `sandbox_project_github_links`.
+- `20261214000002`: `GRANT` explícito ao `service_role` nas 4 tabelas acima (este projeto não concede privilégios padrão a tabelas novas; sem isso a `github-bridge` recebia `42501`).

@@ -116,6 +116,11 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 
 ---
 
+## Edge Function `github-bridge` (integração GitHub)
+- Publicada com `--no-verify-jwt`: o `GET` recebe o callback OAuth do GitHub (`?code&state`) e o atalho `?action=authorize&state`; o `POST { action }` valida o JWT em `/auth/v1/user`.
+- Ações: `status`, `connect_start { returnTo? }`, `disconnect` (revoga o grant), `list_repos`, `list_branches`, `get_tree`, `get_files` (até 20, 256 KB, só texto UTF-8), `link_project`, `push { projectId, message, newBranch? }` (Git Data API a partir de `sandbox_projects.files` salvo; `409 remote_changed` se a branch andou) e `set_featured_repos` (só públicos, até 6).
+- Token OAuth (escopo `repo read:user`) cifrado AES-GCM em `github_connections`. Secrets: `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET` (OAuth App com callback `${SUPABASE_URL}/functions/v1/github-bridge`) e `GITHUB_TOKEN_ENCRYPTION_KEY` (32 bytes base64). O login com GitHub usa outro OAuth App, configurado no provider do Supabase Auth.
+
 ## Edge Function `storage-cleanup` (limpeza de mídia de perfil)
 - Apaga do bucket `profile-media` os arquivos sem referência em `profiles` e com mais de 24 h (lotes de 100, até 1.000 por execução), via RPC `list_orphan_profile_media` + API do Storage com a service role.
 - Publicada com `--no-verify-jwt`; autenticação pelo cabeçalho `x-codit-cron-secret` (comparação em tempo constante com o secret `STORAGE_CLEANUP_SECRET`). Sem o cabeçalho certo responde `401`.

@@ -26,6 +26,9 @@
   - Tabela imutável `public.privacy_consents` + RPC `record_privacy_consent` acionada no cadastro por e-mail e no `PrivacyConsentGate` (modal único para contas OAuth ou atualização de política, sem bloquear `/privacidade` nem exclusão de conta).
   - Portabilidade completa em JSON (`export_my_account_data`) e exclusão irreversível confirmada por `@username` (`delete_my_account` + limpeza prévia via Storage API em `profile-media` e `chat-attachments` + revogação de push e `NativeSessionStore`).
 
+- **GitHub (`20261214000001`, `github-bridge`):** login com GitHub (`signInWithOAuthProvider`), conexão de repositórios em `/conta#portfolio`, importação para o Estúdio (`GitHubImportModal`) e `Enviar ao GitHub` com commit pela Git Data API (`GitHubPushDialog`).
+- **Perfil profissional:** `profile_portfolios` (aberto a oportunidades, 6 redes extras, até 6 repositórios em destaque) exibido em `/comunidade/perfil`.
+
 ### 2.2 Personalização de Perfil, Aparência, Shell & i18n
 - **Perfil Rico & Mídia (`20261204000002`, `20261204000003`, `20261204000006`):**
   - Bucket `profile-media` com cropper acessível (`ProfileMediaCropModal`, 1:1 avatar e 3:1 banner/nameplate) e remoção client-side de metadados EXIF (`profile-media-processor.ts`).
@@ -40,6 +43,7 @@
 - **Configurações em categorias (`/conta`):** barra lateral estilo apps de chat (`SettingsShell`) com 8 seções. Novas preferências por dispositivo em `src/modules/settings/`: voz (microfone/saída, ganho do mic e volume das chamadas 0-200%, eco/ruído/AGC, entrar mudo, teste de nível; aplicadas em `webrtc-media.ts` e `RemoteAudioPlayer`), acessibilidade (tamanho do texto, alto contraste, reduzir animações, links sublinhados, foco reforçado via `data-*` em `<html>`) e privacidade (opt-out de telemetria de erros, ocultar prévia de mensagens em alertas locais, limpar dados locais preservando fila offline/push). Sem migração SQL.
 
 ### 2.3 Núcleo Educacional (`/trilhas`, `/trilhas/licao`)
+- **`/trilhas` em 4 abas (`?aba=`):** Caminho (`LearningPath`: seletor de trilhas + caminho em zigue-zague estilo Duolingo), Praticar (desafio diário, revisões, lições travadas), Competir (duelos + ranking semanal; `?duelo=` abre aqui) e Progresso (XP, sequência, badges, domínio, analytics).
 - **Currículo & Execução (`20261203000003`):** 16 lições práticas publicadas (JavaScript e Python, níveis `beginner`/`intermediate`), enunciados em Markdown sanitizado (`lesson-markdown.ts`), precisão numérica IEEE 754 e correção isolada em `iframe` (`4s` JS) ou Pyodide WASM `v0.27.4` (`45s` bootstrap / `5s` exec Python).
 - **Tutor IA Socrático Octopy:** `LessonAiAssistant` integrado à Edge Function `lesson-ai-tutor` (`Gemini`/`OpenAI`, failover multi-chave, máx. 3 interações/lição, rate limit persistente `6 req/min` + fallback degradado `2 req/min`).
 - **Revisão Espaçada SM-2, Desafio Diário & Analytics (`20261203000007`):**
@@ -99,7 +103,8 @@
 2. **[Infra Supabase + Vercel — Web Push VAPID]:** Definir `NEXT_PUBLIC_VAPID_PUBLIC_KEY` no ambiente de build Web e os secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` na Edge Function `send-push`.
 3. **[Infra Supabase — Cloudflare TURN (se ainda não ativo no ambiente alvo)]:** Verificar `CLOUDFLARE_TURN_KEY_ID` e `CLOUDFLARE_TURN_KEY_API_TOKEN` para `turn-credentials`.
 4. **[Decisão Baseada em Dados — WebRTC Etapa 2 (SFU LiveKit)]:** Após acumular `>= 20` sessões totais / `>= 10` sessões de grupo em `public.error_events` (`webrtc:call_summary`), rodar as queries de [[call-diagnostics-report]] para decidir entre manter mesh (`keep_mesh`) ou iniciar a Etapa 2 (`evaluate_sfu` para grupos).
-5. **[Higiene Local Git]:** Arquivar/remover worktrees locais antigos já mergeados na `master` quando conveniente.
+5. **[GitHub — validação manual]:** Infra aplicada em produção (OAuth App único com 2 redirect URIs, provider GitHub ativo, 3 secrets, `20261214000001`–`20261214000002`, `github-bridge` publicada). Falta testar com conta real: login, conexão, importação e push.
+6. **[Higiene Local Git]:** Arquivar/remover worktrees locais antigos já mergeados na `master` quando conveniente.
 
 ---
 

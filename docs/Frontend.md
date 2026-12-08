@@ -42,6 +42,8 @@
 - **Painel do usuário (`layout/sidebar-user-panel.tsx`, desktop):** nameplate, avatar com presença, status, microfone/fone com escolha de dispositivo e engrenagem. Em chamada os botões agem na hora; fora dela gravam `joinMuted`/`joinDeafened` em `codit:voice-prefs:v1`.
 - **Foto de outros usuários:** sempre `resolveAvatarSrc()` ou `avatarPath` no `UserAvatar`. Upload/GIF fica em `avatar_path` e deixa `avatar_url` nulo.
 - **Viewport de Chat (`.codit-messages-viewport` em `src/app/globals.css`):** calcula a altura exata descontando barra mobile/safe-area/teclado virtual, sem `min-h` rígido que gere scroll duplo ou vão vazio inferior.
+- **Ações da mensagem:** mouse → barra de ícones ao passar o mouse ao lado da bolha; toque → segurar a bolha 450 ms abre `MessageActionSheet` (reações rápidas + ações com ícones). Sem botão `...`; voz só no microfone do composer.
+- **Plano de fundo do chat:** `chat-wallpaper-dialog.tsx` (menu `⋮` → Plano de fundo): 7 estilos CSS (`.codit-chat-wallpaper[data-chat-wallpaper]`) ou imagem própria (JPEG ≤1440 px), escurecimento, escopo "só esta conversa" ou "todas". Salvo só no aparelho (`src/modules/messaging/chat-wallpaper.ts`).
 - **Voz & Mídia:** `voice-note-recorder.tsx` (`MediaRecorder` cross-browser `audio/webm` ou `audio/mp4`, máx. `120s`, preview antes de enviar) e `chat-audio-attachment.tsx` (player com `1x`/`1.5x`/`2x` e barras de onda).
 
 ### 2.3 Acessibilidade, Feedback & Internacionalização
@@ -59,6 +61,8 @@
 | `codit:appearance:*` | `src/modules/theme/appearance-service.ts` | Cache instantâneo (anti-FOUC) de tema, modo de cor, papel de parede, intensidade e preferências do editor (`fontSize`, `tabSize`, `lineWrapping`, `lineNumbers`) escopadas por `userId`. |
 | `codit:locale` | `src/modules/i18n/i18n-service.ts` | Preferência de idioma (`system`, `pt-BR`, `en`) sincronizada com `profiles.preferred_locale`. |
 | `codit:ide-layout:*` | `src/components/account/project-studio/ide-layout-prefs.ts` | Dimensões dos painéis da IDE em tela cheia e estado de painéis recolhidos. |
+| `codit:chat-wallpaper:v1` | `src/modules/messaging/chat-wallpaper.ts` | Fundo padrão + fundos por conversa (presets ou data URL JPEG), só neste aparelho. |
+| `codit:learning-path:track` | `src/components/learning/learning-path.tsx` | Última trilha escolhida no caminho de `/trilhas`. |
 | `codit:recent-projects:*` | `src/components/layout/command-palette.tsx` | Atalhos rápidos de projetos abertos recentemente na paleta `Ctrl+K`. |
 | Caches Service Worker (`v3-<versão>`) | `public/sw.js` | Registrado como `/sw.js?v=<NEXT_PUBLIC_APP_VERSION>`: os nomes viram `codit-static-v3-<versão>`, `codit-next-static-v3-<versão>` (stale-while-revalidate para `/_next/static/`) e `codit-shell-v3-<versão>` (`/offline`); cada release apaga os caches anteriores. **Nunca** faz cache de chamadas `*.supabase.co` ou rotas autenticadas. |
 
