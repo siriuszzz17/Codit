@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AdminAiTab } from "@/components/admin/admin-ai-tab";
+import { AdminAnnouncementsTab } from "@/components/admin/admin-announcements-tab";
+import { AdminModerationTab } from "@/components/admin/admin-moderation-tab";
 import { AdminHealthTab } from "@/components/admin/admin-health-tab";
 import { AdminBadgesTab } from "@/components/admin/admin-badges-tab";
 import { AdminLessonsTab } from "@/components/admin/admin-lessons-tab";
@@ -11,7 +13,22 @@ import { AdminRolesTab } from "@/components/admin/admin-roles-tab";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { getRoleDisplayLabel } from "@/modules/auth/role-guards";
 
-type AdminTabId = "badges" | "admins" | "reports" | "lessons" | "ai" | "health";
+type AdminTabId =
+  | "badges"
+  | "admins"
+  | "reports"
+  | "moderation"
+  | "announcements"
+  | "lessons"
+  | "ai"
+  | "health";
+
+const TAB_CLASS = (active: boolean) =>
+  `rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+    active
+      ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+  }`;
 
 export function AdminWorkspace() {
   const {
@@ -123,7 +140,7 @@ export function AdminWorkspace() {
 
         <nav
           aria-label="Abas do painel administrador"
-          className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
+          className="inline-flex max-w-full flex-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
         >
           <button
             type="button"
@@ -164,6 +181,24 @@ export function AdminWorkspace() {
             }`}
           >
             Denúncias
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("moderation")}
+            aria-current={effectiveTab === "moderation" ? "page" : undefined}
+            className={TAB_CLASS(effectiveTab === "moderation")}
+          >
+            Moderação
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("announcements")}
+            aria-current={effectiveTab === "announcements" ? "page" : undefined}
+            className={TAB_CLASS(effectiveTab === "announcements")}
+          >
+            Avisos
           </button>
 
           <button
@@ -213,6 +248,10 @@ export function AdminWorkspace() {
         <AdminAiTab isFounder={isFounder} />
       ) : effectiveTab === "reports" ? (
         <AdminReportsTab />
+      ) : effectiveTab === "moderation" ? (
+        <AdminModerationTab isFounder={isFounder} />
+      ) : effectiveTab === "announcements" ? (
+        <AdminAnnouncementsTab />
       ) : effectiveTab === "lessons" ? (
         <AdminLessonsTab />
       ) : effectiveTab === "badges" ? (

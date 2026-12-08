@@ -1610,9 +1610,162 @@ export type UserCertificateRpcRow = {
   track_title: string;
 };
 
+// --- Roadmap 2026-12 (migração 20261211000002) ---
+
+export type SavedMessageRow = {
+  user_id: string;
+  message_id: string;
+  conversation_id: string;
+  note: string | null;
+  created_at: string;
+};
+
+export type SavedMessageInsert = {
+  user_id?: string;
+  message_id: string;
+  conversation_id: string;
+  note?: string | null;
+};
+
+export type StaffAuditLogRow = {
+  id: number;
+  actor_id: string | null;
+  action: string;
+  target_table: string;
+  target_id: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+};
+
+export type ModerationTimeoutRow = {
+  user_id: string;
+  until: string;
+  reason: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type AppAnnouncementTone = "info" | "warning" | "maintenance" | "success";
+export type AppAnnouncementPlatform = "web" | "desktop" | "android";
+
+export type AppAnnouncementRow = {
+  id: string;
+  title: string;
+  body: string;
+  tone: AppAnnouncementTone;
+  platforms: AppAnnouncementPlatform[];
+  link_href: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AppAnnouncementInsert = {
+  title: string;
+  body?: string;
+  tone?: AppAnnouncementTone;
+  platforms?: AppAnnouncementPlatform[];
+  link_href?: string | null;
+  starts_at?: string;
+  ends_at?: string | null;
+  is_active?: boolean;
+  created_by?: string | null;
+};
+
+export type StreakFreezeRow = {
+  user_id: string;
+  available: number;
+  used_total: number;
+  last_used_on: string | null;
+  updated_at: string;
+};
+
+export type LessonDiscussionRow = {
+  id: string;
+  lesson_id: string;
+  user_id: string;
+  content: string;
+  is_spoiler: boolean;
+  created_at: string;
+};
+
+export type LessonDiscussionInsert = {
+  lesson_id: string;
+  user_id?: string;
+  content: string;
+  is_spoiler?: boolean;
+};
+
+export type LessonDiscussionVoteRow = {
+  discussion_id: string;
+  user_id: string;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
+      saved_messages: {
+        Row: SavedMessageRow;
+        Insert: SavedMessageInsert;
+        Update: never;
+        Relationships: [];
+      };
+      staff_audit_log: {
+        Row: StaffAuditLogRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      moderation_timeouts: {
+        Row: ModerationTimeoutRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      app_announcements: {
+        Row: AppAnnouncementRow;
+        Insert: AppAnnouncementInsert;
+        Update: Partial<AppAnnouncementInsert>;
+        Relationships: [];
+      };
+      streak_freezes: {
+        Row: StreakFreezeRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      lesson_discussions: {
+        Row: LessonDiscussionRow;
+        Insert: LessonDiscussionInsert;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "lesson_discussions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lesson_discussion_votes: {
+        Row: LessonDiscussionVoteRow;
+        Insert: { discussion_id: string; user_id?: string };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "lesson_discussion_votes_discussion_id_fkey";
+            columns: ["discussion_id"];
+            isOneToOne: false;
+            referencedRelation: "lesson_discussions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       ai_provider_assessments: {
         Row: {
           id: string;
@@ -2443,6 +2596,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      staff_set_user_timeout: {
+        Args: { p_user_id: string; p_minutes: number; p_reason: string };
+        Returns: string | null;
+      };
       upsert_ai_credential: {
         Args: { p_provider: string; p_secret: string };
         Returns: { provider: string; last4: string };

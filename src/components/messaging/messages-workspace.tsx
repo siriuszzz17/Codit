@@ -27,9 +27,19 @@ import {
   useMemo,
   useRef,
   useState,
+  type ClipboardEvent,
+  type DragEvent,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
+import { parseFencedCode } from "@/components/messaging/workspace/inline-format";
+import { useConversationDraft } from "@/components/messaging/workspace/use-conversation-draft";
+import { SavedMessagesDrawer } from "@/components/messaging/workspace/saved-messages-drawer";
+import { emitAppToast, emitUndoableToast } from "@/lib/app-toast";
+import {
+  listSavedMessageIds,
+  setMessageSaved,
+} from "@/modules/roadmap/roadmap-service";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { CreateGroupModal } from "@/components/messaging/create-group-modal";
 import { GroupMembersModal } from "@/components/messaging/group-members-modal";
@@ -559,6 +569,138 @@ export function MessagesWorkspace() {
     refreshWorkspace,
   });
 
+  useConversationDraft({
+    userId,
+    conversationId: selectedId,
+    messageInput,
+    setMessageInput,
+  });
+
+  // Mensagens salvas (sincronizadas) e apagar com "Desfazer".
+  const [savedMessageIds, setSavedMessageIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+  const [hiddenMessageIds, setHiddenMessageIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const pendingJumpRef = useRef<{ conversationId: string; messageId: string } | null>(null);
+
+  useEffect(() => {
+    if (!userId || !isConfigured) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    let cancelled = false;
+    listSavedMessageIds(userId, client)
+      .then((ids) => {
+        if (!cancelled) setSavedMessageIds(ids);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, isConfigured]);
+
+  function handleToggleSaveMessage(messageId: string, saved: boolean, conversationId?: string) {
+    const client = getSupabaseClient();
+    const targetConversation = conversationId ?? selectedSummary?.conversation.id;
+    if (!client || !userId || !targetConversation) return;
+    setSavedMessageIds((current) => {
+      const next = new Set(current);
+      if (saved) next.add(messageId);
+      else next.delete(messageId);
+      return next;
+    });
+    uiFeedback(saved ? "toggleOn" : "toggleOff");
+    setMessageSaved(
+      { userId, messageId, conversationId: targetConversation, saved },
+      client,
+    )
+      .then(() => {
+        if (saved) {
+          emitAppToast({
+            tone: "success",
+            title: "Mensagem salva",
+            detail: "Encontre em Salvas, no topo da lista de conversas.",
+            durationMs: 2600,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        setSavedMessageIds((current) => {
+          const next = new Set(current);
+          if (saved) next.delete(messageId);
+          else next.add(messageId);
+          return next;
+        });
+        setWorkspaceError(
+          error instanceof Error ? error.message : "Não foi possível salvar a mensagem.",
+        );
+      });
+  }
+
+  function handleDeleteWithUndo(messageId: string) {
+    setHiddenMessageIds((current) => new Set(current).add(messageId));
+    const unhide = () =>
+      setHiddenMessageIds((current) => {
+        const next = new Set(current);
+        next.delete(messageId);
+        return next;
+      });
+    emitUndoableToast({
+      title: "Mensagem apagada",
+      detail: "Ela some para todos quando este aviso fechar.",
+      onUndo: unhide,
+      onCommit: async () => {
+        await handleDeleteMessage(messageId);
+        unhide();
+      },
+    });
+  }
+
+  function handleOpenSavedMessage(conversationId: string, messageId: string) {
+    setSavedDrawerOpen(false);
+    pendingJumpRef.current = { conversationId, messageId };
+    setSelectedId(conversationId);
+    setMobileView("thread");
+  }
+
+  const [fileDragActive, setFileDragActive] = useState(false);
+  const fileDragDepthRef = useRef(0);
+
+  function hasDraggedFiles(event: DragEvent<HTMLElement>): boolean {
+    return Array.from(event.dataTransfer?.types ?? []).includes("Files");
+  }
+
+  function handleThreadDragEnter(event: DragEvent<HTMLElement>) {
+    if (!hasDraggedFiles(event) || !selectedSummary || !isOnline) return;
+    event.preventDefault();
+    fileDragDepthRef.current += 1;
+    setFileDragActive(true);
+  }
+
+  function handleThreadDragLeave(event: DragEvent<HTMLElement>) {
+    if (!hasDraggedFiles(event)) return;
+    fileDragDepthRef.current = Math.max(0, fileDragDepthRef.current - 1);
+    if (fileDragDepthRef.current === 0) setFileDragActive(false);
+  }
+
+  function handleThreadDrop(event: DragEvent<HTMLElement>) {
+    if (!hasDraggedFiles(event)) return;
+    event.preventDefault();
+    fileDragDepthRef.current = 0;
+    setFileDragActive(false);
+    const files = Array.from(event.dataTransfer.files);
+    if (files.length > 0) void handleDroppedFiles(files);
+  }
+
+  function handleComposerPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const files = Array.from(event.clipboardData?.files ?? []);
+    if (files.length === 0) return;
+    event.preventDefault();
+    void handleDroppedFiles(files);
+  }
+
   const {
     codeComposerOpen,
     setCodeComposerOpen,
@@ -580,6 +722,8 @@ export function MessagesWorkspace() {
     imageInputRef,
     fileInputRef,
     handleSendCodeMessage,
+    sendFencedCode,
+    handleDroppedFiles,
     handleImageFileSelected,
     handleAttachmentFileSelected,
     handleSendVoiceRecording,
@@ -739,6 +883,16 @@ export function MessagesWorkspace() {
       return;
     }
 
+    // Mensagem inteira entre ``` vira bloco de código com destaque.
+    const fenced = isOnline ? parseFencedCode(trimmed) : null;
+    if (fenced) {
+      if (await sendFencedCode(fenced.code, fenced.language)) {
+        uiFeedback("send");
+        setShowEmojiTray(false);
+      }
+      return;
+    }
+
     const activeReply = replyTarget;
     const conversationId = selectedSummary.conversation.id;
     // Sem rede, a mensagem vai para a fila local e sai quando a conexão voltar.
@@ -808,7 +962,10 @@ export function MessagesWorkspace() {
   }
 
   function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
+    // Bloco ``` aberto: Enter quebra linha até a cerca ser fechada.
+    const insideOpenFence =
+      messageInput.trimStart().startsWith("```") && !parseFencedCode(messageInput);
+    if (event.key === "Enter" && !event.shiftKey && !insideOpenFence) {
       event.preventDefault();
       void handleSendMessage();
     }
@@ -819,6 +976,15 @@ export function MessagesWorkspace() {
     setShowEmojiTray(false);
     composerRef.current?.focus();
   }
+
+  // Depois de abrir uma mensagem salva, rola até ela quando a conversa carregar.
+  useEffect(() => {
+    const jump = pendingJumpRef.current;
+    if (!jump || jump.conversationId !== selectedId) return;
+    if (!messages.some((item) => item.message.id === jump.messageId)) return;
+    pendingJumpRef.current = null;
+    window.requestAnimationFrame(() => scrollToMessage(jump.messageId));
+  }, [messages, selectedId]);
 
   function scrollToMessage(targetMessageId: string) {
     const container = messagesContainerRef.current;
@@ -967,6 +1133,7 @@ export function MessagesWorkspace() {
 
       <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface md:grid md:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
         <ConversationListSidebar
+          onOpenSaved={() => setSavedDrawerOpen(true)}
           username={profile?.username ?? null}
           totalUnreadCount={totalUnreadCount}
           friends={friends}
@@ -996,12 +1163,33 @@ export function MessagesWorkspace() {
         />
 
         <div
-          className={`flex min-h-0 flex-1 flex-col ${
+          className={`relative flex min-h-0 flex-1 flex-col ${
             mobileView === "list" || !selectedSummary
               ? "hidden md:flex"
               : "flex"
           }`}
+          onDragEnter={handleThreadDragEnter}
+          onDragOver={(event) => {
+            if (hasDraggedFiles(event) && selectedSummary) event.preventDefault();
+          }}
+          onDragLeave={handleThreadDragLeave}
+          onDrop={handleThreadDrop}
         >
+          {fileDragActive ? (
+            <div
+              aria-hidden="true"
+              className="codit-fade-in pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-[var(--accent-primary)] bg-[var(--bg-canvas)]/85 backdrop-blur-sm"
+            >
+              <div className="codit-pop text-center">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  Solte para enviar
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Imagens e arquivos, até 5 por vez.
+                </p>
+              </div>
+            </div>
+          ) : null}
           {!selectedSummary ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3.5 p-8 text-center">
               <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-border bg-surface-muted/60">
@@ -1049,7 +1237,15 @@ export function MessagesWorkspace() {
                 userId={userId}
                 selectedSummary={selectedSummary}
                 isOnline={isOnline}
-                messages={messages}
+                messages={
+                  hiddenMessageIds.size > 0
+                    ? messages.filter((item) => !hiddenMessageIds.has(item.message.id))
+                    : messages
+                }
+                savedMessageIds={savedMessageIds}
+                onToggleSaveMessage={(messageId, saved) =>
+                  handleToggleSaveMessage(messageId, saved)
+                }
                 lastOwnMessageId={lastOwnMessageId}
                 loadingMessages={loadingMessages}
                 hasMoreMessages={hasMoreMessages}
@@ -1126,9 +1322,7 @@ export function MessagesWorkspace() {
                 onToggleReaction={(messageId, emoji) =>
                   void handleToggleReaction(messageId, emoji)
                 }
-                onDeleteMessage={(messageId) =>
-                  void handleDeleteMessage(messageId)
-                }
+                onDeleteMessage={handleDeleteWithUndo}
                 onPinMessage={(messageId) => void handlePinMessage(messageId)}
                 onForwardMessage={setForwardItem}
               />
@@ -1156,6 +1350,7 @@ export function MessagesWorkspace() {
                 composerRef={composerRef}
                 onMessageInputChange={handleMessageInputChange}
                 onComposerKeyDown={handleComposerKeyDown}
+                onComposerPaste={handleComposerPaste}
                 onSendMessage={(event) => void handleSendMessage(event)}
                 onToggleEmojiTray={() => {
                   setCodeComposerOpen(false);
@@ -1196,6 +1391,20 @@ export function MessagesWorkspace() {
           )}
         </div>
       </section>
+
+      <SavedMessagesDrawer
+        key={savedDrawerOpen ? "saved-open" : "saved-closed"}
+        isOpen={savedDrawerOpen}
+        userId={userId}
+        conversationTitles={
+          new Map(conversations.map((item) => [item.conversation.id, item.displayTitle]))
+        }
+        onClose={() => setSavedDrawerOpen(false)}
+        onOpenMessage={handleOpenSavedMessage}
+        onUnsave={(conversationId, messageId) =>
+          handleToggleSaveMessage(messageId, false, conversationId)
+        }
+      />
 
       <NewDirectModal
         isOpen={newDirectModalOpen}

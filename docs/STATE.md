@@ -61,6 +61,8 @@
   - `remote_judge0` / `remote_piston`: proxy autenticado `code-runner` para `nodejs`, `java`, `csharp`, `cpp`, `go`, `rust` e `php`, com estado explícito `service_not_configured` quando não há secrets de provedor remoto.
 - **Colaboração em Tempo Real (`20261203000006`):** CRDT Yjs + `y-codemirror.next` (`SupabaseYjsProvider`) sobre canal privado `codit:collab:<projectId>` (até 4 colaboradores simultâneos, cursores/presença em `CollabPresenceBar`, convites/revogação via RPCs e corte automático por `user_blocks`).
 
+- **Roadmap de qualidade (branch `feat/roadmap-quality-pass`, migrações `20261211000001`/`20261211000002` ainda não aplicadas):** trilha Algoritmos + 25 lições; discussão por lição com spoiler (`LessonDiscussionPanel`); congelamento de sequência; card "Onde você travou" em `/trilhas` (`src/modules/roadmap/practice.ts`).
+
 ### 2.5 Comunidade, Mensagens Ricas, Voz, WebRTC & Push
 - **Comunidade (`/comunidade`, `20261203000002`):** paginação por cursor, ordenação `recent` / `most_liked` (`likes_count`), busca `@username`, ranking semanal de XP entre amigos aceitos sem expor PII (`get_friends_weekly_xp_ranking`), curtidas/comentários, bloqueio bilateral (`user_blocks`) e denúncias (`moderation_reports`).
 - **Mensagens Ricas (`/mensagens`, `20261203000001`, `20261203000008`):**
@@ -68,6 +70,8 @@
   - Respostas (`reply_to_message_id`), edição de mensagens próprias (`edit_chat_message`), recibos de leitura (`last_read_at`), 6 reações, busca na conversa, grupos (`<= 10` membros) e layout `.codit-messages-viewport` com compositor compacto (`+`) e cabeçalho enxuto (`Voz`, `Vídeo`, menu `⋮`).
 - **Chamadas WebRTC Resilientes & Diagnóstico (`v0.1.27`, Épico 6 Etapa 1):**
   - Malha polite-peer de áudio, câmera e tela (Web `getDisplayMedia` + Android `ScreenCaptureService`), fila de sinais pré-presence, confirmação de envio, watchdog de renegociação/ICE restart, timeout `60s` (`call_sessions`), `CallForegroundService` no Android, credenciais TURN temporárias via `turn-credentials` e telemetria `getStats()` zero-PII (`call-telemetry.ts`, auditável em [[call-diagnostics-report]]).
+- **QoL do chat (`feat/roadmap-quality-pass`):** rascunho por conversa (`use-conversation-draft.ts`), colar/arrastar arquivos, ``` vira mensagem de código, formatação inline (`inline-format.ts`), mensagens salvas sincronizadas (`SavedMessagesDrawer`) e apagar com "Desfazer" (`emitUndoableToast`).
+- **Admin e retenção (`feat/roadmap-quality-pass`):** abas Moderação (silenciar temporário + auditoria só do founder) e Avisos (`AnnouncementBanner` global por plataforma); `WhatsNewDialog` uma vez por atualização; sons/vibração/movimento (`src/lib/feedback/`, `docs/design-system.md`).
 - **Notificações & Push Multiplataforma (`20261203000005`):**
   - Centro in-app (`notifications`), Android FCM HTTP v1 `data-only` com `RemoteInput` offline (`NativeSessionStore`) e Web Push VAPID RFC 8291 (`aes128gcm` em `send-push/web-push.ts` + `sw.js`), expondo `webPushConfigStatus` (`configured`/`missing_vapid`/`unsupported`) e opção `hidePushPreview`.
 

@@ -58,6 +58,8 @@ interface MessageThreadPanelProps {
   hasMoreMessages: boolean;
   loadingOlderMessages: boolean;
   typingLabel: string | null;
+  savedMessageIds?: ReadonlySet<string>;
+  onToggleSaveMessage?: (messageId: string, saved: boolean) => void;
   searchOpen: boolean;
   searchQuery: string;
   searchingMessages: boolean;
@@ -133,6 +135,8 @@ export function MessageThreadPanel({
   hasMoreMessages,
   loadingOlderMessages,
   typingLabel,
+  savedMessageIds,
+  onToggleSaveMessage,
   searchOpen,
   searchQuery,
   searchingMessages,
@@ -1235,6 +1239,21 @@ export function MessageThreadPanel({
                           >
                             Reagir
                           </button>
+                          {onToggleSaveMessage ? (
+                            <button
+                              type="button"
+                              aria-pressed={savedMessageIds?.has(message.id) ?? false}
+                              onClick={() =>
+                                onToggleSaveMessage(
+                                  message.id,
+                                  !(savedMessageIds?.has(message.id) ?? false),
+                                )
+                              }
+                              className="font-medium hover:text-foreground hover:underline"
+                            >
+                              {savedMessageIds?.has(message.id) ? "Salva" : "Salvar"}
+                            </button>
+                          ) : null}
                           {message.message_type === "text" ||
                           message.message_type === "code" ? (
                             <button

@@ -26,6 +26,8 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
+import { pickStuckLessons } from "@/modules/roadmap/practice";
+import { getMyStreakFreezes } from "@/modules/roadmap/roadmap-service";
 import type {
   FriendsWeeklyXpRankingRow,
   LearningAnalyticsSummaryRpcResult,
@@ -110,8 +112,23 @@ export function TracksOverview() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [migrationMissing, setMigrationMissing] = useState(false);
+  const [streakFreezes, setStreakFreezes] = useState<number | null>(null);
 
   const userId = user?.id ?? null;
+
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!userId || !client) return;
+    let cancelled = false;
+    getMyStreakFreezes(userId, client)
+      .then((value) => {
+        if (!cancelled) setStreakFreezes(value.available);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   useEffect(() => {
     if (!isConfigured || isAuthLoading) {
@@ -226,6 +243,7 @@ export function TracksOverview() {
       .filter((item) => item.lessons.length > 0);
   }, [difficultyFilter, languageFilter, tracks]);
 
+  const stuckLessons = useMemo(() => pickStuckLessons(tracks, 3), [tracks]);
   const xpTotal = profile?.xp_total ?? 0;
   const currentStreak = profile?.current_streak ?? 0;
   const badges = profile?.badges ?? [];
@@ -286,6 +304,16 @@ export function TracksOverview() {
               <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 {currentStreak} {currentStreak === 1 ? "dia" : "dias"}
               </p>
+              {streakFreezes !== null ? (
+                <p
+                  className="mt-0.5 text-[11px] text-[var(--text-muted)]"
+                  title="Se você perder um dia, um congelamento mantém sua sequência. Ganhe mais a cada 7 dias seguidos (máximo 2)."
+                >
+                  {streakFreezes === 0
+                    ? "Sem congelamentos guardados"
+                    : `${streakFreezes} ${streakFreezes === 1 ? "congelamento guardado" : "congelamentos guardados"}`}
+                </p>
+              ) : null}
             </div>
             <div className="px-4 py-3">
               <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
@@ -349,6 +377,43 @@ export function TracksOverview() {
       ) : (
         <FirstStepsCard completedLessonsCount={totalCompletedLessons} />
       )}
+
+      {stuckLessons.length > 0 ? (
+        <section
+          aria-labelledby="codit-stuck-title"
+          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+        >
+          <h2
+            id="codit-stuck-title"
+            className="font-display text-sm font-semibold text-[var(--text-primary)]"
+          >
+            Onde você travou
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Lições que você tentou e ainda não fechou. Voltar a elas é o treino que mais rende.
+          </p>
+          <ul className="codit-stagger mt-3 grid gap-2 sm:grid-cols-3">
+            {stuckLessons.map((item, index) => (
+              <li key={item.id} style={{ "--i": index } as React.CSSProperties}>
+                <Link
+                  href={`/trilhas/licao?slug=${encodeURIComponent(item.slug)}`}
+                  className="block h-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 transition-colors hover:border-[var(--accent-primary)]"
+                >
+                  <span className="block truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {item.title}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-[var(--text-muted)]">
+                    {item.trackTitle} ·{" "}
+                    <span className="codit-num">
+                      {item.attempts} {item.attempts === 1 ? "tentativa" : "tentativas"}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {user && totalCompletedLessons > 0 ? (
         <ConceptMasteryPanel refreshKey={totalCompletedLessons} />

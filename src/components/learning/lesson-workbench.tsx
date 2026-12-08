@@ -8,6 +8,7 @@ import { useClassroomLiveReporter } from "@/components/classroom/use-classroom-l
 import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
 import { DuelBanner } from "@/components/learning/duel-banner";
 import { GhostRaceCard } from "@/components/learning/ghost-race-card";
+import { LessonDiscussionPanel } from "@/components/learning/lesson-discussion-panel";
 import { LessonAiAssistant } from "@/components/learning/lesson-ai-assistant";
 import { TraceStepper } from "@/components/learning/trace-stepper";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
@@ -63,6 +64,7 @@ export function LessonWorkbench() {
 
   const {
     user,
+    isAdmin,
     isLoading: isAuthLoading,
     isConfigured,
     refreshProfile,
@@ -922,6 +924,16 @@ export function LessonWorkbench() {
                 setTrace(null);
               }}
               onOpenReplays={() => setReplayOpen(true)}
+            />
+          ) : null}
+
+          {userId ? (
+            <LessonDiscussionPanel
+              key={`discussion-${bundle.lesson.id}`}
+              lessonId={bundle.lesson.id}
+              userId={userId}
+              isStaff={isAdmin}
+              lessonPassed={alreadyCompleted}
             />
           ) : null}
         </div>

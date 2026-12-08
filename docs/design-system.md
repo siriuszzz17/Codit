@@ -33,7 +33,8 @@ Toda tela do Codit equilibra precisão de IDE com leveza de rede de estudos dist
 3. **Zero pilhas de cartões repetitivos:** preferir listas contínuas com `divide-y` / `border-b` e painéis integrados.
 4. **Números apenas em sequências reais:** indicadores `01`, `02`, `03` só em etapas ordenadas (wizard do instalador, onboarding, roadmap).
 5. **Copy acionável e honesta:** estados de erro e indisponibilidade (como `service_not_configured` no `code-runner` ou `missing_vapid` no Web Push) explicam exatamente o estado do recurso sem jargão interno nem promessas falsas. Textos de UI compartilhados passam por `src/modules/i18n/dictionaries/{pt-br,en}.ts`.
-6. **Movimento contido:** transições de `150ms–200ms` apenas em feedback interativo, respeitando `@media (prefers-reduced-motion: reduce)`.
+6. **Movimento com propósito:** tokens em `globals.css` (`--ease-out`, `--ease-spring` via `linear()`, `--dur-press 90ms`, `--dur-fast 160ms`, `--dur-base 220ms`, `--dur-slow 320ms`). Clique encolhe botões (`scale .97`); overlays entram por keyframes globais (painel, drawer, bottom sheet); utilitários `.codit-enter`, `.codit-stagger` (`--i`), `.codit-pop`, `.codit-shake`, `.codit-check-draw`; troca de rota e pílula de navegação usam `<ViewTransition>` do React 19. Tudo zera com `prefers-reduced-motion` ou `html[data-reduce-motion="true"]`.
+7. **Som e vibração:** sons sintetizados por Web Audio (`src/lib/feedback/ui-feedback.ts`, sem arquivos, sem mudança de CSP) e vibração só em ponteiro grosso. Categorias (mensagens, chamadas, aprendizado, interface) e volume em `Configurações > Acessibilidade e sons` (`codit:feedback-prefs:v1`). Interface começa desligada. Celebrações (`celebrate()`) só em conquista real.
 
 ---
 

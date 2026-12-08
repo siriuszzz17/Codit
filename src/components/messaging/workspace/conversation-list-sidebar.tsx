@@ -31,6 +31,7 @@ interface ConversationListSidebarProps {
   onInboxFilterChange: (filter: InboxFilter) => void;
   onOpenCreateGroup: () => void;
   onOpenNewDirect: () => void;
+  onOpenSaved?: () => void;
   onStartDirectConversation: (friendId: string) => void;
   onSelectConversation: (conversationId: string) => void;
 }
@@ -53,6 +54,7 @@ export function ConversationListSidebar({
   onInboxFilterChange,
   onOpenCreateGroup,
   onOpenNewDirect,
+  onOpenSaved,
   onStartDirectConversation,
   onSelectConversation,
 }: ConversationListSidebarProps) {
@@ -78,6 +80,29 @@ export function ConversationListSidebar({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {onOpenSaved ? (
+            <button
+              type="button"
+              onClick={onOpenSaved}
+              title="Mensagens salvas"
+              aria-label="Mensagens salvas"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-muted/70 text-foreground transition-colors hover:border-accent hover:text-accent-strong"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+              </svg>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => emitOpenFriendshipsDrawer("friends")}

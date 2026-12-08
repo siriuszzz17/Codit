@@ -27,6 +27,31 @@ import {
   listUserSandboxProjects,
 } from "@/modules/sandbox/sandbox-project-service";
 
+const MAX_DROPPED_FILES = 5;
+
+const FENCE_LANGUAGE_ALIASES: Record<string, string> = {
+  js: "javascript",
+  jsx: "javascript",
+  ts: "typescript",
+  tsx: "typescript",
+  py: "python",
+  sh: "bash",
+  shell: "bash",
+  "c++": "cpp",
+  "c#": "csharp",
+  cs: "csharp",
+  rb: "ruby",
+  md: "markdown",
+};
+
+export function normalizeFenceLanguage(language: string): string {
+  const key = language.trim().toLowerCase();
+  if (!key) {
+    return "plaintext";
+  }
+  return (FENCE_LANGUAGE_ALIASES[key] ?? key).slice(0, 32);
+}
+
 interface UseChatAttachmentsParams {
   userId: string | null;
   isOnline: boolean;
@@ -112,6 +137,54 @@ export function useChatAttachments({
       );
     } finally {
       setSendingMessage(false);
+    }
+  }
+
+  /** Texto em cerca ``` enviado pelo campo normal vira bloco de código. */
+  async function sendFencedCode(code: string, language: string): Promise<boolean> {
+    if (!userId || !selectedSummary || !isOnline || sendingMessage) {
+      return false;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return false;
+    }
+    setSendingMessage(true);
+    setWorkspaceError(null);
+    try {
+      const created = await sendCodeConversationMessage(
+        userId,
+        selectedSummary.conversation.id,
+        { code, language: normalizeFenceLanguage(language) },
+        client,
+      );
+      setMessages((current) => [...current, created]);
+      setMessageInput("");
+      setReplyTarget(null);
+      broadcastMessageUpdate();
+      await refreshWorkspace();
+      emitMessagesChanged();
+      return true;
+    } catch (error) {
+      setWorkspaceError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível enviar o bloco de código.",
+      );
+      return false;
+    } finally {
+      setSendingMessage(false);
+    }
+  }
+
+  /** Arquivos colados (Ctrl+V) ou arrastados para a conversa. Até 5 por vez. */
+  async function handleDroppedFiles(files: readonly File[]) {
+    for (const file of files.slice(0, MAX_DROPPED_FILES)) {
+      if (file.type.startsWith("image/")) {
+        await handleImageFileSelected(file);
+      } else {
+        await handleAttachmentFileSelected(file);
+      }
     }
   }
 
@@ -322,6 +395,8 @@ export function useChatAttachments({
     imageInputRef,
     fileInputRef,
     handleSendCodeMessage,
+    sendFencedCode,
+    handleDroppedFiles,
     handleImageFileSelected,
     handleAttachmentFileSelected,
     handleSendVoiceRecording,
