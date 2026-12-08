@@ -1,0 +1,310 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { emitAppToast } from "@/lib/app-toast";
+import { getSupabaseClient } from "@/lib/supabase/client";
+import type {
+  AdminListedUserRow,
+  ModerationTimeoutRow,
+  StaffAuditLogRow,
+} from "@/lib/supabase/database.types";
+import { listAdminUsers } from "@/modules/admin/admin-service";
+import {
+  TIMEOUT_PRESETS,
+  listActiveTimeouts,
+  listStaffAuditLog,
+  setUserTimeout,
+} from "@/modules/roadmap/roadmap-service";
+
+const fieldClass =
+  "w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none";
+
+function formatWhen(iso: string): string {
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  insert: "criou",
+  update: "alterou",
+  delete: "apagou",
+  role_change: "mudou o papel",
+  timeout_set: "silenciou",
+  timeout_cleared: "removeu o silêncio",
+};
+
+const TABLE_LABELS: Record<string, string> = {
+  user_badges: "emblema de usuário",
+  badges: "emblema",
+  moderation_reports: "denúncia",
+  lessons: "lição",
+  tracks: "trilha",
+  app_announcements: "aviso",
+  lesson_discussions: "comentário de lição",
+  moderation_timeouts: "conta",
+  profiles: "perfil",
+};
+
+export function describeAuditEntry(row: Pick<StaffAuditLogRow, "action" | "target_table" | "details">): string {
+  const action = ACTION_LABELS[row.action] ?? row.action;
+  const table = TABLE_LABELS[row.target_table] ?? row.target_table;
+  const details = row.details ?? {};
+  if (row.action === "role_change") {
+    return `${action}: ${String(details.from ?? "?")} para ${String(details.to ?? "?")}`;
+  }
+  if (row.action === "timeout_set" && typeof details.reason === "string") {
+    return `${action} ${table}: ${details.reason}`;
+  }
+  return `${action} ${table}`;
+}
+
+/**
+ * Moderação graduada: silenciar por um tempo (antes do banimento) e, para o
+ * fundador, o registro de auditoria de tudo que a equipe fez.
+ */
+export function AdminModerationTab({ isFounder }: { isFounder: boolean }) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<AdminListedUserRow[]>([]);
+  const [target, setTarget] = useState<AdminListedUserRow | null>(null);
+  const [minutes, setMinutes] = useState<number>(TIMEOUT_PRESETS[0].minutes);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [timeouts, setTimeouts] = useState<ModerationTimeoutRow[]>([]);
+  const [audit, setAudit] = useState<StaffAuditLogRow[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    setLoadError(null);
+    try {
+      const [active, log] = await Promise.all([
+        listActiveTimeouts(client),
+        isFounder ? listStaffAuditLog(client, { limit: 80 }) : Promise.resolve([]),
+      ]);
+      setTimeouts(active);
+      setAudit(log);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Não foi possível carregar.");
+    }
+  }, [isFounder]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < 2) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      listAdminUsers(term, 8, client)
+        .then((rows) => {
+          if (!cancelled) setResults(rows.filter((row) => row.role === "student"));
+        })
+        .catch(() => undefined);
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [query]);
+
+  async function applyTimeout(userId: string, value: number, why: string) {
+    const client = getSupabaseClient();
+    if (!client || busy) return;
+    setBusy(true);
+    try {
+      const until = await setUserTimeout({ userId, minutes: value, reason: why }, client);
+      emitAppToast({
+        tone: "success",
+        title: until ? "Conta silenciada" : "Silêncio removido",
+        detail: until ? `Até ${formatWhen(until)}.` : "A conta já pode enviar mensagens.",
+        durationMs: 3000,
+      });
+      setTarget(null);
+      setReason("");
+      setQuery("");
+      setResults([]);
+      await load();
+    } catch (err) {
+      emitAppToast({
+        tone: "error",
+        title: "Não foi possível aplicar",
+        detail: err instanceof Error ? err.message : "Tente novamente.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div>
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
+              Silenciar temporariamente
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              A pessoa continua estudando, mas não envia mensagens nem comentários até o prazo acabar.
+            </p>
+          </div>
+
+          {target ? (
+            <div className="flex items-center justify-between gap-2 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-3 py-2 text-sm">
+              <span className="truncate text-[var(--text-primary)]">
+                {target.full_name} <span className="text-[var(--text-muted)]">@{target.username}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setTarget(null)}
+                className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                Trocar
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Buscar por nome ou @usuário"
+                aria-label="Buscar usuário"
+                className={fieldClass}
+              />
+              {query.trim().length >= 2 && results.length > 0 ? (
+                <ul className="max-h-48 overflow-y-auto rounded-md border border-[var(--border-subtle)]">
+                  {results.map((row) => (
+                    <li key={row.id}>
+                      <button
+                        type="button"
+                        onClick={() => setTarget(row)}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                      >
+                        <span className="truncate">{row.full_name}</span>
+                        <span className="text-xs text-[var(--text-muted)]">@{row.username}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          )}
+
+          <div role="radiogroup" aria-label="Duração" className="flex flex-wrap gap-2">
+            {TIMEOUT_PRESETS.map((preset) => (
+              <button
+                key={preset.minutes}
+                type="button"
+                role="radio"
+                aria-checked={minutes === preset.minutes}
+                onClick={() => setMinutes(preset.minutes)}
+                className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  minutes === preset.minutes
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          <input
+            value={reason}
+            maxLength={300}
+            onChange={(event) => setReason(event.target.value)}
+            placeholder="Motivo (a pessoa vê este texto)"
+            aria-label="Motivo"
+            className={fieldClass}
+          />
+          <button
+            type="button"
+            disabled={!target || reason.trim().length < 3 || busy}
+            onClick={() => target && void applyTimeout(target.id, minutes, reason.trim())}
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            Silenciar
+          </button>
+        </section>
+
+        <section className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
+            Silenciados agora
+          </h2>
+          {loadError ? (
+            <p role="alert" className="text-xs text-[var(--status-error)]">
+              {loadError}
+            </p>
+          ) : timeouts.length === 0 ? (
+            <p className="text-sm text-[var(--text-secondary)]">Ninguém silenciado no momento.</p>
+          ) : (
+            <ul className="space-y-2">
+              {timeouts.map((row) => (
+                <li
+                  key={row.user_id}
+                  className="flex items-start justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-mono text-xs text-[var(--text-muted)]">{row.user_id}</p>
+                    <p className="text-sm text-[var(--text-primary)]">{row.reason}</p>
+                    <p className="codit-num text-xs text-[var(--text-muted)]">
+                      até {formatWhen(row.until)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void applyTimeout(row.user_id, 0, "")}
+                    className="shrink-0 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+                  >
+                    Remover
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {isFounder ? (
+        <section className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div>
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
+              Registro de auditoria
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Toda ação da equipe fica aqui, sem possibilidade de edição. Só você vê.
+            </p>
+          </div>
+          {audit.length === 0 ? (
+            <p className="text-sm text-[var(--text-secondary)]">Nenhuma ação registrada ainda.</p>
+          ) : (
+            <ol className="divide-y divide-[var(--border-subtle)]">
+              {audit.map((row) => (
+                <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
+                  <span className="text-[var(--text-primary)]">
+                    <span className="font-mono text-xs text-[var(--text-muted)]">
+                      {row.actor_id ? row.actor_id.slice(0, 8) : "sistema"}
+                    </span>{" "}
+                    {describeAuditEntry(row)}
+                  </span>
+                  <span className="codit-num text-xs text-[var(--text-muted)]">
+                    {formatWhen(row.created_at)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      ) : null}
+    </div>
+  );
+}

@@ -83,7 +83,7 @@ export function ToggleRow({
       >
         <span
           aria-hidden="true"
-          className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+          className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-300 [transition-timing-function:var(--ease-spring)] ${
             checked ? "translate-x-5" : "translate-x-1"
           }`}
         />

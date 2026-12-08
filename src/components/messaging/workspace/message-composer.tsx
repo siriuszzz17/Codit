@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
   type RefObject,
@@ -53,6 +54,7 @@ interface MessageComposerProps {
   composerRef: RefObject<HTMLTextAreaElement | null>;
   onMessageInputChange: (value: string) => void;
   onComposerKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
+  onComposerPaste?: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
   onSendMessage: (event: FormEvent<HTMLFormElement>) => void;
   onToggleEmojiTray: () => void;
   onInsertEmoji: (emoji: string) => void;
@@ -96,6 +98,7 @@ export function MessageComposer({
   composerRef,
   onMessageInputChange,
   onComposerKeyDown,
+  onComposerPaste,
   onSendMessage,
   onToggleEmojiTray,
   onInsertEmoji,
@@ -711,6 +714,7 @@ export function MessageComposer({
                 onClick={(event) =>
                   updateMentionFromTextarea(event.currentTarget)
                 }
+                onPaste={onComposerPaste}
                 onKeyDown={(event) => {
                   if (mentionOpen) {
                     if (event.key === "ArrowDown" || event.key === "ArrowUp") {

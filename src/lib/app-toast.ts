@@ -1,3 +1,4 @@
+import { uiFeedback } from "@/lib/feedback/ui-feedback";
 import type { ProblemDetails } from "@/lib/problem-details";
 
 export type AppToastTone = "error" | "warning" | "info" | "success";
@@ -10,6 +11,13 @@ export interface AppToastItem {
   traceId?: string;
   createdAt: number;
   durationMs: number;
+  /** Ação curta no próprio aviso, como "Desfazer". */
+  action?: AppToastAction;
+}
+
+export interface AppToastAction {
+  label: string;
+  onAction: () => void;
 }
 
 export interface EmitAppToastInput {
@@ -18,6 +26,7 @@ export interface EmitAppToastInput {
   detail: string;
   traceId?: string;
   durationMs?: number;
+  action?: AppToastAction;
 }
 
 type AppToastListener = () => void;
@@ -117,6 +126,7 @@ export function emitAppToast(input: EmitAppToastInput): AppToastItem | null {
     title: title || "Aviso",
     detail,
     ...(input.traceId ? { traceId: input.traceId } : {}),
+    ...(input.action ? { action: input.action } : {}),
     createdAt: now,
     durationMs,
   };
@@ -136,6 +146,10 @@ export function emitAppToast(input: EmitAppToastInput): AppToastItem | null {
   toastsSnapshot = next;
   notifyListeners();
 
+  if (tone === "error" || tone === "warning") {
+    uiFeedback("warning");
+  }
+
   if (durationMs > 0) {
     const timer = setTimeout(() => {
       dismissAppToast(item.id);
@@ -144,6 +158,65 @@ export function emitAppToast(input: EmitAppToastInput): AppToastItem | null {
   }
 
   return item;
+}
+
+/** Executa a ação do aviso (ex.: desfazer) e o fecha. */
+export function runAppToastAction(id: string): void {
+  const toast = toastsSnapshot.find((item) => item.id === id);
+  dismissAppToast(id);
+  if (toast?.action) {
+    uiFeedback("undo");
+    toast.action.onAction();
+  }
+}
+
+/**
+ * Aviso com "Desfazer": a ação destrutiva só é confirmada quando o aviso
+ * expira. Retorna uma função que cancela a contagem sem executar nada.
+ */
+export function emitUndoableToast(input: {
+  title: string;
+  detail?: string;
+  durationMs?: number;
+  onUndo: () => void;
+  onCommit: () => void | Promise<void>;
+}): () => void {
+  let settled = false;
+  const durationMs = input.durationMs ?? 6000;
+  const timer = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    void input.onCommit();
+  }, durationMs);
+
+  const item = emitAppToast({
+    tone: "info",
+    title: input.title,
+    detail: input.detail ?? "",
+    durationMs,
+    action: {
+      label: "Desfazer",
+      onAction: () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        input.onUndo();
+      },
+    },
+  });
+
+  if (!item) {
+    // Sem janela (SSR) ou aviso duplicado: confirma direto.
+    clearTimeout(timer);
+    settled = true;
+    void input.onCommit();
+  }
+
+  return () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+  };
 }
 
 export function emitProblemToast(

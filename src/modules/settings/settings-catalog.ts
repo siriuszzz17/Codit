@@ -65,8 +65,8 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
       },
       {
         id: "accessibility",
-        label: "Acessibilidade",
-        description: "Tamanho do texto, contraste, movimento e foco.",
+        label: "Acessibilidade e sons",
+        description: "Texto, contraste, movimento, sons e vibração.",
       },
       {
         id: "ai",

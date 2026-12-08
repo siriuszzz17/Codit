@@ -213,3 +213,15 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - **Duelos:** `code_duels` (pending 24 h, active 30 min; categoria de notificação `duel`). Vitória só com `exercise_submissions` aprovada após `started_at`. RPCs `create_/respond_/cancel_code_duel`, `report_code_duel_progress`, `list_my_code_duels`.
 - **Certificados:** `track_certificates` (código `CDT-XXXX-XXXX-XXXX`, único por usuário+trilha, só trilhas públicas concluídas). `issue_track_certificate`, `verify_track_certificate` (anon), `list_user_certificates` (respeita bloqueios).
 - **Manutenção:** `purge_expired_learning_data()` via pg_cron `codit-purge-learning-data` (06:45 UTC); exportação LGPD inclui as novas tabelas.
+
+## Conteúdo: trilha de Algoritmos (`20261211000001`)
+- Seed idempotente (`ON CONFLICT (slug) DO NOTHING`): trilha `algoritmos-e-logica` (8 lições) e +17 lições em JS, Python, SQL e TS. Soluções verificadas contra os casos de teste antes de gerar o SQL.
+
+## Qualidade de vida, moderação e comunidade (`20261211000002`)
+- **`saved_messages`** (PK usuário+mensagem): só o dono lê/escreve; inserir exige ser membro ativo e a mensagem pertencer à conversa.
+- **`staff_audit_log`** (append-only): só `is_founder()` lê. Escrita só por `write_staff_audit()` (SECURITY DEFINER, sem GRANT a clientes) via trigger `audit_staff_change()` em `user_badges`, `badges`, `moderation_reports`, `lessons`, `tracks`, `app_announcements`, `lesson_discussions` (delete) e `audit_profile_role_change()` em `profiles.role`.
+- **`moderation_timeouts`** + RPC `staff_set_user_timeout(p_user_id, p_minutes, p_reason)`: staff silencia aluno por até 28 dias (`p_minutes <= 0` remove); não vale para staff nem para si. Trigger `enforce_moderation_timeout()` barra INSERT em `chat_messages`, `project_comments` e `lesson_discussions` com erro 42501 em pt-BR.
+- **`app_announcements`**: avisos com tom, plataformas (`web`/`desktop`/`android`), janela `starts_at`/`ends_at` e link (`/` ou `https://`). Leitura pública só do que está no ar; escrita só staff.
+- **`streak_freezes`**: trigger `apply_streak_freeze()` (BEFORE UPDATE de `current_streak`/`last_activity_date`) mantém a sequência quando falta exatamente 1 dia e há congelamento; ganha +1 a cada 7 dias seguidos (máx. 2). Sem linha = 1 disponível.
+- **`lesson_discussions`** (FK `user_id` → `profiles`, flag `is_spoiler`) e **`lesson_discussion_votes`** (não vota no próprio). Leitura respeita `are_users_blocked`; apagar: autor ou staff.
+- Validado em PGlite com stubs do Supabase e aplicado em produção em 2026-12-08 via `scripts/apply-migrations.mjs` (`20261210000001` só registrada com `baseline`: já estava no banco).

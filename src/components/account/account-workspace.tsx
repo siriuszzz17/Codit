@@ -14,6 +14,7 @@ import { AiAccountPanel } from "@/components/ai/ai-account-panel";
 import { AppearanceInlinePanel } from "@/components/layout/appearance-menu";
 import { NotificationPreferencesPanel } from "@/components/notifications/notification-preferences-panel";
 import { AccessibilitySettingsPanel } from "@/components/settings/accessibility-settings-panel";
+import { FeedbackSettingsPanel } from "@/components/settings/feedback-settings-panel";
 import { PrivacyControlsPanel } from "@/components/settings/privacy-controls-panel";
 import { SettingsShell } from "@/components/settings/settings-shell";
 import { SettingsPanel } from "@/components/settings/settings-controls";
@@ -686,7 +687,10 @@ export function AccountWorkspace() {
         ) : null}
 
         {activeSection === "accessibility" ? (
-          <AccessibilitySettingsPanel />
+          <>
+            <AccessibilitySettingsPanel />
+            <FeedbackSettingsPanel />
+          </>
         ) : null}
 
         {activeSection === "ai" ? <AiAccountPanel /> : null}
