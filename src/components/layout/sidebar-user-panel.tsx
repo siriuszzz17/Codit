@@ -98,7 +98,7 @@ function DeviceControl({
         aria-expanded={open}
         aria-label={menuLabel}
         title={menuLabel}
-        className="inline-flex h-8 w-4 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
+        className="inline-flex h-8 w-6 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
       >
         <Icon name="chevron" size={12} />
       </button>

@@ -19,6 +19,14 @@ type HandPublic = Handwritten["public"];
 type GenRelations = GenPublic["Tables"] & GenPublic["Views"];
 type HandTables = HandPublic["Tables"];
 
+/**
+ * Colunas que o cliente não pode ler (sem GRANT SELECT para authenticated) e por
+ * isso ficam de fora de database.types.ts de propósito.
+ */
+type ServerOnlyColumns =
+  // 20261205000001: só a Edge Function ai-gateway lê o id do segredo no Vault.
+  "ai_provider_credentials.vault_secret_id";
+
 type KeysNotIn<A, B> = Exclude<keyof A & string, keyof B & string>;
 type ExpectNone<T extends never> = T;
 
@@ -36,5 +44,7 @@ export type TablesMissingInDb = ExpectNone<KeysNotIn<HandTables, GenRelations>>;
 export type FunctionsMissingInDb = ExpectNone<
   KeysNotIn<HandPublic["Functions"], GenPublic["Functions"]>
 >;
-export type ColumnsMissingInDatabaseTypes = ExpectNone<ColumnsOnlyInDb>;
+export type ColumnsMissingInDatabaseTypes = ExpectNone<
+  Exclude<ColumnsOnlyInDb, ServerOnlyColumns>
+>;
 export type ColumnsMissingInDb = ExpectNone<ColumnsOnlyInHandwritten>;

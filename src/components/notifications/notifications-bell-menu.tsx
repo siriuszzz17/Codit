@@ -230,7 +230,7 @@ export function NotificationsNavbarControl() {
           prefs.muteAll
             ? "Notificações silenciadas"
             : unreadBadgeCount > 0
-              ? `Notificações (${unreadBadgeCount} não lidas)`
+              ? `Notificações, ${unreadBadgeCount > 9 ? "9+" : unreadBadgeCount} não lidas`
               : "Notificações"
         }
         title={prefs.muteAll ? "Notificações silenciadas" : "Notificações"}

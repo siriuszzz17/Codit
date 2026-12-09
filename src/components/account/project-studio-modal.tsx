@@ -1388,7 +1388,7 @@ export function ProjectStudioModal({
               type="button"
               onClick={() => setQuickOpenVisible(true)}
               title="Buscar arquivo rápido (Ctrl+P)"
-              aria-label="Buscar arquivo rápido"
+              aria-label="Buscar arquivo rápido, Ctrl+P"
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               Ctrl+P

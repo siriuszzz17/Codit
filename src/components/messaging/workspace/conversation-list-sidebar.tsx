@@ -110,7 +110,7 @@ export function ConversationListSidebar({
             type="button"
             onClick={() => emitOpenFriendshipsDrawer("friends")}
             title={t("chat.sidebar.manageFriends")}
-            aria-label={t("chat.sidebar.friendsCount", { count: friends.length })}
+            aria-label={`${t("chat.sidebar.friends")} ${friends.length}`}
             className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full border border-border bg-surface-muted/70 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
           >
             {/* Tela estreita: ícone + número, para o @usuário não sumir. */}
