@@ -27,7 +27,9 @@
     "installer:build": "npm --prefix installer run tauri:build",
     "release:windows": "node scripts/build-windows-release.mjs",
     "android:sync": "npm run build && cap sync android",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "db:types": "supabase gen types typescript --local --schema public > scripts/db-types/database.generated.ts",
+    "db:types:check": "npm run db:types && tsc -p scripts/db-types/tsconfig.json"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

@@ -99,6 +99,9 @@ jobs:
       - name: Start local Supabase and apply migrations
         run: supabase start
 
+      - name: Check database.types.ts against generated schema types
+        run: npm run db:types:check
+
       - name: Run RLS integration suite
         run: npm run test:rls
 
