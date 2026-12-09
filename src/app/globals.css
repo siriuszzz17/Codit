@@ -1614,3 +1614,116 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
     transform: none;
   }
 }
+
+/* Tema natalino (Aparência > Tema natalino; src/modules/settings/seasonal-settings.ts).
+   Ativo com <html data-seasonal="christmas">: neve discreta e gorro no Octopy. */
+:root {
+  --seasonal-snow: color-mix(in srgb, #a9dcf5 78%, var(--text-primary));
+}
+
+.codit-octopy-badge {
+  --hat-x: 0.26;
+  --hat-y: -0.16;
+  --hat-w: 0.6;
+}
+
+.codit-octopy-badge[data-octopy-variant="coding"] {
+  --hat-x: 0.16;
+  --hat-y: -0.14;
+}
+
+.codit-octopy-badge[data-octopy-variant="happy"] {
+  --hat-x: 0.28;
+  --hat-y: 0.04;
+  --hat-w: 0.54;
+}
+
+html[data-seasonal="christmas"] .codit-octopy-badge {
+  overflow: visible;
+}
+
+/* O gorro mede a área da imagem (o selo tem p-1 = 0.25rem de cada lado). */
+html[data-seasonal="christmas"] .codit-octopy-badge::after {
+  content: "";
+  position: absolute;
+  left: calc(0.25rem + (100% - 0.5rem) * var(--hat-x));
+  top: calc(0.25rem + (100% - 0.5rem) * var(--hat-y));
+  width: calc((100% - 0.5rem) * var(--hat-w));
+  aspect-ratio: 20 / 16;
+  background: url("/icons/seasonal/santa-hat.svg") center / contain no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.codit-snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.codit-snowflake {
+  position: absolute;
+  top: 0;
+  left: var(--flake-x);
+  opacity: var(--flake-opacity);
+  transform: translate3d(0, var(--flake-rest-y), 0);
+  animation: codit-snow-fall var(--flake-duration) linear var(--flake-delay)
+    infinite;
+  will-change: transform;
+}
+
+.codit-snowflake-shape {
+  display: block;
+  width: var(--flake-size);
+  height: var(--flake-size);
+  border-radius: 999px;
+  background: var(--seasonal-snow);
+  animation: codit-snow-sway var(--flake-sway-duration) ease-in-out
+    var(--flake-delay) infinite alternate;
+}
+
+.codit-snowflake-shape--crystal {
+  border-radius: 0;
+  -webkit-mask: url("/icons/seasonal/snowflake.svg") center / contain no-repeat;
+  mask: url("/icons/seasonal/snowflake.svg") center / contain no-repeat;
+}
+
+@media (max-width: 640px) {
+  .codit-snowflake:nth-child(n + 13) {
+    display: none;
+  }
+}
+
+@keyframes codit-snow-fall {
+  from {
+    transform: translate3d(0, -4vh, 0);
+  }
+  to {
+    transform: translate3d(0, 104vh, 0);
+  }
+}
+
+@keyframes codit-snow-sway {
+  from {
+    transform: translateX(calc(var(--flake-sway) * -1)) rotate(-25deg);
+  }
+  to {
+    transform: translateX(var(--flake-sway)) rotate(25deg);
+  }
+}
+
+/* Movimento reduzido: a neve fica parada, espalhada pela tela. */
+@media (prefers-reduced-motion: reduce) {
+  .codit-snowflake,
+  .codit-snowflake-shape {
+    animation: none;
+  }
+}
+
+html[data-reduce-motion="true"] .codit-snowflake,
+html[data-reduce-motion="true"] .codit-snowflake-shape {
+  animation: none !important;
+}

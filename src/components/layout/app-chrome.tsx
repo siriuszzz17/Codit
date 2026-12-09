@@ -12,6 +12,7 @@ import { ObservabilityErrorObserver } from "@/components/observability/observabi
 import { PresenceHeartbeat } from "@/components/profile/presence-heartbeat";
 import { OfflineBanner } from "@/components/pwa/offline-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { SeasonalSnowfall } from "@/components/seasonal/seasonal-snowfall";
 import { TelemetryErrorObserver } from "@/components/telemetry/telemetry-error-observer";
 import { isIsolatedToolWindowPath } from "@/lib/navigation";
 import { VoiceCallProvider } from "@/modules/messaging/voice-call-provider";
@@ -79,6 +80,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
           {signedIn ? <MfaGate /> : null}
           <NotificationToastViewport />
           <UiFeedbackBridge />
+          <SeasonalSnowfall />
           {signedIn ? <GlobalCallOverlay /> : null}
           <AppShell>{children}</AppShell>
         </div>

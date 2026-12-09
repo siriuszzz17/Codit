@@ -56,6 +56,7 @@ Renderizado 100% via atributos HTML (`data-color-mode`, `data-ui-theme`, `data-w
 - **8 Papéis de parede procedurais (`wallpaper_preset`):**
   `original` · `blueprint_grid` · `circuit_traces` · `topographic_flow` · `constellation_nodes` · `isometric_matrix` · `aurora_mesh` · `minimal_paper`.
 - **3 Intensidades (`wallpaper_intensity`):** `subtle`, `balanced` (padrão), `vivid`.
+- **Tema sazonal (`html[data-seasonal="christmas"]`):** neve em `.codit-snowfall` (z `45`, abaixo de modais `z-50`; 18 flocos, 12 no mobile; cor `--seasonal-snow`) e gorro `public/icons/seasonal/santa-hat.svg` sobre `.codit-octopy-badge`, posicionado por `--hat-x/y/w` conforme `data-octopy-variant`. Discreto por regra: sem acúmulo de neve nem enfeites em cards.
 
 ---
 

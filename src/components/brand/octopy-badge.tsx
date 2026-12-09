@@ -24,7 +24,8 @@ export function OctopyBadge({
 }: OctopyBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center justify-center overflow-hidden rounded-md codit-code-surface bg-[var(--bg-code)] p-1 ${className}`.trim()}
+      className={`codit-octopy-badge relative inline-flex items-center justify-center overflow-hidden rounded-md codit-code-surface bg-[var(--bg-code)] p-1 ${className}`.trim()}
+      data-octopy-variant={variant}
       style={{ width: size, height: size }}
     >
       <Image
