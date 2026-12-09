@@ -1618,7 +1618,7 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
 /* Tema natalino (Aparência > Tema natalino; src/modules/settings/seasonal-settings.ts).
    Ativo com <html data-seasonal="christmas">: neve discreta e gorro no Octopy. */
 :root {
-  --seasonal-snow: color-mix(in srgb, #a9dcf5 78%, var(--text-primary));
+  --seasonal-snow: color-mix(in srgb, #bfe7fb 88%, var(--text-primary));
 }
 
 .codit-octopy-badge {
@@ -1692,7 +1692,7 @@ html[data-seasonal="christmas"] .codit-octopy-badge::after {
 }
 
 @media (max-width: 640px) {
-  .codit-snowflake:nth-child(n + 13) {
+  .codit-snowflake:nth-child(n + 15) {
     display: none;
   }
 }
@@ -1726,4 +1726,93 @@ html[data-seasonal="christmas"] .codit-octopy-badge::after {
 html[data-reduce-motion="true"] .codit-snowflake,
 html[data-reduce-motion="true"] .codit-snowflake-shape {
   animation: none !important;
+}
+
+/* Neve acumulada: montinhos sobre a borda de cima e pingentes caindo. */
+html[data-seasonal="christmas"] .codit-snowcap::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: -3px;
+  right: -3px;
+  z-index: 1;
+  height: 24px;
+  background: url("/icons/seasonal/snowcap.svg") left top / 240px 24px repeat-x;
+  filter: drop-shadow(0 1px 1.5px rgb(60 110 150 / 0.35));
+  pointer-events: none;
+}
+
+/* Banco de neve sobre a barra inferior (celular). */
+html[data-seasonal="christmas"] .codit-snowbank::before {
+  content: "";
+  position: absolute;
+  top: -17px;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: url("/icons/seasonal/snowbank.svg") left top / 240px 20px repeat-x;
+  filter: drop-shadow(0 1px 1.5px rgb(60 110 150 / 0.35));
+  pointer-events: none;
+}
+
+/* Pisca-pisca pendurado sob barras e cabeçalhos (SeasonalGarland). */
+.codit-garland {
+  display: none;
+}
+
+html[data-seasonal="christmas"] .codit-garland {
+  display: block;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 16px;
+  margin-top: -3px;
+  background: url("/icons/seasonal/garland.svg") left top / 96px 16px repeat-x;
+  pointer-events: none;
+}
+
+html[data-seasonal="christmas"] .codit-garland::before,
+html[data-seasonal="christmas"] .codit-garland::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/icons/seasonal/garland-glow-a.svg") left top / 96px 16px
+    repeat-x;
+  opacity: 0.2;
+  animation: codit-garland-twinkle 2.8s ease-in-out infinite alternate;
+}
+
+html[data-seasonal="christmas"] .codit-garland::after {
+  background-image: url("/icons/seasonal/garland-glow-b.svg");
+  animation-delay: -1.4s;
+}
+
+@keyframes codit-garland-twinkle {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+/* Flocos mais próximos: maiores e levemente desfocados. */
+.codit-snowflake-shape--near {
+  filter: blur(0.6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-seasonal="christmas"] .codit-garland::before,
+  html[data-seasonal="christmas"] .codit-garland::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+html[data-reduce-motion="true"] .codit-garland::before,
+html[data-reduce-motion="true"] .codit-garland::after {
+  animation: none !important;
+  opacity: 0.6 !important;
 }

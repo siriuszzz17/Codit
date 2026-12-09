@@ -229,6 +229,13 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    public void onStop() {
+        super.onStop();
+        // Ícone sazonal: aplica a troca pedida pelo front só com o app fora da tela.
+        LauncherIconSwitcher.applyPending(this);
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
@@ -505,6 +512,12 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public String getInsets() {
             return String.format(Locale.US, "%d,%d,%d,%d", insetTop, insetRight, insetBottom, insetLeft);
+        }
+
+        /** `"christmas"` ou `"default"`; aplicado em `onStop` (LauncherIconSwitcher). */
+        @JavascriptInterface
+        public void setLauncherIcon(String variant) {
+            LauncherIconSwitcher.request(MainActivity.this, variant);
         }
 
         @JavascriptInterface

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, ViewTransition } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
+import { SeasonalGarland } from "@/components/seasonal/seasonal-garland";
 import { AppearanceNavbarControl } from "@/components/layout/appearance-menu";
 import {
   isCommandPaletteShortcut,
@@ -440,7 +441,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         aria-label={t("nav.sidebarLabel")}
         className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-[280px] lg:flex-col lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-surface)]"
       >
-        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5">
+        <div className="relative flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5">
           <Link
             href="/"
             className="flex min-w-0 items-center gap-2 rounded-md focus:outline-none"
@@ -451,6 +452,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
             </span>
           </Link>
           <NotificationsNavbarControl />
+          <SeasonalGarland />
         </div>
 
         <div className="shrink-0 px-2 pt-2.5">
@@ -712,6 +714,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
             <AuthHeaderControls variant="mobile-icon" />
           </div>
         </div>
+        <SeasonalGarland />
       </header>
 
       {/* Área principal fluida */}
@@ -731,7 +734,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
       {/* Mobile / Android Capacitor (< lg): Bottom Tab Bar fixa h-14 */}
       <nav
         aria-label={t("nav.mobileNavigation")}
-        className="codit-vt-bottombar codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="codit-vt-bottombar codit-snowbank codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
         style={{ paddingBottom: "var(--codit-safe-bottom)" }}
       >
         <div className="grid h-14 grid-cols-5 items-stretch px-1">

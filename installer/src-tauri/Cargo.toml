@@ -1,6 +1,6 @@
 [package]
 name = "codit-installer"
-version = "0.1.49"
+version = "0.1.50"
 description = "Instalador Desktop Windows do Codit"
 authors = ["Codit"]
 edition = "2021"
