@@ -38,6 +38,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Validate lesson content files
+        run: npm run content:check
+
       - name: Unit tests with coverage
         run: npm run test:coverage
 

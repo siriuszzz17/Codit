@@ -29,7 +29,10 @@
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
     "db:types": "supabase gen types typescript --local --schema public > scripts/db-types/database.generated.ts",
-    "db:types:check": "npm run db:types && tsc -p scripts/db-types/tsconfig.json"
+    "db:types:check": "npm run db:types && tsc -p scripts/db-types/tsconfig.json",
+    "content:check": "node scripts/seed-content.mjs --dry-run",
+    "content:seed": "node scripts/seed-content.mjs",
+    "content:export": "node scripts/seed-content.mjs --export"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
