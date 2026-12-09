@@ -170,8 +170,6 @@ export const PT_BR_DICTIONARY = {
   "auth.termsLink": "Política de Privacidade e Termos de Uso (LGPD)",
   "auth.termsRequired":
     "Aceite a Política de Privacidade e os Termos de Uso para criar sua conta.",
-  "auth.switchToSignUp": "Ainda não tem conta? Criar conta",
-  "auth.switchToSignIn": "Já tem conta? Entrar",
   "auth.alreadySignedIn": "Você já está conectado como {{label}}.",
   "auth.goToHome": "Ir para o início",
   "auth.settings": "Configurações",

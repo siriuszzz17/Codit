@@ -18,7 +18,6 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import { LOCALE_PREFERENCE_OPTIONS } from "@/modules/i18n/locale-catalog";
 import {
   getFieldErrors,
   loginSchema,
@@ -116,7 +115,7 @@ export function AuthScreen() {
   const isOnline = useIsOnline();
   const { user, profile, isLoading, isConfigured, authError, signOut } =
     useAuth();
-  const { preference: localePreference, setLocalePreference, t } = useI18n();
+  const { t } = useI18n();
 
   const urlMode = useSyncExternalStore(
     subscribeModeQuery,
@@ -489,19 +488,19 @@ export function AuthScreen() {
                 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
               >
                 {mode === "login"
-                  ? "Que bom ter você de volta."
-                  : "Crie sua conta gratuita."}
+                  ? "Entre para continuar de onde parou."
+                  : "Crie sua conta e salve seu progresso."}
               </h1>
               <p className="mt-1 text-sm text-muted">
-                Estúdio prático, comunidade e conversas no mesmo espaço.
+                Aprenda a programar resolvendo desafios, com um tutor que te faz pensar.
               </p>
             </div>
           </div>
 
           <p className="max-w-[54ch] border-l-2 border-accent/50 pl-4 text-sm leading-relaxed text-foreground/90">
             {mode === "login"
-              ? "Entre para continuar seus mini-projetos no Sandbox, responder amigos na Comunidade e personalizar seu perfil."
-              : "Com uma conta no Codit, seus códigos, temas e conexões com colegas ficam sincronizados entre navegador, desktop e celular."}
+              ? "Suas lições, XP e sequência de estudo continuam exatamente onde você deixou, no navegador, no Windows ou no Android."
+              : "A conta é grátis. Com ela, cada lição concluída fica salva, você ganha XP e recebe um certificado ao terminar uma trilha."}
           </p>
 
           <ul className="space-y-2.5 text-sm text-muted">
@@ -510,10 +509,7 @@ export function AuthScreen() {
                 aria-hidden="true"
                 className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
               />
-              <span>
-                Estúdio com 15 linguagens e execução HTML/CSS/JS isolada no
-                cliente
-              </span>
+              <span>Lições curtas no navegador, com correção na hora</span>
             </li>
             <li className="flex items-start gap-2.5">
               <span
@@ -521,9 +517,7 @@ export function AuthScreen() {
                 className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
               />
               <span>
-                Perfil público personalizável com{" "}
-                <code className="font-mono text-foreground">@usuário</code> e
-                amizades bilaterais
+                O Octopy dá pistas em forma de pergunta, sem entregar a resposta
               </span>
             </li>
             <li className="flex items-start gap-2.5">
@@ -531,9 +525,7 @@ export function AuthScreen() {
                 aria-hidden="true"
                 className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
               />
-              <span>
-                Mensagens privadas, grupos de estudo e chamadas de voz com tela
-              </span>
+              <span>Turmas com professor e projetos para mostrar o que você aprendeu</span>
             </li>
           </ul>
         </section>
@@ -543,38 +535,6 @@ export function AuthScreen() {
           aria-label={t("auth.titleSignIn")}
           className="codit-panel order-1 p-5 shadow-xs sm:p-7 lg:order-2"
         >
-          <div className="mb-4 flex items-center justify-end gap-1">
-            <div
-              role="radiogroup"
-              aria-label={t("common.language")}
-              className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-0.5"
-            >
-              {LOCALE_PREFERENCE_OPTIONS.map((option) => {
-                const active = localePreference === option.id;
-                const label =
-                  option.id === "system"
-                    ? t("common.languageSystem")
-                    : option.nativeLabel;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setLocalePreference(option.id)}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                      active
-                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {!isConfigured ? (
             <div
               role="status"
@@ -1176,25 +1136,6 @@ export function AuthScreen() {
                 </button>
               </form>
 
-              <p className="text-center text-xs text-muted">
-                {mode === "login" ? (
-                  <button
-                    type="button"
-                    onClick={() => switchMode("signup")}
-                    className="font-semibold text-accent-strong hover:underline"
-                  >
-                    {t("auth.switchToSignUp")}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => switchMode("login")}
-                    className="font-semibold text-accent-strong hover:underline"
-                  >
-                    {t("auth.switchToSignIn")}
-                  </button>
-                )}
-              </p>
             </div>
           )}
         </section>

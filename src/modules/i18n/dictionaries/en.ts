@@ -172,8 +172,6 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "auth.termsLink": "Privacy Policy and Terms of Use (LGPD)",
   "auth.termsRequired":
     "Please accept the Privacy Policy and Terms of Use to create your account.",
-  "auth.switchToSignUp": "New here? Create account",
-  "auth.switchToSignIn": "Already have an account? Sign in",
   "auth.alreadySignedIn": "You are already signed in as {{label}}.",
   "auth.goToHome": "Go to home",
   "auth.settings": "Settings",
