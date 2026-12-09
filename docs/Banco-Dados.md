@@ -247,3 +247,10 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - `sandbox_project_github_links` (PK `project_id`): repo, branch, `root_path`, `base_commit_sha`, `tracked_paths` (≤ 20). O dono lê; só a Edge Function `github-bridge` grava.
 - `export_my_account_data()` encadeia `export_my_account_data_before_github()` e acrescenta `profile_portfolio`, `github_connection` (sem token) e `sandbox_project_github_links`.
 - `20261214000002`: `GRANT` explícito ao `service_role` nas 4 tabelas acima (este projeto não concede privilégios padrão a tabelas novas; sem isso a `github-bridge` recebia `42501`).
+
+## Nomes das trilhas Python (`20261215000001`)
+- `fundamentos-python` vira "Python: primeiros passos" e `python-fundamentos` vira "Python na prática", com descrições que dizem para quem é cada uma (CONT-01).
+
+## Conteúdo fora das migrações e tipos checados (auditoria v0.1.47)
+- **DB-02:** lições novas ficam em `content/tracks/<slug>.json` (formato em `content/schema.mjs`). `npm run content:check` valida (CI); `content:seed` faz upsert por slug com a service role; `content:export` traz as trilhas já publicadas para arquivos. Migrações ficam só para schema.
+- **DB-01:** `npm run db:types:check` gera os tipos com o Supabase CLI (`scripts/db-types/database.generated.ts`, fora do git) e falha se `database.types.ts` declarar tabela, coluna ou RPC inexistente ou omitir coluna de tabela declarada. Roda no job `rls-integration` do CI.

@@ -4,8 +4,8 @@
 
 | Rota / Arquivo | Componente Raiz | `<Suspense>`? | Acesso / Guarda | Responsabilidade Técnica |
 | :--- | :--- | :---: | :--- | :--- |
-| `/` (`page.tsx`) | `HeroWorkbench` + seções Bento/Roadmap | Não | Público (adapta CTAs se logado) | Preview interativo com navegação por teclado (`ArrowLeft`/`Right`/`Home`/`End`), atalho de retomada de lição e vitrine real dos módulos. |
-| `/trilhas` (`trilhas/page.tsx`) | `TracksOverview` | Não | Público p/ leitura; progresso se logado | Catálogo de 16 lições JS/Python com filtro `beginner`/`intermediate`, `FirstStepsCard`, fila SM-2 *"Revisar hoje"*, Desafio Diário (`QuickPracticeModal`) e `LearningAnalyticsDrawer`. |
+| `/` (`page.tsx`) | `HeroChallenge` (quiz "o que imprime?" com feedback do Octopy) + Como funciona, professores e Depois das lições | Não | Público (adapta CTAs se logado) | Preview interativo com navegação por teclado (`ArrowLeft`/`Right`/`Home`/`End`), atalho de retomada de lição e vitrine real dos módulos. |
+| `/trilhas` (`trilhas/page.tsx`) | `TracksOverview` | Não | Público p/ leitura; progresso se logado | Catálogo de trilhas e lições (`?aba=` e `?trilha=<slug>`; abas Praticar/Competir/Progresso mostram prévia com convite de login para visitantes) JS/Python com filtro `beginner`/`intermediate`, `FirstStepsCard`, fila SM-2 *"Revisar hoje"*, Desafio Diário (`QuickPracticeModal`) e `LearningAnalyticsDrawer`. |
 | `/trilhas/licao` (`trilhas/licao/page.tsx`) | `LessonWorkbench` (`?slug=`) | **Sim** (`useSearchParams`) | Público p/ testar; grava XP se logado | Enunciado Markdown sanitizado (`LessonMarkdownBlocks`), editor CodeMirror 6, `LessonAiAssistant` (Octopy, máx. 3/lição) e correção via `assert-runner` (JS) ou `pyodide-runner` (Python). |
 | `/projetos` (`projetos/page.tsx`) | `ProjectsWorkspace` + `ProjectStudioModal` (`?projeto=`) | **Sim** | Autenticado (redireciona CTA login) | Listagem de projetos próprios/colaborativos e abertura da IDE Multi-Arquivo (15 linguagens, tela cheia, 20 arquivos / 3 níveis, diff de versões, `.zip`, Yjs collab e 4 runners). |
 | `/comunidade` (`comunidade/page.tsx`) | `CommunityHub` | Não | Público / Autenticado | Feed contínuo paginado por cursor (`recent` / `most_liked`), diretório/busca `@username`, `UserNameplateCard`, ranking semanal de amigos e `ProjectViewerModal` (clonar/curtir/comentar). |
@@ -13,7 +13,10 @@
 | `/mensagens` (`mensagens/page.tsx`) | `MessagesWorkspace` (`?conversa=` / `?dm=`) | **Sim** (`useSearchParams`) | Autenticado | Viewport `.codit-messages-viewport`, sidebar com `UserNameplateCard`, chat rico (`text`, `code`, `image`, `file`, `audio`, `project_share`), respostas/edições/recibos/reações, busca e `CallStagePanel` WebRTC. |
 | `/conta` (`conta/page.tsx`) | `AccountWorkspace` | Não | Autenticado | `#profile` = editor de perfil (tela própria); demais hashes = configurações em categorias (`SettingsShell`, seção ativa no hash `/conta#voice`, catálogo em `src/modules/settings/settings-catalog.ts`): Meu perfil (`ProfileHeroCard`, `ProfileCustomizerPanel` com abas Identidade/Estilo/Habilidades), Senha e sessão (`SecurityPanel`, `AccountSignOutSection`), Dados e privacidade (`PrivacyControlsPanel`, `PrivacyDataPanel`), Notificações, Voz e vídeo (`VoiceVideoSettingsPanel`), Aparência e editor, Acessibilidade e Octopy IA. |
 | `/admin` (`admin/page.tsx`) | `AdminWorkspace` | Não | **Staff only** (`isStaffRole`: `founder` \| `admin`) | `AdminBadgesTab` (CRUD de emblemas, upload em `badge-media` e atribuição a usuários) + `AdminRolesTab` (promoção/remoção de `admin`, visível apenas para `isFounderRole`). |
-| `/privacidade` (`privacidade/page.tsx`) | Página estática LGPD | Não | Público (nunca bloqueada por `PrivacyConsentGate`) | Política de privacidade versionada, bases legais, retenção e instruções de portabilidade/exclusão. |
+| `/privacidade` (`privacidade/page.tsx`) | Página estática LGPD (`LegalSection`) | Não | Público (nunca bloqueada por `PrivacyConsentGate`) | Política versionada (`LEGAL_DOCS_VERSION` em `src/lib/legal.ts`, igual a `CURRENT_PRIVACY_VERSION`): controlador/encarregado por `NEXT_PUBLIC_LEGAL_*`, bases legais, art. 14, operadores, retenção e direitos. |
+| `/termos` (`termos/page.tsx`) | Página estática | Não | Público (liberada no `PrivacyConsentGate`) | Termos de Uso: conta, conduta, conteúdo, IA, certificados. Linkada no cadastro e na paleta. |
+| `/auth/recuperar-senha`, `/auth/nova-senha` | Recuperação de senha | Não | Público | Pede o link por e-mail e define a senha nova; link inválido oferece pedir outro. |
+| `/projetos/ferramentas` | Janela de ferramentas locais (desktop) | Não | Autenticado, só Tauri e flag `localTools` | Janela isolada: `AppChrome` não monta notificações, chamadas, chat nem presença. |
 | `/certificado` (`certificado/page.tsx`) | `CertificateVerifier` (`?codigo=`) | **Sim** (`useSearchParams`) | Público (liberada no `PrivacyConsentGate`) | Verificação de certificado (`verify_track_certificate`), cartão imprimível (`print:`) e busca por código. |
 | `/auth` (`auth/page.tsx`) | `AuthScreen` | **Sim** | Visitantes (redireciona se logado) | Login, cadastro (com aceite obrigatório LGPD → `record_privacy_consent`), seletor de idioma, Google OAuth PKCE e reenvio de confirmação com cooldown `60s`. |
 | `/auth/callback` (`auth/callback/page.tsx`) | Callback Web/Tauri | **Sim** | Transitório | Troca `code` PKCE (`exchangeCodeForSession`) ou `token_hash` (`verifyOtp`), rejeitando fragmentos implícitos `#access_token`. |
@@ -91,6 +94,12 @@
 - `localStorage`: `codit:ai-excluded:<projeto>`, `codit:agent-resume:<escopo>:<agente>:<pasta>`.
 
 ---
+
+## Auditoria v0.1.47 (frontend)
+- **JS inicial (PERF-01):** `CommandPalette` e `FriendshipsDrawer` só montam abertos (`next/dynamic`); Ctrl+K e `?` ficam no `AppShell` via `command-palette-shortcuts.ts`. `AppChrome` carrega sob demanda novidades, atualização, downloads e, só para quem está logado, consentimento, MFA e overlay de chamada. Dicionário inglês chega por `loadDictionary`. Rastreio da lição (`execution-trace`, parser do CodeMirror) carrega ao pedir; `trace-support.ts` responde se há suporte.
+- **Flags (PROD-01):** `src/lib/feature-flags.ts` + `useFeatureFlag`; ligadas por `NEXT_PUBLIC_CODIT_FEATURES` ou `localStorage["codit.features"]` (lista separada por vírgula): `gamePresence`, `nameplates`, `chatWallpapers`, `localTools`, `englishLocale`.
+- **Navegação:** Turmas no menu principal e na lateral; `EmptyStateCard` usa `h2` por padrão (`headingLevel`).
+- **Telemetria:** `privacyControlsStore` guarda `errorTelemetry` + `errorTelemetryDecidedAt` + `errorTelemetryPolicyVersion`; sem decisão, nada é enviado.
 
 ## 5. Navegação
 [[INDEX]] · [[DESIGN]] · [[design-system]] · [[Arquitetura]] · [[Backend]] · [[Auth-Seguranca]] · [[Capacitor-Android]] · [[STATE]]

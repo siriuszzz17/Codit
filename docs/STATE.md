@@ -10,7 +10,7 @@
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as migrações).
-  - **6 especificações E2E Playwright** (`tests/e2e/*.spec.ts`) servindo o export estático `out/` via `scripts/serve-static-out.mjs` com cabeçalhos/CSP idênticos ao `vercel.json`.
+  - **Especificações E2E Playwright** (`tests/e2e/*.spec.ts`, com axe-core em todas e `a11y-public-pages` cobrindo as páginas públicas em computador e celular) servindo o export estático `out/` via `scripts/serve-static-out.mjs` com cabeçalhos/CSP idênticos ao `vercel.json`.
   - **Checks nativos automatizados:** `android-check` (`npm run android:sync` + `./gradlew assembleDebug`) e `tauri-check` (`cargo check` em `src-tauri/`) + testes Rust/Vitest de `installer/`.
 
 ---
@@ -44,7 +44,7 @@
 
 ### 2.3 Núcleo Educacional (`/trilhas`, `/trilhas/licao`)
 - **`/trilhas` em 4 abas (`?aba=`):** Caminho (`LearningPath`: seletor de trilhas + caminho em zigue-zague estilo Duolingo), Praticar (desafio diário, revisões, lições travadas), Competir (duelos + ranking semanal; `?duelo=` abre aqui) e Progresso (XP, sequência, badges, domínio, analytics).
-- **Currículo & Execução (`20261203000003`):** 16 lições práticas publicadas (JavaScript e Python, níveis `beginner`/`intermediate`), enunciados em Markdown sanitizado (`lesson-markdown.ts`), precisão numérica IEEE 754 e correção isolada em `iframe` (`4s` JS) ou Pyodide WASM `v0.27.4` (`45s` bootstrap / `5s` exec Python).
+- **Currículo & Execução (`20261203000003`):** começou com 16 lições práticas (hoje 61 visíveis em `/trilhas`; novas lições entram por `content/tracks`, veja [[Banco-Dados]]) (JavaScript e Python, níveis `beginner`/`intermediate`), enunciados em Markdown sanitizado (`lesson-markdown.ts`), precisão numérica IEEE 754 e correção isolada em `iframe` (`4s` JS) ou Pyodide WASM `v0.27.4` (`45s` bootstrap / `5s` exec Python).
 - **Tutor IA Socrático Octopy:** `LessonAiAssistant` integrado à Edge Function `lesson-ai-tutor` (`Gemini`/`OpenAI`, failover multi-chave, máx. 3 interações/lição, rate limit persistente `6 req/min` + fallback degradado `2 req/min`).
 - **Revisão Espaçada SM-2, Desafio Diário & Analytics (`20261203000007`):**
   - Agendamento automático SM-2 em `lesson_reviews` (`record_lesson_attempt` + `schedule_lesson_review`), fila *"Revisar hoje"* e `QuickPracticeModal`.
@@ -95,6 +95,12 @@
 
 ---
 
+### 2.7 Auditoria `v0.1.47` (branch `fix/audit-v0.1.47`, `docs/AUDITORIA-v0.1.47.md`)
+- **UX:** landing com desafio interativo; lição no celular em abas (enunciado / código e testes) com resumo de resultados; gates de visitante com prévia nas abas Praticar, Competir e Progresso; Turmas no menu; caminho numerado; login sem seletor de idioma; 404 com destinos; verificação de certificado com exemplo; vazios que orientam; animações sem quique; mono só para código.
+- **Privacidade:** `/privacidade` reescrita (controlador e encarregado por `NEXT_PUBLIC_LEGAL_*`, bases legais, art. 14, operadores, retenção, direitos) e nova `/termos`; versão `2026-12` pede novo aceite. Relatórios de erro só com opt-in registrado (data + versão).
+- **Segurança/plataforma:** CSP de fonte única (`csp.config.mjs` + `npm run csp:sync`, checada no `prebuild`); CSP estrita opcional com `NEXT_PUBLIC_SANDBOX_ORIGIN`; GitHub pede `public_repo` e só pede `repo` com opt-in; recursos fora do foco atrás de flags (`src/lib/feature-flags.ts`), inglês incluso.
+- **Qualidade:** axe-core no Playwright; `db:types:check` e `content:check` no CI; `max-lines` como aviso; nenhum `exhaustive-deps` desligado; JS inicial menor (lição 617 para 432 KB gzip).
+
 ## 3. Pendências Operacionais Externas & Próximos Passos
 
 > **Nota para a IA:** Os itens abaixo dependem de configuração de infraestrutura externa ou coleta de telemetria em produção — **o código-fonte correspondente já está implementado e testado na `master`**.
@@ -104,7 +110,8 @@
 3. **[Infra Supabase — Cloudflare TURN (se ainda não ativo no ambiente alvo)]:** Verificar `CLOUDFLARE_TURN_KEY_ID` e `CLOUDFLARE_TURN_KEY_API_TOKEN` para `turn-credentials`.
 4. **[Decisão Baseada em Dados — WebRTC Etapa 2 (SFU LiveKit)]:** Após acumular `>= 20` sessões totais / `>= 10` sessões de grupo em `public.error_events` (`webrtc:call_summary`), rodar as queries de [[call-diagnostics-report]] para decidir entre manter mesh (`keep_mesh`) ou iniciar a Etapa 2 (`evaluate_sfu` para grupos).
 5. **[GitHub — validação manual]:** Infra aplicada em produção (OAuth App único com 2 redirect URIs, provider GitHub ativo, 3 secrets, `20261214000001`–`20261214000002`, `github-bridge` publicada). Falta testar com conta real: login, conexão, importação e push.
-6. **[Higiene Local Git]:** Arquivar/remover worktrees locais antigos já mergeados na `master` quando conveniente.
+6. **[Auditoria v0.1.47 — ações manuais]:** publicar `sandbox-host/` e definir `NEXT_PUBLIC_SANDBOX_ORIGIN` (liga a CSP estrita); definir `NEXT_PUBLIC_LEGAL_CONTROLLER_NAME` e `NEXT_PUBLIC_LEGAL_CONTACT_EMAIL`; revisão jurídica de `/privacidade` e `/termos`; aplicar `20261215000001`; rodar `npm run content:export` e commitar as trilhas; passada logada da seção 7 da auditoria.
+7. **[Higiene Local Git]:** Arquivar/remover worktrees locais antigos já mergeados na `master` quando conveniente.
 
 ---
 
