@@ -493,7 +493,7 @@ describe("notifications service & Supabase error diagnostics", () => {
       "20261124000004_add_notifications_system.sql",
     );
     expect(mapSupabaseDatabaseError(err)).toContain(
-      "20261124000004_add_notifications_system.sql",
+      "As notificações estão indisponíveis",
     );
 
     const pushErr = {
@@ -504,7 +504,7 @@ describe("notifications service & Supabase error diagnostics", () => {
       "20261125000001_add_android_push_notifications.sql",
     );
     expect(mapSupabaseDatabaseError(pushErr)).toContain(
-      "20261125000001_add_android_push_notifications.sql",
+      "As notificações no celular estão indisponíveis",
     );
   });
 

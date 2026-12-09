@@ -168,7 +168,7 @@ export function GlobalCallOverlay() {
           aria-describedby="codit-incoming-call-desc"
           className="fixed inset-x-0 top-16 z-50 mx-auto w-full max-w-xs px-3 sm:left-auto sm:right-4 sm:top-20 sm:px-0"
         >
-          <div className="flex flex-col items-center rounded-2xl border border-white/10 bg-[var(--bg-code)] px-4 py-5 text-white shadow-2xl">
+          <div className="flex flex-col items-center rounded-2xl border border-white/10 codit-code-surface bg-[var(--bg-code)] px-4 py-5 text-white shadow-2xl">
             <span className="relative inline-flex">
               <span
                 aria-hidden="true"
@@ -233,7 +233,7 @@ export function GlobalCallOverlay() {
       {/* Barra flutuante quando a chamada segue ativa fora de /mensagens */}
       {showFloatingBar && activeCall ? (
         <DraggableCallPanel>
-          <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-[var(--bg-code)] p-2.5 text-white shadow-xl">
+          <div className="flex flex-col gap-2 rounded-2xl border border-white/10 codit-code-surface bg-[var(--bg-code)] p-2.5 text-white shadow-xl">
             <p className="flex min-w-0 items-center gap-2 px-1 text-xs">
               <span
                 aria-hidden="true"

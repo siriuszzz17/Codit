@@ -40,7 +40,6 @@ import type {
 import {
   getFriendsWeeklyXpRanking,
   getLearningAnalyticsSummary,
-  LearningServiceError,
   listPublishedTracksWithProgress,
   pickContinueLearningTarget,
   type TrackWithLessonsAndProgress,
@@ -164,7 +163,6 @@ export function TracksOverview() {
   const [chosenTab, setChosenTab] = useState<LearningTab | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [migrationMissing, setMigrationMissing] = useState(false);
   const [streakFreezes, setStreakFreezes] = useState<number | null>(null);
 
   const userId = user?.id ?? null;
@@ -221,12 +219,8 @@ export function TracksOverview() {
         setReviews(reviewsData);
         setDailyChallenge(dailyChallengeData);
         setErrorMessage(null);
-        setMigrationMissing(false);
       } catch (err) {
         if (cancelled) return;
-        if (err instanceof LearningServiceError) {
-          setMigrationMissing(err.isMigrationMissing);
-        }
         setErrorMessage(
           err instanceof Error
             ? err.message
@@ -451,23 +445,6 @@ export function TracksOverview() {
               />
             ) : loading ? (
               <SkeletonList count={3} label={t("learning.loadingTracks")} />
-            ) : migrationMissing ? (
-              <div
-                role="alert"
-                className="space-y-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
-              >
-                <p className="font-semibold">
-                  Migração das trilhas pendente no Supabase
-                </p>
-                <p className="text-[var(--text-secondary)]">
-                  Execute o arquivo{" "}
-                  <code className="font-mono text-xs text-[var(--text-primary)]">
-                    supabase/migrations/20261126000002_add_learning_mvp_and_gamification.sql
-                  </code>{" "}
-                  no SQL Editor do Supabase para criar as tabelas de trilhas, lições e
-                  gamificação.
-                </p>
-              </div>
             ) : errorMessage ? (
               <EmptyStateCard
                 title={t("learning.loadError")}

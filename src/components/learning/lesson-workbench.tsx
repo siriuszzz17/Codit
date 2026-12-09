@@ -556,7 +556,7 @@ export function LessonWorkbench() {
                 <p className="text-sm font-semibold text-[var(--text-primary)]">
                   {t("lesson.section.signature")}
                 </p>
-                <div className="mt-2 overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)]">
+                <div className="mt-2 overflow-x-auto rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)]">
                   <code>{functionSignature}</code>
                 </div>
               </div>
@@ -788,7 +788,7 @@ export function LessonWorkbench() {
         <div className="min-w-0 space-y-4">
           <section
             aria-label={t("lesson.editorLabel", { language: languageMeta.label })}
-            className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] text-[var(--text-primary)]"
+            className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] text-[var(--text-primary)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
               <div className="flex items-center gap-2 font-mono text-xs">
@@ -864,7 +864,7 @@ export function LessonWorkbench() {
                   : t("lesson.console.js")}
             </p>
             {runSummary && runSummary.consoleLines.length > 0 ? (
-              <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs text-[var(--text-primary)]">
+              <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-3 font-mono text-xs text-[var(--text-primary)]">
                 {runSummary.consoleLines.join("\n")}
               </pre>
             ) : (

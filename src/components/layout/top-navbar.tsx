@@ -34,7 +34,6 @@ import { shouldDeliverNotification } from "@/modules/notifications/notification-
 import { useNotificationsOptional } from "@/modules/notifications/notifications-provider";
 import {
   listUserFriendships,
-  SocialServiceError,
   type UserFriendshipsBundle,
 } from "@/modules/social/social-service";
 
@@ -189,8 +188,6 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [loadingFriendships, setLoadingFriendships] = useState(false);
   const [friendshipsError, setFriendshipsError] = useState<string | null>(null);
-  const [migrationMissing, setMigrationMissing] = useState(false);
-  const [permissionGrantMissing, setPermissionGrantMissing] = useState(false);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<FriendshipsDrawerTab>("friends");
@@ -215,8 +212,6 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         if (!cancelled) {
           setFriendshipsBundle(EMPTY_FRIENDSHIPS);
           setFriendshipsError(null);
-          setMigrationMissing(false);
-          setPermissionGrantMissing(false);
           setLoadingFriendships(false);
         }
         return;
@@ -240,17 +235,9 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         }
         setFriendshipsBundle(bundle);
         setFriendshipsError(null);
-        setMigrationMissing(false);
-        setPermissionGrantMissing(false);
       } catch (error) {
         if (cancelled) {
           return;
-        }
-        if (error instanceof SocialServiceError) {
-          setPermissionGrantMissing(error.isPermissionGrantMissing);
-          setMigrationMissing(
-            error.isMigrationMissing && !error.isPermissionGrantMissing,
-          );
         }
         setFriendshipsError(
           error instanceof Error
@@ -340,15 +327,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
     try {
       const bundle = await listUserFriendships(userId, client);
       setFriendshipsBundle(bundle);
-      setMigrationMissing(false);
-      setPermissionGrantMissing(false);
     } catch (error) {
-      if (error instanceof SocialServiceError) {
-        setPermissionGrantMissing(error.isPermissionGrantMissing);
-        setMigrationMissing(
-          error.isMigrationMissing && !error.isPermissionGrantMissing,
-        );
-      }
       setFriendshipsError(
         error instanceof Error
           ? error.message
@@ -754,8 +733,6 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         friendshipsBundle={friendshipsBundle}
         isLoading={loadingFriendships}
         error={friendshipsError}
-        migrationMissing={migrationMissing}
-        permissionGrantMissing={permissionGrantMissing}
         onSelectTab={setDrawerTab}
         onClose={() => setDrawerOpen(false)}
         onRefresh={refreshFriendshipsNow}

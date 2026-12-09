@@ -145,14 +145,14 @@ export function HeroWorkbench() {
         aria-labelledby={`hero-sandbox-tab-${activeTab}`}
       >
         {/* Área de código em --bg-code */}
-        <div className="bg-[var(--bg-code)] px-4 py-3.5 text-[var(--text-primary)]">
+        <div className="codit-code-surface bg-[var(--bg-code)] px-4 py-3.5 text-[var(--text-primary)]">
           <pre className="overflow-x-auto font-mono text-xs leading-relaxed tracking-tight">
             <code>{activeSnippet.code}</code>
           </pre>
         </div>
 
         {/* Output real do Sandbox */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-4 py-2.5 font-mono text-xs tracking-tight">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-4 py-2.5 font-mono text-xs tracking-tight">
           <span className="shrink-0 text-[11px] text-[var(--status-success)]">
             stdout
           </span>

@@ -187,7 +187,7 @@ export function TraceStepper({
             <ol
               ref={codeRef}
               aria-label="Código com a linha atual destacada"
-              className="relative max-h-80 overflow-auto bg-[var(--bg-code)] py-2 font-mono text-xs leading-6 md:border-r md:border-[var(--border-subtle)]"
+              className="relative max-h-80 overflow-auto codit-code-surface bg-[var(--bg-code)] py-2 font-mono text-xs leading-6 md:border-r md:border-[var(--border-subtle)]"
             >
               {lines.map((text, lineIndex) => {
                 const lineNumber = lineIndex + 1;
@@ -283,7 +283,7 @@ export function TraceStepper({
                   Saída até aqui
                 </h3>
                 {outputSoFar ? (
-                  <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-md border border-[var(--border-subtle)] bg-[var(--bg-code)] p-2 font-mono text-[var(--text-primary)]">
+                  <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-md border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-2 font-mono text-[var(--text-primary)]">
                     {outputSoFar}
                   </pre>
                 ) : (

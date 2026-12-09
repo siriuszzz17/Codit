@@ -331,7 +331,7 @@ export function ClassroomLiveBoard({
                       : t("classroom.live.codeHidden")}
                   </p>
                 ) : (
-                  <pre className="max-h-72 overflow-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+                  <pre className="max-h-72 overflow-auto rounded-md border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
                     {selected.code_snapshot || " "}
                   </pre>
                 )}

@@ -299,7 +299,7 @@ function QuickPracticeModalContent({
 
           <section
             aria-label="Editor rápido de código"
-            className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)]"
+            className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
               <span className="font-mono text-xs text-[var(--text-secondary)]">

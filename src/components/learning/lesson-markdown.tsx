@@ -11,7 +11,7 @@ function renderInlineTokens(tokens: readonly MarkdownInlineToken[]) {
       return (
         <code
           key={idx}
-          className="rounded-md border border-border/80 bg-surface-muted/90 px-1.5 py-0.5 font-mono text-[0.82em] font-medium text-accent-strong dark:border-white/15 dark:bg-white/10 dark:text-sky-200"
+          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[0.82em] font-medium text-[var(--text-primary)]"
         >
           {token.value}
         </code>
@@ -82,7 +82,7 @@ export function LessonMarkdownBlocks({ blocks }: LessonMarkdownBlocksProps) {
         return (
           <pre
             key={index}
-            className="overflow-x-auto rounded-xl border border-border/80 bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-[#eef0ff] dark:border-white/10"
+            className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]"
           >
             <code>{block.content}</code>
           </pre>

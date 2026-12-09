@@ -136,7 +136,7 @@ export function ProjectStudioVersionsDrawer({
           ) : null}
 
           {activeDiff ? (
-            <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)]">
+            <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-[11px]">
                 <span className="text-[var(--text-primary)]">
                   {activeDiff.fileName}

@@ -137,7 +137,7 @@ export function AuthHeaderControls({
               onError={() => setFailedAvatarUrl(avatarUrl)}
               className={`h-[22px] w-[22px] rounded-full border border-[var(--border-subtle)] ${
                 isPixelAvatar
-                  ? "bg-[var(--bg-code)] object-contain p-0.5"
+                  ? "codit-code-surface bg-[var(--bg-code)] object-contain p-0.5"
                   : "object-cover"
               }`}
               style={isPixelAvatar ? { imageRendering: "pixelated" } : undefined}
@@ -180,7 +180,7 @@ export function AuthHeaderControls({
               onError={() => setFailedAvatarUrl(avatarUrl)}
               className={`h-5 w-5 shrink-0 rounded-full border border-[var(--border-subtle)] ${
                 isPixelAvatar
-                  ? "bg-[var(--bg-code)] object-contain p-0.5"
+                  ? "codit-code-surface bg-[var(--bg-code)] object-contain p-0.5"
                   : "object-cover"
               }`}
               style={isPixelAvatar ? { imageRendering: "pixelated" } : undefined}

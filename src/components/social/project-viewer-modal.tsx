@@ -539,7 +539,7 @@ export function ProjectViewerModal({
                 </p>
               </div>
             ) : (
-              <pre className="max-h-80 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+              <pre className="max-h-80 overflow-auto rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
                 <code>{project.source_code || "// Sem código-fonte cadastrado."}</code>
               </pre>
             )}

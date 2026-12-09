@@ -480,7 +480,7 @@ export const SandboxCodeEditor = forwardRef<
 
   return (
     <div
-      className="codit-cm-wrapper flex-1 overflow-hidden bg-[var(--bg-code)] font-mono"
+      className="codit-cm-wrapper flex-1 overflow-hidden codit-code-surface bg-[var(--bg-code)] font-mono"
       style={prefConfig.wrapperStyle}
       data-editor-font-size={editorPrefs.fontSize}
       data-editor-tab-size={editorPrefs.tabSize}

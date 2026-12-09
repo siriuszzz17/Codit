@@ -383,11 +383,17 @@ export function toSocialServiceError(
   context?: { status?: number | null; table?: string; operation?: string },
 ): SocialServiceError {
   const meta = extractSupabaseErrorMeta(error, context);
+  // Leituras (list/get/search/enrich) alimentam telas que já mostram o erro
+  // inline; sem toast extra, a pessoa vê uma única fonte de erro.
+  const isReadOperation = /^(list|get|search|enrich)/.test(
+    context?.operation ?? "",
+  );
   return new SocialServiceError(
     mapSupabaseDatabaseError(error, {
       status: meta.status,
       table: context?.table,
       operation: context?.operation,
+      silent: isReadOperation,
     }),
     {
       isMigrationMissing: isMissingDatabaseSchemaError(error),

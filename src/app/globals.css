@@ -13,7 +13,7 @@
 
   --text-primary: #ECEEF2;
   --text-secondary: #9AA0AE;
-  --text-muted: #666C7A;
+  --text-muted: #858B9A;
 
   /* Cor de Destaque Única (Ação Primária / Marca) */
   --accent-primary: #F59E0B;
@@ -95,10 +95,10 @@
 
   --text-primary: #141518;
   --text-secondary: #525660;
-  --text-muted: #828794;
+  --text-muted: #646976;
 
-  --accent-primary: #D97706;
-  --accent-primary-hover: #B45309;
+  --accent-primary: #A84A06;
+  --accent-primary-hover: #8A3C05;
   --accent-primary-fg: #FFFFFF;
   --accent-soft: rgba(217, 119, 6, 0.10);
 
@@ -125,10 +125,10 @@
 
     --text-primary: #141518;
     --text-secondary: #525660;
-    --text-muted: #828794;
+    --text-muted: #646976;
 
-    --accent-primary: #D97706;
-    --accent-primary-hover: #B45309;
+    --accent-primary: #A84A06;
+    --accent-primary-hover: #8A3C05;
     --accent-primary-fg: #FFFFFF;
     --accent-soft: rgba(217, 119, 6, 0.10);
 
@@ -192,8 +192,8 @@
   --border-subtle: #cddce9;
   --border-strong: #b1c8dc;
   --text-secondary: #476077;
-  --accent-primary: #0284c7;
-  --accent-primary-hover: #0369a1;
+  --accent-primary: #0369a1;
+  --accent-primary-hover: #075985;
   --accent-soft: rgba(2, 132, 199, 0.12);
   --accent-primary-fg: #ffffff;
   --wp-stroke-strong: rgba(2, 132, 199, 0.16);
@@ -207,8 +207,8 @@
     --border-subtle: #cddce9;
     --border-strong: #b1c8dc;
     --text-secondary: #476077;
-    --accent-primary: #0284c7;
-    --accent-primary-hover: #0369a1;
+    --accent-primary: #0369a1;
+    --accent-primary-hover: #075985;
     --accent-soft: rgba(2, 132, 199, 0.12);
     --accent-primary-fg: #ffffff;
     --wp-stroke-strong: rgba(2, 132, 199, 0.16);
@@ -237,8 +237,8 @@
   --border-subtle: #e1d7c6;
   --border-strong: #cbbda6;
   --text-secondary: #685e4d;
-  --accent-primary: #d97706;
-  --accent-primary-hover: #b45309;
+  --accent-primary: #a84a06;
+  --accent-primary-hover: #8a3c05;
   --accent-soft: rgba(217, 119, 6, 0.12);
   --accent-primary-fg: #ffffff;
   --wp-stroke-strong: rgba(217, 119, 6, 0.16);
@@ -252,8 +252,8 @@
     --border-subtle: #e1d7c6;
     --border-strong: #cbbda6;
     --text-secondary: #685e4d;
-    --accent-primary: #d97706;
-    --accent-primary-hover: #b45309;
+    --accent-primary: #a84a06;
+    --accent-primary-hover: #8a3c05;
     --accent-soft: rgba(217, 119, 6, 0.12);
     --accent-primary-fg: #ffffff;
     --wp-stroke-strong: rgba(217, 119, 6, 0.16);
@@ -282,8 +282,8 @@
   --border-subtle: #cde0d5;
   --border-strong: #b0cebd;
   --text-secondary: #4b6356;
-  --accent-primary: #059669;
-  --accent-primary-hover: #047857;
+  --accent-primary: #047857;
+  --accent-primary-hover: #065f46;
   --accent-soft: rgba(5, 150, 105, 0.12);
   --accent-primary-fg: #ffffff;
   --wp-stroke-strong: rgba(5, 150, 105, 0.16);
@@ -297,8 +297,8 @@
     --border-subtle: #cde0d5;
     --border-strong: #b0cebd;
     --text-secondary: #4b6356;
-    --accent-primary: #059669;
-    --accent-primary-hover: #047857;
+    --accent-primary: #047857;
+    --accent-primary-hover: #065f46;
     --accent-soft: rgba(5, 150, 105, 0.12);
     --accent-primary-fg: #ffffff;
     --wp-stroke-strong: rgba(5, 150, 105, 0.16);
@@ -327,8 +327,8 @@
   --border-subtle: #d2dcef;
   --border-strong: #b5c6e4;
   --text-secondary: #525f7a;
-  --accent-primary: #2563eb;
-  --accent-primary-hover: #1d4ed8;
+  --accent-primary: #1d4ed8;
+  --accent-primary-hover: #1e40af;
   --accent-soft: rgba(37, 99, 235, 0.12);
   --accent-primary-fg: #ffffff;
   --wp-stroke-strong: rgba(37, 99, 235, 0.16);
@@ -342,8 +342,8 @@
     --border-subtle: #d2dcef;
     --border-strong: #b5c6e4;
     --text-secondary: #525f7a;
-    --accent-primary: #2563eb;
-    --accent-primary-hover: #1d4ed8;
+    --accent-primary: #1d4ed8;
+    --accent-primary-hover: #1e40af;
     --accent-soft: rgba(37, 99, 235, 0.12);
     --accent-primary-fg: #ffffff;
     --wp-stroke-strong: rgba(37, 99, 235, 0.16);

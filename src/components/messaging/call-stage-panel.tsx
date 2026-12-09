@@ -790,7 +790,7 @@ export function CallStagePanel({
         </ul>
       )}
 
-      <div className="sticky bottom-0 bg-[var(--bg-code)] pt-0.5">
+      <div className="sticky bottom-0 codit-code-surface bg-[var(--bg-code)] pt-0.5">
         {controls}
       </div>
     </section>

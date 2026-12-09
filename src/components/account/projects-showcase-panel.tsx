@@ -403,7 +403,7 @@ export function ProjectsShowcasePanel({
                   </div>
 
                   {/* Mini bloco de código em --bg-code */}
-                  <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-code)]">
+                  <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)]">
                     <div className="flex h-8 items-center justify-between border-b border-[var(--border-subtle)] px-3 font-mono text-[11px] text-[var(--text-secondary)]">
                       <span className="truncate text-[var(--text-primary)]">
                         {meta.fileName}

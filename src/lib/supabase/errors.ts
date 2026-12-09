@@ -21,6 +21,22 @@ export type MissingMigrationFile =
   | "20261126000006_add_rich_chat_moderation_and_lgpd.sql"
   | "20261126000007_add_observability_and_learning_analytics.sql";
 
+const MISSING_MIGRATION_FEATURE_LABEL: Record<MissingMigrationFile, string> = {
+  "20261123000001_enhance_profiles_and_projects.sql": "O perfil e os projetos estão indisponíveis",
+  "20261123000002_add_social_network.sql": "A Comunidade está indisponível",
+  "20261123000003_fix_grants_rls_and_username_cooldown.sql": "Este recurso está indisponível",
+  "20261124000002_add_embedded_messaging.sql": "O chat está indisponível",
+  "20261124000003_add_app_appearance_preferences.sql": "A personalização da aparência está indisponível",
+  "20261124000004_add_notifications_system.sql": "As notificações estão indisponíveis",
+  "20261125000001_add_android_push_notifications.sql": "As notificações no celular estão indisponíveis",
+  "20261125000002_add_call_sessions_and_push_reply.sql": "As chamadas estão indisponíveis",
+  "20261126000002_harden_realtime_rls_and_security_definers.sql": "As atualizações em tempo real estão indisponíveis",
+  "20261126000004_add_python_track_and_telemetry.sql": "A trilha de Python está indisponível",
+  "20261126000005_add_learning_mvp_and_gamification.sql": "As trilhas estão indisponíveis",
+  "20261126000006_add_rich_chat_moderation_and_lgpd.sql": "O chat está indisponível",
+  "20261126000007_add_observability_and_learning_analytics.sql": "O painel de progresso está indisponível",
+};
+
 export interface SupabaseErrorContext {
   status?: number | null;
   table?: string;
@@ -663,113 +679,21 @@ function resolveSupabaseDatabaseErrorMessage(
     };
   }
 
-  if (isTablePrivilegeError(error)) {
-    return {
-      detail:
-        "Permissão de tabela ausente no banco (código 42501). Execute a migração 20261123000003_fix_grants_rls_and_username_cooldown.sql no SQL Editor do Supabase e recarregue.",
-      meta,
-    };
-  }
-
-  if (isMissingDatabaseSchemaError(error)) {
+  if (isTablePrivilegeError(error) || isMissingDatabaseSchemaError(error)) {
+    // Banco desatualizado é problema de quem opera o Codit, não de quem usa:
+    // o nome da migração vai para o log e a pessoa vê uma mensagem humana.
     const missingMigration = detectMissingMigrationName(error);
-    const codeSuffix = codeUpper ? ` (código ${codeUpper})` : "";
-
-    if (
-      missingMigration ===
-      "20261126000007_add_observability_and_learning_analytics.sql"
-    ) {
-      return {
-        detail: `A estrutura de observabilidade e resumo analítico ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261126000007_add_observability_and_learning_analytics.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (
-      missingMigration ===
-      "20261126000006_add_rich_chat_moderation_and_lgpd.sql"
-    ) {
-      return {
-        detail: `A estrutura de chat rico, moderação e LGPD ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261126000006_add_rich_chat_moderation_and_lgpd.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (
-      missingMigration === "20261126000005_add_learning_mvp_and_gamification.sql"
-    ) {
-      return {
-        detail: `A estrutura de trilhas e gamificação ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261126000005_add_learning_mvp_and_gamification.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (missingMigration === "20261126000004_add_python_track_and_telemetry.sql") {
-      return {
-        detail: `A estrutura de trilhas Python, telemetria e analytics ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261126000004_add_python_track_and_telemetry.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (
-      missingMigration ===
-      "20261126000002_harden_realtime_rls_and_security_definers.sql"
-    ) {
-      return {
-        detail: `A estrutura de sinalização privada e hardening Realtime ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261126000002_harden_realtime_rls_and_security_definers.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (
-      missingMigration === "20261125000002_add_call_sessions_and_push_reply.sql"
-    ) {
-      return {
-        detail: `A estrutura de sessões de chamada ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261125000002_add_call_sessions_and_push_reply.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (missingMigration === "20261125000001_add_android_push_notifications.sql") {
-      return {
-        detail: `A estrutura de push Android ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261125000001_add_android_push_notifications.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (
-      missingMigration === "20261124000003_add_app_appearance_preferences.sql"
-    ) {
-      return {
-        detail: `A estrutura de preferências de aparência ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261124000003_add_app_appearance_preferences.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (missingMigration === "20261124000004_add_notifications_system.sql") {
-      return {
-        detail: `A estrutura do sistema de notificações ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261124000004_add_notifications_system.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (missingMigration === "20261124000002_add_embedded_messaging.sql") {
-      return {
-        detail: `A estrutura do sistema de mensagens ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261124000002_add_embedded_messaging.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (missingMigration === "20261123000001_enhance_profiles_and_projects.sql") {
-      return {
-        detail: `Estrutura de perfil/projetos da Fase 3 desatualizada no Supabase${codeSuffix}. Execute a migração 20261123000001_enhance_profiles_and_projects.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (missingMigration === "20261123000003_fix_grants_rls_and_username_cooldown.sql") {
-      return {
-        detail: `Estrutura de controle de @usuário ou privilégios desatualizada no Supabase${codeSuffix}. Execute a migração 20261123000003_fix_grants_rls_and_username_cooldown.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
-    if (missingMigration === "20261123000002_add_social_network.sql") {
-      return {
-        detail: `A estrutura da rede social ainda não foi aplicada no Supabase${codeSuffix}. Execute a migração 20261123000002_add_social_network.sql no SQL Editor do projeto.`,
-        meta,
-      };
-    }
+    logError("supabase.database.schema_outdated", {
+      operation: context?.operation,
+      table: context?.table,
+      code: codeUpper || undefined,
+      missingMigration: missingMigration ?? undefined,
+    });
+    const feature = missingMigration
+      ? MISSING_MIGRATION_FEATURE_LABEL[missingMigration]
+      : "Este recurso está indisponível";
     return {
-      detail: `O esquema do banco de dados está desatualizado no Supabase${codeSuffix}. Aplique as migrações pendentes de supabase/migrations/ no projeto.`,
+      detail: `${feature} no momento. Tente novamente mais tarde; se continuar, avise a equipe do Codit${codeUpper ? ` (código ${codeUpper})` : ""}.`,
       meta,
     };
   }
@@ -777,7 +701,7 @@ function resolveSupabaseDatabaseErrorMessage(
   if (codeUpper === "42501" || messageLower.includes("row-level security")) {
     return {
       detail:
-        "Você não possui permissão pelas regras de segurança (RLS) para esta operação (código 42501). Verifique se você está autenticado na conta dona deste registro.",
+        "Você não tem permissão para fazer isso. Confira se entrou na conta certa e tente de novo.",
       meta,
     };
   }
@@ -810,14 +734,14 @@ function resolveSupabaseDatabaseErrorMessage(
     if (combinedLower.includes("chk_sandbox_projects_language")) {
       return {
         detail:
-          "As 15 linguagens do estúdio exigem a migração 20261123000001_enhance_profiles_and_projects.sql no SQL Editor do projeto (código 23514).",
+          "Esta linguagem ainda não está disponível para salvar projetos. Escolha outra e tente de novo.",
         meta,
       };
     }
     if (combinedLower.includes("chk_sandbox_projects_visibility")) {
       return {
         detail:
-          "A visibilidade Somente amigos exige a migração 20261123000002_add_social_network.sql no SQL Editor do projeto (código 23514).",
+          "A visibilidade Somente amigos ainda não está disponível. Escolha Pública ou Privada.",
         meta,
       };
     }
@@ -861,7 +785,7 @@ function resolveSupabaseDatabaseErrorMessage(
   if (codeUpper === "42P17") {
     return {
       detail:
-        "Erro de configuração nas políticas de acesso (RLS) do banco (código 42P17).",
+        "Não foi possível acessar estes dados agora. Tente novamente mais tarde (código 42P17).",
       meta,
     };
   }
@@ -935,10 +859,10 @@ function resolveSupabaseDatabaseErrorMessage(
   };
 }
 
-const SETUP_HINT_PATTERN = /SQL Editor|Execute a migração/;
+const SETUP_HINT_PATTERN = /SQL\s+Editor|Execute a migração/;
 
 /**
- * Instruções de setup ("execute a migração X no SQL Editor") servem a quem
+ * Instruções de setup ("execute a migração X no editor SQL") servem a quem
  * desenvolve (dev e testes). No build de produção, a pessoa vê uma mensagem que
  * ela consegue entender, sem pedido para rodar SQL.
  */

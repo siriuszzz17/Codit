@@ -560,7 +560,7 @@ export function ProjectStudioEditorPane({
         >
           {/* Coluna Editor */}
           <div
-            className={`min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg-code)] ${
+            className={`min-h-0 min-w-0 flex-1 flex-col codit-code-surface bg-[var(--bg-code)] ${
               mobilePane === "editor" ? "flex" : "hidden lg:flex"
             }`}
           >
@@ -600,7 +600,7 @@ export function ProjectStudioEditorPane({
                       onDrop={(e) => handleTabDrop(e, tabPath)}
                       className={`group inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 font-mono text-xs transition-colors ${
                         selected
-                          ? "border-[var(--border-strong)] bg-[var(--bg-code)] font-medium text-[var(--text-primary)]"
+                          ? "border-[var(--border-strong)] codit-code-surface bg-[var(--bg-code)] font-medium text-[var(--text-primary)]"
                           : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                       }`}
                     >
@@ -729,7 +729,7 @@ export function ProjectStudioEditorPane({
             </div>
 
             {/* Editor CodeMirror 6 montado sob demanda apenas para o arquivo ativo */}
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden codit-code-surface bg-[var(--bg-code)] font-mono">
               <SandboxCodeEditor
                 ref={editorRef}
                 key={activeFile}

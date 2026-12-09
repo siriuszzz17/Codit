@@ -15,6 +15,7 @@ import {
   LanguageIcon,
 } from "@/components/sandbox/language-icon";
 import { BadgeList } from "@/components/social/badge-list";
+import { SignInGate } from "@/components/ui/sign-in-gate";
 import { FriendshipActionButton } from "@/components/social/friendship-action-button";
 import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
@@ -66,7 +67,6 @@ import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import {
   getPublicProfileBundle,
   mergeSelfPublicProfileFallback,
-  SocialServiceError,
   type CommunityProjectCard,
   type PublicProfileBundle,
 } from "@/modules/social/social-service";
@@ -116,8 +116,6 @@ export function PublicProfileView() {
   const [bundle, setBundle] = useState<PublicProfileBundle | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
-  const [migrationMissing, setMigrationMissing] = useState(false);
-  const [permissionGrantMissing, setPermissionGrantMissing] = useState(false);
   const [copiedHandle, setCopiedHandle] = useState(false);
   const [failedBannerUrl, setFailedBannerUrl] = useState<string | null>(null);
   const [failedBackgroundUrl, setFailedBackgroundUrl] = useState<string | null>(
@@ -162,18 +160,10 @@ export function PublicProfileView() {
 
         setBundle(result);
         setProfileError(null);
-        setMigrationMissing(false);
-        setPermissionGrantMissing(false);
         setLoadedKey(targetKey);
       } catch (error) {
         if (cancelled) {
           return;
-        }
-        if (error instanceof SocialServiceError) {
-          setPermissionGrantMissing(error.isPermissionGrantMissing);
-          setMigrationMissing(
-            error.isMigrationMissing && !error.isPermissionGrantMissing,
-          );
         }
         setBundle(null);
         setProfileError(
@@ -251,15 +241,7 @@ export function PublicProfileView() {
       );
       setBundle(result);
       setProfileError(null);
-      setMigrationMissing(false);
-      setPermissionGrantMissing(false);
     } catch (error) {
-      if (error instanceof SocialServiceError) {
-        setPermissionGrantMissing(error.isPermissionGrantMissing);
-        setMigrationMissing(
-          error.isMigrationMissing && !error.isPermissionGrantMissing,
-        );
-      }
       setProfileError(
         error instanceof Error
           ? error.message
@@ -408,62 +390,12 @@ export function PublicProfileView() {
             Carregando perfil...
           </p>
         </div>
-      ) : permissionGrantMissing ? (
-        <div
-          role="alert"
-          className="space-y-3 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
-        >
-          <p className="font-semibold">
-            Permissão de acesso às tabelas pendente no Supabase (código 42501)
-          </p>
-          <p className="text-[var(--text-secondary)]">
-            As políticas RLS estão habilitadas, mas faltam os privilégios SQL (
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              GRANT
-            </code>
-            ) nas tabelas públicas para os papéis{" "}
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              anon
-            </code>{" "}
-            e{" "}
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              authenticated
-            </code>
-            .
-          </p>
-          <p className="text-[var(--text-secondary)]">
-            Execute o arquivo{" "}
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              supabase/migrations/20261123000003_fix_grants_rls_and_username_cooldown.sql
-            </code>{" "}
-            no <strong>SQL Editor</strong> do Supabase e tente novamente.
-          </p>
-          <button
-            type="button"
-            onClick={() => void reloadBundle()}
-            disabled={!isOnline}
-            className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
-          >
-            Tentar novamente
-          </button>
-        </div>
-      ) : migrationMissing ? (
-        <div
-          role="alert"
-          className="space-y-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
-        >
-          <p className="font-semibold">
-            Migração da rede social pendente no Supabase
-          </p>
-          <p className="text-[var(--text-secondary)]">
-            Execute{" "}
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              supabase/migrations/20261123000002_add_social_network.sql
-            </code>{" "}
-            no SQL Editor do Supabase para habilitar os perfis públicos e
-            amizades.
-          </p>
-        </div>
+      ) : profileError && !viewerId ? (
+        <SignInGate
+          headingLevel="h1"
+          title="Entre para ver este perfil"
+          description="Perfis mostram projetos e conversas de pessoas reais, por isso ficam visíveis só para quem tem conta. Criar conta é grátis."
+        />
       ) : profileError ? (
         <div className="space-y-4 rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 p-6 text-center">
           <p className="text-sm font-semibold text-[var(--text-primary)]">
@@ -507,36 +439,6 @@ export function PublicProfileView() {
         </div>
       ) : (
         <>
-          {bundle.relation.status === "self" &&
-          !bundle.hasPublicCustomizationColumns ? (
-            <div
-              role="status"
-              className="space-y-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
-            >
-              <p className="font-semibold">
-                Sincronização de personalizações no perfil público pendente
-              </p>
-              <p className="text-[var(--text-secondary)]">
-                Você está vendo suas personalizações locais aqui porque é o dono
-                do perfil. Para que <strong>outros usuários</strong> também
-                vejam seu banner, cor, moldura, habilidades e links, execute o
-                arquivo{" "}
-                <code className="font-mono text-xs text-[var(--text-primary)]">
-                  supabase/migrations/20261124000001_sync_public_profile_customization.sql
-                </code>{" "}
-                no <strong>SQL Editor</strong> do Supabase e clique em{" "}
-                <strong>Salvar personalizações</strong> na aba{" "}
-                <Link
-                  href="/conta"
-                  className="font-semibold text-[var(--accent-primary)] underline"
-                >
-                  Perfil
-                </Link>
-                .
-              </p>
-            </div>
-          ) : null}
-
           {bundle.isBlocked ? (
             <div
               role="status"
@@ -966,7 +868,7 @@ export function PublicProfileView() {
                         ) : null}
                       </div>
 
-                      <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)]">
+                      <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)]">
                         <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)]">
                           <span className="truncate text-[var(--text-primary)]">
                             {meta.fileName}
@@ -1035,7 +937,6 @@ export function PublicProfileView() {
           isOnline={isOnline}
           onClose={() => setSelectedProject(null)}
           onProjectMetaChange={handleProjectMetaChange}
-          onMigrationMissing={() => setMigrationMissing(true)}
         />
       ) : null}
 

@@ -151,7 +151,7 @@ export default function HomePage() {
                 </div>
 
                 {/* Miniatura funcional do Estúdio */}
-                <div className="overflow-hidden rounded-md bg-[var(--bg-code)] text-[var(--text-primary)]">
+                <div className="overflow-hidden rounded-md codit-code-surface bg-[var(--bg-code)] text-[var(--text-primary)]">
                   <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 font-mono text-[11px]">
                     <div className="flex items-center gap-3 overflow-x-auto">
                       <span className="text-[var(--text-primary)]">index.html</span>

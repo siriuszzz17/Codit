@@ -173,6 +173,10 @@ Contribuições são bem-vindas.
 
 Para problemas de segurança, siga a [política de segurança](SECURITY.md).
 
+## Licença
+
+Todos os direitos reservados. Veja [LICENSE](LICENSE) para os termos de uso e de contribuição.
+
 ## Autor
 
 Feito por **[@siriuszzz17](https://github.com/siriuszzz17)**.
