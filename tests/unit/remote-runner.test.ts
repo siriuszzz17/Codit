@@ -282,3 +282,12 @@ describe("remote-runner client", () => {
     expect(result.stdout).toBe("ok após refresh\n");
   });
 });
+
+describe("mensagens do code-runner escritas pelo cliente (I18N-01)", () => {
+  it("usa o código de erro, não o texto do servidor, quando o código é conhecido", async () => {
+    const { describeRemoteRunnerError } = await import("@/modules/sandbox/remote-runner");
+    expect(describeRemoteRunnerError("timeout", null, "texto do servidor")).not.toContain("servidor");
+    expect(describeRemoteRunnerError("rate_limited", 15, "x")).toContain("15s");
+    expect(describeRemoteRunnerError("unknown", null, "detalhe")).toBe("detalhe");
+  });
+});

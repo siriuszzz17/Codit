@@ -28,6 +28,18 @@ export const LOCALE_PREFERENCE_OPTIONS: readonly LocalePreferenceOption[] = [
   { id: "en", nativeLabel: "English (beta)" },
 ];
 
+/**
+ * Opções de idioma visíveis. Enquanto a tradução não cobre o app inteiro, o
+ * inglês fica atrás da flag "englishLocale" (I18N-01).
+ */
+export function visibleLocaleOptions(
+  englishEnabled: boolean,
+): readonly LocalePreferenceOption[] {
+  return englishEnabled
+    ? LOCALE_PREFERENCE_OPTIONS
+    : LOCALE_PREFERENCE_OPTIONS.filter((option) => option.id !== "en");
+}
+
 export function normalizeLocaleTag(raw: string | null | undefined): AppLocale {
   if (!raw || typeof raw !== "string") {
     return DEFAULT_LOCALE;

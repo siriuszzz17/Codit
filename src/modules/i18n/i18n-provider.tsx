@@ -1,5 +1,6 @@
 "use client";
 
+import { useFeatureFlag } from "@/lib/use-feature-flag";
 import {
   createContext,
   useCallback,
@@ -99,9 +100,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadedUserIdRef = useRef<string | null>(null);
 
-  const locale = useMemo(
-    () => resolveEffectiveLocale(preference, deviceLocale),
-    [deviceLocale, preference],
+  // Sem a flag, o app fica em português mesmo com o aparelho em inglês: meia
+  // tradução confunde mais do que ajuda (I18N-01).
+  const englishEnabled = useFeatureFlag("englishLocale");
+  const locale = useMemo<AppLocale>(
+    () =>
+      englishEnabled ? resolveEffectiveLocale(preference, deviceLocale) : DEFAULT_LOCALE,
+    [deviceLocale, englishEnabled, preference],
   );
 
   useEffect(() => {

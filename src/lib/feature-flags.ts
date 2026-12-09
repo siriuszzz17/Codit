@@ -18,6 +18,8 @@ export const FEATURE_FLAGS = [
   "chatWallpapers",
   /** Terminal local e sidecar de agentes no aplicativo desktop. */
   "localTools",
+  /** Interface em inglês: só liga quando todas as telas estiverem traduzidas (I18N-01). */
+  "englishLocale",
 ] as const;
 
 export type FeatureFlag = (typeof FEATURE_FLAGS)[number];

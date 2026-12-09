@@ -182,3 +182,11 @@ describe("i18n service persistence & document sync", () => {
     expect(eq).toHaveBeenCalledWith("id", "user-1");
   });
 });
+
+describe("idioma inglês atrás de flag (I18N-01)", () => {
+  it("só oferece English quando a flag englishLocale está ligada", async () => {
+    const { visibleLocaleOptions } = await import("@/modules/i18n/locale-catalog");
+    expect(visibleLocaleOptions(false).map((option) => option.id)).toEqual(["system", "pt-BR"]);
+    expect(visibleLocaleOptions(true).map((option) => option.id)).toContain("en");
+  });
+});
