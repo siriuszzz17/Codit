@@ -133,3 +133,16 @@ describe("detached studio window route", () => {
     expect(shouldShowTopNavbar("/projetos")).toBe(true);
   });
 });
+
+describe("contato legal (UX-14)", () => {
+  it("só mostra e-mail válido e trata ausência de configuração", async () => {
+    const { readLegalContact } = await import("@/lib/legal");
+    expect(readLegalContact({})).toEqual({ controllerName: null, contactEmail: null });
+    expect(
+      readLegalContact({
+        NEXT_PUBLIC_LEGAL_CONTROLLER_NAME: " Codit ",
+        NEXT_PUBLIC_LEGAL_CONTACT_EMAIL: "nao-e-email",
+      }),
+    ).toEqual({ controllerName: "Codit", contactEmail: null });
+  });
+});

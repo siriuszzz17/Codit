@@ -54,6 +54,7 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "nav.route.community": "Community",
   "nav.route.messages": "Messages",
   "nav.route.privacy": "Privacy",
+  "nav.route.terms": "Terms of Use",
   "nav.route.certificate": "Certificate",
   "nav.route.admin": "Admin Panel",
   "nav.route.auth": "Sign in",
@@ -169,7 +170,9 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "auth.hidePassword": "Hide",
   "auth.submitting": "Working...",
   "auth.termsPrefix": "I have read and agree to the",
-  "auth.termsLink": "Privacy Policy and Terms of Use (LGPD)",
+  "auth.termsLink": "Privacy Policy",
+  "auth.termsAnd": "and the",
+  "auth.termsOfUseLink": "Terms of Use",
   "auth.termsRequired":
     "Please accept the Privacy Policy and Terms of Use to create your account.",
   "auth.alreadySignedIn": "You are already signed in as {{label}}.",

@@ -26,7 +26,7 @@ export const loginSchema = z.object({
     .min(1, "Informe sua senha."),
 });
 
-export const CURRENT_PRIVACY_VERSION = "2026-11";
+export const CURRENT_PRIVACY_VERSION = "2026-12";
 
 /** Regras de senha nova (cadastro e redefinição). */
 export const newPasswordFieldSchema = z

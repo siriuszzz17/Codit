@@ -185,6 +185,7 @@ export function resolveRouteTitleKey(
   if (normalizedPath.startsWith("/mensagens")) return "nav.route.messages";
   if (normalizedPath.startsWith("/conta")) return "nav.route.account";
   if (normalizedPath.startsWith("/privacidade")) return "nav.route.privacy";
+  if (normalizedPath.startsWith("/termos")) return "nav.route.terms";
   if (normalizedPath.startsWith("/certificado")) return "nav.route.certificate";
   if (normalizedPath.startsWith("/admin")) return "nav.route.admin";
   if (normalizedPath.startsWith("/auth")) return "nav.route.auth";
@@ -203,6 +204,7 @@ export function resolveRouteTitle(pathname: string | null | undefined): string {
   if (normalizedPath.startsWith("/mensagens")) return "Mensagens";
   if (normalizedPath.startsWith("/conta")) return "Minha conta";
   if (normalizedPath.startsWith("/privacidade")) return "Privacidade";
+  if (normalizedPath.startsWith("/termos")) return "Termos de Uso";
   if (normalizedPath.startsWith("/certificado")) return "Certificado";
   if (normalizedPath.startsWith("/admin")) return "Painel Admin";
   if (normalizedPath.startsWith("/auth")) return "Entrar";

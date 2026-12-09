@@ -52,6 +52,7 @@ export const PT_BR_DICTIONARY = {
   "nav.route.community": "Comunidade",
   "nav.route.messages": "Mensagens",
   "nav.route.privacy": "Privacidade",
+  "nav.route.terms": "Termos de Uso",
   "nav.route.certificate": "Certificado",
   "nav.route.admin": "Painel Admin",
   "nav.route.auth": "Entrar",
@@ -167,7 +168,9 @@ export const PT_BR_DICTIONARY = {
   "auth.hidePassword": "Ocultar",
   "auth.submitting": "Processando...",
   "auth.termsPrefix": "Li e aceito a",
-  "auth.termsLink": "Política de Privacidade e Termos de Uso (LGPD)",
+  "auth.termsLink": "Política de Privacidade",
+  "auth.termsAnd": "e os",
+  "auth.termsOfUseLink": "Termos de Uso",
   "auth.termsRequired":
     "Aceite a Política de Privacidade e os Termos de Uso para criar sua conta.",
   "auth.alreadySignedIn": "Você já está conectado como {{label}}.",

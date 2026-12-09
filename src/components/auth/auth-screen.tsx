@@ -978,6 +978,13 @@ export function AuthScreen() {
                             className="font-semibold text-accent-strong underline"
                           >
                             {t("auth.termsLink")}
+                          </Link>{" "}
+                          {t("auth.termsAnd")}{" "}
+                          <Link
+                            href="/termos"
+                            className="font-semibold text-accent-strong underline"
+                          >
+                            {t("auth.termsOfUseLink")}
                           </Link>
                           .
                         </span>

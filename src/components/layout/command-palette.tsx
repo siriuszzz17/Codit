@@ -44,10 +44,17 @@ export const COMMAND_ROUTE_ITEMS: readonly CommandRouteItem[] = [
   })),
   {
     id: "route:/privacidade",
-    label: "Privacidade e LGPD",
+    label: "Política de Privacidade",
     description: "Política de privacidade e direitos da conta",
     href: "/privacidade",
-    keywords: ["privacidade", "lgpd", "termos", "dados"],
+    keywords: ["privacidade", "lgpd", "dados"],
+  },
+  {
+    id: "route:/termos",
+    label: "Termos de Uso",
+    description: "Regras de uso, conduta e conteúdo publicado",
+    href: "/termos",
+    keywords: ["termos", "regras", "uso", "conduta"],
   },
 ];
 

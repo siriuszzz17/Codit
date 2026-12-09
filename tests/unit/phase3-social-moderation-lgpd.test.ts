@@ -81,7 +81,7 @@ describe("Phase 3 — Rich chat schemas, code tokenizer & LGPD validation", () =
   });
 
   it("rejects signup when acceptedTerms is explicitly false and defines privacy version", () => {
-    expect(CURRENT_PRIVACY_VERSION).toBe("2026-11");
+    expect(CURRENT_PRIVACY_VERSION).toBe("2026-12");
     const rejected = signUpSchema.safeParse({
       fullName: "Maria Oliveira",
       email: "maria@codit.dev",
