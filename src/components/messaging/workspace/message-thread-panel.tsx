@@ -62,6 +62,7 @@ import type {
   ConversationSummary,
 } from "@/modules/messaging/messaging-service";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
+import { useFeatureFlag } from "@/lib/use-feature-flag";
 import type { ChatOutboxItem } from "@/modules/messaging/chat-outbox";
 
 interface MessageThreadPanelProps {
@@ -213,10 +214,10 @@ export function MessageThreadPanel({
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
   const [wallpaperDialogOpen, setWallpaperDialogOpen] = useState(false);
   const wallpaperStore = useChatWallpaperStore();
-  const wallpaper = resolveChatWallpaper(
-    wallpaperStore,
-    selectedSummary.conversation.id,
-  );
+  const wallpapersEnabled = useFeatureFlag("chatWallpapers");
+  const wallpaper = wallpapersEnabled
+    ? resolveChatWallpaper(wallpaperStore, selectedSummary.conversation.id)
+    : null;
 
   // Toque longo na bolha abre as ações; o clique que vem depois é engolido.
   const longPressRef = useRef<{ timer: number; x: number; y: number } | null>(
@@ -562,6 +563,7 @@ export function MessageThreadPanel({
                   </span>
                 </button>
 
+                {wallpapersEnabled ? (
                 <button
                   type="button"
                   role="menuitem"
@@ -589,6 +591,7 @@ export function MessageThreadPanel({
                   </svg>
                   <span>{t("chat.wallpaper.menuItem")}</span>
                 </button>
+                ) : null}
 
                 {hasNotifications ? (
                   <button
