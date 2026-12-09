@@ -292,6 +292,23 @@ describe("messaging-service", () => {
     );
     expect(item.message.content).toBe("Vamos codar!");
     expect(item.sender?.username).toBe("ana.dev");
+
+    // Segunda mensagem na mesma conversa: checagens em cache, vai direto ao insert.
+    await sendConversationMessage(USER_A, CONV_ID, "De novo", client);
+    expect(maybeSingleConv).toHaveBeenCalledTimes(1);
+    expect(eqFriends).toHaveBeenCalledTimes(1);
+    expect(insertMsg).toHaveBeenCalledTimes(2);
+
+    // Insert recusado (ex.: amizade desfeita): refaz as checagens e explica.
+    singleInsert.mockResolvedValueOnce({
+      data: null,
+      error: { code: "42501", message: "new row violates row-level security policy" },
+      status: 403,
+    });
+    eqFriends.mockResolvedValueOnce({ data: [], error: null, status: 200 });
+    await expect(
+      sendConversationMessage(USER_A, CONV_ID, "Ainda aí?", client),
+    ).rejects.toThrow("Apenas amigos aceitos");
   });
 
   it("blocks cross-user mutations when session mismatches (RN-503) and flags missing migration", async () => {

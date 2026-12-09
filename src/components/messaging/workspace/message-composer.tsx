@@ -715,7 +715,7 @@ export function MessageComposer({
                 }}
                 aria-autocomplete="list"
                 aria-controls={mentionOpen ? "codit-mention-list" : undefined}
-                disabled={sendingMessage}
+                enterKeyHint="send"
                 placeholder={
                   isOnline
                     ? t("chat.composer.placeholder")
@@ -728,6 +728,24 @@ export function MessageComposer({
                 <button
                   type="submit"
                   disabled={sendingMessage}
+                  // Mantém o foco no textarea: o teclado do celular não fecha.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onTouchEnd={(event) => {
+                    // No toque, o clique sintético move o foco para o botão e
+                    // fecha o teclado: cancela e envia o formulário direto.
+                    if (event.cancelable) event.preventDefault();
+                    const touch = event.changedTouches[0];
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const inside =
+                      !touch ||
+                      (touch.clientX >= rect.left &&
+                        touch.clientX <= rect.right &&
+                        touch.clientY >= rect.top &&
+                        touch.clientY <= rect.bottom);
+                    if (inside && !sendingMessage) {
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
                   className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-accent px-4 text-xs font-bold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   {sendingMessage ? "..." : "Enviar"}

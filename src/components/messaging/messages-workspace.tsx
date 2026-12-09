@@ -33,7 +33,11 @@ import {
   type KeyboardEvent,
 } from "react";
 import { parseFencedCode } from "@/components/messaging/workspace/inline-format";
-import { useConversationDraft } from "@/components/messaging/workspace/use-conversation-draft";
+import {
+  readDraft,
+  useConversationDraft,
+  writeDraft,
+} from "@/components/messaging/workspace/use-conversation-draft";
 import { SavedMessagesDrawer } from "@/components/messaging/workspace/saved-messages-drawer";
 import { emitAppToast, emitUndoableToast } from "@/lib/app-toast";
 import { useI18n } from "@/modules/i18n/i18n-provider";
@@ -93,7 +97,10 @@ import {
   type ChatMessageItem,
   type ConversationSummary,
 } from "@/modules/messaging/messaging-service";
-import { isNetworkSendError } from "@/modules/messaging/chat-outbox";
+import {
+  isNetworkSendError,
+  type ChatOutboxItem,
+} from "@/modules/messaging/chat-outbox";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
 import {
   useNotificationsOptional,
@@ -151,6 +158,14 @@ export function MessagesWorkspace() {
     useState<boolean>(isConfigured);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
+  // Textos já saídos do composer e ainda no ar: aparecem na conversa na hora
+  // e são enviados em série para preservar a ordem.
+  const [inFlightMessages, setInFlightMessages] = useState<ChatOutboxItem[]>([]);
+  const sendChainRef = useRef<Promise<void>>(Promise.resolve());
+  // Mensagens confirmadas pelo servidor que uma recarga ainda pode não trazer
+  // (leitura iniciada antes do insert); entram de novo até aparecerem na página.
+  const recentlySentRef = useRef<Map<string, ChatMessageItem[]>>(new Map());
+  const selectedIdRef = useRef<string | null>(null);
   const [creatingDirect, setCreatingDirect] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
 
@@ -353,6 +368,28 @@ export function MessagesWorkspace() {
     };
   }, [notifications, selectedSummary?.conversation.id]);
 
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+
+  const withRecentlySent = useCallback(
+    (conversationId: string, items: ChatMessageItem[]): ChatMessageItem[] => {
+      const sent = recentlySentRef.current.get(conversationId);
+      if (!sent?.length) {
+        return items;
+      }
+      const loadedIds = new Set(items.map((item) => item.message.id));
+      const missing = sent.filter((item) => !loadedIds.has(item.message.id));
+      if (missing.length === 0) {
+        recentlySentRef.current.delete(conversationId);
+        return items;
+      }
+      recentlySentRef.current.set(conversationId, missing);
+      return [...items, ...missing];
+    },
+    [],
+  );
+
   const loadSelectedMessages = useCallback(
     async (
       conversationId: string,
@@ -375,12 +412,13 @@ export function MessagesWorkspace() {
         setLoadingMessages(true);
       }
       try {
-        const items = await listConversationMessages(
+        const loaded = await listConversationMessages(
           userId,
           conversationId,
           { limit: MESSAGE_PAGE_SIZE },
           client,
         );
+        const items = withRecentlySent(conversationId, loaded);
         if (merge) {
           setMessages((current) =>
             mergeLatestMessagePage(current, items, MESSAGE_PAGE_SIZE),
@@ -419,7 +457,7 @@ export function MessagesWorkspace() {
         }
       }
     },
-    [isConfigured, userId],
+    [isConfigured, userId, withRecentlySent],
   );
 
   const loadOlderMessages = useCallback(async () => {
@@ -752,8 +790,15 @@ export function MessagesWorkspace() {
       skipNextAutoScrollRef.current = false;
       return;
     }
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, outbox.length, selectedId]);
+    // Rola só a lista: scrollIntoView também move a página, o que no celular
+    // desloca o composer com o teclado aberto.
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+      return;
+    }
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages.length, outbox.length, inFlightMessages.length, selectedId]);
 
   const totalUnreadCount = useMemo(
     () => conversations.reduce((sum, item) => sum + item.unreadCount, 0),
@@ -887,6 +932,7 @@ export function MessagesWorkspace() {
 
     const activeReply = replyTarget;
     const conversationId = selectedSummary.conversation.id;
+    const conversationTitle = selectedSummary.displayTitle;
     // Sem rede, a mensagem vai para a fila local e sai quando a conexão voltar.
     const queueForLater = () => {
       enqueueMessage({
@@ -911,45 +957,94 @@ export function MessagesWorkspace() {
       return;
     }
 
-    setSendingMessage(true);
-    setWorkspaceError(null);
-    try {
-      const created = await sendConversationMessage(
-        userId,
-        selectedSummary.conversation.id,
-        trimmed,
-        client,
-        activeReply ? { replyToMessageId: activeReply.message.id } : undefined,
-      );
-      if (clearComposer) {
-        setMessageInput("");
-        setShowEmojiTray(false);
-        setReplyTarget(null);
-      }
-      const createdWithReply = withReplyPreview(created, activeReply);
-      setMessages((current) => [...current, createdWithReply]);
-      uiFeedback("send");
-
-      broadcastMessageUpdate();
-      await refreshWorkspace();
-      emitMessagesChanged();
-    } catch (error) {
-      if (isNetworkSendError(error)) {
-        queueForLater();
-        return;
-      }
-      setWorkspaceError(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível enviar a mensagem.",
-      );
-    } finally {
-      setSendingMessage(false);
+    // Envio otimista: o composer libera na hora e a mensagem aparece como
+    // "enviando" até o servidor confirmar.
+    const clientId = `inflight:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+    if (clearComposer) {
+      setMessageInput("");
+      setShowEmojiTray(false);
+      setReplyTarget(null);
     }
+    setInFlightMessages((current) => [
+      ...current,
+      {
+        clientId,
+        conversationId,
+        content: trimmed,
+        replyToMessageId: activeReply?.message.id ?? null,
+        queuedAt: new Date().toISOString(),
+      },
+    ]);
+    setWorkspaceError(null);
+    uiFeedback("send");
+
+    const run = async () => {
+      try {
+        const created = await sendConversationMessage(
+          userId,
+          conversationId,
+          trimmed,
+          client,
+          activeReply ? { replyToMessageId: activeReply.message.id } : undefined,
+        );
+        const createdWithReply = withReplyPreview(created, activeReply);
+        recentlySentRef.current.set(conversationId, [
+          ...(recentlySentRef.current.get(conversationId) ?? []),
+          createdWithReply,
+        ]);
+        if (messagesConversationIdRef.current === conversationId) {
+          setMessages((current) =>
+            current.some((item) => item.message.id === created.message.id)
+              ? current
+              : [...current, createdWithReply],
+          );
+        }
+        broadcastMessageUpdate();
+        void refreshWorkspace().then(() => emitMessagesChanged());
+      } catch (error) {
+        if (isNetworkSendError(error)) {
+          enqueueMessage({
+            conversationId,
+            content: trimmed,
+            replyToMessageId: activeReply?.message.id ?? null,
+          });
+          return;
+        }
+        const reason =
+          error instanceof Error
+            ? error.message
+            : "Não foi possível enviar a mensagem.";
+        const stillHere = selectedIdRef.current === conversationId;
+        setWorkspaceError(
+          stillHere
+            ? reason
+            : `Mensagem não enviada em ${conversationTitle}: ${reason}`,
+        );
+        // Devolve o texto ao composer (ou ao rascunho da conversa de origem,
+        // se a pessoa já trocou de conversa) para não perder o que foi escrito.
+        if (clearComposer) {
+          if (stillHere) {
+            setMessageInput((current) => (current.trim() ? current : rawContent));
+            setReplyTarget((current) => current ?? activeReply);
+          } else if (!readDraft(userId, conversationId).trim()) {
+            writeDraft(userId, conversationId, rawContent);
+          }
+        }
+      } finally {
+        setInFlightMessages((current) =>
+          current.filter((item) => item.clientId !== clientId),
+        );
+      }
+    };
+
+    const next = sendChainRef.current.then(run);
+    sendChainRef.current = next;
+    await next;
   }
 
   async function handleSendMessage(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    composerRef.current?.focus();
     await sendTextPayload(messageInput, true);
   }
 
@@ -1203,6 +1298,9 @@ export function MessagesWorkspace() {
             <>
               <MessageThreadPanel
                 pendingMessages={outbox.filter(
+                  (item) => item.conversationId === selectedId,
+                )}
+                sendingMessages={inFlightMessages.filter(
                   (item) => item.conversationId === selectedId,
                 )}
                 onCancelPendingMessage={handleCancelPendingMessage}
