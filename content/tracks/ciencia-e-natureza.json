@@ -1,0 +1,584 @@
+{
+  "slug": "ciencia-e-natureza",
+  "title": "Ciência e natureza",
+  "description": "Python aplicado a física, biologia, química e clima: distância do raio, queda livre, DNA, bactérias, pegada de carbono, pH, ano bissexto, energia solar, zona de treino e média móvel do clima.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "python",
+  "estimated_minutes": 77,
+  "order_index": 11,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "nat-distancia-do-raio",
+      "title": "A que distância caiu o raio?",
+      "summary": "Use a velocidade do som numa conta.",
+      "content_md": "### Desafio\nViu o raio? Conte os segundos até o trovão. O som anda **343 metros por segundo**. Complete `distancia_do_raio(segundos)` para devolver a distância em **km**.\n\n### Regras\n- Distância (m) = segundos × 343.\n- Divida por 1000 para ter km e arredonde para 1 casa.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"Conte os segundos no laboratório.\",\n    \"success\": \"Cálculo certo. Fique longe da tempestade!\",\n    \"fail\": \"A conta errou a distância do raio.\"\n  },\n  \"blocks\": {\n    \"template\": \"def distancia_do_raio(segundos):\\n    return round({{0}} * {{1}} / 1000, 1)\\n\",\n    \"chips\": [\n      \"segundos\",\n      \"343\",\n      \"300000\",\n      \"34.3\",\n      \"1000\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Quantos segundos até o trovão?\",\n    \"expression\": \"distancia_do_raio({{segundos}})\",\n    \"output\": \"number\",\n    \"max\": 10,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"segundos\",\n        \"label\": \"Segundos\",\n        \"min\": 0,\n        \"max\": 30,\n        \"step\": 1,\n        \"default\": 6\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def distancia_do_raio(segundos):\n    return round(___ * ___ / 1000, 1)\n",
+      "solution_code": "def distancia_do_raio(segundos):\n    return round(segundos * 343 / 1000, 1)\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 5,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A luz chega quase na hora; quem atrasa é o som."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "300000 é a velocidade da luz (km/s), não do som."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`round(segundos * 343 / 1000, 1)`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "3 segundos ≈ 1 km",
+          "expression": "distancia_do_raio(3)",
+          "expected": 1
+        },
+        {
+          "id": "t2",
+          "label": "10 segundos",
+          "expression": "distancia_do_raio(10)",
+          "expected": 3.4
+        },
+        {
+          "id": "t3",
+          "label": "Raio em cima de você!",
+          "expression": "distancia_do_raio(0)",
+          "expected": 0
+        }
+      ],
+      "concepts": [
+        "aritmética",
+        "física"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "nat-queda-livre",
+      "title": "Queda livre",
+      "summary": "Use `math.sqrt` numa fórmula de física.",
+      "content_md": "### Desafio\nDo alto da torre, quanto tempo uma bolinha leva para chegar ao chão (sem resistência do ar)? Escreva `tempo_de_queda(altura_m)`.\n\n### Regras\n- tempo = √(2 × altura ÷ 9.8).\n- Arredonde para 2 casas.\n- Importe `math` para usar `math.sqrt`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O foguete de teste cai e sobe de novo quando a fórmula está certa.\",\n    \"success\": \"Física aprovada!\",\n    \"fail\": \"A fórmula errou o tempo de queda.\"\n  },\n  \"playground\": {\n    \"prompt\": \"De que altura?\",\n    \"expression\": \"tempo_de_queda({{altura}})\",\n    \"output\": \"number\",\n    \"max\": 10,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"altura\",\n        \"label\": \"Altura (m)\",\n        \"min\": 0,\n        \"max\": 400,\n        \"step\": 5,\n        \"default\": 45\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def tempo_de_queda(altura_m):\n    return 0\n",
+      "solution_code": "import math\n\ndef tempo_de_queda(altura_m):\n    return round(math.sqrt(2 * altura_m / 9.8), 2)\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`import math` dá acesso a `math.sqrt` (raiz quadrada)."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Calcule `2 * altura_m / 9.8` antes da raiz."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`round(math.sqrt(2 * altura_m / 9.8), 2)`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "4,9 m leva 1 s",
+          "expression": "tempo_de_queda(4.9)",
+          "expected": 1
+        },
+        {
+          "id": "t2",
+          "label": "19,6 m leva 2 s",
+          "expression": "tempo_de_queda(19.6)",
+          "expected": 2
+        },
+        {
+          "id": "t3",
+          "label": "100 m",
+          "expression": "tempo_de_queda(100)",
+          "expected": 4.52
+        }
+      ],
+      "concepts": [
+        "módulos",
+        "física"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "nat-dna-complementar",
+      "title": "Fita de DNA",
+      "summary": "Traduza caractere a caractere com um dicionário.",
+      "content_md": "### Desafio\nNo DNA, **A** pareia com **T** e **C** com **G**. Monte a função que devolve a fita complementar.\n\n### Regras\n- Aceite minúsculas (`\"atc\"` vira `\"TAG\"`).\n- Letra que não é base vira `\"?\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O laboratório confirma a sequência.\",\n    \"success\": \"Fita complementar perfeita!\",\n    \"fail\": \"Mutação: alguma base pareou errado.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"def fita_complementar(fita):\",\n      \"    pares = {\\\"A\\\": \\\"T\\\", \\\"T\\\": \\\"A\\\", \\\"C\\\": \\\"G\\\", \\\"G\\\": \\\"C\\\"}\",\n      \"    resultado = \\\"\\\"\",\n      \"    for base in fita.upper():\",\n      \"        resultado += pares.get(base, \\\"?\\\")\",\n      \"    return resultado\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma fita.\",\n    \"expression\": \"fita_complementar({{fita}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"fita\",\n        \"label\": \"Fita\",\n        \"default\": \"ATTGC\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "    for base in fita.upper():\n        resultado += pares.get(base, \"?\")\n    pares = {\"A\": \"T\", \"T\": \"A\", \"C\": \"G\", \"G\": \"C\"}\n    return resultado\n    resultado = \"\"\ndef fita_complementar(fita):\n",
+      "solution_code": "def fita_complementar(fita):\n    pares = {\"A\": \"T\", \"T\": \"A\", \"C\": \"G\", \"G\": \"C\"}\n    resultado = \"\"\n    for base in fita.upper():\n        resultado += pares.get(base, \"?\")\n    return resultado\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`dicionario.get(chave, padrao)` evita erro com letras desconhecidas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O dicionário e o resultado vazio vêm antes do `for`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "def, pares, resultado, for, +=, return."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Fita simples",
+          "expression": "fita_complementar(\"ATTGC\")",
+          "expected": "TAACG"
+        },
+        {
+          "id": "t2",
+          "label": "Minúsculas",
+          "expression": "fita_complementar(\"atc\")",
+          "expected": "TAG"
+        },
+        {
+          "id": "t3",
+          "label": "Letra inválida",
+          "expression": "fita_complementar(\"AXG\")",
+          "expected": "T?C"
+        }
+      ],
+      "concepts": [
+        "dicionários",
+        "strings",
+        "biologia"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "nat-bacterias",
+      "title": "Colônia de bactérias",
+      "summary": "Crescimento exponencial com potência.",
+      "content_md": "### Desafio\nUma bactéria se divide em duas a cada **20 minutos**. Escreva `bacterias_apos(horas, inicial)`.\n\n### Regras\n- Em 1 hora são 3 divisões.\n- Total = inicial × 2 elevado ao número de divisões.\n- `**` é potência em Python.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A colônia cresce no laboratório.\",\n    \"success\": \"Crescimento calculado! Hora de lavar as mãos.\",\n    \"fail\": \"A colônia não bateu com o microscópio.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Quantas horas?\",\n    \"expression\": \"bacterias_apos({{horas}}, 1)\",\n    \"output\": \"number\",\n    \"max\": 4096,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"horas\",\n        \"label\": \"Horas\",\n        \"min\": 0,\n        \"max\": 6,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def bacterias_apos(horas, inicial):\n    return inicial * 2 * horas\n",
+      "solution_code": "def bacterias_apos(horas, inicial):\n    divisoes = horas * 3\n    return inicial * 2 ** divisoes\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Dobrar n vezes é multiplicar por `2 ** n`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Primeiro descubra quantas divisões cabem nas horas."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`inicial * 2 ** (horas * 3)`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "1 hora: 8 bactérias",
+          "expression": "bacterias_apos(1, 1)",
+          "expected": 8
+        },
+        {
+          "id": "t2",
+          "label": "2 horas começando com 10",
+          "expression": "bacterias_apos(2, 10)",
+          "expected": 640
+        },
+        {
+          "id": "t3",
+          "label": "Tempo zero",
+          "expression": "bacterias_apos(0, 5)",
+          "expected": 5
+        }
+      ],
+      "concepts": [
+        "potência",
+        "biologia"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "nat-pegada-carbono",
+      "title": "Pegada de carbono",
+      "summary": "Some emissões com pesos diferentes.",
+      "content_md": "### Desafio\nQuanto CO₂ você emite indo para a escola? Escreva `pegada_semanal(km_carro, km_onibus, km_bike)`.\n\n### Regras\n- Carro: 0.12 kg por km. Ônibus: 0.03 kg por km. Bicicleta: 0.\n- Arredonde para 2 casas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"No laboratório, a planta floresce com pegada baixa (menos de 5 kg).\",\n    \"success\": \"Cálculo certo. O planeta respira!\",\n    \"fail\": \"A conta de emissões não fechou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Monte a sua semana. A planta floresce abaixo de 5 kg.\",\n    \"expression\": \"pegada_semanal({{carro}}, {{onibus}}, {{bike}}) < 5\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"carro\",\n        \"label\": \"Carro (km)\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 5,\n        \"default\": 40\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"onibus\",\n        \"label\": \"Ônibus (km)\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 5,\n        \"default\": 20\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"bike\",\n        \"label\": \"Bike (km)\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 5,\n        \"default\": 10\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def pegada_semanal(km_carro, km_onibus, km_bike):\n    return 0\n",
+      "solution_code": "def pegada_semanal(km_carro, km_onibus, km_bike):\n    total = km_carro * 0.12 + km_onibus * 0.03 + km_bike * 0\n    return round(total, 2)\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Cada meio de transporte tem o seu fator de emissão."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Multiplique cada distância pelo fator e some."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`round(km_carro * 0.12 + km_onibus * 0.03, 2)`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Só carro",
+          "expression": "pegada_semanal(10, 0, 0)",
+          "expected": 1.2
+        },
+        {
+          "id": "t2",
+          "label": "Ônibus e bike",
+          "expression": "pegada_semanal(0, 100, 50)",
+          "expected": 3
+        },
+        {
+          "id": "t3",
+          "label": "Misturado",
+          "expression": "pegada_semanal(25, 10, 0)",
+          "expected": 3.3
+        }
+      ],
+      "concepts": [
+        "aritmética",
+        "meio ambiente"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "nat-ph-solucao",
+      "title": "Ácido, neutro ou básico?",
+      "summary": "Três faixas com `if`, `elif` e `else`.",
+      "content_md": "### Desafio\nNo laboratório de química, o medidor mostra o pH da solução. Complete `classificar_ph(ph)`.\n\n### Regras\n- Abaixo de 7: `\"ácida\"`.\n- Exatamente 7: `\"neutra\"`.\n- Acima de 7: `\"básica\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"O aquário de testes muda conforme a solução.\",\n    \"success\": \"Medição perfeita!\",\n    \"fail\": \"Solução classificada errado: a água turvou.\"\n  },\n  \"blocks\": {\n    \"template\": \"def classificar_ph(ph):\\n    if ph {{0}} 7:\\n        return \\\"ácida\\\"\\n    {{1}} ph == 7:\\n        return \\\"neutra\\\"\\n    {{2}}:\\n        return \\\"básica\\\"\\n\",\n    \"chips\": [\n      \"<\",\n      \"elif\",\n      \"else\",\n      \">\",\n      \"if not\",\n      \"<=\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mexa no pH.\",\n    \"expression\": \"classificar_ph({{ph}})\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"neutra\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"ph\",\n        \"label\": \"pH\",\n        \"min\": 0,\n        \"max\": 14,\n        \"step\": 0.5,\n        \"default\": 7\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def classificar_ph(ph):\n    if ph ___ 7:\n        return \"ácida\"\n    ___ ph == 7:\n        return \"neutra\"\n    ___:\n        return \"básica\"\n",
+      "solution_code": "def classificar_ph(ph):\n    if ph < 7:\n        return \"ácida\"\n    elif ph == 7:\n        return \"neutra\"\n    else:\n        return \"básica\"\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 5,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`else` não leva condição."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Ácido é **menor** que 7."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`<`, `elif` e `else`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Suco de limão",
+          "expression": "classificar_ph(3)",
+          "expected": "ácida"
+        },
+        {
+          "id": "t2",
+          "label": "Água pura",
+          "expression": "classificar_ph(7)",
+          "expected": "neutra"
+        },
+        {
+          "id": "t3",
+          "label": "Água sanitária",
+          "expression": "classificar_ph(12.5)",
+          "expected": "básica"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "química"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "nat-ano-bissexto",
+      "title": "Ano bissexto",
+      "summary": "Combine regras de divisibilidade.",
+      "content_md": "### Desafio\nA Terra leva cerca de 365,25 dias para dar a volta no Sol, por isso existe ano bissexto. Escreva `eh_bissexto(ano)`.\n\n### Regras\n- Divisível por 4 é bissexto...\n- ...exceto se for divisível por 100...\n- ...a não ser que também seja divisível por 400.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O calendário espacial confere o ano.\",\n    \"success\": \"Calendário alinhado com a órbita!\",\n    \"fail\": \"O calendário escorregou um dia.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha um ano.\",\n    \"expression\": \"eh_bissexto({{ano}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"ano\",\n        \"label\": \"Ano\",\n        \"min\": 1890,\n        \"max\": 2110,\n        \"step\": 1,\n        \"default\": 2024\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def eh_bissexto(ano):\n    return ano % 4 == 0\n",
+      "solution_code": "def eh_bissexto(ano):\n    return (ano % 4 == 0 and ano % 100 != 0) or ano % 400 == 0\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`ano % 4 == 0` testa divisibilidade."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Separe em: (divisível por 4 e não por 100) ou divisível por 400."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`(ano % 4 == 0 and ano % 100 != 0) or ano % 400 == 0`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "2024",
+          "expression": "eh_bissexto(2024)",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "2023",
+          "expression": "eh_bissexto(2023)",
+          "expected": false
+        },
+        {
+          "id": "t3",
+          "label": "1900: divisível por 100",
+          "expression": "eh_bissexto(1900)",
+          "expected": false
+        },
+        {
+          "id": "t4",
+          "label": "2000: divisível por 400",
+          "expression": "eh_bissexto(2000)",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "operadores lógicos",
+        "módulo"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "nat-energia-solar",
+      "title": "Energia solar",
+      "summary": "Multiplique fatores de uma instalação.",
+      "content_md": "### Desafio\nCada painel solar produz **0.4 kW** sob sol pleno, mas perde 20% na conversão. Escreva `energia_do_dia(paineis, horas_de_sol)` em kWh.\n\n### Regras\n- Energia = painéis × 0.4 × horas × 0.8.\n- Arredonde para 1 casa.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A energia dos painéis acende a lâmpada da casa.\",\n    \"success\": \"Casa movida a sol!\",\n    \"fail\": \"Faltou energia na conta.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Monte a instalação.\",\n    \"expression\": \"energia_do_dia({{paineis}}, {{horas}})\",\n    \"output\": \"number\",\n    \"max\": 40,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"paineis\",\n        \"label\": \"Painéis\",\n        \"min\": 0,\n        \"max\": 12,\n        \"step\": 1,\n        \"default\": 6\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"horas\",\n        \"label\": \"Horas de sol\",\n        \"min\": 0,\n        \"max\": 12,\n        \"step\": 1,\n        \"default\": 5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def energia_do_dia(paineis, horas_de_sol):\n    return paineis * horas_de_sol\n",
+      "solution_code": "def energia_do_dia(paineis, horas_de_sol):\n    return round(paineis * 0.4 * horas_de_sol * 0.8, 1)\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Perder 20% é ficar com 80%: multiplique por 0.8."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Multiplique os quatro fatores."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`round(paineis * 0.4 * horas_de_sol * 0.8, 1)`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "6 painéis, 5 horas",
+          "expression": "energia_do_dia(6, 5)",
+          "expected": 9.6
+        },
+        {
+          "id": "t2",
+          "label": "10 painéis, 4 horas",
+          "expression": "energia_do_dia(10, 4)",
+          "expected": 12.8
+        },
+        {
+          "id": "t3",
+          "label": "Dia sem sol",
+          "expression": "energia_do_dia(3, 0)",
+          "expected": 0
+        }
+      ],
+      "concepts": [
+        "aritmética",
+        "energia"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "nat-zona-de-treino",
+      "title": "Zona de treino",
+      "summary": "Calcule uma porcentagem e classifique.",
+      "content_md": "### Desafio\nO relógio de corrida estima a frequência máxima como **220 − idade**. Escreva `zona_de_treino(idade, bpm)`.\n\n### Regras\n- Abaixo de 60% da máxima: `\"leve\"`.\n- De 60% até abaixo de 80%: `\"moderada\"`.\n- 80% ou mais: `\"intensa\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O monitor mostra a zona do treino.\",\n    \"success\": \"Treino na zona certa!\",\n    \"fail\": \"O relógio errou a zona.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Simule o treino.\",\n    \"expression\": \"zona_de_treino({{idade}}, {{bpm}})\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"moderada\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"idade\",\n        \"label\": \"Idade\",\n        \"min\": 10,\n        \"max\": 80,\n        \"step\": 1,\n        \"default\": 20\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"bpm\",\n        \"label\": \"Batimentos\",\n        \"min\": 60,\n        \"max\": 200,\n        \"step\": 5,\n        \"default\": 140\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def zona_de_treino(idade, bpm):\n    return \"leve\"\n",
+      "solution_code": "def zona_de_treino(idade, bpm):\n    maxima = 220 - idade\n    percentual = bpm / maxima\n    if percentual < 0.6:\n        return \"leve\"\n    if percentual < 0.8:\n        return \"moderada\"\n    return \"intensa\"\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Calcule a máxima e a fração antes de classificar."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "80% exatos já é intensa: teste `< 0.8` para moderada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Dois `if` e um `return` final."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "100 bpm aos 20 anos (50%)",
+          "expression": "zona_de_treino(20, 100)",
+          "expected": "leve"
+        },
+        {
+          "id": "t2",
+          "label": "140 bpm aos 20 anos (70%)",
+          "expression": "zona_de_treino(20, 140)",
+          "expected": "moderada"
+        },
+        {
+          "id": "t3",
+          "label": "160 bpm aos 20 anos (80%)",
+          "expression": "zona_de_treino(20, 160)",
+          "expected": "intensa"
+        },
+        {
+          "id": "t4",
+          "label": "90 bpm aos 40 anos",
+          "expression": "zona_de_treino(40, 90)",
+          "expected": "leve"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "saúde"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "nat-media-movel",
+      "title": "Média móvel do clima",
+      "summary": "Percorra janelas de uma lista com fatias.",
+      "content_md": "### Desafio\nPara ver a tendência do clima sem o sobe e desce diário, os cientistas usam a **média móvel**: a média de cada janela de N dias seguidos. Monte a função.\n\n### Regras\n- `media_movel([20, 22, 24, 26], 2)` devolve `[21.0, 23.0, 25.0]`.\n- Arredonde cada média para 1 casa.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O painel mostra a tendência da temperatura.\",\n    \"success\": \"Tendência calculada!\",\n    \"fail\": \"As janelas saíram desalinhadas.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"def media_movel(valores, janela):\",\n      \"    medias = []\",\n      \"    for i in range(len(valores) - janela + 1):\",\n      \"        trecho = valores[i:i + janela]\",\n      \"        medias.append(round(sum(trecho) / janela, 1))\",\n      \"    return medias\"\n    ]\n  }\n}\n```",
+      "starter_code": "    return medias\n    medias = []\n    for i in range(len(valores) - janela + 1):\n        medias.append(round(sum(trecho) / janela, 1))\n        trecho = valores[i:i + janela]\ndef media_movel(valores, janela):\n",
+      "solution_code": "def media_movel(valores, janela):\n    medias = []\n    for i in range(len(valores) - janela + 1):\n        trecho = valores[i:i + janela]\n        medias.append(round(sum(trecho) / janela, 1))\n    return medias\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`lista[i:i + n]` pega n itens a partir de i."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O `trecho` é calculado dentro do `for`, antes do `append`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "def, medias = [], for, trecho, append, return."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Janela de 2 dias",
+          "expression": "media_movel([20, 22, 24, 26], 2)",
+          "expected": [
+            21,
+            23,
+            25
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Janela do tamanho da lista",
+          "expression": "media_movel([10, 20, 30], 3)",
+          "expected": [
+            20
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Lista menor que a janela",
+          "expression": "media_movel([5], 2)",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "fatiamento",
+        "laços",
+        "clima"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

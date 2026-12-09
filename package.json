@@ -1,6 +1,6 @@
 {
   "name": "codit",
-  "version": "0.1.50",
+  "version": "0.1.51",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -31,6 +31,7 @@
     "db:types": "supabase gen types typescript --local --schema public > scripts/db-types/database.generated.ts",
     "db:types:check": "npm run db:types && tsc -p scripts/db-types/tsconfig.json",
     "content:check": "node scripts/seed-content.mjs --dry-run",
+    "content:verify": "node scripts/verify-content.mjs",
     "content:seed": "node scripts/seed-content.mjs",
     "content:export": "node scripts/seed-content.mjs --export",
     "docs:stats": "node scripts/docs-stats.mjs"

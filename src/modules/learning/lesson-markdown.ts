@@ -1,3 +1,5 @@
+import { INTERACTION_FENCE } from "@/modules/learning/lesson-interaction";
+
 export type MarkdownInlineToken =
   | { type: "text"; value: string }
   | { type: "code"; value: string }
@@ -95,6 +97,10 @@ export function parseLessonMarkdown(raw: string): MarkdownBlock[] {
       }
       if (i < lines.length) {
         i += 1;
+      }
+      // Configuração da lição interativa: não é texto para o aluno.
+      if (language === INTERACTION_FENCE) {
+        continue;
       }
       blocks.push({
         type: "code",

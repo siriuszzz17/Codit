@@ -1,556 +1,636 @@
 {
   "slug": "python-fundamentos",
   "title": "Python na prática",
-  "description": "Continuação de Python: primeiros passos. São 12 desafios do básico ao intermediário, com listas, dicionários, recursão, matrizes e cifras, rodando direto no navegador.",
+  "description": "Continuação de Python. São 12 desafios com velocímetro, base de foguetes, placas de carro, robô aspirador, senhas, cifras secretas e mais, do básico ao intermediário.",
   "category": "programming",
   "level": "beginner",
   "difficulty": "beginner",
   "language": "python",
-  "estimated_minutes": 130,
+  "estimated_minutes": 127,
   "order_index": 10,
   "is_published": true,
   "lessons": [
     {
       "slug": "python-variaveis-e-print",
-      "title": "Variáveis, Tipos e Saída no Console",
-      "summary": "Declare variáveis tipadas em Python e imprima saída formatada no Web Worker Pyodide.",
-      "content_md": "## Variáveis e Tipos em Python\n\nDefina `nome` (string não vazia) e `idade` (inteiro positivo) e imprima uma saudação com `print(...)`.",
-      "starter_code": "nome = \"Codit\"\nidade = 20\nprint(f\"Olá, {nome}!\")\n",
-      "solution_code": "nome = \"Codit\"\nidade = 20\nprint(f\"Olá, {nome}! Idade: {idade}\")\n",
+      "title": "Velocidade média da viagem",
+      "summary": "Divida a distância pelo tempo e arredonde.",
+      "content_md": "### Desafio\nA família foi de carro para a praia. Com a distância (km) e o tempo (h), calcule a velocidade média em km/h.\n\n### Regras\n- Velocidade = distância ÷ tempo.\n- Arredonde para 1 casa decimal.\n- `/` divide com casas decimais; `//` corta as casas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Com a conta certa, o carro segue viagem.\",\n    \"success\": \"Boa viagem! Velocidade calculada certinho.\",\n    \"fail\": \"O carro freou: a velocidade não bateu.\"\n  },\n  \"blocks\": {\n    \"template\": \"def velocidade_media(distancia_km, tempo_h):\\n    velocidade = {{0}} {{1}} {{2}}\\n    return round(velocidade, 1)\\n\",\n    \"chips\": [\n      \"distancia_km\",\n      \"/\",\n      \"tempo_h\",\n      \"*\",\n      \"//\",\n      \"-\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Simule uma viagem.\",\n    \"expression\": \"velocidade_media({{distancia}}, {{tempo}})\",\n    \"output\": \"number\",\n    \"max\": 150,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"distancia\",\n        \"label\": \"Distância (km)\",\n        \"min\": 0,\n        \"max\": 600,\n        \"step\": 10,\n        \"default\": 240\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"tempo\",\n        \"label\": \"Tempo (h)\",\n        \"min\": 1,\n        \"max\": 10,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def velocidade_media(distancia_km, tempo_h):\n    velocidade = ___ ___ ___\n    return round(velocidade, 1)\n",
+      "solution_code": "def velocidade_media(distancia_km, tempo_h):\n    velocidade = distancia_km / tempo_h\n    return round(velocidade, 1)\n",
       "language": "python",
       "difficulty": "beginner",
-      "estimated_minutes": 8,
-      "xp_reward": 50,
-      "hints": [],
-      "test_cases": [],
-      "concepts": [
-        "strings"
-      ],
-      "assertions_json": [
-        {
-          "expression": "isinstance(nome, str) and len(nome.strip()) > 0",
-          "id": "var-nome",
-          "label": "Variável nome deve ser string não vazia"
-        },
-        {
-          "expression": "isinstance(idade, int) and idade > 0",
-          "id": "var-idade",
-          "label": "Variável idade deve ser inteiro positivo"
-        }
-      ],
-      "is_published": true
-    },
-    {
-      "slug": "python-listas-e-medias",
-      "title": "Listas e Cálculo de Média",
-      "summary": "Calcule a média aritmética de uma lista de notas usando sum() e len().",
-      "content_md": "## Listas e Funções Nativas\n\nImplemente `calcular_media(notas)` retornando a soma dividida pela quantidade de elementos.",
-      "starter_code": "def calcular_media(notas):\n    return sum(notas) / len(notas)\n\nmedia = calcular_media([8.0, 9.0, 10.0])\nprint(f\"Média: {media:.2f}\")\n",
-      "solution_code": "def calcular_media(notas):\n    return sum(notas) / len(notas)\n\nmedia = calcular_media([8.0, 9.0, 10.0])\nprint(f\"Média: {media:.2f}\")\n",
-      "language": "python",
-      "difficulty": "beginner",
-      "estimated_minutes": 12,
-      "xp_reward": 50,
-      "hints": [],
-      "test_cases": [],
-      "concepts": [
-        "listas",
-        "matematica"
-      ],
-      "assertions_json": [
-        {
-          "expression": "callable(calcular_media)",
-          "id": "fn-calcular-media",
-          "label": "Função calcular_media definida"
-        },
-        {
-          "expression": "abs(calcular_media([8, 9, 10]) - 9.0) < 1e-6",
-          "id": "media-correta",
-          "label": "calcular_media([8, 9, 10]) == 9.0"
-        }
-      ],
-      "is_published": true
-    },
-    {
-      "slug": "python-funcoes-e-condicionais",
-      "title": "Funções e Condicionais de Aprovação",
-      "summary": "Crie uma função condicional em Python para classificar notas de alunos.",
-      "content_md": "## Condicionais em Python\n\nImplemente `verificar_status(nota)` retornando `\"aprovado\"` para `nota >= 7.0` e `\"revisar\"` caso contrário.",
-      "starter_code": "def verificar_status(nota):\n    if nota >= 7.0:\n        return \"aprovado\"\n    return \"revisar\"\n\nprint(verificar_status(8.5))\n",
-      "solution_code": "def verificar_status(nota):\n    if nota >= 7.0:\n        return \"aprovado\"\n    return \"revisar\"\n\nprint(verificar_status(8.5))\n",
-      "language": "python",
-      "difficulty": "beginner",
-      "estimated_minutes": 15,
-      "xp_reward": 50,
-      "hints": [],
-      "test_cases": [],
-      "concepts": [
-        "condicionais",
-        "objetos"
-      ],
-      "assertions_json": [
-        {
-          "expression": "verificar_status(7.5) == 'aprovado'",
-          "id": "status-aprovado",
-          "label": "verificar_status(7.5) retorna aprovado"
-        },
-        {
-          "expression": "verificar_status(5.0) == 'revisar'",
-          "id": "status-revisar",
-          "label": "verificar_status(5.0) retorna revisar"
-        }
-      ],
-      "is_published": true
-    },
-    {
-      "slug": "python-strings-e-formatacao",
-      "title": "Strings e geração de @usuário",
-      "summary": "Normalize nomes com strip(), lower() e split() para montar um identificador @usuário.",
-      "content_md": "### Desafio\nImplemente `formatar_usuario(nome)` que recebe uma string e retorna um handle no formato `@nome.sobrenome`.\n\n### Regras\n- Remova espaços extras nas pontas e converta tudo para minúsculas.\n- Una as partes separadas por espaços usando ponto (`.`).\n- Se o nome vier vazio ou só com espaços, retorne `\"@estudante\"`.",
-      "starter_code": "def formatar_usuario(nome):\n    # Retorne \"@parte1.parte2\" ou \"@estudante\" se vazio\n    return \"@estudante\"\n",
-      "solution_code": "def formatar_usuario(nome):\n    partes = str(nome).strip().lower().split()\n    if not partes:\n        return \"@estudante\"\n    return \"@\" + \".\".join(partes)\n",
-      "language": "python",
-      "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 60,
+      "estimated_minutes": 6,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Em Python, texto.strip().lower().split() remove espaços extras, converte para minúsculas e divide em palavras.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`10 / 4` dá `2.5`; `10 // 4` dá `2`."
         },
         {
-          "content": "Verifique if not partes: return \"@estudante\". Caso contrário, junte as palavras com \".\".join(partes).",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "A distância vem antes da divisão."
         },
         {
-          "content": "Use partes = str(nome).strip().lower().split(); retorne \"@estudante\" se vazio ou \"@\" + \".\".join(partes).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`velocidade = distancia_km / tempo_h`"
         }
       ],
       "test_cases": [
         {
-          "expected": "@maria.silva",
-          "expression": "formatar_usuario(\"  Maria   Silva \")",
-          "id": "c1",
-          "label": "Formata nome composto com espaços extras"
+          "id": "t1",
+          "label": "150 km em 2 h",
+          "expression": "velocidade_media(150, 2)",
+          "expected": 75
         },
         {
-          "expected": "@octopy",
-          "expression": "formatar_usuario(\"Octopy\")",
-          "id": "c2",
-          "label": "Formata nome simples"
+          "id": "t2",
+          "label": "100 km em 3 h (tem casas decimais)",
+          "expression": "velocidade_media(100, 3)",
+          "expected": 33.3
         },
         {
-          "expected": "@estudante",
-          "expression": "formatar_usuario(\"   \")",
-          "id": "c3",
-          "label": "Usa fallback para texto vazio"
+          "id": "t3",
+          "label": "Carro parado",
+          "expression": "velocidade_media(0, 1)",
+          "expected": 0
+        }
+      ],
+      "concepts": [
+        "variáveis",
+        "aritmética"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-listas-e-medias",
+      "title": "Temperatura média da semana",
+      "summary": "Calcule a média de uma lista, cuidando da lista vazia.",
+      "content_md": "### Desafio\nA estação meteorológica da escola registrou a temperatura de cada dia. Escreva `media_temperaturas(temperaturas)`.\n\n### Regras\n- Média = soma ÷ quantidade.\n- Arredonde para 1 casa decimal.\n- Lista vazia devolve `0.0` (sem dividir por zero!).\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O painel mostra a média quando a conta estiver certa.\",\n    \"success\": \"Média calculada! Relatório do clima enviado.\",\n    \"fail\": \"Alarme no painel: a média saiu errada.\"\n  }\n}\n```",
+      "starter_code": "def media_temperaturas(temperaturas):\n    # sum() soma e len() conta\n    return 0.0\n",
+      "solution_code": "def media_temperaturas(temperaturas):\n    if len(temperaturas) == 0:\n        return 0.0\n    return round(sum(temperaturas) / len(temperaturas), 1)\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Dividir por `len([])` dá erro: trate a lista vazia antes."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`if len(temperaturas) == 0: return 0.0`"
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`round(sum(temperaturas) / len(temperaturas), 1)`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três dias",
+          "expression": "media_temperaturas([20, 22, 24])",
+          "expected": 22
+        },
+        {
+          "id": "t2",
+          "label": "Com casas decimais",
+          "expression": "media_temperaturas([18.5, 21])",
+          "expected": 19.8
+        },
+        {
+          "id": "t3",
+          "label": "Semana sem registros",
+          "expression": "media_temperaturas([])",
+          "expected": 0
+        }
+      ],
+      "concepts": [
+        "listas",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-funcoes-e-condicionais",
+      "title": "Pode decolar?",
+      "summary": "Combine duas condições para liberar o lançamento.",
+      "content_md": "### Desafio\nA torre de controle só libera o foguete com **pelo menos 80% de combustível** e **vento abaixo de 40 km/h**. Escreva `pode_decolar(combustivel, vento_kmh)`.\n\n### Regras\n- Retorne `True` só quando as duas condições forem verdadeiras.\n- 80% de combustível já basta; 40 km/h de vento já é demais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"Ajuste combustível e vento no laboratório e veja a torre decidir.\",\n    \"success\": \"Lançamento liberado. Decolagem!\",\n    \"fail\": \"Lançamento abortado na plataforma.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Prepare o lançamento.\",\n    \"expression\": \"pode_decolar({{combustivel}}, {{vento}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"combustivel\",\n        \"label\": \"Combustível (%)\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 5,\n        \"default\": 60\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"vento\",\n        \"label\": \"Vento (km/h)\",\n        \"min\": 0,\n        \"max\": 80,\n        \"step\": 5,\n        \"default\": 20\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def pode_decolar(combustivel, vento_kmh):\n    return False\n",
+      "solution_code": "def pode_decolar(combustivel, vento_kmh):\n    return combustivel >= 80 and vento_kmh < 40\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`>=` inclui o limite; `<` não inclui."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Junte as duas comparações com `and`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return combustivel >= 80 and vento_kmh < 40`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Tanque cheio e pouco vento",
+          "expression": "pode_decolar(90, 10)",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Nos limites",
+          "expression": "pode_decolar(80, 39)",
+          "expected": true
+        },
+        {
+          "id": "t3",
+          "label": "Combustível insuficiente",
+          "expression": "pode_decolar(79, 10)",
+          "expected": false
+        },
+        {
+          "id": "t4",
+          "label": "Vento forte demais",
+          "expression": "pode_decolar(95, 40)",
+          "expected": false
         }
       ],
       "concepts": [
         "condicionais",
-        "strings"
+        "operadores lógicos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-strings-e-formatacao",
+      "title": "Placa do carro",
+      "summary": "Limpe e formate um texto digitado.",
+      "content_md": "### Desafio\nNo estacionamento, cada um digita a placa de um jeito: com espaço, hífen ou letra minúscula. Padronize com `formatar_placa(texto)`.\n\n### Regras\n- Tire espaços e hífens.\n- Deixe tudo maiúsculo.\n- Devolva as 3 primeiras letras, um hífen e o resto: `\"ABC-1D23\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Digite uma placa no laboratório e veja a cancela liberar.\",\n    \"success\": \"Placa reconhecida, pode passar!\",\n    \"fail\": \"Placa não reconhecida. O carro parou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma placa do jeito que quiser.\",\n    \"expression\": \"formatar_placa({{placa}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"placa\",\n        \"label\": \"Placa digitada\",\n        \"default\": \"abc 1d23\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def formatar_placa(texto):\n    # replace, upper e fatias [:3] e [3:]\n    return texto\n",
+      "solution_code": "def formatar_placa(texto):\n    limpo = texto.replace(\" \", \"\").replace(\"-\", \"\").upper()\n    return limpo[:3] + \"-\" + limpo[3:]\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`texto.upper()` deixa maiúsculo e `texto.replace(\" \", \"\")` tira espaços."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`limpo[:3]` pega as 3 primeiras letras; `limpo[3:]`, o resto."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return limpo[:3] + \"-\" + limpo[3:]`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Tudo minúsculo e junto",
+          "expression": "formatar_placa(\"abc1d23\")",
+          "expected": "ABC-1D23"
+        },
+        {
+          "id": "t2",
+          "label": "Já formatada",
+          "expression": "formatar_placa(\"ABC-1D23\")",
+          "expected": "ABC-1D23"
+        },
+        {
+          "id": "t3",
+          "label": "Com espaços",
+          "expression": "formatar_placa(\" bra 2e19 \")",
+          "expected": "BRA-2E19"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "fatiamento"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "python-lacos-e-pares",
-      "title": "Laços e soma de números pares",
-      "summary": "Percorra uma lista de inteiros somando apenas os valores divisíveis por 2.",
-      "content_md": "### Desafio\nImplemente `somar_pares(numeros)` que recebe uma lista de números inteiros e retorna a soma apenas dos números pares.\n\n### Regras\n- Um número `n` é par quando `n % 2 == 0`.\n- Se a lista estiver vazia ou não tiver pares, retorne `0`.",
-      "starter_code": "def somar_pares(numeros):\n    # Some apenas os números pares da lista\n    return 0\n",
-      "solution_code": "def somar_pares(numeros):\n    return sum(n for n in numeros if n % 2 == 0)\n",
+      "title": "Robô aspirador das salas pares",
+      "summary": "Use `for`, `range` e `%` para filtrar números.",
+      "content_md": "### Desafio\nO robô aspirador do escritório limpa só as salas de número par hoje. Monte a função que lista essas salas.\n\n### Regras\n- As salas vão de 1 até `total_salas`.\n- `numero % 2 == 0` diz se o número é par.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô sai da base quando a lista estiver certa.\",\n    \"success\": \"Salas pares limpas e robô de volta à base!\",\n    \"fail\": \"O robô bateu na caixa: a lista saiu errada.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"def salas_para_limpar(total_salas):\",\n      \"    salas = []\",\n      \"    for numero in range(1, total_salas + 1):\",\n      \"        if numero % 2 == 0:\",\n      \"            salas.append(numero)\",\n      \"    return salas\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Quantas salas tem o andar? O robô mostra quantas vai limpar.\",\n    \"expression\": \"len(salas_para_limpar({{salas}}))\",\n    \"output\": \"number\",\n    \"max\": 10,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"salas\",\n        \"label\": \"Total de salas\",\n        \"min\": 0,\n        \"max\": 20,\n        \"step\": 1,\n        \"default\": 7\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "    return salas\n    salas = []\n            salas.append(numero)\ndef salas_para_limpar(total_salas):\n        if numero % 2 == 0:\n    for numero in range(1, total_salas + 1):\n",
+      "solution_code": "def salas_para_limpar(total_salas):\n    salas = []\n    for numero in range(1, total_salas + 1):\n        if numero % 2 == 0:\n            salas.append(numero)\n    return salas\n",
       "language": "python",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 70,
+      "estimated_minutes": 8,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "O operador de resto % verifica divisibilidade: n % 2 == 0 indica número par.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`range(1, n + 1)` vai de 1 até n."
         },
         {
-          "content": "Você pode usar um laço for com acumulador total = 0 ou sum(n for n in numeros if n % 2 == 0).",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "O `append` fica dentro do `if`, que fica dentro do `for`."
         },
         {
-          "content": "Retorne sum(n for n in numeros if n % 2 == 0).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "def, salas = [], for, if, append, return."
         }
       ],
       "test_cases": [
         {
-          "expected": 12,
-          "expression": "somar_pares([1, 2, 3, 4, 5, 6])",
-          "id": "c1",
-          "label": "Soma pares misturados com ímpares"
+          "id": "t1",
+          "label": "Seis salas",
+          "expression": "salas_para_limpar(6)",
+          "expected": [
+            2,
+            4,
+            6
+          ]
         },
         {
-          "expected": -2,
-          "expression": "somar_pares([-4, -3, 2, 7])",
-          "id": "c2",
-          "label": "Inclui pares negativos"
+          "id": "t2",
+          "label": "Sete salas",
+          "expression": "salas_para_limpar(7)",
+          "expected": [
+            2,
+            4,
+            6
+          ]
         },
         {
-          "expected": 0,
-          "expression": "somar_pares([1, 3, 5])",
-          "id": "c3",
-          "label": "Retorna 0 para lista sem pares"
+          "id": "t3",
+          "label": "Só a sala 1",
+          "expression": "salas_para_limpar(1)",
+          "expected": []
         }
       ],
       "concepts": [
-        "condicionais",
-        "lacos",
-        "listas",
-        "matematica"
+        "laços",
+        "range",
+        "listas"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "python-dicionarios-e-contagem",
-      "title": "Dicionários e contagem de vogais",
-      "summary": "Construa um dicionário contabilizando cada vogal (a, e, i, o, u) em um texto.",
-      "content_md": "### Desafio\nImplemente `contar_vogais(texto)` que retorna um dicionário com as chaves `\"a\"`, `\"e\"`, `\"i\"`, `\"o\"` e `\"u\"` contendo a quantidade de ocorrências de cada vogal no texto.\n\n### Regras\n- Ignore a diferença entre maiúsculas e minúsculas.\n- Todas as 5 chaves devem estar presentes no dicionário, mesmo com valor `0`.",
-      "starter_code": "def contar_vogais(texto):\n    # Retorne {\"a\": ..., \"e\": ..., \"i\": ..., \"o\": ..., \"u\": ...}\n    return {\"a\": 0, \"e\": 0, \"i\": 0, \"o\": 0, \"u\": 0}\n",
-      "solution_code": "def contar_vogais(texto):\n    contagem = {\"a\": 0, \"e\": 0, \"i\": 0, \"o\": 0, \"u\": 0}\n    for ch in str(texto).lower():\n        if ch in contagem:\n            contagem[ch] += 1\n    return contagem\n",
+      "title": "Música da festa",
+      "summary": "Conte votos e escolha a mais votada.",
+      "content_md": "### Desafio\nA turma votou na música da festa. Escreva `musica_vencedora(votos)` para anunciar a mais votada.\n\n### Regras\n- `votos` é uma lista de nomes de músicas.\n- Em caso de empate, vence a que vem primeiro em ordem alfabética.\n- Sem votos, devolva `\"\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"O som começa quando a vencedora for anunciada.\",\n    \"success\": \"Aumenta o som! A turma aprovou.\",\n    \"fail\": \"Tocou a música errada e a pista esvaziou.\"\n  }\n}\n```",
+      "starter_code": "def musica_vencedora(votos):\n    contagem = {}\n    # conte os votos e escolha a vencedora\n    return \"\"\n",
+      "solution_code": "def musica_vencedora(votos):\n    contagem = {}\n    for musica in votos:\n        contagem[musica] = contagem.get(musica, 0) + 1\n    vencedora = \"\"\n    maior = 0\n    for musica in sorted(contagem):\n        if contagem[musica] > maior:\n            maior = contagem[musica]\n            vencedora = musica\n    return vencedora\n",
       "language": "python",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 90,
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "Inicializar o dicionário com as 5 vogais zeradas garante que todas as chaves existam no resultado.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Primeiro conte tudo num dicionário; depois procure o maior valor."
         },
         {
-          "content": "Percorra for ch in texto.lower(): e faça if ch in contagem: contagem[ch] += 1.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Percorrer `sorted(contagem)` resolve o empate: a primeira em ordem alfabética ganha."
         },
         {
-          "content": "Crie contagem = {\"a\": 0, \"e\": 0, \"i\": 0, \"o\": 0, \"u\": 0}, percorra str(texto).lower() e incremente quando ch in contagem.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Troque a vencedora só quando `contagem[musica] > maior` (maior estrito)."
         }
       ],
       "test_cases": [
         {
-          "expected": {
-            "a": 1,
-            "e": 0,
-            "i": 2,
-            "o": 2,
-            "u": 0
-          },
-          "expression": "contar_vogais(\"Codit Python AI\")",
-          "id": "c1",
-          "label": "Conta vogais em maiúsculas e minúsculas"
+          "id": "t1",
+          "label": "Forró com 2 votos",
+          "expression": "musica_vencedora([\"Forró\", \"Pop\", \"Forró\"])",
+          "expected": "Forró"
         },
         {
-          "expected": {
-            "a": 0,
-            "e": 0,
-            "i": 0,
-            "o": 0,
-            "u": 0
-          },
-          "expression": "contar_vogais(\"rhythm\")",
-          "id": "c2",
-          "label": "Retorna tudo zerado para texto sem vogais"
+          "id": "t2",
+          "label": "Empate: ordem alfabética",
+          "expression": "musica_vencedora([\"Samba\", \"Axé\"])",
+          "expected": "Axé"
         },
         {
-          "expected": {
-            "a": 2,
-            "e": 2,
-            "i": 2,
-            "o": 2,
-            "u": 2
-          },
-          "expression": "contar_vogais(\"aeiouAEIOU\")",
-          "id": "c3",
-          "label": "Conta vogais repetidas corretamente"
+          "id": "t3",
+          "label": "Ninguém votou",
+          "expression": "musica_vencedora([])",
+          "expected": ""
         }
       ],
       "concepts": [
-        "condicionais",
-        "lacos",
-        "objetos",
-        "strings"
+        "dicionários",
+        "contagem"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "python-compreensao-e-filtro",
-      "title": "List comprehension e filtro estatístico",
-      "summary": "Use list comprehension para filtrar valores estritamente acima da média da lista.",
-      "content_md": "### Desafio\nImplemente `filtrar_acima_da_media(numeros)` que retorna uma nova lista contendo apenas os valores estritamente maiores que a média aritmética da lista.\n\n### Regras\n- Preserve a ordem original dos elementos.\n- Se a lista estiver vazia, retorne `[]`.",
-      "starter_code": "def filtrar_acima_da_media(numeros):\n    # Retorne apenas os valores estritamente maiores que a média\n    return []\n",
-      "solution_code": "def filtrar_acima_da_media(numeros):\n    if not numeros:\n        return []\n    media = sum(numeros) / len(numeros)\n    return [n for n in numeros if n > media]\n",
+      "title": "Frutas maduras",
+      "summary": "Filtre e transforme numa linha com list comprehension.",
+      "content_md": "### Desafio\nO sensor da horta dá uma nota de maturidade (0 a 10) para cada fruta. Liste o **nome** das que têm nota **7 ou mais**.\n\n### Regras\n- Cada fruta é um dicionário: `{\"nome\": \"manga\", \"maturidade\": 8}`.\n- Mantenha a ordem original.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A planta floresce quando a colheita estiver certa.\",\n    \"success\": \"Colheita perfeita!\",\n    \"fail\": \"Colheu fruta verde: a planta murchou.\"\n  },\n  \"blocks\": {\n    \"template\": \"def frutas_maduras(frutas):\\n    return [{{0}} for fruta in frutas if fruta[\\\"maturidade\\\"] {{1}} 7]\\n\",\n    \"chips\": [\n      \"fruta[\\\"nome\\\"]\",\n      \">=\",\n      \"fruta\",\n      \">\",\n      \"frutas\",\n      \"==\"\n    ]\n  }\n}\n```",
+      "starter_code": "def frutas_maduras(frutas):\n    return [___ for fruta in frutas if fruta[\"maturidade\"] ___ 7]\n",
+      "solution_code": "def frutas_maduras(frutas):\n    return [fruta[\"nome\"] for fruta in frutas if fruta[\"maturidade\"] >= 7]\n",
       "language": "python",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 100,
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "List comprehensions ([n for n in numeros if ...]) filtram listas em uma linha mantendo a ordem.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`[expressao for item in lista if condicao]` filtra e transforma ao mesmo tempo."
         },
         {
-          "content": "Primeiro trate if not numeros: return []. Depois calcule media = sum(numeros) / len(numeros).",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Queremos o nome, não o dicionário inteiro."
         },
         {
-          "content": "Se numeros for vazia retorne []; senão calcule a média e retorne [n for n in numeros if n > media].",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`[fruta[\"nome\"] for fruta in frutas if fruta[\"maturidade\"] >= 7]`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Só a manga está madura",
+          "expression": "frutas_maduras([{\"nome\": \"manga\", \"maturidade\": 8}, {\"nome\": \"caju\", \"maturidade\": 3}])",
           "expected": [
-            10,
-            12
-          ],
-          "expression": "filtrar_acima_da_media([10, 4, 8, 6, 12])",
-          "id": "c1",
-          "label": "Filtra valores acima da média mantendo a ordem"
+            "manga"
+          ]
         },
         {
-          "expected": [],
-          "expression": "filtrar_acima_da_media([5, 5, 5])",
-          "id": "c2",
-          "label": "Retorna vazio quando todos os valores são iguais"
+          "id": "t2",
+          "label": "Nota 7 já conta",
+          "expression": "frutas_maduras([{\"nome\": \"uva\", \"maturidade\": 7}])",
+          "expected": [
+            "uva"
+          ]
         },
         {
-          "expected": [],
-          "expression": "filtrar_acima_da_media([])",
-          "id": "c3",
-          "label": "Retorna vazio para lista vazia"
+          "id": "t3",
+          "label": "Horta vazia",
+          "expression": "frutas_maduras([])",
+          "expected": []
         }
       ],
       "concepts": [
-        "condicionais",
-        "lacos",
-        "listas",
-        "matematica"
+        "list comprehension",
+        "dicionários"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "python-validacao-de-senha",
-      "title": "Validação de força de senha",
-      "summary": "Verifique comprimento mínimo e presença de maiúscula, minúscula e dígito usando any().",
-      "content_md": "### Desafio\nImplemente `senha_forte(senha)` que retorna `True` se a senha atender a todos os critérios de segurança e `False` caso contrário.\n\n### Regras\n- Deve ter pelo menos `8` caracteres.\n- Deve conter ao menos uma letra maiúscula (`c.isupper()`).\n- Deve conter ao menos uma letra minúscula (`c.islower()`).\n- Deve conter ao menos um dígito numérico (`c.isdigit()`).",
-      "starter_code": "def senha_forte(senha):\n    # Retorne True se atender aos 4 critérios de segurança\n    return False\n",
-      "solution_code": "def senha_forte(senha):\n    if not isinstance(senha, str) or len(senha) < 8:\n        return False\n    tem_maiuscula = any(c.isupper() for c in senha)\n    tem_minuscula = any(c.islower() for c in senha)\n    tem_digito = any(c.isdigit() for c in senha)\n    return tem_maiuscula and tem_minuscula and tem_digito\n",
+      "title": "Senha forte do aplicativo",
+      "summary": "Confira várias regras num texto.",
+      "content_md": "### Desafio\nO aplicativo do banco só aceita senha forte. Escreva `senha_forte(senha)`.\n\n### Regras\n- Pelo menos 8 caracteres.\n- Pelo menos um número, uma letra maiúscula e uma minúscula.\n- `caractere.isdigit()`, `.isupper()` e `.islower()` ajudam.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"Teste senhas no laboratório: só as fortes abrem o cofre.\",\n    \"success\": \"Validação completa! Cofre protegido.\",\n    \"fail\": \"Uma senha fraca passou (ou uma forte foi barrada).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Crie uma senha.\",\n    \"expression\": \"senha_forte({{senha}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"senha\",\n        \"label\": \"Senha\",\n        \"default\": \"codit2026\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def senha_forte(senha):\n    return False\n",
+      "solution_code": "def senha_forte(senha):\n    if len(senha) < 8:\n        return False\n    tem_numero = any(c.isdigit() for c in senha)\n    tem_maiuscula = any(c.isupper() for c in senha)\n    tem_minuscula = any(c.islower() for c in senha)\n    return tem_numero and tem_maiuscula and tem_minuscula\n",
       "language": "python",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 120,
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "A função nativa any() retorna True assim que encontra o primeiro caractere que satisfaz a condição.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`any(...)` devolve `True` se algum item cumprir a condição."
         },
         {
-          "content": "Verifique len(senha) >= 8 e combine any(c.isupper() ...), any(c.islower() ...) e any(c.isdigit() ...).",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Cheque o tamanho primeiro e saia cedo com `return False`."
         },
         {
-          "content": "Retorne len(senha) >= 8 and any(c.isupper() for c in senha) and any(c.islower() for c in senha) and any(c.isdigit() for c in senha).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`any(c.isdigit() for c in senha)` e o mesmo para maiúscula e minúscula."
         }
       ],
       "test_cases": [
         {
-          "expected": true,
+          "id": "t1",
+          "label": "Forte",
           "expression": "senha_forte(\"Codit2026\")",
-          "id": "c1",
-          "label": "Aceita senha com 8+ caracteres, maiúscula, minúscula e dígito"
+          "expected": true
         },
         {
-          "expected": false,
-          "expression": "senha_forte(\"Codit26\")",
-          "id": "c2",
-          "label": "Rejeita senha curta com menos de 8 caracteres"
-        },
-        {
-          "expected": false,
-          "expression": "senha_forte(\"CoditForte\")",
-          "id": "c3",
-          "label": "Rejeita senha sem dígito numérico"
-        },
-        {
-          "expected": false,
+          "id": "t2",
+          "label": "Sem maiúscula",
           "expression": "senha_forte(\"codit2026\")",
-          "id": "c4",
-          "label": "Rejeita senha sem letra maiúscula"
+          "expected": false
+        },
+        {
+          "id": "t3",
+          "label": "Sem minúscula",
+          "expression": "senha_forte(\"CODIT2026\")",
+          "expected": false
+        },
+        {
+          "id": "t4",
+          "label": "Sem número",
+          "expression": "senha_forte(\"CoditCodit\")",
+          "expected": false
+        },
+        {
+          "id": "t5",
+          "label": "Curta demais",
+          "expression": "senha_forte(\"Cd2\")",
+          "expected": false
         }
       ],
       "concepts": [
-        "condicionais",
-        "lacos",
-        "strings"
+        "strings",
+        "validação"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "python-recursao-fatorial",
-      "title": "Recursão: fatorial",
-      "summary": "Uma função que chama a si mesma até chegar no caso base.",
-      "content_md": "### Desafio\nImplemente `fatorial(n)` de forma **recursiva**: `fatorial(0)` e `fatorial(1)` valem `1`, e `fatorial(n) = n * fatorial(n - 1)`.",
-      "starter_code": "def fatorial(n):\n    # Caso base primeiro, depois a chamada recursiva\n    pass\n",
-      "solution_code": "def fatorial(n):\n    if n <= 1:\n        return 1\n    return n * fatorial(n - 1)\n",
+      "title": "Livros na estante",
+      "summary": "Resolva com uma função que chama a si mesma.",
+      "content_md": "### Desafio\nDe quantas formas diferentes dá para arrumar **n** livros numa prateleira? A resposta é o **fatorial**: `3! = 3 × 2 × 1 = 6`. Escreva `formas_de_arrumar(n)` usando recursão.\n\n### Regras\n- `formas_de_arrumar(0)` e `formas_de_arrumar(1)` devolvem 1.\n- Para n maior: `n * formas_de_arrumar(n - 1)`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Cada teste aprovado coloca uma tábua na ponte.\",\n    \"success\": \"Ponte completa! O carro atravessou.\",\n    \"fail\": \"Faltou tábua e uma delas caiu no rio.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Quantos livros na prateleira?\",\n    \"expression\": \"formas_de_arrumar({{livros}})\",\n    \"output\": \"number\",\n    \"max\": 5040,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"livros\",\n        \"label\": \"Livros\",\n        \"min\": 0,\n        \"max\": 7,\n        \"step\": 1,\n        \"default\": 4\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def formas_de_arrumar(n):\n    # caso base primeiro!\n    return 0\n",
+      "solution_code": "def formas_de_arrumar(n):\n    if n <= 1:\n        return 1\n    return n * formas_de_arrumar(n - 1)\n",
       "language": "python",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 90,
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "Toda recursão precisa de um caso base que para as chamadas.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Recursão precisa de um caso base que não chama a função de novo."
         },
         {
-          "content": "if n <= 1: return 1",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "O caso base é `n <= 1`."
         },
         {
-          "content": "return n * fatorial(n - 1) depois do caso base.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`return n * formas_de_arrumar(n - 1)`"
         }
       ],
       "test_cases": [
         {
-          "expected": 120,
-          "expression": "fatorial(5)",
-          "id": "c1",
-          "label": "Fatorial de 5"
+          "id": "t1",
+          "label": "Nenhum livro: 1 forma",
+          "expression": "formas_de_arrumar(0)",
+          "expected": 1
         },
         {
-          "expected": 1,
-          "expression": "fatorial(0)",
-          "id": "c2",
-          "label": "Caso base"
+          "id": "t2",
+          "label": "Um livro",
+          "expression": "formas_de_arrumar(1)",
+          "expected": 1
         },
         {
-          "expected": 3628800,
-          "expression": "fatorial(10)",
-          "id": "c3",
-          "label": "Fatorial de 10"
+          "id": "t3",
+          "label": "Três livros",
+          "expression": "formas_de_arrumar(3)",
+          "expected": 6
+        },
+        {
+          "id": "t4",
+          "label": "Cinco livros",
+          "expression": "formas_de_arrumar(5)",
+          "expected": 120
         }
       ],
       "concepts": [
-        "recursao",
-        "matematica"
+        "recursão",
+        "funções"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "python-palavra-mais-frequente",
-      "title": "Palavra mais frequente",
-      "summary": "Conte palavras com um dicionário e desempate pela primeira que apareceu.",
-      "content_md": "### Desafio\nImplemente `palavra_mais_frequente(texto)` que retorna, em minúsculas, a palavra que mais aparece no texto.\n\n### Regras\n- Separe as palavras por espaço com `texto.split()`.\n- Ignore maiúsculas/minúsculas.\n- Em caso de empate, vence a que apareceu primeiro.",
-      "starter_code": "def palavra_mais_frequente(texto):\n    contagem = {}\n    # Conte e escolha a vencedora\n    return \"\"\n",
-      "solution_code": "def palavra_mais_frequente(texto):\n    contagem = {}\n    for palavra in texto.lower().split():\n        contagem[palavra] = contagem.get(palavra, 0) + 1\n    melhor = \"\"\n    for palavra, total in contagem.items():\n        if melhor == \"\" or total > contagem[melhor]:\n            melhor = palavra\n    return melhor\n",
+      "title": "Hashtag do dia",
+      "summary": "Encontre a palavra mais repetida num texto.",
+      "content_md": "### Desafio\nO mural da escola recebe vários posts. Descubra a hashtag mais usada com `hashtag_do_dia(posts)`.\n\n### Regras\n- Hashtag é toda palavra que começa com `#`.\n- Ignore maiúsculas: `#Feira` e `#feira` são a mesma (devolva em minúsculas).\n- Empate: vence a que apareceu primeiro.\n- Sem hashtags, devolva `\"\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Os posts passam pela esteira e caem no cesto da hashtag certa.\",\n    \"success\": \"Hashtag do dia anunciada!\",\n    \"fail\": \"Um post caiu fora do cesto.\"\n  }\n}\n```",
+      "starter_code": "def hashtag_do_dia(posts):\n    return \"\"\n",
+      "solution_code": "def hashtag_do_dia(posts):\n    contagem = {}\n    ordem = []\n    for post in posts:\n        for palavra in post.split():\n            if palavra.startswith(\"#\"):\n                tag = palavra.lower()\n                if tag not in contagem:\n                    contagem[tag] = 0\n                    ordem.append(tag)\n                contagem[tag] += 1\n    vencedora = \"\"\n    for tag in ordem:\n        if vencedora == \"\" or contagem[tag] > contagem[vencedora]:\n            vencedora = tag\n    return vencedora\n",
       "language": "python",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 100,
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
       "hints": [
         {
-          "content": "Dicionários em Python preservam a ordem de inserção: útil para desempatar.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`texto.split()` quebra o texto em palavras."
         },
         {
-          "content": "contagem[palavra] = contagem.get(palavra, 0) + 1 para cada palavra.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Guarde a ordem em que cada tag apareceu para desempatar."
         },
         {
-          "content": "Percorra contagem.items() e troque a vencedora só quando o total for estritamente maior.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Troque a vencedora só quando a contagem for estritamente maior."
         }
       ],
       "test_cases": [
         {
-          "expected": "o",
-          "expression": "palavra_mais_frequente(\"o gato e o rato e o queijo\")",
-          "id": "c1",
-          "label": "Uma vencedora"
+          "id": "t1",
+          "label": "Maiúsculas não importam",
+          "expression": "hashtag_do_dia([\"Hoje tem #feira\", \"Vamos na #Feira cedo\", \"#jogo à tarde\"])",
+          "expected": "#feira"
         },
         {
-          "expected": "python",
-          "expression": "palavra_mais_frequente(\"Python python JS\")",
-          "id": "c2",
-          "label": "Ignora maiúsculas"
+          "id": "t2",
+          "label": "Empate: a primeira que apareceu",
+          "expression": "hashtag_do_dia([\"#a #b\", \"#b #a\"])",
+          "expected": "#a"
         },
         {
-          "expected": "azul",
-          "expression": "palavra_mais_frequente(\"azul verde azul verde\")",
-          "id": "c3",
-          "label": "Empate: a primeira vence"
+          "id": "t3",
+          "label": "Nenhuma hashtag",
+          "expression": "hashtag_do_dia([\"sem tags aqui\"])",
+          "expected": ""
         }
       ],
       "concepts": [
         "strings",
-        "objetos"
+        "dicionários",
+        "contagem"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "python-matriz-transposta",
-      "title": "Transpor uma matriz",
-      "summary": "Troque linhas por colunas em uma lista de listas.",
-      "content_md": "### Desafio\nImplemente `transpor(matriz)` que recebe uma lista de listas (todas do mesmo tamanho) e retorna a matriz transposta: a linha `i` vira a coluna `i`.\n\n### Exemplo\n`transpor([[1, 2, 3], [4, 5, 6]])` retorna `[[1, 4], [2, 5], [3, 6]]`.",
-      "starter_code": "def transpor(matriz):\n    # Monte uma nova lista de listas\n    return []\n",
-      "solution_code": "def transpor(matriz):\n    if not matriz:\n        return []\n    return [[linha[i] for linha in matriz] for i in range(len(matriz[0]))]\n",
+      "title": "Girar a tabela de horários",
+      "summary": "Transforme linhas em colunas (matriz transposta).",
+      "content_md": "### Desafio\nA tabela de horários está com os dias nas linhas e as aulas nas colunas. A coordenação quer o contrário. Escreva `girar_tabela(tabela)`.\n\n### Regras\n- A linha `i` da resposta é a coluna `i` da tabela original.\n- `[[1, 2, 3], [4, 5, 6]]` vira `[[1, 4], [2, 5], [3, 6]]`.\n- Tabela vazia devolve `[]`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô percorre a grade quando a tabela girar certo.\",\n    \"success\": \"Tabela girada! O robô chegou na base.\",\n    \"fail\": \"O robô se perdeu na grade.\"\n  }\n}\n```",
+      "starter_code": "def girar_tabela(tabela):\n    return []\n",
+      "solution_code": "def girar_tabela(tabela):\n    if not tabela:\n        return []\n    colunas = len(tabela[0])\n    return [[linha[i] for linha in tabela] for i in range(colunas)]\n",
       "language": "python",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 100,
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
       "hints": [
         {
-          "content": "A coluna i da matriz original é a lista com o elemento i de cada linha.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Para cada coluna `i`, pegue `linha[i]` de todas as linhas."
         },
         {
-          "content": "[linha[i] for linha in matriz] monta a coluna i.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Duas list comprehensions, uma dentro da outra."
         },
         {
-          "content": "return [[linha[i] for linha in matriz] for i in range(len(matriz[0]))] (cuide da matriz vazia).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`[[linha[i] for linha in tabela] for i in range(len(tabela[0]))]`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "2 linhas, 3 colunas",
+          "expression": "girar_tabela([[1, 2, 3], [4, 5, 6]])",
           "expected": [
             [
               1,
@@ -564,91 +644,92 @@
               3,
               6
             ]
-          ],
-          "expression": "transpor([[1, 2, 3], [4, 5, 6]])",
-          "id": "c1",
-          "label": "2 x 3"
+          ]
         },
         {
+          "id": "t2",
+          "label": "Uma linha só",
+          "expression": "girar_tabela([[\"mat\", \"port\"]])",
           "expected": [
             [
-              1,
-              3
+              "mat"
             ],
             [
-              2,
-              4
+              "port"
             ]
-          ],
-          "expression": "transpor([[1, 2], [3, 4]])",
-          "id": "c2",
-          "label": "Quadrada"
+          ]
         },
         {
-          "expected": [],
-          "expression": "transpor([])",
-          "id": "c3",
-          "label": "Vazia"
+          "id": "t3",
+          "label": "Tabela vazia",
+          "expression": "girar_tabela([])",
+          "expected": []
         }
       ],
       "concepts": [
-        "listas",
-        "lacos"
+        "matrizes",
+        "list comprehension"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "python-cifra-de-cesar",
-      "title": "Cifra de César",
-      "summary": "Desloque letras no alfabeto mantendo maiúsculas e pontuação.",
-      "content_md": "### Desafio\nImplemente `cifrar(texto, deslocamento)` que troca cada letra de `a` a `z` (e de `A` a `Z`) pela letra `deslocamento` posições à frente, dando a volta no alfabeto.\n\n### Regras\n- Maiúsculas continuam maiúsculas.\n- Espaços, números, acentos e pontuação ficam como estão.\n- O deslocamento pode ser negativo (decifrar).",
-      "starter_code": "def cifrar(texto, deslocamento):\n    resultado = \"\"\n    # Use ord() e chr() com % 26\n    return resultado\n",
-      "solution_code": "def cifrar(texto, deslocamento):\n    resultado = []\n    for ch in texto:\n        if \"a\" <= ch <= \"z\":\n            resultado.append(chr((ord(ch) - 97 + deslocamento) % 26 + 97))\n        elif \"A\" <= ch <= \"Z\":\n            resultado.append(chr((ord(ch) - 65 + deslocamento) % 26 + 65))\n        else:\n            resultado.append(ch)\n    return \"\".join(resultado)\n",
+      "title": "Bilhete secreto",
+      "summary": "Desloque letras no alfabeto (cifra de César).",
+      "content_md": "### Desafio\nDois amigos trocam bilhetes com a cifra de César: cada letra anda `chave` posições no alfabeto. Escreva `cifrar(texto, chave)`.\n\n### Regras\n- Só letras de `a` a `z` (maiúsculas e minúsculas) mudam; o resto fica igual.\n- O alfabeto dá a volta: `z` com chave 1 vira `a`.\n- Maiúscula continua maiúscula.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"Cifre um bilhete no laboratório e veja o cofre guardar.\",\n    \"success\": \"Bilhete cifrado. Ninguém vai ler!\",\n    \"fail\": \"A cifra vazou: alguma letra saiu errada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva um bilhete e escolha a chave.\",\n    \"expression\": \"cifrar({{texto}}, {{chave}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"texto\",\n        \"label\": \"Bilhete\",\n        \"default\": \"Oi, Bia!\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"chave\",\n        \"label\": \"Chave\",\n        \"min\": 0,\n        \"max\": 25,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def cifrar(texto, chave):\n    resultado = \"\"\n    # ord(\"a\") == 97 e chr(97) == \"a\"\n    return resultado\n",
+      "solution_code": "def cifrar(texto, chave):\n    resultado = \"\"\n    for letra in texto:\n        if \"a\" <= letra <= \"z\":\n            resultado += chr((ord(letra) - 97 + chave) % 26 + 97)\n        elif \"A\" <= letra <= \"Z\":\n            resultado += chr((ord(letra) - 65 + chave) % 26 + 65)\n        else:\n            resultado += letra\n    return resultado\n",
       "language": "python",
-      "difficulty": "advanced",
-      "estimated_minutes": 10,
-      "xp_reward": 120,
+      "difficulty": "beginner",
+      "estimated_minutes": 15,
+      "xp_reward": 45,
       "hints": [
         {
-          "content": "ord('a') é 97 e chr(97) é 'a'. O operador % 26 faz o alfabeto dar a volta.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`ord` transforma letra em número e `chr` faz o caminho de volta."
         },
         {
-          "content": "Para minúsculas: chr((ord(ch) - 97 + deslocamento) % 26 + 97).",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`(posicao + chave) % 26` dá a volta no alfabeto."
         },
         {
-          "content": "Trate minúsculas, maiúsculas (base 65) e deixe o resto igual; junte com \"\".join(...).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Para minúsculas: `chr((ord(letra) - 97 + chave) % 26 + 97)`."
         }
       ],
       "test_cases": [
         {
-          "expected": "def abc",
-          "expression": "cifrar(\"abc xyz\", 3)",
-          "id": "c1",
-          "label": "Desloca 3"
+          "id": "t1",
+          "label": "Chave 1",
+          "expression": "cifrar(\"abc\", 1)",
+          "expected": "bcd"
         },
         {
-          "expected": "Pj, Bob!",
-          "expression": "cifrar(\"Oi, Ana!\", 1)",
-          "id": "c2",
-          "label": "Mantém maiúsculas e pontuação"
+          "id": "t2",
+          "label": "Dá a volta no alfabeto",
+          "expression": "cifrar(\"xyz\", 3)",
+          "expected": "abc"
         },
         {
-          "expected": "Codit",
-          "expression": "cifrar(\"Frglw\", -3)",
-          "id": "c3",
-          "label": "Decifra com negativo"
+          "id": "t3",
+          "label": "Maiúsculas e pontuação",
+          "expression": "cifrar(\"Oi, Bia!\", 2)",
+          "expected": "Qk, Dkc!"
+        },
+        {
+          "id": "t4",
+          "label": "Chave 0 não muda nada",
+          "expression": "cifrar(\"texto\", 0)",
+          "expected": "texto"
         }
       ],
       "concepts": [
         "strings",
-        "matematica"
+        "aritmética modular"
       ],
       "assertions_json": [],
       "is_published": true

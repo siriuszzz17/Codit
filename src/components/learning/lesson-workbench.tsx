@@ -3,8 +3,15 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MobileCodeToolbar } from "@/components/account/project-studio/mobile-code-toolbar";
+import { LessonBlocksEditor } from "@/components/learning/interactive/lesson-blocks-editor";
+import { LessonOrderEditor } from "@/components/learning/interactive/lesson-order-editor";
+import {
+  LessonSceneStage,
+  type ProbeResult,
+} from "@/components/learning/scenes/lesson-scene-stage";
+import type { SceneStatus } from "@/components/learning/scenes/scene-base";
 import { LiveSessionBanner } from "@/components/classroom/live-session-banner";
 import { useClassroomLiveReporter } from "@/components/classroom/use-classroom-live-reporter";
 import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
@@ -32,6 +39,11 @@ import type { AssertRunSummary } from "@/modules/learning/assert-runner";
 import type { ExecutionTrace } from "@/modules/learning/execution-trace";
 import { isTraceSupported } from "@/modules/learning/trace-support";
 import { extractFailedCasesForAi } from "@/modules/learning/lesson-ai-tutor-service";
+import {
+  hasEmptyBlocks,
+  parseLessonInteraction,
+  resolveInteractiveCode,
+} from "@/modules/learning/lesson-interaction";
 import {
   extractFunctionSignature,
   splitLessonSections,
@@ -136,6 +148,11 @@ export function LessonWorkbench() {
   } | null>(null);
   const [tracingCaseId, setTracingCaseId] = useState<string | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
+  // Remonta o editor de blocos/linhas quando o código volta ao inicial.
+  const [editorKey, setEditorKey] = useState(0);
+  const sceneRef = useRef<HTMLDivElement | null>(null);
+  const lessonContentMd = bundle?.lesson.content_md;
+  const interaction = useMemo(() => parseLessonInteraction(lessonContentMd), [lessonContentMd]);
 
   const timeline = useAttemptTimeline(bundle?.lesson.id ?? null, userId);
   const { start: startTimeline } = timeline;
@@ -219,8 +236,13 @@ export function LessonWorkbench() {
         setErrorMessage(null);
         setTrace(null);
         if (result) {
-          const initialCode = result.progress?.best_code || result.lesson.starter_code;
+          const initialCode = resolveInteractiveCode(
+            parseLessonInteraction(result.lesson.content_md),
+            result.lesson.slug,
+            result.progress?.best_code || result.lesson.starter_code,
+          );
           setCode(initialCode);
+          setEditorKey((current) => current + 1);
           startTimeline(initialCode);
           // Guarda a lição aberta para estudar sem conexão (Android/PWA).
           saveLessonBundle(result, userId);
@@ -282,6 +304,14 @@ export function LessonWorkbench() {
     if (!bundle || running) {
       return;
     }
+    if (hasEmptyBlocks(interaction, code)) {
+      emitAppToast({
+        tone: "warning",
+        title: t("lesson.blocks.fillFirst"),
+        detail: t("lesson.blocks.hint"),
+      });
+      return;
+    }
 
     setRunning(true);
     try {
@@ -297,8 +327,9 @@ export function LessonWorkbench() {
       // No celular o resultado fica abaixo do editor: leva a pessoa até ele (UX-07).
       setMobilePane("code");
       if (window.matchMedia("(max-width: 1023px)").matches) {
+        // Com cena, o aluno vê primeiro a reação dela; sem cena, o resultado dos testes.
         window.requestAnimationFrame(() =>
-          consoleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          (sceneRef.current ?? consoleRef.current)?.scrollIntoView({ behavior: "smooth", block: "start" }),
         );
       }
       uiFeedback(summary.passed ? "success" : "error");
@@ -414,12 +445,43 @@ export function LessonWorkbench() {
     }
   }
 
+  function starterCode(): string {
+    if (!bundle) return "";
+    return resolveInteractiveCode(interaction, bundle.lesson.slug, bundle.lesson.starter_code);
+  }
+
   function handleResetCode() {
     if (!bundle) return;
-    setCode(bundle.lesson.starter_code);
-    timeline.recordChange(bundle.lesson.starter_code);
+    const initial = starterCode();
+    setCode(initial);
+    setEditorKey((current) => current + 1);
+    timeline.recordChange(initial);
     setRunSummary(null);
     setTrace(null);
+  }
+
+  function handleInteractiveChange(nextCode: string) {
+    setCode(nextCode);
+    timeline.recordChange(nextCode);
+  }
+
+  // Laboratório: roda a função do aluno com os valores escolhidos na cena.
+  async function handleProbe(expression: string): Promise<ProbeResult> {
+    if (!bundle) return { value: "", error: null };
+    try {
+      const summary = await runLessonForLanguage(
+        bundle.lesson.language,
+        code,
+        [{ id: "lab", label: "lab", expression, expected: null }],
+        { onPyodideProgress: (progress) => setPyodideProgress(progress) },
+      );
+      setPyodideProgress(null);
+      const result = summary.results[0];
+      const error = summary.runtimeError ?? result?.errorMessage ?? (summary.timedOut ? t("lesson.toast.timeout") : null);
+      return { value: result?.actualFormatted ?? "", error };
+    } catch (err) {
+      return { value: "", error: err instanceof Error ? err.message : t("lesson.unexpectedError") };
+    }
   }
 
   async function handleTraceCase(testCase: { id: string; label: string; expression: string }, expected: string, failed: boolean) {
@@ -502,6 +564,20 @@ export function LessonWorkbench() {
       : 0;
   const failedCasesForAi = extractFailedCasesForAi(runSummary?.results);
   const traceSupported = isTraceSupported(lessonLanguage);
+  const interactiveMode =
+    interaction?.mode === "blocks" && interaction.blocks
+      ? "blocks"
+      : interaction?.mode === "order" && interaction.order
+        ? "order"
+        : "code";
+  const blocksIncomplete = hasEmptyBlocks(interaction, code);
+  const sceneStatus: SceneStatus = running
+    ? "running"
+    : runSummary
+      ? runSummary.passed
+        ? "success"
+        : "fail"
+      : "idle";
 
   return (
     <main className="flex w-full flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
@@ -862,9 +938,29 @@ export function LessonWorkbench() {
 
         {/* Coluna direita: Editor técnico */}
         <div className={`min-w-0 space-y-4 lg:block ${mobilePane === "code" ? "" : "hidden"}`}>
+          {interaction?.scene ? (
+            <div ref={sceneRef} className="scroll-mt-28">
+              <LessonSceneStage
+                key={bundle.lesson.id}
+                scene={interaction.scene}
+                status={sceneStatus}
+                progress={runSummary && runSummary.totalCount > 0 ? runSummary.passedCount / runSummary.totalCount : 0}
+                passedCount={runSummary?.passedCount ?? 0}
+                totalCount={runSummary?.totalCount ?? totalCases}
+                runKey={runSeq}
+                language={lessonLanguage}
+                playground={interaction.playground}
+                playgroundBlockedReason={blocksIncomplete ? t("lesson.lab.incomplete") : null}
+                onProbe={handleProbe}
+              />
+            </div>
+          ) : null}
+
           <section
             aria-label={t("lesson.editorLabel", { language: languageMeta.label })}
-            className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] text-[var(--text-primary)]"
+            className={`overflow-hidden rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] ${
+              interactiveMode === "code" ? "codit-code-surface bg-[var(--bg-code)]" : "bg-[var(--bg-surface)]"
+            }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
               <div className="flex items-center gap-2 font-mono text-xs">
@@ -872,7 +968,11 @@ export function LessonWorkbench() {
                   {languageMeta.short}
                 </span>
                 <span className="text-[var(--text-primary)]">
-                  {languageMeta.fileName}
+                  {interactiveMode === "blocks"
+                    ? t("lesson.mode.blocks")
+                    : interactiveMode === "order"
+                      ? t("lesson.mode.order")
+                      : languageMeta.fileName}
                 </span>
               </div>
 
@@ -888,7 +988,8 @@ export function LessonWorkbench() {
                 <button
                   type="button"
                   onClick={() => void handleRunTests()}
-                  disabled={running || savingAttempt}
+                  disabled={running || savingAttempt || blocksIncomplete}
+                  title={blocksIncomplete ? t("lesson.blocks.fillFirst") : undefined}
                   className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
                 >
                   {running
@@ -900,29 +1001,54 @@ export function LessonWorkbench() {
               </div>
             </div>
 
-            <div
-              onPaste={(event) =>
-                timeline.recordPaste(event.clipboardData.getData("text").length)
-              }
-            >
-              <LessonCodeEditor
-                ref={editorRef}
-                value={code}
-                language={toEditorLanguage(lessonLanguage)}
-                ariaLabel={t("lesson.solutionLabel", { language: languageMeta.label })}
-                minHeight="18rem"
-                onChange={(nextValue) => {
-                  setCode(nextValue);
-                  timeline.recordChange(nextValue);
-                }}
-                onRunShortcut={() => void handleRunTests()}
+            {interactiveMode === "blocks" && interaction?.blocks ? (
+              <LessonBlocksEditor
+                key={`${bundle.lesson.id}-${editorKey}`}
+                template={interaction.blocks.template}
+                chips={interaction.blocks.chips}
+                language={lessonLanguage}
+                seed={bundle.lesson.slug}
+                initialCode={code}
+                disabled={running}
+                onChange={(nextCode) => handleInteractiveChange(nextCode)}
               />
-            </div>
-            <MobileCodeToolbar
-              tabString="  "
-              onInsertText={(text, offset) => editorRef.current?.insertText(text, offset)}
-              onMoveCursor={(direction) => editorRef.current?.moveCursor(direction)}
-            />
+            ) : interactiveMode === "order" && interaction?.order ? (
+              <LessonOrderEditor
+                key={`${bundle.lesson.id}-${editorKey}`}
+                lines={interaction.order.lines}
+                language={lessonLanguage}
+                seed={bundle.lesson.slug}
+                initialCode={code}
+                disabled={running}
+                onChange={handleInteractiveChange}
+              />
+            ) : (
+              <>
+                <div
+                  onPaste={(event) =>
+                    timeline.recordPaste(event.clipboardData.getData("text").length)
+                  }
+                >
+                  <LessonCodeEditor
+                    ref={editorRef}
+                    value={code}
+                    language={toEditorLanguage(lessonLanguage)}
+                    ariaLabel={t("lesson.solutionLabel", { language: languageMeta.label })}
+                    minHeight="18rem"
+                    onChange={(nextValue) => {
+                      setCode(nextValue);
+                      timeline.recordChange(nextValue);
+                    }}
+                    onRunShortcut={() => void handleRunTests()}
+                  />
+                </div>
+                <MobileCodeToolbar
+                  tabString="  "
+                  onInsertText={(text, offset) => editorRef.current?.insertText(text, offset)}
+                  onMoveCursor={(direction) => editorRef.current?.moveCursor(direction)}
+                />
+              </>
+            )}
           </section>
 
           {trace ? (
@@ -1060,8 +1186,10 @@ export function LessonWorkbench() {
                   : null
               }
               onStart={() => {
-                setCode(bundle.lesson.starter_code);
-                startTimeline(bundle.lesson.starter_code);
+                const initial = starterCode();
+                setCode(initial);
+                setEditorKey((current) => current + 1);
+                startTimeline(initial);
                 setRunSummary(null);
                 setTrace(null);
               }}

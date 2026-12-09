@@ -1,0 +1,216 @@
+.code,
+.chip {
+  /* Sem ligaduras: "===" e "!==" precisam aparecer como o aluno vai digitar. */
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.9;
+  tab-size: 4;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  min-height: 1.9em;
+}
+
+.lineNumber {
+  width: 2.25rem;
+  flex: none;
+  padding-right: 0.75rem;
+  text-align: right;
+  color: var(--text-muted);
+  user-select: none;
+  font-size: 11px;
+  line-height: calc(13px * 1.9);
+}
+
+.lineText {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+
+.indented {
+  --indent-unit: 0.5ch;
+  padding-left: calc(var(--indent, 0) * var(--indent-unit));
+}
+
+@media (min-width: 640px) {
+  .indented {
+    --indent-unit: 1ch;
+  }
+}
+
+.tkKeyword { color: var(--accent-primary); }
+.tkString { color: var(--scene-leaf); }
+.tkNumber { color: var(--scene-water); }
+.tkComment { color: var(--text-muted); font-style: italic; }
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.5rem;
+  min-height: 1.65em;
+  margin: 0 0.15rem;
+  padding: 0 0.4rem;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
+  color: var(--text-muted);
+  font: inherit;
+  white-space: pre;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.slot:hover,
+.slot:focus-visible {
+  border-color: var(--accent-primary);
+  outline: none;
+}
+
+.slotTarget {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+  transform: scale(1.06);
+}
+
+.slotReady {
+  animation: slotPulse 1.2s ease-in-out infinite;
+}
+
+.slotFilled {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--accent-primary) 55%, transparent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  cursor: grab;
+  touch-action: none;
+  animation: pop 0.28s var(--ease-spring, ease-out);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: pre;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 1px 0 var(--border-subtle);
+  transition: transform 0.15s ease, border-color 0.15s ease, opacity 0.2s ease;
+}
+
+.chip:hover,
+.chip:focus-visible {
+  border-color: var(--accent-primary);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.chipSelected {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  transform: translateY(-2px);
+}
+
+.chipUsed {
+  opacity: 0.25;
+  border-style: dashed;
+  cursor: default;
+  box-shadow: none;
+}
+
+.chipDragging {
+  opacity: 0.35;
+}
+
+.ghost {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  transform: translate(-50%, -60%) rotate(-3deg);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.35);
+  border-color: var(--accent-primary);
+  cursor: grabbing;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.row:focus-within {
+  border-color: var(--accent-primary);
+}
+
+.rowDragging {
+  position: relative;
+  z-index: 2;
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.3);
+  cursor: grabbing;
+}
+
+.grip {
+  flex: none;
+  color: var(--text-muted);
+  letter-spacing: -2px;
+  font-size: 14px;
+}
+
+.shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.7); }
+  70% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes slotPulse {
+  50% { border-color: var(--accent-primary); }
+}
+
+@keyframes shake {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot,
+  .chip,
+  .row,
+  .slotFilled,
+  .slotReady,
+  .shake {
+    animation: none !important;
+    transition: none !important;
+  }
+}

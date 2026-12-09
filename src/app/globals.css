@@ -28,6 +28,26 @@
   --status-voice: #38BDF8;
   --octopy-accent: #10B981;
 
+  /* Ilustrações das lições interativas. O palco da cena é sempre escuro
+     (--bg-code também é escuro no modo claro), então a paleta é uma só. */
+  --scene-glow: #FDE68A;
+  --scene-light: #FBBF24;
+  --scene-fire: #F97316;
+  --scene-water: #38BDF8;
+  --scene-water-deep: #0369A1;
+  --scene-leaf: #4ADE80;
+  --scene-leaf-deep: #15803D;
+  --scene-wood: #B45309;
+  --scene-soil: #57300E;
+  --scene-metal: #94A3B8;
+  --scene-metal-dark: #475569;
+  --scene-line: #3A3F4C;
+  --scene-sky: #172033;
+  --scene-cream: #FEF3C7;
+  --scene-pink: #F472B6;
+  --scene-red: #EF4444;
+  --scene-green: #22C55E;
+
   /* Overlay de opacidade aplicado apenas ao wallpaper sobre --bg-canvas */
   --wp-canvas-overlay: rgba(13, 14, 17, 0.35);
   --wp-stroke: rgba(236, 238, 242, 0.10);

@@ -1,112 +1,112 @@
 {
   "slug": "html-css-pratica",
   "title": "HTML e CSS na Prática",
-  "description": "Estrutura, listas, estilos, links, formulários acessíveis, tabelas e layout com flexbox em 7 desafios.",
+  "description": "Páginas de verdade: o cardápio da lanchonete, a lista da feira, o letreiro da loja, o museu do espaço, a inscrição na corrida, a tabela do clima e a barra de um app de música.",
   "category": "programming",
   "level": "beginner",
   "difficulty": "beginner",
   "language": "html",
-  "estimated_minutes": 70,
+  "estimated_minutes": 47,
   "order_index": 32,
   "is_published": true,
   "lessons": [
     {
       "slug": "html-titulo-e-paragrafo",
-      "title": "Título e parágrafo",
-      "summary": "Monte a estrutura básica de um texto.",
-      "content_md": "### Desafio\nCrie um título `<h1>` com o texto **Meu primeiro site** e, abaixo dele, um parágrafo `<p>` com qualquer texto.",
-      "starter_code": "<!-- Escreva seu HTML aqui -->\n",
-      "solution_code": "<h1>Meu primeiro site</h1>\n<p>Olá, mundo!</p>\n",
+      "title": "Cardápio da lanchonete",
+      "summary": "Título e parágrafo com as tags certas.",
+      "content_md": "### Desafio\nA lanchonete da praça quer uma página simples: o nome como título principal e uma frase embaixo. Complete as tags.\n\n### Regras\n- O título principal usa `<h1>`.\n- Texto corrido usa `<p>`.\n- Toda tag aberta precisa fechar com o mesmo nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"Com a página no ar, a lanchonete abre.\",\n    \"success\": \"Página publicada e lanchonete aberta!\",\n    \"fail\": \"A página saiu quebrada.\"\n  },\n  \"blocks\": {\n    \"template\": \"<{{0}}>Lanchonete da Praça</{{1}}>\\n<{{2}}>Pastel e caldo de cana todo dia.</p>\\n\",\n    \"chips\": [\n      \"h1\",\n      \"h1\",\n      \"p\",\n      \"title\",\n      \"head\",\n      \"div\"\n    ]\n  }\n}\n```",
+      "starter_code": "<___>Lanchonete da Praça</___>\n<___>Pastel e caldo de cana todo dia.</p>\n",
+      "solution_code": "<h1>Lanchonete da Praça</h1>\n<p>Pastel e caldo de cana todo dia.</p>\n",
       "language": "html",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 40,
+      "estimated_minutes": 5,
+      "xp_reward": 20,
       "hints": [
         {
-          "content": "Tags abrem e fecham: <h1>texto</h1>.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`<h1>` é o título mais importante da página."
         },
         {
-          "content": "Use <h1>Meu primeiro site</h1> e depois <p>...</p>.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "A tag de fechamento repete o nome com uma barra: `</h1>`."
         },
         {
-          "content": "<h1>Meu primeiro site</h1><p>Olá, mundo!</p>",
           "level": 3,
-          "title": "Solução"
+          "title": "Quase lá",
+          "content": "`<h1>...</h1>` e `<p>...</p>`."
         }
       ],
       "test_cases": [
         {
-          "expected": "Meu primeiro site",
+          "id": "t1",
+          "label": "Título principal",
           "expression": "(document.querySelector(\"h1\") || {}).textContent",
-          "id": "c1",
-          "label": "Existe um h1 com o texto pedido"
+          "expected": "Lanchonete da Praça"
         },
         {
-          "expected": true,
+          "id": "t2",
+          "label": "Parágrafo com texto",
           "expression": "Boolean(document.querySelector(\"p\") && document.querySelector(\"p\").textContent.trim())",
-          "id": "c2",
-          "label": "Existe um parágrafo com texto"
+          "expected": true
         }
       ],
       "concepts": [
-        "html-css",
-        "strings"
+        "HTML",
+        "tags"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "html-lista-de-compras",
-      "title": "Listas",
-      "summary": "Use uma lista não ordenada.",
-      "content_md": "### Desafio\nCrie uma lista não ordenada (`<ul>`) com exatamente 3 itens (`<li>`): **Arroz**, **Feijão** e **Café**, nessa ordem.",
-      "starter_code": "<!-- Escreva sua lista aqui -->\n",
+      "title": "Lista da feira",
+      "summary": "Monte uma lista não ordenada.",
+      "content_md": "### Desafio\nAs linhas da lista da feira embaralharam. Monte de novo: **Arroz**, **Feijão** e **Café**, nessa ordem, dentro de uma `<ul>`.\n\n### Regras\n- `<ul>` abre antes dos itens e fecha depois.\n- Cada item é um `<li>`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A caixa registra a lista quando ela estiver certa.\",\n    \"success\": \"Lista pronta, compras feitas!\",\n    \"fail\": \"A lista saiu bagunçada.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"<ul>\",\n      \"  <li>Arroz</li>\",\n      \"  <li>Feijão</li>\",\n      \"  <li>Café</li>\",\n      \"</ul>\"\n    ]\n  }\n}\n```",
+      "starter_code": "  <li>Feijão</li>\n</ul>\n  <li>Café</li>\n  <li>Arroz</li>\n<ul>\n",
       "solution_code": "<ul>\n  <li>Arroz</li>\n  <li>Feijão</li>\n  <li>Café</li>\n</ul>\n",
       "language": "html",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 50,
+      "estimated_minutes": 5,
+      "xp_reward": 20,
       "hints": [
         {
-          "content": "<ul> agrupa itens <li> sem numeração.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`<ul>` é a lista; `<li>` são os itens."
         },
         {
-          "content": "Coloque três <li> dentro de um <ul>.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "A primeira linha é `<ul>` e a última é `</ul>`."
         },
         {
-          "content": "<ul><li>Arroz</li><li>Feijão</li><li>Café</li></ul>",
           "level": 3,
-          "title": "Solução"
+          "title": "Quase lá",
+          "content": "ul, Arroz, Feijão, Café, /ul."
         }
       ],
       "test_cases": [
         {
-          "expected": 3,
+          "id": "t1",
+          "label": "Três itens na lista",
           "expression": "document.querySelectorAll(\"ul > li\").length",
-          "id": "c1",
-          "label": "Três itens na lista"
+          "expected": 3
         },
         {
+          "id": "t2",
+          "label": "Itens na ordem pedida",
+          "expression": "Array.from(document.querySelectorAll(\"ul > li\")).map(function (li) { return li.textContent.trim(); })",
           "expected": [
             "Arroz",
             "Feijão",
             "Café"
-          ],
-          "expression": "Array.from(document.querySelectorAll(\"ul > li\")).map(function (li) { return li.textContent.trim(); })",
-          "id": "c2",
-          "label": "Itens na ordem pedida"
+          ]
         }
       ],
       "concepts": [
-        "html-css",
+        "HTML",
         "listas"
       ],
       "assertions_json": [],
@@ -114,280 +114,286 @@
     },
     {
       "slug": "css-cor-do-titulo",
-      "title": "Estilizando com CSS",
-      "summary": "Aplique cor e alinhamento com uma tag style.",
-      "content_md": "### Desafio\nO HTML já tem um `<h1>`. Adicione um bloco `<style>` que deixe o `h1` com cor `rgb(37, 99, 235)` e texto centralizado (`text-align: center`).",
-      "starter_code": "<style>\n  /* seu CSS aqui */\n</style>\n<h1>Codit</h1>\n",
-      "solution_code": "<style>\n  h1 { color: rgb(37, 99, 235); text-align: center; }\n</style>\n<h1>Codit</h1>\n",
+      "title": "Letreiro da loja",
+      "summary": "Mude a cor e o alinhamento com CSS.",
+      "content_md": "### Desafio\nO letreiro do Mercadinho Azul precisa do título **azul** e **centralizado**. Complete as propriedades CSS.\n\n### Regras\n- `color` muda a cor do texto.\n- `text-align` alinha o texto.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"O letreiro acende quando o estilo estiver certo.\",\n    \"success\": \"Letreiro aceso!\",\n    \"fail\": \"O letreiro piscou e apagou.\"\n  },\n  \"blocks\": {\n    \"template\": \"<style>\\n  h1 { {{0}}: rgb(37, 99, 235); {{1}}: center; }\\n</style>\\n<h1>Mercadinho Azul</h1>\\n\",\n    \"chips\": [\n      \"color\",\n      \"text-align\",\n      \"background\",\n      \"font-size\",\n      \"align\"\n    ]\n  }\n}\n```",
+      "starter_code": "<style>\n  h1 { ___: rgb(37, 99, 235); ___: center; }\n</style>\n<h1>Mercadinho Azul</h1>\n",
+      "solution_code": "<style>\n  h1 { color: rgb(37, 99, 235); text-align: center; }\n</style>\n<h1>Mercadinho Azul</h1>\n",
       "language": "html",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 60,
+      "estimated_minutes": 6,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Um seletor (h1) recebe declarações propriedade: valor;.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Cada regra CSS é `propriedade: valor;`."
         },
         {
-          "content": "h1 { color: rgb(37, 99, 235); text-align: center; }",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`background` pinta o fundo, não o texto."
         },
         {
-          "content": "<style>h1 { color: rgb(37, 99, 235); text-align: center; }</style>",
           "level": 3,
-          "title": "Solução"
+          "title": "Quase lá",
+          "content": "`color` e `text-align`."
         }
       ],
       "test_cases": [
         {
-          "expected": "rgb(37, 99, 235)",
+          "id": "t1",
+          "label": "Título azul",
           "expression": "getComputedStyle(document.querySelector(\"h1\")).color",
-          "id": "c1",
-          "label": "Cor do título"
+          "expected": "rgb(37, 99, 235)"
         },
         {
-          "expected": "center",
+          "id": "t2",
+          "label": "Título centralizado",
           "expression": "getComputedStyle(document.querySelector(\"h1\")).textAlign",
-          "id": "c2",
-          "label": "Título centralizado"
+          "expected": "center"
         }
       ],
       "concepts": [
-        "html-css",
-        "objetos",
-        "strings"
+        "CSS",
+        "seletores"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "html-links-e-imagens",
-      "title": "Links e imagens",
-      "summary": "Ligue páginas e descreva imagens para quem usa leitor de tela.",
-      "content_md": "### Desafio\nCrie um link `<a>` com o texto **Documentação** que aponte para `https://developer.mozilla.org` e abra em nova aba. Depois, adicione uma imagem `<img>` com `src` igual a `logo.png` e um texto alternativo (`alt`) que descreva a imagem.\n\n### Regras\n- Link aberto em nova aba precisa de `target=\"_blank\"` e `rel=\"noopener\"`.\n- O `alt` não pode ficar vazio: é o que o leitor de tela fala no lugar da imagem.",
-      "starter_code": "<!-- Crie o link e a imagem aqui -->\n",
-      "solution_code": "<a href=\"https://developer.mozilla.org\" target=\"_blank\" rel=\"noopener\">Documentação</a>\n<img src=\"logo.png\" alt=\"Logotipo do Codit\" />\n",
+      "title": "Museu do espaço",
+      "summary": "Link seguro para outra aba e imagem com texto alternativo.",
+      "content_md": "### Desafio\nA página do museu do espaço precisa de um link para o site da NASA, que abra em outra aba com segurança, e da foto do foguete com descrição para leitores de tela.\n\n### Regras\n- Link para `https://www.nasa.gov` com `target=\"_blank\"` e `rel=\"noopener\"`.\n- Imagem `foguete.png` com `alt` descrevendo a foto.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O foguete decola quando a página estiver acessível.\",\n    \"success\": \"Página acessível. Decolagem!\",\n    \"fail\": \"Faltou algo e o lançamento foi abortado.\"\n  }\n}\n```",
+      "starter_code": "<!-- link e imagem aqui -->\n",
+      "solution_code": "<a href=\"https://www.nasa.gov\" target=\"_blank\" rel=\"noopener\">Site da NASA</a>\n<img src=\"foguete.png\" alt=\"Foguete branco na plataforma de lançamento\" />\n",
       "language": "html",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 50,
+      "estimated_minutes": 8,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "<a href=\"...\"> cria um link; <img> é uma tag sem fechamento com src e alt.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`alt` é lido por leitores de tela e aparece quando a imagem não carrega."
         },
         {
-          "content": "Use target=\"_blank\" com rel=\"noopener\" para abrir em nova aba com segurança.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`rel=\"noopener\"` impede que a outra aba controle a sua."
         },
         {
-          "content": "<a href=\"https://developer.mozilla.org\" target=\"_blank\" rel=\"noopener\">Documentação</a> <img src=\"logo.png\" alt=\"Logotipo\" />",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`<a href=\"...\" target=\"_blank\" rel=\"noopener\">` e `<img src=\"foguete.png\" alt=\"...\" />`"
         }
       ],
       "test_cases": [
         {
-          "expected": "https://developer.mozilla.org",
+          "id": "t1",
+          "label": "Link para a NASA",
           "expression": "(document.querySelector(\"a\") || {}).getAttribute ? document.querySelector(\"a\").getAttribute(\"href\") : null",
-          "id": "c1",
-          "label": "Link aponta para o MDN"
+          "expected": "https://www.nasa.gov"
         },
         {
-          "expected": true,
+          "id": "t2",
+          "label": "Abre em outra aba com segurança",
           "expression": "Boolean(document.querySelector(\"a[target=_blank]\") && /noopener/.test(document.querySelector(\"a\").getAttribute(\"rel\") || \"\"))",
-          "id": "c2",
-          "label": "Abre em nova aba com segurança"
+          "expected": true
         },
         {
-          "expected": true,
-          "expression": "Boolean(document.querySelector(\"img[src='logo.png']\") && (document.querySelector(\"img\").getAttribute(\"alt\") || \"\").trim().length > 0)",
-          "id": "c3",
-          "label": "Imagem com texto alternativo"
+          "id": "t3",
+          "label": "Imagem com texto alternativo",
+          "expression": "Boolean(document.querySelector(\"img[src='foguete.png']\") && (document.querySelector(\"img\").getAttribute(\"alt\") || \"\").trim().length > 0)",
+          "expected": true
         }
       ],
       "concepts": [
-        "html-css"
+        "HTML",
+        "acessibilidade"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "html-formulario-acessivel",
-      "title": "Formulário acessível",
-      "summary": "Monte um campo de e-mail com rótulo ligado e validação nativa.",
-      "content_md": "### Desafio\nCrie um campo de e-mail acessível:\n- um `<label>` com o texto **E-mail** ligado ao campo pelo atributo `for`;\n- um `<input>` do tipo `email`, com `id` igual a `email` e obrigatório (`required`);\n- um `<button>` do tipo `submit` com o texto **Enviar**.\n\n### Por que importa\nSem o `for`, o leitor de tela anuncia só \"campo de texto\", e tocar no rótulo não foca o campo.",
-      "starter_code": "<!-- Rótulo, campo e botão -->\n<input type=\"text\" />\n",
-      "solution_code": "<label for=\"email\">E-mail</label>\n<input id=\"email\" type=\"email\" required />\n<button type=\"submit\">Enviar</button>\n",
+      "title": "Inscrição na corrida",
+      "summary": "Ligue o rótulo ao campo e valide o e-mail.",
+      "content_md": "### Desafio\nA corrida de rua do bairro abriu inscrições. Complete o formulário: o rótulo precisa estar ligado ao campo, o campo aceita só e-mail e é obrigatório.\n\n### Regras\n- `for` do `<label>` aponta para o `id` do campo.\n- `type=\"email\"` valida o formato.\n- `required` torna obrigatório.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O coração acelera quando a inscrição funciona.\",\n    \"success\": \"Inscrição feita! Bora correr.\",\n    \"fail\": \"O formulário recusou a inscrição.\"\n  },\n  \"blocks\": {\n    \"template\": \"<label {{0}}=\\\"email\\\">E-mail</label>\\n<input id=\\\"email\\\" type=\\\"{{1}}\\\" {{2}} />\\n<button type=\\\"submit\\\">Inscrever</button>\\n\",\n    \"chips\": [\n      \"for\",\n      \"email\",\n      \"required\",\n      \"name\",\n      \"text\",\n      \"placeholder\"\n    ]\n  }\n}\n```",
+      "starter_code": "<label ___=\"email\">E-mail</label>\n<input id=\"email\" type=\"___\" ___ />\n<button type=\"submit\">Inscrever</button>\n",
+      "solution_code": "<label for=\"email\">E-mail</label>\n<input id=\"email\" type=\"email\" required />\n<button type=\"submit\">Inscrever</button>\n",
       "language": "html",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 70,
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "O atributo for do label deve ser igual ao id do input.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Clicar no rótulo foca o campo quando `for` e `id` combinam."
         },
         {
-          "content": "type=\"email\" ativa a validação nativa; required impede envio vazio.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`placeholder` não substitui o rótulo nem torna o campo obrigatório."
         },
         {
-          "content": "<label for=\"email\">E-mail</label><input id=\"email\" type=\"email\" required /><button type=\"submit\">Enviar</button>",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`for`, `email` e `required`."
         }
       ],
       "test_cases": [
         {
-          "expected": true,
+          "id": "t1",
+          "label": "Rótulo ligado ao campo",
           "expression": "Boolean(document.querySelector(\"label[for=email]\") && document.getElementById(\"email\") && document.getElementById(\"email\").labels.length === 1)",
-          "id": "c1",
-          "label": "Rótulo ligado ao campo"
+          "expected": true
         },
         {
-          "expected": true,
+          "id": "t2",
+          "label": "Campo de e-mail obrigatório",
           "expression": "(function () { var i = document.getElementById(\"email\"); return Boolean(i && i.type === \"email\" && i.required); })()",
-          "id": "c2",
-          "label": "Campo do tipo e-mail e obrigatório"
+          "expected": true
         },
         {
-          "expected": "Enviar",
+          "id": "t3",
+          "label": "Botão de inscrição",
           "expression": "(document.querySelector(\"button[type=submit]\") || {}).textContent",
-          "id": "c3",
-          "label": "Botão de envio"
+          "expected": "Inscrever"
         }
       ],
       "concepts": [
-        "html-css"
+        "formulários",
+        "acessibilidade"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "html-tabela-de-notas",
-      "title": "Tabela de notas",
-      "summary": "Organize dados em linhas e colunas com cabeçalho semântico.",
-      "content_md": "### Desafio\nCrie uma `<table>` com:\n- um `<thead>` com dois cabeçalhos `<th>`: **Aluno** e **Nota**;\n- um `<tbody>` com duas linhas: **Ana / 9** e **Bruno / 7**.\n\n### Regras\n- Use `<th>` só no cabeçalho e `<td>` nas células de dados.",
-      "starter_code": "<table>\n  <!-- thead e tbody aqui -->\n</table>\n",
-      "solution_code": "<table>\n  <thead>\n    <tr><th>Aluno</th><th>Nota</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Ana</td><td>9</td></tr>\n    <tr><td>Bruno</td><td>7</td></tr>\n  </tbody>\n</table>\n",
+      "title": "Tabela do clima",
+      "summary": "Monte uma tabela com cabeçalho e corpo.",
+      "content_md": "### Desafio\nO jornal da escola publica a máxima de cada dia. Monte a tabela com cabeçalho **Dia** e **Máxima** e duas linhas: **Seg / 28** e **Ter / 31**.\n\n### Regras\n- Cabeçalho dentro de `<thead>` com `<th>`.\n- Dados dentro de `<tbody>` com `<td>`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O painel publica a tabela do clima.\",\n    \"success\": \"Tabela publicada no jornal!\",\n    \"fail\": \"A tabela saiu desalinhada.\"\n  }\n}\n```",
+      "starter_code": "<table>\n  <!-- thead e tbody -->\n</table>\n",
+      "solution_code": "<table>\n  <thead>\n    <tr><th>Dia</th><th>Máxima</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Seg</td><td>28</td></tr>\n    <tr><td>Ter</td><td>31</td></tr>\n  </tbody>\n</table>\n",
       "language": "html",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 70,
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "thead agrupa o cabeçalho e tbody os dados; cada linha é um <tr>.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`<tr>` é uma linha; `<th>` e `<td>` são células."
         },
         {
-          "content": "Cabeçalho: <tr><th>Aluno</th><th>Nota</th></tr>. Dados: <tr><td>Ana</td><td>9</td></tr>.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "O cabeçalho fica em `<thead>` e os dados em `<tbody>`."
         },
         {
-          "content": "<table><thead><tr><th>Aluno</th><th>Nota</th></tr></thead><tbody><tr><td>Ana</td><td>9</td></tr><tr><td>Bruno</td><td>7</td></tr></tbody></table>",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Uma `<tr>` com dois `<th>` e duas `<tr>` com dois `<td>`."
         }
       ],
       "test_cases": [
         {
-          "expected": [
-            "Aluno",
-            "Nota"
-          ],
+          "id": "t1",
+          "label": "Cabeçalho",
           "expression": "Array.from(document.querySelectorAll(\"thead th\")).map(function (th) { return th.textContent.trim(); })",
-          "id": "c1",
-          "label": "Cabeçalhos corretos"
-        },
-        {
-          "expected": 2,
-          "expression": "document.querySelectorAll(\"tbody tr\").length",
-          "id": "c2",
-          "label": "Duas linhas de dados"
-        },
-        {
           "expected": [
-            "Ana",
-            "9",
-            "Bruno",
-            "7"
-          ],
+            "Dia",
+            "Máxima"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Duas linhas de dados",
+          "expression": "document.querySelectorAll(\"tbody tr\").length",
+          "expected": 2
+        },
+        {
+          "id": "t3",
+          "label": "Dados na ordem",
           "expression": "Array.from(document.querySelectorAll(\"tbody td\")).map(function (td) { return td.textContent.trim(); })",
-          "id": "c3",
-          "label": "Dados na ordem pedida"
+          "expected": [
+            "Seg",
+            "28",
+            "Ter",
+            "31"
+          ]
         }
       ],
       "concepts": [
-        "html-css"
+        "tabelas"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "css-flexbox-barra",
-      "title": "Barra com flexbox",
-      "summary": "Alinhe itens lado a lado com espaço entre eles.",
-      "content_md": "### Desafio\nCrie um `<nav>` com a classe `barra` contendo três links. Com CSS (em uma tag `<style>`), faça a barra:\n- usar `display: flex`;\n- distribuir os itens com `justify-content: space-between`;\n- centralizar verticalmente com `align-items: center`.\n\n### Dica\nFlexbox organiza os filhos diretos em linha por padrão.",
-      "starter_code": "<style>\n  .barra {\n    /* seu CSS aqui */\n  }\n</style>\n<nav class=\"barra\">\n  <a href=\"#\">Início</a>\n  <a href=\"#\">Trilhas</a>\n  <a href=\"#\">Perfil</a>\n</nav>\n",
-      "solution_code": "<style>\n  .barra {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n  }\n</style>\n<nav class=\"barra\">\n  <a href=\"#\">Início</a>\n  <a href=\"#\">Trilhas</a>\n  <a href=\"#\">Perfil</a>\n</nav>\n",
+      "title": "Barra do app de música",
+      "summary": "Distribua itens com flexbox.",
+      "content_md": "### Desafio\nO app de música tem uma barra com **Início**, **Buscar** e **Biblioteca**. Use flexbox para espalhar os links e alinhar no centro.\n\n### Regras\n- A barra é um `<nav class=\"barra\">` com 3 links.\n- `display: flex`, `justify-content: space-between` e `align-items: center`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"O som começa quando a barra estiver no lugar.\",\n    \"success\": \"Barra perfeita. Solta o som!\",\n    \"fail\": \"A barra ficou torta e a música parou.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .barra {\n  }\n</style>\n<nav class=\"barra\">\n  <a href=\"#\">Início</a>\n</nav>\n",
+      "solution_code": "<style>\n  .barra {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n  }\n</style>\n<nav class=\"barra\">\n  <a href=\"#\">Início</a>\n  <a href=\"#\">Buscar</a>\n  <a href=\"#\">Biblioteca</a>\n</nav>\n",
       "language": "html",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 80,
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "display: flex transforma o elemento em um contêiner flexível.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`display: flex` coloca os filhos lado a lado."
         },
         {
-          "content": "justify-content controla o eixo principal; align-items o eixo cruzado.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`justify-content` distribui no eixo principal; `align-items`, no cruzado."
         },
         {
-          "content": ".barra { display: flex; justify-content: space-between; align-items: center; }",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "As três propriedades dentro de `.barra { }` e os três links no `<nav>`."
         }
       ],
       "test_cases": [
         {
-          "expected": "flex",
+          "id": "t1",
+          "label": "Flexbox ligado",
           "expression": "getComputedStyle(document.querySelector(\"nav.barra\")).display",
-          "id": "c1",
-          "label": "Barra é flex"
+          "expected": "flex"
         },
         {
-          "expected": "space-between",
+          "id": "t2",
+          "label": "Itens espalhados",
           "expression": "getComputedStyle(document.querySelector(\"nav.barra\")).justifyContent",
-          "id": "c2",
-          "label": "Espaço entre os itens"
+          "expected": "space-between"
         },
         {
-          "expected": "center",
+          "id": "t3",
+          "label": "Itens centralizados",
           "expression": "getComputedStyle(document.querySelector(\"nav.barra\")).alignItems",
-          "id": "c3",
-          "label": "Itens centralizados na vertical"
+          "expected": "center"
         },
         {
-          "expected": 3,
-          "expression": "document.querySelectorAll(\"nav.barra > a\").length",
-          "id": "c4",
-          "label": "Três links"
+          "id": "t4",
+          "label": "Três links",
+          "expression": "Array.from(document.querySelectorAll(\"nav.barra > a\")).map(function (a) { return a.textContent.trim(); })",
+          "expected": [
+            "Início",
+            "Buscar",
+            "Biblioteca"
+          ]
         }
       ],
       "concepts": [
-        "html-css"
+        "CSS",
+        "flexbox"
       ],
       "assertions_json": [],
       "is_published": true

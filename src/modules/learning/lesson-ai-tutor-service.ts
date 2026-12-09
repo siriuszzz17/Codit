@@ -4,6 +4,7 @@ import {
 } from "@/lib/supabase/client";
 import { assertHasAuthenticatedSession } from "@/lib/supabase/session-guard";
 import type { AssertCaseResult } from "@/modules/learning/assert-runner";
+import { stripLessonInteraction } from "@/modules/learning/lesson-interaction";
 import { normalizeLessonMarkdown } from "@/modules/learning/lesson-markdown";
 
 export const LESSON_AI_MAX_INTERACTIONS = 3;
@@ -92,7 +93,7 @@ export async function requestLessonAiHelp(
   const trimmedMessage = input.mensagemUsuario?.trim() ?? "";
   const trace = input.rastreio?.trim() ?? "";
   const body = {
-    enunciado: normalizeLessonMarkdown(input.enunciado),
+    enunciado: stripLessonInteraction(normalizeLessonMarkdown(input.enunciado)),
     codigoAtual: input.codigoAtual,
     casosFalhados: input.casosFalhados,
     ...(trimmedMessage

@@ -20,6 +20,98 @@ export const contentTestCaseSchema = z.object({
   expected: z.unknown(),
 });
 
+// Lições interativas: bloco ```codit-interaction (JSON) dentro de content_md.
+// Espelha src/modules/learning/lesson-interaction.ts (o teste
+// tests/unit/lesson-interaction.test.ts confere que os dois aceitam os mesmos arquivos).
+export const SCENE_KINDS = [
+  "lamp", "plant", "traffic", "rocket", "vault", "coffee", "cake", "robot",
+  "thermostat", "register", "conveyor", "bridge", "aquarium", "music", "heart", "weather",
+];
+
+const FENCE_PATTERN = /```codit-interaction[^\n]*\n([\s\S]*?)\n?```/m;
+const SLOT_PATTERN = /\{\{(\d+)\}\}/g;
+
+const controlSchema = z.object({
+  type: z.enum(["toggle", "number", "select", "text"]),
+  id: z.string().regex(/^[a-z][a-z0-9_]{0,23}$/),
+  label: z.string().min(1).max(40),
+});
+
+export const contentInteractionSchema = z
+  .object({
+    version: z.literal(1).default(1),
+    mode: z.enum(["code", "blocks", "order"]).default("code"),
+    scene: z
+      .object({
+        kind: z.enum(SCENE_KINDS),
+        caption: z.string().max(160).optional(),
+        success: z.string().max(160).optional(),
+        fail: z.string().max(160).optional(),
+      })
+      .optional(),
+    blocks: z
+      .object({ template: z.string().min(1).max(4000), chips: z.array(z.string().min(1).max(80)).min(1).max(16) })
+      .optional(),
+    order: z.object({ lines: z.array(z.string().max(160)).min(2).max(16) }).optional(),
+    playground: z
+      .object({
+        prompt: z.string().max(160).optional(),
+        expression: z.string().min(1).max(400),
+        output: z.enum(["boolean", "number", "text"]).default("boolean"),
+        max: z.number().positive().optional(),
+        onValues: z.array(z.string().max(60)).max(8).optional(),
+        controls: z.array(controlSchema.passthrough()).min(1).max(4),
+      })
+      .optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.mode === "blocks") {
+      const slots = value.blocks ? [...value.blocks.template.matchAll(SLOT_PATTERN)].map((m) => Number(m[1])) : [];
+      const sorted = [...slots].sort((a, b) => a - b);
+      if (!value.blocks || slots.length === 0 || sorted.some((slot, index) => slot !== index)) {
+        ctx.addIssue({ code: "custom", path: ["blocks"], message: "modo blocks pede lacunas {{0}}, {{1}}... sem repetir" });
+      } else if (value.blocks.chips.length < slots.length) {
+        ctx.addIssue({ code: "custom", path: ["blocks", "chips"], message: "faltam blocos para as lacunas" });
+      }
+    }
+    if (value.mode === "order" && !value.order) {
+      ctx.addIssue({ code: "custom", path: ["order"], message: "modo order pede order.lines" });
+    }
+    if (value.playground) {
+      const ids = new Set(value.playground.controls.map((control) => control.id));
+      for (const match of value.playground.expression.matchAll(/\{\{([a-z][a-z0-9_]*)\}\}/g)) {
+        if (!ids.has(match[1])) {
+          ctx.addIssue({ code: "custom", path: ["playground"], message: `controle inexistente: ${match[1]}` });
+        }
+      }
+    }
+  });
+
+/** Lê o JSON do bloco codit-interaction (null se a lição não tiver). Lança se o JSON for inválido. */
+export function readInteraction(contentMd) {
+  const match = FENCE_PATTERN.exec(contentMd ?? "");
+  if (!match) return null;
+  return contentInteractionSchema.parse(JSON.parse(match[1]));
+}
+
+/** Monta o código a partir do template e confere se a solução usa só os blocos oferecidos. */
+export function blocksMatchSolution(template, chips, solution) {
+  const parts = template.split(SLOT_PATTERN);
+  let pattern = "^";
+  for (let i = 0; i < parts.length; i += 1) {
+    pattern += i % 2 === 0 ? parts[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "([\\s\\S]+?)";
+  }
+  const match = new RegExp(`${pattern}\\s*$`).exec(solution.replace(/\r\n/g, "\n"));
+  if (!match) return false;
+  const pool = [...chips];
+  for (const captured of match.slice(1)) {
+    const index = pool.indexOf(captured);
+    if (index < 0) return false;
+    pool.splice(index, 1);
+  }
+  return true;
+}
+
 export const contentLessonSchema = z
   .object({
   slug,
@@ -44,7 +136,29 @@ export const contentLessonSchema = z
       lesson.test_cases.length > 0 ||
       (Array.isArray(lesson.assertions_json) && lesson.assertions_json.length > 0),
     { message: "toda lição precisa de pelo menos um teste", path: ["test_cases"] },
-  );
+  )
+  .superRefine((lesson, ctx) => {
+    let interaction = null;
+    try {
+      interaction = readInteraction(lesson.content_md);
+    } catch (error) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["content_md"],
+        message: `codit-interaction inválido: ${error instanceof Error ? error.message.slice(0, 300) : error}`,
+      });
+      return;
+    }
+    if (!interaction || !lesson.solution_code) return;
+    if (interaction.mode === "blocks" && interaction.blocks &&
+      !blocksMatchSolution(interaction.blocks.template, interaction.blocks.chips, lesson.solution_code)) {
+      ctx.addIssue({ code: "custom", path: ["solution_code"], message: "a solução não sai do template com os blocos oferecidos" });
+    }
+    if (interaction.mode === "order" && interaction.order &&
+      interaction.order.lines.join("\n") !== lesson.solution_code.replace(/\r\n/g, "\n").replace(/\n+$/, "")) {
+      ctx.addIssue({ code: "custom", path: ["solution_code"], message: "order.lines precisa ser a solução linha a linha" });
+    }
+  });
 
 export const contentTrackSchema = z
   .object({

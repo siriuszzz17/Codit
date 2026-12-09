@@ -1,507 +1,482 @@
 {
   "slug": "sql-na-pratica",
   "title": "SQL na Prática",
-  "description": "SELECT, filtros, agregações, JOINs, CASE e subconsultas em 9 desafios com SQLite rodando no navegador.",
+  "description": "Consultas sobre dados do dia a dia: horta com sensores, pedidos da cafeteria, caixa da loja, entregas, músicas mais tocadas, clientes, consultas médicas, clima da semana e combustível de foguetes.",
   "category": "programming",
   "level": "beginner",
   "difficulty": "beginner",
   "language": "sql",
-  "estimated_minutes": 100,
+  "estimated_minutes": 69,
   "order_index": 31,
   "is_published": true,
   "lessons": [
     {
       "slug": "sql-filtrar-alunos",
-      "title": "Filtrar com WHERE",
-      "summary": "Liste os nomes dos alunos aprovados.",
-      "content_md": "### Desafio\nExiste a tabela `alunos_lab (nome, nota)`. Escreva uma consulta que retorne apenas o `nome` dos alunos com `nota >= 7`, em ordem alfabética.",
-      "starter_code": "-- Escreva sua consulta\nSELECT\n",
-      "solution_code": "SELECT nome FROM alunos_lab WHERE nota >= 7 ORDER BY nome;\n",
+      "title": "Plantas com sede",
+      "summary": "Filtre com `WHERE` e ordene com `ORDER BY`.",
+      "content_md": "### Desafio\nA horta da escola tem a tabela `plantas_lab (nome, umidade)`. Liste o nome das plantas com umidade **abaixo de 30**, em ordem alfabética.\n\n### Regras\n- Só a coluna `nome`.\n- Ordem alfabética.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"O regador vai até as plantas que a consulta listar.\",\n    \"success\": \"Horta regada!\",\n    \"fail\": \"Regou a planta errada.\"\n  },\n  \"blocks\": {\n    \"template\": \"SELECT nome\\nFROM plantas_lab\\n{{0}} umidade {{1}} 30\\n{{2}} nome;\\n\",\n    \"chips\": [\n      \"WHERE\",\n      \"<\",\n      \"ORDER BY\",\n      \"HAVING\",\n      \">\",\n      \"GROUP BY\"\n    ]\n  }\n}\n```",
+      "starter_code": "SELECT nome\nFROM plantas_lab\n___ umidade ___ 30\n___ nome;\n",
+      "solution_code": "SELECT nome\nFROM plantas_lab\nWHERE umidade < 30\nORDER BY nome;\n",
       "language": "sql",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 40,
+      "estimated_minutes": 6,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "WHERE filtra linhas e ORDER BY ordena o resultado.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`WHERE` filtra linhas antes de mostrar."
         },
         {
-          "content": "SELECT nome FROM alunos_lab WHERE nota >= 7 ...",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`ORDER BY` vem no fim."
         },
         {
-          "content": "SELECT nome FROM alunos_lab WHERE nota >= 7 ORDER BY nome;",
           "level": 3,
-          "title": "Solução"
+          "title": "Quase lá",
+          "content": "`SELECT nome FROM plantas_lab WHERE umidade < 30 ORDER BY nome;`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Duas plantas com sede",
+          "expression": "CREATE TABLE plantas_lab (nome TEXT, umidade INTEGER); INSERT INTO plantas_lab VALUES ('samambaia', 20), ('cacto', 70), ('hortelã', 10), ('alecrim', 45);",
           "expected": [
             [
-              "Ana"
+              "hortelã"
             ],
             [
-              "Carlos"
+              "samambaia"
             ]
-          ],
-          "expression": "CREATE TABLE alunos_lab (nome TEXT, nota REAL); INSERT INTO alunos_lab VALUES ('Carlos', 8), ('Ana', 9.5), ('Bruno', 6.5);",
-          "id": "c1",
-          "label": "Aprovados em ordem"
-        },
-        {
-          "expected": [
-            [
-              "Lia"
-            ]
-          ],
-          "expression": "CREATE TABLE alunos_lab (nome TEXT, nota REAL); INSERT INTO alunos_lab VALUES ('Lia', 7), ('Dan', 6.9);",
-          "id": "c2",
-          "label": "Nota exatamente 7"
+          ]
         }
       ],
       "concepts": [
-        "consultas-sql"
+        "SELECT",
+        "WHERE",
+        "ORDER BY"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "sql-contar-por-categoria",
-      "title": "Agregar com GROUP BY",
-      "summary": "Conte pedidos por cliente.",
-      "content_md": "### Desafio\nExiste a tabela `pedidos_lab (cliente, valor)`. Retorne `cliente` e a quantidade de pedidos (`COUNT(*)`) de cada cliente, ordenando por cliente.",
-      "starter_code": "-- Escreva sua consulta\nSELECT\n",
-      "solution_code": "SELECT cliente, COUNT(*) FROM pedidos_lab GROUP BY cliente ORDER BY cliente;\n",
+      "title": "Bebida mais pedida",
+      "summary": "Conte por grupo com `GROUP BY`.",
+      "content_md": "### Desafio\nA cafeteria guarda cada pedido em `pedidos_lab (bebida)`. Mostre cada bebida e quantas vezes foi pedida.\n\n### Regras\n- Colunas: `bebida` e a contagem.\n- Ordene pela bebida.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"A cafeteira prepara o relatório do dia.\",\n    \"success\": \"Relatório pronto! O café é o campeão.\",\n    \"fail\": \"A contagem saiu errada.\"\n  },\n  \"blocks\": {\n    \"template\": \"SELECT bebida, {{0}}(*)\\nFROM pedidos_lab\\n{{1}} bebida\\nORDER BY bebida;\\n\",\n    \"chips\": [\n      \"COUNT\",\n      \"GROUP BY\",\n      \"SUM\",\n      \"ORDER BY\",\n      \"WHERE\"\n    ]\n  }\n}\n```",
+      "starter_code": "SELECT bebida, ___(*)\nFROM pedidos_lab\n___ bebida\nORDER BY bebida;\n",
+      "solution_code": "SELECT bebida, COUNT(*)\nFROM pedidos_lab\nGROUP BY bebida\nORDER BY bebida;\n",
       "language": "sql",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 50,
+      "estimated_minutes": 6,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "GROUP BY agrupa linhas e COUNT(*) conta cada grupo.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`GROUP BY` junta linhas iguais; `COUNT(*)` conta cada grupo."
         },
         {
-          "content": "SELECT cliente, COUNT(*) FROM pedidos_lab GROUP BY cliente",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "A função de contagem vem antes do `FROM`."
         },
         {
-          "content": "SELECT cliente, COUNT(*) FROM pedidos_lab GROUP BY cliente ORDER BY cliente;",
           "level": 3,
-          "title": "Solução"
+          "title": "Quase lá",
+          "content": "`SELECT bebida, COUNT(*) FROM pedidos_lab GROUP BY bebida ORDER BY bebida;`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Três bebidas",
+          "expression": "CREATE TABLE pedidos_lab (bebida TEXT); INSERT INTO pedidos_lab VALUES ('café'), ('chá'), ('café'), ('suco'), ('café');",
           "expected": [
             [
-              "Ana",
+              "café",
+              "3"
+            ],
+            [
+              "chá",
               "1"
             ],
             [
-              "Bia",
-              "2"
+              "suco",
+              "1"
             ]
-          ],
-          "expression": "CREATE TABLE pedidos_lab (cliente TEXT, valor REAL); INSERT INTO pedidos_lab VALUES ('Bia', 10), ('Ana', 5), ('Bia', 7);",
-          "id": "c1",
-          "label": "Contagem por cliente"
+          ]
         }
       ],
       "concepts": [
-        "consultas-sql"
+        "GROUP BY",
+        "COUNT"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "sql-soma-total",
-      "title": "Somar valores",
-      "summary": "Calcule o total gasto por cliente acima de um limite.",
-      "content_md": "### Desafio\nCom `pedidos_lab (cliente, valor)`, retorne `cliente` e `SUM(valor)` apenas dos clientes cuja soma seja maior que 10, ordenando por cliente. Dica: use `HAVING`.",
+      "title": "Caixa do dia",
+      "summary": "Some valores de um dia com `SUM` e `WHERE`.",
+      "content_md": "### Desafio\nA loja registra as vendas em `vendas_lab (dia, valor)`. Quanto entrou no caixa no dia **2026-12-01**?\n\n### Regras\n- Devolva uma única coluna com a soma.\n- Considere só o dia pedido.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A caixa fecha o dia com a sua soma.\",\n    \"success\": \"Caixa fechado sem diferença!\",\n    \"fail\": \"Sobrou (ou faltou) dinheiro no caixa.\"\n  }\n}\n```",
       "starter_code": "-- Escreva sua consulta\nSELECT\n",
-      "solution_code": "SELECT cliente, SUM(valor) FROM pedidos_lab GROUP BY cliente HAVING SUM(valor) > 10 ORDER BY cliente;\n",
+      "solution_code": "SELECT SUM(valor) FROM vendas_lab WHERE dia = '2026-12-01';\n",
       "language": "sql",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 60,
+      "estimated_minutes": 7,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "HAVING filtra grupos depois da agregação.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`SUM(coluna)` soma os valores das linhas filtradas."
         },
         {
-          "content": "GROUP BY cliente HAVING SUM(valor) > 10",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Datas como texto vão entre aspas simples."
         },
         {
-          "content": "SELECT cliente, SUM(valor) FROM pedidos_lab GROUP BY cliente HAVING SUM(valor) > 10 ORDER BY cliente;",
           "level": 3,
-          "title": "Solução"
+          "title": "Quase lá",
+          "content": "`SELECT SUM(valor) FROM vendas_lab WHERE dia = '2026-12-01';`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Duas vendas no dia 1",
+          "expression": "CREATE TABLE vendas_lab (dia TEXT, valor REAL); INSERT INTO vendas_lab VALUES ('2026-12-01', 30.5), ('2026-12-01', 27), ('2026-12-02', 99);",
           "expected": [
             [
-              "Bia",
-              "17"
+              "57.5"
             ]
-          ],
-          "expression": "CREATE TABLE pedidos_lab (cliente TEXT, valor REAL); INSERT INTO pedidos_lab VALUES ('Bia', 10), ('Ana', 5), ('Bia', 7);",
-          "id": "c1",
-          "label": "Soma acima de 10"
+          ]
         }
       ],
       "concepts": [
-        "consultas-sql",
-        "matematica"
+        "SUM",
+        "WHERE"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "sql-distinct-cidades",
-      "title": "Valores únicos com DISTINCT",
-      "summary": "Liste cada cidade uma única vez.",
-      "content_md": "### Desafio\nA tabela `clientes_lab (nome, cidade)` tem várias pessoas na mesma cidade. Retorne cada `cidade` uma única vez, em ordem alfabética.",
-      "starter_code": "-- Escreva sua consulta\nSELECT\n",
-      "solution_code": "SELECT DISTINCT cidade FROM clientes_lab ORDER BY cidade;\n",
+      "title": "Cidades atendidas",
+      "summary": "Remova repetidos com `DISTINCT`.",
+      "content_md": "### Desafio\nA transportadora quer a lista das cidades que já receberam entregas, sem repetir. Monte a consulta na ordem certa.\n\n### Regras\n- Só entregas com `status = 'entregue'`.\n- Cidades em ordem alfabética.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Os pacotes seguem para as cidades da lista.\",\n    \"success\": \"Rotas definidas!\",\n    \"fail\": \"Um pacote foi para a cidade errada.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"SELECT DISTINCT cidade\",\n      \"FROM entregas_lab\",\n      \"WHERE status = 'entregue'\",\n      \"ORDER BY cidade;\"\n    ]\n  }\n}\n```",
+      "starter_code": "FROM entregas_lab\nWHERE status = 'entregue'\nORDER BY cidade;\nSELECT DISTINCT cidade\n",
+      "solution_code": "SELECT DISTINCT cidade\nFROM entregas_lab\nWHERE status = 'entregue'\nORDER BY cidade;\n",
       "language": "sql",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 50,
+      "estimated_minutes": 6,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "DISTINCT remove linhas repetidas do resultado.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "A ordem das cláusulas é fixa: SELECT, FROM, WHERE, ORDER BY."
         },
         {
-          "content": "SELECT DISTINCT cidade FROM clientes_lab ...",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`DISTINCT` fica logo depois do `SELECT`."
         },
         {
-          "content": "SELECT DISTINCT cidade FROM clientes_lab ORDER BY cidade;",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "SELECT DISTINCT / FROM / WHERE / ORDER BY."
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Sem repetidos e sem pendentes",
+          "expression": "CREATE TABLE entregas_lab (cidade TEXT, status TEXT); INSERT INTO entregas_lab VALUES ('Recife', 'entregue'), ('Belém', 'entregue'), ('Recife', 'entregue'), ('Natal', 'pendente');",
           "expected": [
             [
               "Belém"
             ],
             [
-              "Natal"
-            ],
-            [
               "Recife"
             ]
-          ],
-          "expression": "CREATE TABLE clientes_lab (nome TEXT, cidade TEXT); INSERT INTO clientes_lab VALUES ('Ana','Recife'), ('Bia','Natal'), ('Caio','Recife'), ('Davi','Belém');",
-          "id": "c1",
-          "label": "Três cidades"
+          ]
         }
       ],
       "concepts": [
-        "consultas-sql"
+        "DISTINCT",
+        "ORDER BY"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "sql-top-n-limit",
-      "title": "Os mais caros com LIMIT",
-      "summary": "Ordene e corte o resultado.",
-      "content_md": "### Desafio\nCom a tabela `produtos_lab (nome, preco)`, retorne `nome` e `preco` dos **2 produtos mais caros**, do mais caro para o mais barato.",
+      "title": "Top 3 da rádio",
+      "summary": "Ordene do maior para o menor e limite o resultado.",
+      "content_md": "### Desafio\nA rádio da escola guarda `musicas_lab (titulo, plays)`. Mostre as **3** músicas mais tocadas, da mais para a menos tocada.\n\n### Regras\n- Colunas: `titulo` e `plays`.\n- Use `ORDER BY ... DESC` e `LIMIT`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"O ranking toca quando a consulta estiver certa.\",\n    \"success\": \"Top 3 no ar!\",\n    \"fail\": \"Tocou a música errada no ranking.\"\n  }\n}\n```",
       "starter_code": "-- Escreva sua consulta\nSELECT\n",
-      "solution_code": "SELECT nome, preco FROM produtos_lab ORDER BY preco DESC LIMIT 2;\n",
+      "solution_code": "SELECT titulo, plays FROM musicas_lab ORDER BY plays DESC LIMIT 3;\n",
       "language": "sql",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 60,
+      "estimated_minutes": 7,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "ORDER BY ... DESC ordena do maior para o menor; LIMIT corta o resultado.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`DESC` inverte a ordem: maior primeiro."
         },
         {
-          "content": "ORDER BY preco DESC LIMIT 2",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`LIMIT 3` vem por último."
         },
         {
-          "content": "SELECT nome, preco FROM produtos_lab ORDER BY preco DESC LIMIT 2;",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`ORDER BY plays DESC LIMIT 3`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Três mais tocadas",
+          "expression": "CREATE TABLE musicas_lab (titulo TEXT, plays INTEGER); INSERT INTO musicas_lab VALUES ('Aquarela', 120), ('Asa Branca', 300), ('Garota de Ipanema', 250), ('Trem Bala', 90), ('Tempo Perdido', 180);",
           "expected": [
             [
-              "Mochila",
-              "120"
+              "Asa Branca",
+              "300"
             ],
             [
-              "Fone",
-              "89.9"
+              "Garota de Ipanema",
+              "250"
+            ],
+            [
+              "Tempo Perdido",
+              "180"
             ]
-          ],
-          "expression": "CREATE TABLE produtos_lab (nome TEXT, preco REAL); INSERT INTO produtos_lab VALUES ('Caneta', 3.5), ('Mochila', 120), ('Caderno', 25), ('Fone', 89.9);",
-          "id": "c1",
-          "label": "Top 2"
+          ]
         }
       ],
       "concepts": [
-        "consultas-sql"
+        "ORDER BY",
+        "LIMIT"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "sql-join-pedidos",
-      "title": "Juntar tabelas com JOIN",
-      "summary": "Mostre o nome do cliente ao lado de cada pedido.",
-      "content_md": "### Desafio\nExistem as tabelas `clientes_lab (id, nome)` e `pedidos_lab (id, cliente_id, valor)`. Retorne `nome` do cliente e `valor` de cada pedido, do maior valor para o menor.",
+      "title": "Quanto cada cliente gastou",
+      "summary": "Junte duas tabelas com `JOIN`.",
+      "content_md": "### Desafio\nA lojinha tem `clientes_lab (id, nome)` e `pedidos_lab (cliente_id, valor)`. Mostre o nome de cada cliente que comprou e o total gasto.\n\n### Regras\n- Colunas: `nome` e a soma dos valores.\n- Ordene pelo nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O relatório de clientes sai da caixa.\",\n    \"success\": \"Relatório fechado!\",\n    \"fail\": \"As contas dos clientes misturaram.\"\n  }\n}\n```",
       "starter_code": "-- Escreva sua consulta\nSELECT\n",
-      "solution_code": "SELECT c.nome, p.valor FROM pedidos_lab p JOIN clientes_lab c ON c.id = p.cliente_id ORDER BY p.valor DESC;\n",
+      "solution_code": "SELECT c.nome, SUM(p.valor) FROM clientes_lab c JOIN pedidos_lab p ON p.cliente_id = c.id GROUP BY c.nome ORDER BY c.nome;\n",
       "language": "sql",
-      "difficulty": "intermediate",
+      "difficulty": "beginner",
       "estimated_minutes": 10,
-      "xp_reward": 70,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "JOIN combina linhas de duas tabelas que batem na condição ON.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`JOIN ... ON` liga as linhas que têm o mesmo id."
         },
         {
-          "content": "FROM pedidos_lab p JOIN clientes_lab c ON c.id = p.cliente_id",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Agrupe pelo nome e some o valor."
         },
         {
-          "content": "SELECT c.nome, p.valor FROM pedidos_lab p JOIN clientes_lab c ON c.id = p.cliente_id ORDER BY p.valor DESC;",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`FROM clientes_lab c JOIN pedidos_lab p ON p.cliente_id = c.id GROUP BY c.nome`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Ana e Bia compraram",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER, nome TEXT); CREATE TABLE pedidos_lab (cliente_id INTEGER, valor REAL); INSERT INTO clientes_lab VALUES (1, 'Bia'), (2, 'Ana'), (3, 'Caio'); INSERT INTO pedidos_lab VALUES (1, 10), (2, 5), (1, 7.5);",
           "expected": [
             [
+              "Ana",
+              "5"
+            ],
+            [
               "Bia",
-              "75"
-            ],
-            [
-              "Ana",
-              "30"
-            ],
-            [
-              "Ana",
-              "12"
+              "17.5"
             ]
-          ],
-          "expression": "CREATE TABLE clientes_lab (id INTEGER, nome TEXT); CREATE TABLE pedidos_lab (id INTEGER, cliente_id INTEGER, valor REAL); INSERT INTO clientes_lab VALUES (1,'Ana'), (2,'Bia'); INSERT INTO pedidos_lab VALUES (10,1,30), (11,2,75), (12,1,12);",
-          "id": "c1",
-          "label": "Pedidos com nome"
+          ]
         }
       ],
       "concepts": [
-        "consultas-sql"
+        "JOIN",
+        "GROUP BY"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "sql-left-join-sem-pedidos",
-      "title": "Quem nunca comprou (LEFT JOIN)",
-      "summary": "Encontre linhas sem par na outra tabela.",
-      "content_md": "### Desafio\nCom `clientes_lab (id, nome)` e `pedidos_lab (id, cliente_id, valor)`, retorne o `nome` dos clientes **sem nenhum pedido**, em ordem alfabética.",
+      "title": "Pacientes sem consulta",
+      "summary": "Encontre quem não tem par com `LEFT JOIN`.",
+      "content_md": "### Desafio\nO posto de saúde quer ligar para os pacientes que ainda não fizeram nenhuma consulta. Tabelas: `pacientes_lab (id, nome)` e `consultas_lab (paciente_id)`.\n\n### Regras\n- Só a coluna `nome`.\n- Ordene pelo nome.\n- `LEFT JOIN` mantém quem não tem par; o lado vazio vem `NULL`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O monitor mostra quem precisa de atenção.\",\n    \"success\": \"Lista de ligações pronta!\",\n    \"fail\": \"Alguém ficou de fora da lista.\"\n  }\n}\n```",
       "starter_code": "-- Escreva sua consulta\nSELECT\n",
-      "solution_code": "SELECT c.nome FROM clientes_lab c LEFT JOIN pedidos_lab p ON p.cliente_id = c.id WHERE p.id IS NULL ORDER BY c.nome;\n",
+      "solution_code": "SELECT p.nome FROM pacientes_lab p LEFT JOIN consultas_lab c ON c.paciente_id = p.id WHERE c.paciente_id IS NULL ORDER BY p.nome;\n",
       "language": "sql",
-      "difficulty": "intermediate",
+      "difficulty": "beginner",
       "estimated_minutes": 10,
-      "xp_reward": 80,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "LEFT JOIN mantém todas as linhas da esquerda; quando não há par, as colunas da direita vêm NULL.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Depois do `LEFT JOIN`, quem não tem consulta fica com `NULL` nas colunas da consulta."
         },
         {
-          "content": "LEFT JOIN pedidos_lab p ON p.cliente_id = c.id WHERE p.id IS NULL",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Use `IS NULL`, não `= NULL`."
         },
         {
-          "content": "SELECT c.nome FROM clientes_lab c LEFT JOIN pedidos_lab p ON p.cliente_id = c.id WHERE p.id IS NULL ORDER BY c.nome;",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`WHERE c.paciente_id IS NULL`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Ana e Lia sem consulta",
+          "expression": "CREATE TABLE pacientes_lab (id INTEGER, nome TEXT); CREATE TABLE consultas_lab (paciente_id INTEGER); INSERT INTO pacientes_lab VALUES (1, 'Rui'), (2, 'Ana'), (3, 'Lia'); INSERT INTO consultas_lab VALUES (1), (1);",
           "expected": [
             [
-              "Bia"
+              "Ana"
             ],
             [
-              "Duda"
+              "Lia"
             ]
-          ],
-          "expression": "CREATE TABLE clientes_lab (id INTEGER, nome TEXT); CREATE TABLE pedidos_lab (id INTEGER, cliente_id INTEGER, valor REAL); INSERT INTO clientes_lab VALUES (1,'Ana'), (2,'Bia'), (3,'Caio'), (4,'Duda'); INSERT INTO pedidos_lab VALUES (10,1,30), (11,3,75);",
-          "id": "c1",
-          "label": "Dois sem pedidos"
+          ]
         }
       ],
       "concepts": [
-        "consultas-sql"
+        "LEFT JOIN",
+        "NULL"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "sql-case-situacao",
-      "title": "Classificar com CASE",
-      "summary": "Transforme notas em situação: aprovado, recuperação ou reprovado.",
-      "content_md": "### Desafio\nCom `alunos_lab (nome, nota)`, retorne `nome` e uma coluna `situacao`:\n- `aprovado` quando `nota >= 7`;\n- `recuperacao` quando `nota >= 5`;\n- `reprovado` nos demais casos.\n\nOrdene por `nome`.",
-      "starter_code": "-- Escreva sua consulta\nSELECT\n",
-      "solution_code": "SELECT nome, CASE WHEN nota >= 7 THEN 'aprovado' WHEN nota >= 5 THEN 'recuperacao' ELSE 'reprovado' END AS situacao FROM alunos_lab ORDER BY nome;\n",
+      "title": "Clima da semana",
+      "summary": "Classifique com `CASE WHEN`.",
+      "content_md": "### Desafio\nA tabela `semana_lab (id, dia, temp)` tem a máxima de cada dia. Classifique: **calor** a partir de 30 graus, **frio** até 15 e **ameno** no resto.\n\n### Regras\n- Colunas: `dia` e a classificação.\n- Ordene pelo `id`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O céu muda com a classificação.\",\n    \"success\": \"Previsão da semana publicada! Até saiu arco-íris.\",\n    \"fail\": \"A previsão errou feio: tempestade.\"\n  },\n  \"blocks\": {\n    \"template\": \"SELECT dia,\\n  CASE\\n    WHEN temp {{0}} 30 THEN 'calor'\\n    WHEN temp <= 15 THEN 'frio'\\n    {{1}} 'ameno'\\n  {{2}}\\nFROM semana_lab\\nORDER BY id;\\n\",\n    \"chips\": [\n      \">=\",\n      \"ELSE\",\n      \"END\",\n      \">\",\n      \"THEN\",\n      \"STOP\"\n    ]\n  }\n}\n```",
+      "starter_code": "SELECT dia,\n  CASE\n    WHEN temp ___ 30 THEN 'calor'\n    WHEN temp <= 15 THEN 'frio'\n    ___ 'ameno'\n  ___\nFROM semana_lab\nORDER BY id;\n",
+      "solution_code": "SELECT dia,\n  CASE\n    WHEN temp >= 30 THEN 'calor'\n    WHEN temp <= 15 THEN 'frio'\n    ELSE 'ameno'\n  END\nFROM semana_lab\nORDER BY id;\n",
       "language": "sql",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 80,
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "CASE WHEN ... THEN ... ELSE ... END funciona como um if dentro da consulta.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`CASE WHEN ... THEN ... ELSE ... END` funciona como um if dentro da consulta."
         },
         {
-          "content": "As condições são testadas em ordem: coloque a mais exigente primeiro.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "30 graus já é calor: use `>=`."
         },
         {
-          "content": "SELECT nome, CASE WHEN nota >= 7 THEN 'aprovado' WHEN nota >= 5 THEN 'recuperacao' ELSE 'reprovado' END AS situacao FROM alunos_lab ORDER BY nome;",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Termine com `ELSE 'ameno' END`."
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Quatro dias",
+          "expression": "CREATE TABLE semana_lab (id INTEGER, dia TEXT, temp INTEGER); INSERT INTO semana_lab VALUES (1, 'seg', 30), (2, 'ter', 22), (3, 'qua', 15), (4, 'qui', 34);",
           "expected": [
             [
-              "Ana",
-              "aprovado"
+              "seg",
+              "calor"
             ],
             [
-              "Bia",
-              "recuperacao"
+              "ter",
+              "ameno"
             ],
             [
-              "Caio",
-              "reprovado"
+              "qua",
+              "frio"
+            ],
+            [
+              "qui",
+              "calor"
             ]
-          ],
-          "expression": "CREATE TABLE alunos_lab (nome TEXT, nota REAL); INSERT INTO alunos_lab VALUES ('Caio', 4), ('Ana', 9), ('Bia', 5.5);",
-          "id": "c1",
-          "label": "Três situações"
-        },
-        {
-          "expected": [
-            [
-              "Lia",
-              "aprovado"
-            ],
-            [
-              "Rui",
-              "recuperacao"
-            ]
-          ],
-          "expression": "CREATE TABLE alunos_lab (nome TEXT, nota REAL); INSERT INTO alunos_lab VALUES ('Lia', 7), ('Rui', 5);",
-          "id": "c2",
-          "label": "Limites exatos"
+          ]
         }
       ],
       "concepts": [
-        "consultas-sql",
-        "condicionais"
+        "CASE"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "sql-subconsulta-media",
-      "title": "Acima da média (subconsulta)",
-      "summary": "Use o resultado de uma consulta dentro de outra.",
-      "content_md": "### Desafio\nCom `produtos_lab (nome, preco)`, retorne o `nome` dos produtos cujo preço é **maior que a média** de todos os preços, em ordem alfabética.",
+      "title": "Foguetes prontos",
+      "summary": "Compare com a média usando uma subconsulta.",
+      "content_md": "### Desafio\nA base espacial tem `foguetes_lab (nome, combustivel)`. Liste os foguetes com combustível **acima da média** da frota.\n\n### Regras\n- Só a coluna `nome`.\n- Ordem alfabética.\n- Calcule a média com uma subconsulta: `(SELECT AVG(...) FROM ...)`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"Os foguetes da lista vão para a plataforma.\",\n    \"success\": \"Frota pronta para decolar!\",\n    \"fail\": \"Um foguete sem combustível foi para a plataforma.\"\n  }\n}\n```",
       "starter_code": "-- Escreva sua consulta\nSELECT\n",
-      "solution_code": "SELECT nome FROM produtos_lab WHERE preco > (SELECT AVG(preco) FROM produtos_lab) ORDER BY nome;\n",
+      "solution_code": "SELECT nome FROM foguetes_lab WHERE combustivel > (SELECT AVG(combustivel) FROM foguetes_lab) ORDER BY nome;\n",
       "language": "sql",
-      "difficulty": "advanced",
+      "difficulty": "beginner",
       "estimated_minutes": 10,
-      "xp_reward": 100,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "Uma subconsulta entre parênteses pode virar um valor dentro do WHERE.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Uma subconsulta entre parênteses devolve um valor que pode ser comparado."
         },
         {
-          "content": "WHERE preco > (SELECT AVG(preco) FROM produtos_lab)",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`(SELECT AVG(combustivel) FROM foguetes_lab)`"
         },
         {
-          "content": "SELECT nome FROM produtos_lab WHERE preco > (SELECT AVG(preco) FROM produtos_lab) ORDER BY nome;",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`WHERE combustivel > (SELECT AVG(combustivel) FROM foguetes_lab)`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Média 55: Orion e Vega",
+          "expression": "CREATE TABLE foguetes_lab (nome TEXT, combustivel INTEGER); INSERT INTO foguetes_lab VALUES ('Vega', 90), ('Lyra', 40), ('Orion', 70), ('Atlas', 20);",
           "expected": [
             [
-              "Mochila"
-            ]
-          ],
-          "expression": "CREATE TABLE produtos_lab (nome TEXT, preco REAL); INSERT INTO produtos_lab VALUES ('Caneta', 10), ('Mochila', 90), ('Caderno', 20), ('Fone', 40);",
-          "id": "c1",
-          "label": "Média 40"
-        },
-        {
-          "expected": [
-            [
-              "B"
+              "Orion"
             ],
             [
-              "C"
+              "Vega"
             ]
-          ],
-          "expression": "CREATE TABLE produtos_lab (nome TEXT, preco REAL); INSERT INTO produtos_lab VALUES ('A', 1), ('B', 5), ('C', 6);",
-          "id": "c2",
-          "label": "Dois acima"
+          ]
         }
       ],
       "concepts": [
-        "consultas-sql",
-        "matematica"
+        "subconsulta",
+        "AVG"
       ],
       "assertions_json": [],
       "is_published": true

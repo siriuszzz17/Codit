@@ -1,0 +1,592 @@
+{
+  "slug": "desafios-do-cotidiano",
+  "title": "Desafios do cotidiano",
+  "description": "JavaScript para resolver a vida: frete grátis, parcelas, receita para mais gente, lixo reciclável, conta de luz, horas de sono, combustível da viagem, placar do vôlei, ração do pet e fuso horário.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "javascript",
+  "estimated_minutes": 68,
+  "order_index": 3,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "cot-frete-gratis",
+      "title": "Frete grátis",
+      "summary": "Combine condições com `||`.",
+      "content_md": "### Desafio\nA loja online dá frete grátis para compras **a partir de R$ 150** ou para clientes **VIP**. Complete `temFreteGratis`.\n\n### Regras\n- Basta uma das condições ser verdadeira.\n- R$ 150 exatos já ganham.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Com frete grátis, o pacote sai direto para o cesto de envio.\",\n    \"success\": \"Regra do frete certinha!\",\n    \"fail\": \"O pacote caiu da esteira: cobrou frete de quem não devia.\"\n  },\n  \"blocks\": {\n    \"template\": \"function temFreteGratis(total, clienteVip) {\\n  return total {{0}} 150 {{1}} clienteVip;\\n}\\n\",\n    \"chips\": [\n      \">=\",\n      \"||\",\n      \">\",\n      \"&&\",\n      \"===\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Monte uma compra.\",\n    \"expression\": \"temFreteGratis({{total}}, {{vip}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"total\",\n        \"label\": \"Total (R$)\",\n        \"min\": 0,\n        \"max\": 300,\n        \"step\": 10,\n        \"default\": 120\n      },\n      {\n        \"type\": \"toggle\",\n        \"id\": \"vip\",\n        \"label\": \"Cliente VIP\",\n        \"default\": false\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function temFreteGratis(total, clienteVip) {\n  return total ___ 150 ___ clienteVip;\n}\n",
+      "solution_code": "function temFreteGratis(total, clienteVip) {\n  return total >= 150 || clienteVip;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 5,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`||` (ou) é verdadeiro se qualquer lado for."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "R$ 150 exatos contam: use `>=`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`total >= 150 || clienteVip`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Compra grande",
+          "expression": "temFreteGratis(200, false)",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Exatamente R$ 150",
+          "expression": "temFreteGratis(150, false)",
+          "expected": true
+        },
+        {
+          "id": "t3",
+          "label": "Cliente VIP",
+          "expression": "temFreteGratis(40, true)",
+          "expected": true
+        },
+        {
+          "id": "t4",
+          "label": "Compra pequena, cliente comum",
+          "expression": "temFreteGratis(40, false)",
+          "expected": false
+        }
+      ],
+      "concepts": [
+        "operadores lógicos",
+        "comparação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "cot-parcelas",
+      "title": "Parcelas no cartão",
+      "summary": "Decida entre duas regras de cálculo.",
+      "content_md": "### Desafio\nA loja parcela **até 3 vezes sem juros**. De 4 vezes em diante, o preço total sobe **10%**. Escreva `valorDaParcela(preco, parcelas)`.\n\n### Regras\n- Arredonde para 2 casas: `Math.round(valor * 100) / 100`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O display mostra o valor de cada parcela.\",\n    \"success\": \"Parcelamento aprovado!\",\n    \"fail\": \"A parcela saiu errada e a compra foi recusada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Simule o parcelamento.\",\n    \"expression\": \"valorDaParcela({{preco}}, {{parcelas}})\",\n    \"output\": \"number\",\n    \"max\": 1000,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"preco\",\n        \"label\": \"Preço (R$)\",\n        \"min\": 50,\n        \"max\": 3000,\n        \"step\": 50,\n        \"default\": 1200\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"parcelas\",\n        \"label\": \"Parcelas\",\n        \"min\": 1,\n        \"max\": 12,\n        \"step\": 1,\n        \"default\": 6\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function valorDaParcela(preco, parcelas) {\n  return preco / parcelas;\n}\n",
+      "solution_code": "function valorDaParcela(preco, parcelas) {\n  const total = parcelas <= 3 ? preco : preco * 1.1;\n  return Math.round((total / parcelas) * 100) / 100;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O operador ternário escolhe entre dois valores: `cond ? a : b`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Aumentar 10% é multiplicar por 1.1."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Calcule o total e só depois divida pelas parcelas."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "3x sem juros",
+          "expression": "valorDaParcela(300, 3)",
+          "expected": 100
+        },
+        {
+          "id": "t2",
+          "label": "4x com 10%",
+          "expression": "valorDaParcela(1000, 4)",
+          "expected": 275
+        },
+        {
+          "id": "t3",
+          "label": "À vista",
+          "expression": "valorDaParcela(100, 1)",
+          "expected": 100
+        },
+        {
+          "id": "t4",
+          "label": "Centavos",
+          "expression": "valorDaParcela(99.9, 6)",
+          "expected": 18.32
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "aritmética"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "cot-receita-porcoes",
+      "title": "Receita para mais gente",
+      "summary": "Use regra de três numa função.",
+      "content_md": "### Desafio\nA receita de bolo serve 8 pessoas, mas a festa tem 20. Complete `ajustarIngrediente` para recalcular cada quantidade.\n\n### Regras\n- Nova quantidade = quantidade × porções desejadas ÷ porções da receita.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"O bolo cresce no tamanho certo para a festa.\",\n    \"success\": \"Bolo do tamanho da festa!\",\n    \"fail\": \"Errou a medida e o bolo solou.\"\n  },\n  \"blocks\": {\n    \"template\": \"function ajustarIngrediente(quantidade, porcoesReceita, porcoesDesejadas) {\\n  return {{0}} * {{1}} / {{2}};\\n}\\n\",\n    \"chips\": [\n      \"quantidade\",\n      \"porcoesDesejadas\",\n      \"porcoesReceita\",\n      \"100\",\n      \"8\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"300 g de farinha para 8 pessoas. Quantas pessoas vêm?\",\n    \"expression\": \"ajustarIngrediente(300, 8, {{pessoas}})\",\n    \"output\": \"number\",\n    \"max\": 1200,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"pessoas\",\n        \"label\": \"Pessoas\",\n        \"min\": 1,\n        \"max\": 32,\n        \"step\": 1,\n        \"default\": 20\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function ajustarIngrediente(quantidade, porcoesReceita, porcoesDesejadas) {\n  return ___ * ___ / ___;\n}\n",
+      "solution_code": "function ajustarIngrediente(quantidade, porcoesReceita, porcoesDesejadas) {\n  return quantidade * porcoesDesejadas / porcoesReceita;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 5,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Regra de três: quanto mais porções, mais ingrediente."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Divida pelo número de porções da receita original."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`quantidade * porcoesDesejadas / porcoesReceita`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "300 g para 20 pessoas",
+          "expression": "ajustarIngrediente(300, 8, 20)",
+          "expected": 750
+        },
+        {
+          "id": "t2",
+          "label": "Metade da receita",
+          "expression": "ajustarIngrediente(2, 4, 2)",
+          "expected": 1
+        },
+        {
+          "id": "t3",
+          "label": "Mesma quantidade",
+          "expression": "ajustarIngrediente(3, 6, 6)",
+          "expected": 3
+        }
+      ],
+      "concepts": [
+        "aritmética",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "cot-separar-lixo",
+      "title": "Lixeira certa",
+      "summary": "Mapeie valores com um objeto.",
+      "content_md": "### Desafio\nO condomínio tem lixeiras coloridas para reciclagem. Escreva `lixeiraCerta(material)` que devolve a cor da lixeira.\n\n### Regras\n- papel: `\"azul\"`, plástico: `\"vermelha\"`, vidro: `\"verde\"` e metal: `\"amarela\"`.\n- Qualquer outro material: `\"cinza\"`.\n- Ignore maiúsculas: `\"Vidro\"` também é vidro.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada material segue para a lixeira que a sua função escolher.\",\n    \"success\": \"Tudo separado. O planeta agradece!\",\n    \"fail\": \"Material na lixeira errada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha um material.\",\n    \"expression\": \"lixeiraCerta({{material}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"material\",\n        \"label\": \"Material\",\n        \"options\": [\n          {\n            \"label\": \"Papel\",\n            \"value\": \"papel\"\n          },\n          {\n            \"label\": \"Plástico\",\n            \"value\": \"plástico\"\n          },\n          {\n            \"label\": \"Vidro\",\n            \"value\": \"Vidro\"\n          },\n          {\n            \"label\": \"Metal\",\n            \"value\": \"metal\"\n          },\n          {\n            \"label\": \"Casca de banana\",\n            \"value\": \"orgânico\"\n          }\n        ]\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function lixeiraCerta(material) {\n  return \"cinza\";\n}\n",
+      "solution_code": "function lixeiraCerta(material) {\n  const cores = { papel: \"azul\", \"plástico\": \"vermelha\", vidro: \"verde\", metal: \"amarela\" };\n  return cores[material.toLowerCase()] ?? \"cinza\";\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um objeto funciona como tabela: `cores[\"papel\"]` dá `\"azul\"`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`??` devolve o valor da direita quando a chave não existe."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`cores[material.toLowerCase()] ?? \"cinza\"`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Papel",
+          "expression": "lixeiraCerta(\"papel\")",
+          "expected": "azul"
+        },
+        {
+          "id": "t2",
+          "label": "Plástico",
+          "expression": "lixeiraCerta(\"plástico\")",
+          "expected": "vermelha"
+        },
+        {
+          "id": "t3",
+          "label": "Vidro com maiúscula",
+          "expression": "lixeiraCerta(\"Vidro\")",
+          "expected": "verde"
+        },
+        {
+          "id": "t4",
+          "label": "Metal",
+          "expression": "lixeiraCerta(\"metal\")",
+          "expected": "amarela"
+        },
+        {
+          "id": "t5",
+          "label": "Não reciclável",
+          "expression": "lixeiraCerta(\"orgânico\")",
+          "expected": "cinza"
+        }
+      ],
+      "concepts": [
+        "objetos",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "cot-conta-de-luz",
+      "title": "Conta de luz",
+      "summary": "Calcule uma tarifa em faixas.",
+      "content_md": "### Desafio\nA conta de luz cobra **R$ 0,60** por kWh até 100 kWh e **R$ 0,90** por kWh acima disso, mais **R$ 10** de taxa fixa. Escreva `contaDeLuz(kwh)`.\n\n### Regras\n- Só o que passa de 100 kWh paga a tarifa mais cara.\n- Arredonde para 2 casas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A lâmpada acende com a conta calculada.\",\n    \"success\": \"Conta certa, luz acesa!\",\n    \"fail\": \"A conta veio errada e a luz foi cortada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Quanto a casa gastou no mês?\",\n    \"expression\": \"contaDeLuz({{kwh}})\",\n    \"output\": \"number\",\n    \"max\": 300,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"kwh\",\n        \"label\": \"Consumo (kWh)\",\n        \"min\": 0,\n        \"max\": 400,\n        \"step\": 10,\n        \"default\": 150\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function contaDeLuz(kwh) {\n  return kwh * 0.6;\n}\n",
+      "solution_code": "function contaDeLuz(kwh) {\n  const normal = Math.min(kwh, 100) * 0.6;\n  const excedente = Math.max(kwh - 100, 0) * 0.9;\n  return Math.round((normal + excedente + 10) * 100) / 100;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`Math.min(kwh, 100)` pega no máximo 100."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`Math.max(kwh - 100, 0)` dá o excedente (nunca negativo)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Some as duas faixas e a taxa fixa."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "50 kWh",
+          "expression": "contaDeLuz(50)",
+          "expected": 40
+        },
+        {
+          "id": "t2",
+          "label": "Exatamente 100 kWh",
+          "expression": "contaDeLuz(100)",
+          "expected": 70
+        },
+        {
+          "id": "t3",
+          "label": "150 kWh",
+          "expression": "contaDeLuz(150)",
+          "expected": 115
+        },
+        {
+          "id": "t4",
+          "label": "Só a taxa fixa",
+          "expression": "contaDeLuz(0)",
+          "expected": 10
+        }
+      ],
+      "concepts": [
+        "aritmética",
+        "Math"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "cot-sono",
+      "title": "Horas de sono",
+      "summary": "Calcule intervalos que passam da meia-noite.",
+      "content_md": "### Desafio\nO relógio inteligente sabe a hora em que você dormiu e acordou (de 0 a 23). Monte a função que calcula quantas horas você dormiu, mesmo passando da meia-noite.\n\n### Regras\n- Dormiu às 23 e acordou às 7: 8 horas.\n- Dormiu às 13 e acordou às 15: 2 horas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O monitor mostra o descanso da noite.\",\n    \"success\": \"Sono calculado. Bom dia!\",\n    \"fail\": \"O relógio se confundiu com a meia-noite.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"function horasDeSono(dormiu, acordou) {\",\n      \"  if (acordou >= dormiu) {\",\n      \"    return acordou - dormiu;\",\n      \"  }\",\n      \"  return 24 - dormiu + acordou;\",\n      \"}\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha os horários.\",\n    \"expression\": \"horasDeSono({{dormiu}}, {{acordou}})\",\n    \"output\": \"number\",\n    \"max\": 12,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"dormiu\",\n        \"label\": \"Dormiu às\",\n        \"min\": 0,\n        \"max\": 23,\n        \"step\": 1,\n        \"default\": 23\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"acordou\",\n        \"label\": \"Acordou às\",\n        \"min\": 0,\n        \"max\": 23,\n        \"step\": 1,\n        \"default\": 7\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function horasDeSono(dormiu, acordou) {\n  if (acordou >= dormiu) {\n  return 24 - dormiu + acordou;\n  }\n    return acordou - dormiu;\n}\n",
+      "solution_code": "function horasDeSono(dormiu, acordou) {\n  if (acordou >= dormiu) {\n    return acordou - dormiu;\n  }\n  return 24 - dormiu + acordou;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Quando acordou é menor que dormiu, a noite virou o dia."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O `if` cuida do caso simples e retorna cedo."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois do `if`: `24 - dormiu + acordou`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Passando da meia-noite",
+          "expression": "horasDeSono(23, 7)",
+          "expected": 8
+        },
+        {
+          "id": "t2",
+          "label": "Cochilo da tarde",
+          "expression": "horasDeSono(13, 15)",
+          "expected": 2
+        },
+        {
+          "id": "t3",
+          "label": "Dormiu à meia-noite",
+          "expression": "horasDeSono(0, 8)",
+          "expected": 8
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "aritmética"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "cot-combustivel-viagem",
+      "title": "Combustível da viagem",
+      "summary": "Arredonde para cima com `Math.ceil`.",
+      "content_md": "### Desafio\nO posto só vende litros inteiros. Escreva `litrosParaViagem(distanciaKm, kmPorLitro)`: quantos litros comprar para chegar ao destino?\n\n### Regras\n- Litros = distância ÷ consumo.\n- Sempre arredonde **para cima**: 20,1 litros viram 21.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Com o tanque certo, o carro pega a estrada.\",\n    \"success\": \"Tanque cheio na medida. Boa viagem!\",\n    \"fail\": \"Faltou combustível no meio da estrada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Planeje a viagem.\",\n    \"expression\": \"litrosParaViagem({{distancia}}, {{consumo}})\",\n    \"output\": \"number\",\n    \"max\": 60,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"distancia\",\n        \"label\": \"Distância (km)\",\n        \"min\": 0,\n        \"max\": 800,\n        \"step\": 10,\n        \"default\": 430\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"consumo\",\n        \"label\": \"Km por litro\",\n        \"min\": 5,\n        \"max\": 20,\n        \"step\": 1,\n        \"default\": 12\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function litrosParaViagem(distanciaKm, kmPorLitro) {\n  return Math.round(distanciaKm / kmPorLitro);\n}\n",
+      "solution_code": "function litrosParaViagem(distanciaKm, kmPorLitro) {\n  return Math.ceil(distanciaKm / kmPorLitro);\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`Math.round` arredonda para o mais próximo; `Math.ceil` sempre para cima."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Faltar combustível é pior do que sobrar."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`Math.ceil(distanciaKm / kmPorLitro)`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Conta exata",
+          "expression": "litrosParaViagem(120, 12)",
+          "expected": 10
+        },
+        {
+          "id": "t2",
+          "label": "Sobrou 1 km: mais 1 litro",
+          "expression": "litrosParaViagem(121, 12)",
+          "expected": 11
+        },
+        {
+          "id": "t3",
+          "label": "Viagem longa (35,8 litros)",
+          "expression": "litrosParaViagem(430, 12)",
+          "expected": 36
+        }
+      ],
+      "concepts": [
+        "Math",
+        "aritmética"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "cot-placar-volei",
+      "title": "Placar do vôlei",
+      "summary": "Regra de fim de set com diferença mínima.",
+      "content_md": "### Desafio\nNo vôlei, o set acaba quando um time chega a **25 pontos** com **2 de vantagem**. Escreva `situacaoDoSet(pontosA, pontosB)`.\n\n### Regras\n- Devolva `\"A\"` ou `\"B\"` para o vencedor.\n- Se o set não acabou, devolva `\"em jogo\"`.\n- 25 a 24 ainda não acabou; 27 a 25 acabou.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"A torcida canta quando o placar está certo.\",\n    \"success\": \"Fim de set! A torcida está em festa.\",\n    \"fail\": \"O juiz apitou errado e a torcida vaiou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Monte o placar.\",\n    \"expression\": \"situacaoDoSet({{a}}, {{b}})\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"A\",\n      \"B\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"a\",\n        \"label\": \"Time A\",\n        \"min\": 0,\n        \"max\": 35,\n        \"step\": 1,\n        \"default\": 25\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"b\",\n        \"label\": \"Time B\",\n        \"min\": 0,\n        \"max\": 35,\n        \"step\": 1,\n        \"default\": 24\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function situacaoDoSet(pontosA, pontosB) {\n  return \"em jogo\";\n}\n",
+      "solution_code": "function situacaoDoSet(pontosA, pontosB) {\n  if (pontosA >= 25 && pontosA - pontosB >= 2) return \"A\";\n  if (pontosB >= 25 && pontosB - pontosA >= 2) return \"B\";\n  return \"em jogo\";\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "As duas condições precisam valer juntas: `&&`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Confira o time A e depois o time B."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`pontosA >= 25 && pontosA - pontosB >= 2`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "A fecha o set",
+          "expression": "situacaoDoSet(25, 20)",
+          "expected": "A"
+        },
+        {
+          "id": "t2",
+          "label": "Sem 2 de vantagem",
+          "expression": "situacaoDoSet(25, 24)",
+          "expected": "em jogo"
+        },
+        {
+          "id": "t3",
+          "label": "B vira no fim",
+          "expression": "situacaoDoSet(25, 27)",
+          "expected": "B"
+        },
+        {
+          "id": "t4",
+          "label": "Começo do set",
+          "expression": "situacaoDoSet(10, 3)",
+          "expected": "em jogo"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "operadores lógicos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "cot-racao-pet",
+      "title": "Ração do pet",
+      "summary": "Uma conta simples por peso.",
+      "content_md": "### Desafio\nO veterinário recomenda **20 g de ração por kg** do cachorro, por dia. Complete `gramasDeRacao(pesoKg)`.\n\n### Regras\n- Arredonde para o grama mais próximo.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"Pet bem alimentado é pet feliz.\",\n    \"success\": \"Porção certinha!\",\n    \"fail\": \"Porção errada.\"\n  },\n  \"blocks\": {\n    \"template\": \"function gramasDeRacao(pesoKg) {\\n  return Math.{{0}}({{1}} * 20);\\n}\\n\",\n    \"chips\": [\n      \"round\",\n      \"pesoKg\",\n      \"floor\",\n      \"random\",\n      \"20\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Qual o peso do pet?\",\n    \"expression\": \"gramasDeRacao({{peso}})\",\n    \"output\": \"number\",\n    \"max\": 800,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"peso\",\n        \"label\": \"Peso (kg)\",\n        \"min\": 1,\n        \"max\": 40,\n        \"step\": 0.5,\n        \"default\": 12.5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function gramasDeRacao(pesoKg) {\n  return Math.___(___ * 20);\n}\n",
+      "solution_code": "function gramasDeRacao(pesoKg) {\n  return Math.round(pesoKg * 20);\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 4,
+      "xp_reward": 15,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`Math.round` arredonda para o inteiro mais próximo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Multiplique o peso por 20."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`Math.round(pesoKg * 20)`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "10 kg",
+          "expression": "gramasDeRacao(10)",
+          "expected": 200
+        },
+        {
+          "id": "t2",
+          "label": "7,53 kg arredonda para 151 g",
+          "expression": "gramasDeRacao(7.53)",
+          "expected": 151
+        }
+      ],
+      "concepts": [
+        "Math"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "cot-fuso-horario",
+      "title": "Ligação internacional",
+      "summary": "Some horas dando a volta no relógio.",
+      "content_md": "### Desafio\nVocê quer ligar para uma amiga em outro país. Escreva `horaEm(horaLocal, diferenca)` que devolve a hora lá (0 a 23).\n\n### Regras\n- `diferenca` pode ser negativa (Nova York: −2) ou positiva (Tóquio: +12).\n- O relógio dá a volta: 20 + 12 = 8.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"Descubra se lá é dia ou noite.\",\n    \"success\": \"Horários certos. Pode ligar!\",\n    \"fail\": \"Você acordou sua amiga de madrugada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Que horas são aí?\",\n    \"expression\": \"horaEm({{hora}}, {{cidade}})\",\n    \"output\": \"number\",\n    \"max\": 23,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"hora\",\n        \"label\": \"Hora local\",\n        \"min\": 0,\n        \"max\": 23,\n        \"step\": 1,\n        \"default\": 20\n      },\n      {\n        \"type\": \"select\",\n        \"id\": \"cidade\",\n        \"label\": \"Cidade\",\n        \"options\": [\n          {\n            \"label\": \"Lisboa\",\n            \"value\": 3\n          },\n          {\n            \"label\": \"Tóquio\",\n            \"value\": 12\n          },\n          {\n            \"label\": \"Nova York\",\n            \"value\": -2\n          }\n        ]\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function horaEm(horaLocal, diferenca) {\n  return horaLocal + diferenca;\n}\n",
+      "solution_code": "function horaEm(horaLocal, diferenca) {\n  return (((horaLocal + diferenca) % 24) + 24) % 24;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`%` dá o resto: `32 % 24` é 8."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Com números negativos, `%` pode dar negativo em JS: some 24 e aplique `%` de novo."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`((h % 24) + 24) % 24`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Lisboa de manhã",
+          "expression": "horaEm(10, 3)",
+          "expected": 13
+        },
+        {
+          "id": "t2",
+          "label": "Tóquio no dia seguinte",
+          "expression": "horaEm(20, 12)",
+          "expected": 8
+        },
+        {
+          "id": "t3",
+          "label": "Nova York no dia anterior",
+          "expression": "horaEm(1, -2)",
+          "expected": 23
+        }
+      ],
+      "concepts": [
+        "aritmética modular"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}
