@@ -244,6 +244,113 @@ export async function sendConversationMessage(
     );
   }
 
+  // As checagens abaixo repetem a RLS (can_send_chat_message) só para dar uma
+  // mensagem clara. Validadas uma vez, ficam em cache por alguns minutos: as
+  // mensagens seguintes da conversa vão direto ao insert, e a RLS segue barrando.
+  const checkKey = `${validUserId}:${validConversationId}`;
+  const usedCachedCheck = hasFreshSendCheck(client, checkKey);
+  if (!usedCachedCheck) {
+    await assertCanSendToConversation(validUserId, validConversationId, client);
+    rememberSendCheck(client, checkKey);
+  }
+
+  // Perfil do remetente vem junto com o insert, sem somar uma ida ao servidor.
+  const senderProfilePromise = fetchSenderProfile(validUserId, client);
+
+  const { data, error, status } = await client
+    .from("chat_messages")
+    .insert({
+      conversation_id: validConversationId,
+      sender_id: validUserId,
+      message_type: "text",
+      content: parsed.data.content,
+      ...(parsed.data.replyToMessageId
+        ? { reply_to_message_id: parsed.data.replyToMessageId }
+        : {}),
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    forgetSendCheck(client, checkKey);
+    // Com a checagem vinda do cache, a recusa pode ser saída do grupo ou fim
+    // da amizade: refaz as checagens para explicar o motivo.
+    if (usedCachedCheck) {
+      try {
+        await assertCanSendToConversation(
+          validUserId,
+          validConversationId,
+          client,
+        );
+      } catch (checkError) {
+        if (checkError instanceof MessagingValidationError) {
+          throw checkError;
+        }
+      }
+    }
+    throw toMessagingServiceError(
+      error ?? new Error("Falha ao enviar mensagem."),
+      {
+        status,
+        table: "chat_messages",
+        operation: "sendConversationMessage.insert",
+      },
+    );
+  }
+
+  return {
+    message: data,
+    sender: await senderProfilePromise,
+  };
+}
+
+const SEND_CHECK_TTL_MS = 5 * 60_000;
+const sendCheckCache = new WeakMap<object, Map<string, number>>();
+
+function hasFreshSendCheck(client: CoditSupabaseClient, key: string): boolean {
+  const checkedAt = sendCheckCache.get(client)?.get(key);
+  return checkedAt !== undefined && Date.now() - checkedAt < SEND_CHECK_TTL_MS;
+}
+
+function rememberSendCheck(client: CoditSupabaseClient, key: string): void {
+  let entries = sendCheckCache.get(client);
+  if (!entries) {
+    entries = new Map();
+    sendCheckCache.set(client, entries);
+  }
+  entries.set(key, Date.now());
+}
+
+function forgetSendCheck(client: CoditSupabaseClient, key: string): void {
+  sendCheckCache.get(client)?.delete(key);
+}
+
+async function fetchSenderProfile(
+  userId: string,
+  client: CoditSupabaseClient,
+): Promise<PublicProfileRow | null> {
+  try {
+    const { data } = await client
+      .from("public_profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle();
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function assertCanSendToConversation(
+  validUserId: string,
+  validConversationId: string,
+  client: CoditSupabaseClient,
+): Promise<void> {
+  // A lista de amigos só importa em conversa direta, mas já sai junto com as
+  // outras leituras para não somar mais uma ida ao servidor antes do insert.
+  const acceptedFriendsPromise = fetchAcceptedFriendIds(validUserId, client);
+  acceptedFriendsPromise.catch(() => undefined);
+
   const [conversationResult, membersResult] = await Promise.all([
     client
       .from("chat_conversations")
@@ -296,55 +403,13 @@ export async function sendConversationMessage(
       );
     }
 
-    const acceptedFriends = await fetchAcceptedFriendIds(validUserId, client);
+    const acceptedFriends = await acceptedFriendsPromise;
     if (!acceptedFriends.has(otherMember.user_id)) {
       throw new MessagingValidationError(
         "Apenas amigos aceitos podem enviar mensagens entre si no Codit.",
       );
     }
   }
-
-  const { data, error, status } = await client
-    .from("chat_messages")
-    .insert({
-      conversation_id: validConversationId,
-      sender_id: validUserId,
-      message_type: "text",
-      content: parsed.data.content,
-      ...(parsed.data.replyToMessageId
-        ? { reply_to_message_id: parsed.data.replyToMessageId }
-        : {}),
-    })
-    .select("*")
-    .single();
-
-  if (error || !data) {
-    throw toMessagingServiceError(
-      error ?? new Error("Falha ao enviar mensagem."),
-      {
-        status,
-        table: "chat_messages",
-        operation: "sendConversationMessage.insert",
-      },
-    );
-  }
-
-  let senderProfile: PublicProfileRow | null = null;
-  try {
-    const { data: senderData } = await client
-      .from("public_profiles")
-      .select("*")
-      .eq("id", validUserId)
-      .maybeSingle();
-    senderProfile = senderData ?? null;
-  } catch {
-    senderProfile = null;
-  }
-
-  return {
-    message: data,
-    sender: senderProfile,
-  };
 }
 
 export async function softDeleteConversationMessage(

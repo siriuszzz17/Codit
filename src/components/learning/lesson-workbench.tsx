@@ -123,7 +123,7 @@ export function LessonWorkbench() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [code, setCode] = useState("");
-  const [mobilePane, setMobilePane] = useState<"task" | "code">("task");
+  const [testsOpen, setTestsOpen] = useState(false);
   const editorRef = useRef<SandboxCodeEditorHandle | null>(null);
   const consoleRef = useRef<HTMLElement | null>(null);
   const [running, setRunning] = useState(false);
@@ -324,8 +324,7 @@ export function LessonWorkbench() {
       );
       setRunSummary(summary);
       setRunSeq((current) => current + 1);
-      // No celular o resultado fica abaixo do editor: leva a pessoa até ele (UX-07).
-      setMobilePane("code");
+      // No celular a cena fica abaixo do enunciado: leva a pessoa até ela (UX-07).
       if (window.matchMedia("(max-width: 1023px)").matches) {
         // Com cena, o aluno vê primeiro a reação dela; sem cena, o resultado dos testes.
         window.requestAnimationFrame(() =>
@@ -630,36 +629,10 @@ export function LessonWorkbench() {
         </div>
       ) : null}
 
-      {/* Celular: enunciado e código em abas, para o editor ficar a 1 toque (UX-07) */}
-      <div
-        role="group"
-        aria-label={t("lesson.pane.label")}
-        className="sticky top-12 z-10 grid grid-cols-2 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 lg:hidden"
-      >
-        {(["task", "code"] as const).map((pane) => (
-          <button
-            key={pane}
-            type="button"
-            aria-pressed={mobilePane === pane}
-            onClick={() => setMobilePane(pane)}
-            className={`min-h-11 rounded-md px-3 text-sm font-medium transition-colors ${
-              mobilePane === pane
-                ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            {pane === "task" ? t("lesson.pane.task") : t("lesson.pane.code")}
-            {pane === "code" && runSummary
-              ? ` · ${runSummary.passedCount}/${runSummary.totalCount}`
-              : ""}
-          </button>
-        ))}
-      </div>
-
       {/* Área dividida: Tarefa + Casos de teste | Editor + Console */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.15fr]">
-        {/* Coluna esquerda: Painel da tarefa */}
-        <div className={`min-w-0 space-y-4 lg:block ${mobilePane === "task" ? "" : "hidden"}`}>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr]">
+        {/* Objetivo: sempre visível */}
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <section
             aria-labelledby="lesson-instructions-title"
             className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
@@ -704,77 +677,328 @@ export function LessonWorkbench() {
               ) : null}
             </div>
 
-            {/* Assinatura da função */}
-            {functionSignature ? (
-              <div className="bg-[var(--bg-elevated)]/30 px-4 py-3.5 sm:px-5">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  {t("lesson.section.signature")}
-                </p>
-                <div className="mt-2 overflow-x-auto rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)]">
-                  <code>{functionSignature}</code>
+            {/* Regras, assinatura e extras: recolhidos (o código já mostra a assinatura) */}
+            {lessonSections.rulesBlocks.length > 0 ||
+            lessonSections.extraBlocks.length > 0 ||
+            (functionSignature && interactiveMode === "code") ? (
+              <details className="group">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] sm:px-5 [&::-webkit-details-marker]:hidden">
+                  {t("lesson.section.details")}
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[var(--text-secondary)] transition-transform group-open:rotate-180" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
+                  {functionSignature && interactiveMode === "code" ? (
+                    <div>
+                      <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                        {t("lesson.section.signature")}
+                      </p>
+                      <div className="mt-1.5 overflow-x-auto rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)]">
+                        <code>{functionSignature}</code>
+                      </div>
+                    </div>
+                  ) : null}
+                  {lessonSections.rulesBlocks.length > 0 ? (
+                    <div>
+                      <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                        {t("lesson.section.rules")}
+                      </p>
+                      <div className="mt-1.5">
+                        <LessonMarkdownBlocks blocks={lessonSections.rulesBlocks} />
+                      </div>
+                    </div>
+                  ) : null}
+                  {lessonSections.extraBlocks.length > 0 ? (
+                    <LessonMarkdownBlocks blocks={lessonSections.extraBlocks} />
+                  ) : null}
                 </div>
-              </div>
-            ) : null}
-
-            {/* Regras */}
-            {lessonSections.rulesBlocks.length > 0 ? (
-              <div className="p-4 sm:p-5">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                  {t("lesson.section.rules")}
-                </h3>
-                <div className="mt-2.5">
-                  <LessonMarkdownBlocks blocks={lessonSections.rulesBlocks} />
-                </div>
-              </div>
-            ) : null}
-
-            {/* Seções adicionais */}
-            {lessonSections.extraBlocks.length > 0 ? (
-              <div className="p-4 sm:p-5">
-                <LessonMarkdownBlocks blocks={lessonSections.extraBlocks} />
-              </div>
+              </details>
             ) : null}
           </section>
 
+        </div>
+
+        {/* Cena e código: sempre visíveis */}
+        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {interaction?.scene ? (
+            <div ref={sceneRef} className="scroll-mt-28">
+              <LessonSceneStage
+                key={bundle.lesson.id}
+                scene={interaction.scene}
+                status={sceneStatus}
+                progress={runSummary && runSummary.totalCount > 0 ? runSummary.passedCount / runSummary.totalCount : 0}
+                passedCount={runSummary?.passedCount ?? 0}
+                totalCount={runSummary?.totalCount ?? totalCases}
+                runKey={runSeq}
+                language={lessonLanguage}
+                playground={interaction.playground}
+                playgroundBlockedReason={blocksIncomplete ? t("lesson.lab.incomplete") : null}
+                onProbe={handleProbe}
+              />
+            </div>
+          ) : null}
+
+          <section
+            aria-label={t("lesson.editorLabel", { language: languageMeta.label })}
+            className={`overflow-hidden rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] ${
+              interactiveMode === "code" ? "codit-code-surface bg-[var(--bg-code)]" : "bg-[var(--bg-surface)]"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
+              <div className="flex items-center gap-2 font-mono text-xs">
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                  {languageMeta.short}
+                </span>
+                <span className="text-[var(--text-primary)]">
+                  {interactiveMode === "blocks"
+                    ? t("lesson.mode.blocks")
+                    : interactiveMode === "order"
+                      ? t("lesson.mode.order")
+                      : languageMeta.fileName}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleResetCode}
+                  disabled={running}
+                  aria-label={t("lesson.reset")}
+                  title={t("lesson.reset")}
+                  className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-[var(--border-strong)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleRunTests()}
+                  disabled={running || savingAttempt || blocksIncomplete}
+                  title={blocksIncomplete ? t("lesson.blocks.fillFirst") : undefined}
+                  className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                >
+                  {running
+                    ? t("lesson.running")
+                    : savingAttempt
+                      ? t("lesson.saving")
+                      : t("lesson.runTests")}
+                </button>
+              </div>
+            </div>
+
+            {interactiveMode === "blocks" && interaction?.blocks ? (
+              <LessonBlocksEditor
+                key={`${bundle.lesson.id}-${editorKey}`}
+                template={interaction.blocks.template}
+                chips={interaction.blocks.chips}
+                language={lessonLanguage}
+                seed={bundle.lesson.slug}
+                initialCode={code}
+                disabled={running}
+                onChange={(nextCode) => handleInteractiveChange(nextCode)}
+              />
+            ) : interactiveMode === "order" && interaction?.order ? (
+              <LessonOrderEditor
+                key={`${bundle.lesson.id}-${editorKey}`}
+                lines={interaction.order.lines}
+                language={lessonLanguage}
+                seed={bundle.lesson.slug}
+                initialCode={code}
+                disabled={running}
+                onChange={handleInteractiveChange}
+              />
+            ) : (
+              <>
+                <div
+                  onPaste={(event) =>
+                    timeline.recordPaste(event.clipboardData.getData("text").length)
+                  }
+                >
+                  <LessonCodeEditor
+                    ref={editorRef}
+                    value={code}
+                    language={toEditorLanguage(lessonLanguage)}
+                    ariaLabel={t("lesson.solutionLabel", { language: languageMeta.label })}
+                    minHeight="18rem"
+                    onChange={(nextValue) => {
+                      setCode(nextValue);
+                      timeline.recordChange(nextValue);
+                    }}
+                    onRunShortcut={() => void handleRunTests()}
+                  />
+                </div>
+                <MobileCodeToolbar
+                  tabString="  "
+                  onInsertText={(text, offset) => editorRef.current?.insertText(text, offset)}
+                  onMoveCursor={(direction) => editorRef.current?.moveCursor(direction)}
+                />
+              </>
+            )}
+          </section>
+
+          {trace ? (
+            <TraceStepper
+              key={`${trace.caseId}-${trace.value.executionMs}`}
+              code={trace.code}
+              trace={trace.value}
+              caseLabel={trace.label}
+              caseFailed={trace.failed}
+              onClose={() => setTrace(null)}
+            />
+          ) : null}
+
+          {/* O que falhou aparece logo abaixo do código; a lista completa fica em "Casos de teste" */}
+          {runSummary && !runSummary.passed ? (
+            <section
+              ref={consoleRef}
+              aria-label={t("lesson.mobileResults.label")}
+              className="scroll-mt-28 space-y-2 rounded-lg border border-[var(--status-error)]/30 bg-[var(--bg-surface)] p-4"
+            >
+              <p
+                className={`text-sm font-semibold ${
+                  runSummary.passed ? "text-[var(--status-success)]" : "text-[var(--text-primary)]"
+                }`}
+              >
+                {t("lesson.mobileResults.summary", {
+                  passed: String(runSummary.passedCount),
+                  total: String(runSummary.totalCount),
+                })}
+              </p>
+              <ul className="space-y-2">
+                {runSummary.results
+                  .filter((res) => !res.passed)
+                  .map((res) => (
+                    <li key={res.id} className="space-y-0.5 text-xs">
+                      <p className="font-medium text-[var(--text-primary)]">{res.label}</p>
+                      <p className="overflow-x-auto font-mono text-[var(--status-error)]">
+                        {res.errorMessage
+                          ? t("lesson.case.error", { message: res.errorMessage })
+                          : t("lesson.case.diff", {
+                              expected: res.expectedFormatted,
+                              actual: res.actualFormatted,
+                            })}
+                      </p>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {/* Console: só aparece quando o código imprimiu algo */}
+          {runSummary && runSummary.consoleLines.length > 0 ? (
+            <section
+              aria-label={t("lesson.console.label")}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+            >
+              <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                {isPythonLesson
+                  ? t("lesson.console.python")
+                  : lessonLanguage === "sql"
+                    ? t("lesson.console.sql")
+                    : t("lesson.console.js")}
+              </p>
+              <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-3 font-mono text-xs text-[var(--text-primary)]">
+                {runSummary.consoleLines.join("\n")}
+              </pre>
+            </section>
+          ) : null}
+
+          {/* Banner de conclusão */}
+          {runSummary?.passed ? (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 p-4"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[var(--status-success)]">
+                  {t("lesson.done.title")}
+                </p>
+                <p className="mt-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                  {lastRpcResult
+                    ? lastRpcResult.xp_earned > 0
+                      ? t("lesson.done.xp", {
+                          xp: lastRpcResult.xp_earned,
+                          streak: t(
+                            lastRpcResult.current_streak === 1
+                              ? "learning.stats.dayOne"
+                              : "learning.stats.dayMany",
+                            { count: lastRpcResult.current_streak },
+                          ),
+                        })
+                      : t("lesson.done.already")
+                    : t("lesson.done.allPassed")}
+                </p>
+              </div>
+
+              {bundle.nextLessonSlug ? (
+                <Link
+                  href={`/trilhas/licao?slug=${encodeURIComponent(bundle.nextLessonSlug)}`}
+                  className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+                >
+                  {t("lesson.next")}
+                </Link>
+              ) : (
+                <Link
+                  href="/trilhas"
+                  className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+                >
+                  {t("lesson.backToTracksShort")}
+                </Link>
+              )}
+            </div>
+          ) : null}
+
+        </div>
+
+        {/* Testes e extras: recolhidos até o aluno pedir */}
+        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2 lg:self-start">
           {/* Status dos casos de teste */}
           <section
             ref={testsSectionRef}
             aria-labelledby="lesson-tests-title"
             className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
           >
-            <div className="space-y-3 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h2
-                    id="lesson-tests-title"
-                    className="text-sm font-semibold text-[var(--text-primary)]"
-                  >
-                    {t("lesson.section.cases")}
-                  </h2>
-                  <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
-                    {totalCases}
-                  </span>
-                </div>
-                {runSummary ? (
-                  <span
-                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
-                      runSummary.passed
-                        ? "border-[var(--status-success)]/35 bg-[var(--status-success)]/10 text-[var(--status-success)]"
-                        : "border-[var(--status-error)]/35 bg-[var(--status-error)]/10 text-[var(--status-error)]"
-                    }`}
-                  >
-                    <span className="codit-num">
-                      {runSummary.passedCount}/{runSummary.totalCount}
-                    </span>{" "}
-                    aprovados ·{" "}
-                    {runSummary.executionMs}ms
-                  </span>
-                ) : (
-                  <span className="text-xs text-[var(--text-muted)]">
-                    {t("lesson.section.awaiting")}
-                  </span>
-                )}
-              </div>
+            <h2 id="lesson-tests-title" className="text-sm font-semibold text-[var(--text-primary)]">
+              <button
+                type="button"
+                aria-expanded={testsOpen}
+                aria-controls="lesson-tests-list"
+                onClick={() => setTestsOpen((open) => !open)}
+                className="flex min-h-12 w-full items-center gap-2 px-4 text-left transition-colors hover:bg-[var(--bg-elevated)]"
+              >
+                <span>{t("lesson.section.cases")}</span>
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-normal text-[var(--text-secondary)]">
+                  {totalCases}
+                </span>
+                <span className="ml-auto">
+                  {runSummary ? (
+                    <span
+                      className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                        runSummary.passed
+                          ? "border-[var(--status-success)]/35 bg-[var(--status-success)]/10 text-[var(--status-success)]"
+                          : "border-[var(--status-error)]/35 bg-[var(--status-error)]/10 text-[var(--status-error)]"
+                      }`}
+                    >
+                      {t("lesson.section.passedCount", {
+                        passed: String(runSummary.passedCount),
+                        total: String(runSummary.totalCount),
+                      })}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-normal text-[var(--text-muted)]">
+                      {t("lesson.section.awaiting")}
+                    </span>
+                  )}
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-[var(--text-secondary)] transition-transform ${testsOpen ? "rotate-180" : ""}`} aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+            </h2>
+            <div className="space-y-3 px-4 empty:hidden [&:not(:empty)]:pb-4">
 
               {runSummary ? (
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
@@ -819,7 +1043,8 @@ export function LessonWorkbench() {
               ) : null}
             </div>
 
-            <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+            {testsOpen ? (
+            <ul id="lesson-tests-list" className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
               {bundle.lesson.test_cases.map((tc, caseIndex) => {
                 const res = runSummary?.results.find((r) => r.id === tc.id);
                 // Os casos se revelam em sequência (70 ms entre eles, até 10).
@@ -920,6 +1145,7 @@ export function LessonWorkbench() {
                 );
               })}
             </ul>
+            ) : null}
           </section>
 
           <LessonAiAssistant
@@ -934,244 +1160,14 @@ export function LessonWorkbench() {
             }
             traceLabel={trace && trace.code === code ? trace.label : null}
           />
-        </div>
-
-        {/* Coluna direita: Editor técnico */}
-        <div className={`min-w-0 space-y-4 lg:block ${mobilePane === "code" ? "" : "hidden"}`}>
-          {interaction?.scene ? (
-            <div ref={sceneRef} className="scroll-mt-28">
-              <LessonSceneStage
-                key={bundle.lesson.id}
-                scene={interaction.scene}
-                status={sceneStatus}
-                progress={runSummary && runSummary.totalCount > 0 ? runSummary.passedCount / runSummary.totalCount : 0}
-                passedCount={runSummary?.passedCount ?? 0}
-                totalCount={runSummary?.totalCount ?? totalCases}
-                runKey={runSeq}
-                language={lessonLanguage}
-                playground={interaction.playground}
-                playgroundBlockedReason={blocksIncomplete ? t("lesson.lab.incomplete") : null}
-                onProbe={handleProbe}
-              />
-            </div>
-          ) : null}
-
-          <section
-            aria-label={t("lesson.editorLabel", { language: languageMeta.label })}
-            className={`overflow-hidden rounded-lg border border-[var(--border-subtle)] text-[var(--text-primary)] ${
-              interactiveMode === "code" ? "codit-code-surface bg-[var(--bg-code)]" : "bg-[var(--bg-surface)]"
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
-              <div className="flex items-center gap-2 font-mono text-xs">
-                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                  {languageMeta.short}
-                </span>
-                <span className="text-[var(--text-primary)]">
-                  {interactiveMode === "blocks"
-                    ? t("lesson.mode.blocks")
-                    : interactiveMode === "order"
-                      ? t("lesson.mode.order")
-                      : languageMeta.fileName}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleResetCode}
-                  disabled={running}
-                  className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
-                >
-                  {t("lesson.reset")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleRunTests()}
-                  disabled={running || savingAttempt || blocksIncomplete}
-                  title={blocksIncomplete ? t("lesson.blocks.fillFirst") : undefined}
-                  className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
-                >
-                  {running
-                    ? t("lesson.running")
-                    : savingAttempt
-                      ? t("lesson.saving")
-                      : t("lesson.runTests")}
-                </button>
-              </div>
-            </div>
-
-            {interactiveMode === "blocks" && interaction?.blocks ? (
-              <LessonBlocksEditor
-                key={`${bundle.lesson.id}-${editorKey}`}
-                template={interaction.blocks.template}
-                chips={interaction.blocks.chips}
-                language={lessonLanguage}
-                seed={bundle.lesson.slug}
-                initialCode={code}
-                disabled={running}
-                onChange={(nextCode) => handleInteractiveChange(nextCode)}
-              />
-            ) : interactiveMode === "order" && interaction?.order ? (
-              <LessonOrderEditor
-                key={`${bundle.lesson.id}-${editorKey}`}
-                lines={interaction.order.lines}
-                language={lessonLanguage}
-                seed={bundle.lesson.slug}
-                initialCode={code}
-                disabled={running}
-                onChange={handleInteractiveChange}
-              />
-            ) : (
-              <>
-                <div
-                  onPaste={(event) =>
-                    timeline.recordPaste(event.clipboardData.getData("text").length)
-                  }
-                >
-                  <LessonCodeEditor
-                    ref={editorRef}
-                    value={code}
-                    language={toEditorLanguage(lessonLanguage)}
-                    ariaLabel={t("lesson.solutionLabel", { language: languageMeta.label })}
-                    minHeight="18rem"
-                    onChange={(nextValue) => {
-                      setCode(nextValue);
-                      timeline.recordChange(nextValue);
-                    }}
-                    onRunShortcut={() => void handleRunTests()}
-                  />
-                </div>
-                <MobileCodeToolbar
-                  tabString="  "
-                  onInsertText={(text, offset) => editorRef.current?.insertText(text, offset)}
-                  onMoveCursor={(direction) => editorRef.current?.moveCursor(direction)}
-                />
-              </>
-            )}
-          </section>
-
-          {trace ? (
-            <TraceStepper
-              key={`${trace.caseId}-${trace.value.executionMs}`}
-              code={trace.code}
-              trace={trace.value}
-              caseLabel={trace.label}
-              caseFailed={trace.failed}
-              onClose={() => setTrace(null)}
-            />
-          ) : null}
-
-          {/* Celular: resultado dos testes ao lado do editor (UX-07) */}
-          {runSummary ? (
-            <section
-              ref={consoleRef}
-              aria-label={t("lesson.mobileResults.label")}
-              className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:hidden"
-            >
-              <p
-                className={`text-sm font-semibold ${
-                  runSummary.passed ? "text-[var(--status-success)]" : "text-[var(--text-primary)]"
-                }`}
-              >
-                {t("lesson.mobileResults.summary", {
-                  passed: String(runSummary.passedCount),
-                  total: String(runSummary.totalCount),
-                })}
-              </p>
-              <ul className="space-y-2">
-                {runSummary.results
-                  .filter((res) => !res.passed)
-                  .map((res) => (
-                    <li key={res.id} className="space-y-0.5 text-xs">
-                      <p className="font-medium text-[var(--text-primary)]">{res.label}</p>
-                      <p className="overflow-x-auto font-mono text-[var(--status-error)]">
-                        {res.errorMessage
-                          ? t("lesson.case.error", { message: res.errorMessage })
-                          : t("lesson.case.diff", {
-                              expected: res.expectedFormatted,
-                              actual: res.actualFormatted,
-                            })}
-                      </p>
-                    </li>
-                  ))}
-              </ul>
-            </section>
-          ) : null}
-
-          {/* Console de saída */}
-          <section
-            aria-label={t("lesson.console.label")}
-            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
-          >
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">
-              {isPythonLesson
-                ? t("lesson.console.python")
-                : lessonLanguage === "sql"
-                  ? t("lesson.console.sql")
-                  : t("lesson.console.js")}
-            </p>
-            {runSummary && runSummary.consoleLines.length > 0 ? (
-              <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-3 font-mono text-xs text-[var(--text-primary)]">
-                {runSummary.consoleLines.join("\n")}
-              </pre>
-            ) : (
-              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-                Use{" "}
-                <code className="font-mono text-xs text-[var(--text-primary)]">
-                  {isPythonLesson ? "print(...)" : "console.log(...)"}
-                </code>{" "}
-                se quiser inspecionar valores durante os testes.
-              </p>
-            )}
-          </section>
-
-          {/* Banner de conclusão */}
-          {runSummary?.passed ? (
-            <div
-              role="status"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 p-4"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-[var(--status-success)]">
-                  {t("lesson.done.title")}
-                </p>
-                <p className="mt-0.5 font-mono text-xs text-[var(--text-secondary)]">
-                  {lastRpcResult
-                    ? lastRpcResult.xp_earned > 0
-                      ? t("lesson.done.xp", {
-                          xp: lastRpcResult.xp_earned,
-                          streak: t(
-                            lastRpcResult.current_streak === 1
-                              ? "learning.stats.dayOne"
-                              : "learning.stats.dayMany",
-                            { count: lastRpcResult.current_streak },
-                          ),
-                        })
-                      : t("lesson.done.already")
-                    : t("lesson.done.allPassed")}
-                </p>
-              </div>
-
-              {bundle.nextLessonSlug ? (
-                <Link
-                  href={`/trilhas/licao?slug=${encodeURIComponent(bundle.nextLessonSlug)}`}
-                  className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
-                >
-                  {t("lesson.next")}
-                </Link>
-              ) : (
-                <Link
-                  href="/trilhas"
-                  className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
-                >
-                  {t("lesson.backToTracksShort")}
-                </Link>
-              )}
-            </div>
-          ) : null}
-
           {userId ? (
+            <details className="group rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] open:border-transparent open:bg-transparent">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] group-open:mb-2 group-open:border group-open:border-[var(--border-subtle)] group-open:bg-[var(--bg-surface)] [&::-webkit-details-marker]:hidden">
+                {t("lesson.section.history")}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[var(--text-secondary)] transition-transform group-open:rotate-180" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
             <GhostRaceCard
               key={bundle.lesson.id}
               userId={userId}
@@ -1195,6 +1191,7 @@ export function LessonWorkbench() {
               }}
               onOpenReplays={() => setReplayOpen(true)}
             />
+            </details>
           ) : null}
 
           {userId ? (

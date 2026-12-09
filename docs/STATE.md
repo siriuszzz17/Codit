@@ -1,12 +1,12 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.51`)
+## 1. Status de Build, Release & Qualidade (`v0.1.52`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.51` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.51"` / `versionCode 52`).
+- **Versão sincronizada em todas as plataformas:** `0.1.52` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.52"` / `versionCode 53`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.51_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 52`).
+  - Desktop Windows: `Codit_0.1.52_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 53`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as migrações).
@@ -159,6 +159,7 @@
 - 2026-12-09: release `v0.1.48` (`versionCode 49`). Auditoria v0.1.47 completa (PR #29): UX da lição no celular, privacidade/termos 2026-12, opt-in de telemetria, axe-core, CSP de fonte única, JS inicial menor e conteúdo em `content/`.
 - 2026-12-09: release `v0.1.49` (`versionCode 50`). Tema natalino: neve discreta global, gorro no Octopy e favicon com gorro, com toggle em Aparência (padrão automático 1º dez–6 jan).
 - 2026-12-09: release `v0.1.51` (`versionCode 52`). Lições interativas.
+- 2026-12-09: release `v0.1.52` (`versionCode 53`). Trilhas no celular em coluna alinhada (`.codit-path*`); troca de trilha pelo título (`TrackPickerSheet`). Lição enxuta: objetivo, cena e código visíveis; regras, testes, laboratório, Octopy e histórico recolhidos; abas do celular removidas. Chat: envio otimista mantém o foco no campo (teclado não fecha) e reusa a checagem de envio por 5 min.
   - Cenas animadas, modos `blocks` (arrastar blocos) e `order` (ordenar linhas), e laboratório com controles.
   - `content/tracks` foi reescrito, com os slugs mantidos: 10 trilhas e 93 lições.
   - Trilhas novas: `logica-do-dia-a-dia`, `desafios-do-cotidiano` e `ciencia-e-natureza`.

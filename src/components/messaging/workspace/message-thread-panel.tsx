@@ -131,6 +131,8 @@ interface MessageThreadPanelProps {
   onPinMessage: (messageId: string | null) => void;
   onForwardMessage: (item: ChatMessageItem) => void;
   pendingMessages?: ChatOutboxItem[];
+  /** Mensagens já a caminho do servidor (não canceláveis). */
+  sendingMessages?: ChatOutboxItem[];
   onCancelPendingMessage?: (clientId: string) => void;
 }
 
@@ -146,6 +148,7 @@ function isFreshMessage(createdAt: string): boolean {
 
 export function MessageThreadPanel({
   pendingMessages = [],
+  sendingMessages = [],
   onCancelPendingMessage,
   userId,
   selectedSummary,
@@ -1478,6 +1481,36 @@ export function MessageThreadPanel({
             );
           })
         )}
+
+        {sendingMessages.map((item) => (
+          <div key={item.clientId} className="flex items-end justify-end gap-2">
+            <div className="max-w-[82%] space-y-1 sm:max-w-[68%]">
+              <div className="rounded-2xl rounded-br-md bg-accent px-3.5 py-2 text-accent-foreground">
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                  <LinkedText text={item.content} />
+                </p>
+              </div>
+              <div className="flex items-center justify-end px-1 text-muted">
+                <span role="status" aria-label={t("chat.outbox.sending")}>
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
 
         {pendingMessages.map((item) => (
           <div key={item.clientId} className="flex items-end justify-end gap-2">

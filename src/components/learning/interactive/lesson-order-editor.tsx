@@ -184,7 +184,7 @@ export function LessonOrderEditor({
           </li>
         ))}
       </ol>
-      <p className="text-xs text-[var(--text-muted)]">{t("lesson.order.hint")}</p>
+      {announcement ? null : <p className="text-xs text-[var(--text-muted)]">{t("lesson.order.hint")}</p>}
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>
