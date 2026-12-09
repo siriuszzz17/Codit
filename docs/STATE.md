@@ -1,12 +1,12 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.47`)
+## 1. Status de Build, Release & Qualidade (`v0.1.48`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.47` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.47"` / `versionCode 48`).
+- **Versão sincronizada em todas as plataformas:** `0.1.48` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.48"` / `versionCode 49`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.47_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 48`).
+  - Desktop Windows: `Codit_0.1.48_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 49`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as migrações).
@@ -155,3 +155,4 @@
   - Aplicado em produção em 2026-12-08: as 3 migrações via `scripts/apply-migrations.mjs` (73/73), `send-push` v33 (`--no-verify-jwt`). Trigger e RPC testados numa transação desfeita. O trigger ignora lições sem testes (2 lições Python têm código inicial igual à solução).
   - Auth em produção: `minimum_password_length = 8` (igual ao cliente) e `secure_password_change = true`. `enable_confirmations` já era `true` em produção; o `false` do `config.toml` vale só para o ambiente local.
   - Pyodide hospedado no próprio domínio só na web (`scripts/copy-pyodide.mjs` como `postbuild`, ligado por `VERCEL=1` ou `CODIT_SELF_HOST_PYODIDE=1`), com o CDN como reserva. Testado num navegador real com o jsdelivr bloqueado. Tradução completa e divisão dos componentes grandes ficaram para depois, por decisão do usuário.
+- 2026-12-09: release `v0.1.48` (`versionCode 49`). Auditoria v0.1.47 completa (PR #29): UX da lição no celular, privacidade/termos 2026-12, opt-in de telemetria, axe-core, CSP de fonte única, JS inicial menor e conteúdo em `content/`.
