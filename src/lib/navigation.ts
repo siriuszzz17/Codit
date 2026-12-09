@@ -6,6 +6,7 @@ export type NavIconKey =
   | "projects"
   | "community"
   | "messages"
+  | "classroom"
   | "profile"
   | "admin";
 
@@ -72,6 +73,16 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     icon: "messages",
   },
   {
+    href: "/turmas",
+    label: "Turmas",
+    shortLabel: "Turmas",
+    description: "Turmas com professor, lições com prazo e aula ao vivo",
+    labelKey: "nav.classrooms",
+    shortLabelKey: "nav.classrooms",
+    descriptionKey: "nav.classroomsDesc",
+    icon: "classroom",
+  },
+  {
     href: "/conta#security",
     label: "Configurações",
     shortLabel: "Ajustes",
@@ -80,6 +91,20 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     shortLabelKey: "nav.profileShort",
     descriptionKey: "nav.profileDesc",
     icon: "profile",
+  },
+];
+
+/** Só na barra lateral (desktop): a barra inferior do celular tem 5 lugares. */
+export const SIDEBAR_EXTRA_NAV_ITEMS: readonly PrimaryNavItem[] = [
+  {
+    href: "/turmas",
+    label: "Turmas",
+    shortLabel: "Turmas",
+    description: "Turmas com professor, lições com prazo e aula ao vivo",
+    labelKey: "nav.classrooms",
+    shortLabelKey: "nav.classrooms",
+    descriptionKey: "nav.classroomsDesc",
+    icon: "classroom",
   },
 ];
 

@@ -35,6 +35,8 @@ export const PT_BR_DICTIONARY = {
   "nav.messages": "Mensagens",
   "nav.messagesShort": "Mensagens",
   "nav.messagesDesc": "Conversas, grupos e chamadas de voz",
+  "nav.classrooms": "Turmas",
+  "nav.classroomsDesc": "Turmas com professor, lições com prazo e aula ao vivo",
   "nav.profile": "Configurações",
   "nav.profileShort": "Ajustes",
   "nav.profileDesc": "Senha, privacidade, voz e aparência",

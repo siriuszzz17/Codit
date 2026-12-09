@@ -383,12 +383,6 @@ export function TracksOverview() {
               </button>
             </>
           ) : null}
-          <Link
-            href="/turmas"
-            className="inline-flex min-h-9 items-center justify-center rounded-md px-3 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-          >
-            {t("classroom.link")}
-          </Link>
         </div>
       </header>
 

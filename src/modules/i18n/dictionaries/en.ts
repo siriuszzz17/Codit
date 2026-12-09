@@ -37,6 +37,8 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "nav.messages": "Messages",
   "nav.messagesShort": "Messages",
   "nav.messagesDesc": "Direct messages, groups, and voice calls",
+  "nav.classrooms": "Classes",
+  "nav.classroomsDesc": "Teacher-led classes, lessons with due dates and live sessions",
   "nav.profile": "Settings",
   "nav.profileShort": "Settings",
   "nav.profileDesc": "Password, privacy, voice and appearance",

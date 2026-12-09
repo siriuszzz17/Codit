@@ -17,7 +17,7 @@ import type { TrackWithLessonsAndProgress } from "@/modules/learning/learning-se
 const SELECTED_TRACK_KEY = "codit:learning-path:track";
 
 /** Deslocamento horizontal (px) de cada nó: zigue-zague suave do caminho. */
-const PATH_OFFSETS = [0, 44, 72, 44, 0, -44, -72, -44] as const;
+const PATH_OFFSETS = [0, 36, 56, 36, 0, -36, -56, -36] as const;
 
 const DIFFICULTY_KEYS: Record<string, TranslationKey> = {
   beginner: "learning.levelBeginner",
@@ -67,10 +67,18 @@ function pickDefaultTrackId(
   return (started ?? tracks[0])?.track.id ?? null;
 }
 
-function NodeIcon({ state, isLast }: { state: NodeState; isLast: boolean }) {
+function NodeIcon({
+  state,
+  isLast,
+  position,
+}: {
+  state: NodeState;
+  isLast: boolean;
+  position: number;
+}) {
   const common = {
-    width: 26,
-    height: 26,
+    width: 22,
+    height: 22,
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
@@ -105,11 +113,11 @@ function NodeIcon({ state, isLast }: { state: NodeState; isLast: boolean }) {
       </svg>
     );
   }
+  // Lição ainda não feita: o número mostra a ordem do caminho (UX-11).
   return (
-    <svg {...common}>
-      <path d="m16 18 6-6-6-6" />
-      <path d="m8 6-6 6 6 6" />
-    </svg>
+    <span aria-hidden="true" className="codit-num text-lg font-bold">
+      {position}
+    </span>
   );
 }
 
@@ -205,10 +213,13 @@ export function LearningPath({
                 {language.short}
               </span>
               <span className="min-w-0">
-                <span className="block max-w-[11rem] truncate text-sm font-semibold text-[var(--text-primary)]">
+                <span className="block max-w-[14rem] text-sm font-semibold leading-snug text-[var(--text-primary)]">
                   {item.track.title}
                 </span>
-                <span className="codit-num block text-[11px] text-[var(--text-muted)]">
+                <span className="codit-num block text-xs text-[var(--text-secondary)]">
+                  {DIFFICULTY_KEYS[item.track.difficulty]
+                    ? `${t(DIFFICULTY_KEYS[item.track.difficulty]!)} · `
+                    : ""}
                   {t("learning.path.lessonsCount", {
                     done: item.completedCount,
                     total: item.totalCount,
@@ -277,7 +288,7 @@ export function LearningPath({
         ) : null}
 
         {/* Caminho de lições em zigue-zague */}
-        <ol className="relative mt-14 pb-4" aria-label={t("learning.path.lessonsLabel")}>
+        <ol className="relative mt-8 pb-2" aria-label={t("learning.path.lessonsLabel")}>
           {selected.lessons.map((entry, index) => {
             const isLast = index === selected.lessons.length - 1;
             const state: NodeState =
@@ -298,27 +309,20 @@ export function LearningPath({
                 ? { right: `calc(50% - ${offset}px + 52px)`, textAlign: "right" }
                 : { left: `calc(50% + ${offset}px + 52px)` }
             ) as CSSProperties;
-            const statusLabel = t(
-              STATUS_KEYS[entry.status] ?? "learning.availableBadge",
-            );
+            const statusLabel =
+              state === "current"
+                ? t("learning.nextLesson")
+                : t(STATUS_KEYS[entry.status] ?? "learning.availableBadge");
+            // Só feita, atual e em andamento ganham texto; o resto mostra só o XP.
+            const visibleStatus = state === "not_started" ? null : statusLabel;
 
             return (
               <li
                 key={entry.lesson.id}
-                className="codit-path-row relative h-28"
+                className="codit-path-row relative h-20"
                 style={{ "--i": index } as CSSProperties}
               >
-                <div className="absolute left-1/2 top-3" style={nodeStyle}>
-                  {state === "current" ? (
-                    <span
-                      aria-hidden="true"
-                      className="codit-path-callout absolute bottom-full left-1/2 mb-3 whitespace-nowrap rounded-lg border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-bold text-[var(--accent-primary)]"
-                    >
-                      {entry.status === "in_progress" || selected.completedCount > 0
-                        ? t("learning.continueTrack")
-                        : t("learning.startTrack")}
-                    </span>
-                  ) : null}
+                <div className="absolute left-1/2 top-2" style={nodeStyle}>
                   <Link
                     href={lessonHref(entry.lesson.slug)}
                     data-state={state}
@@ -326,11 +330,11 @@ export function LearningPath({
                     aria-current={state === "current" ? "step" : undefined}
                     className="codit-path-node"
                   >
-                    <NodeIcon state={state} isLast={isLast} />
+                    <NodeIcon state={state} isLast={isLast} position={index + 1} />
                   </Link>
                 </div>
                 <div
-                  className="absolute top-4 w-[min(42%,13rem)] space-y-0.5"
+                  className="absolute top-3 w-[min(42%,13rem)] space-y-0.5"
                   style={labelStyle}
                 >
                   <p
@@ -342,8 +346,14 @@ export function LearningPath({
                   >
                     {entry.lesson.title}
                   </p>
-                  <p className="codit-num text-[11px] text-[var(--text-muted)]">
-                    +{entry.lesson.xp_reward} XP · {statusLabel}
+                  <p
+                    className={`codit-num text-xs ${
+                      state === "current"
+                        ? "font-semibold text-[var(--accent-primary)]"
+                        : "text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    +{entry.lesson.xp_reward} XP{visibleStatus ? ` · ${visibleStatus}` : ""}
                   </p>
                 </div>
               </li>

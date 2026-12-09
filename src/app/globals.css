@@ -1515,14 +1515,14 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
   --node-fg: var(--text-muted);
   position: relative;
   display: inline-flex;
-  width: 76px;
-  height: 68px;
+  width: 60px;
+  height: 54px;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   background-color: var(--node);
   color: var(--node-fg);
-  box-shadow: 0 7px 0 var(--node-lip);
+  box-shadow: 0 5px 0 var(--node-lip);
   transition:
     transform 120ms ease-out,
     box-shadow 120ms ease-out,
@@ -1534,7 +1534,7 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
 }
 
 .codit-path-node:active {
-  transform: translateY(5px);
+  transform: translateY(4px);
   box-shadow: 0 2px 0 var(--node-lip);
 }
 
