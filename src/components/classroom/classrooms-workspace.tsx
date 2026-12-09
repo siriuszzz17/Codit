@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { EmptyStateCard } from "@/components/ui/empty-state-card";
+import { SkeletonList } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { ClassroomLessonsPanel } from "@/components/classroom/classroom-lessons-panel";
 import { ClassroomLiveBoard } from "@/components/classroom/classroom-live-board";
@@ -392,11 +394,12 @@ export function ClassroomsWorkspace() {
       </div>
 
       {loading ? (
-        <div className="h-24 animate-pulse rounded-lg bg-[var(--bg-elevated)]" />
+        <SkeletonList count={2} compact label={t("classroom.loading")} />
       ) : classrooms.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-[var(--border-subtle)] p-6 text-center text-sm text-[var(--text-muted)]">
-          {t("classroom.empty")}
-        </p>
+        <EmptyStateCard
+          title={t("classroom.empty")}
+          description={t("classroom.emptyDetail")}
+        />
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {classrooms.map((item) => (

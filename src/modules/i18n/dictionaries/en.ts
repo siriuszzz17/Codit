@@ -396,6 +396,8 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "classroom.joinLabel": "Join with a code",
   "classroom.join": "Join",
   "classroom.empty": "You are not in any class yet.",
+  "classroom.emptyDetail": "Ask your teacher for the class code and enter it above. If you teach, create a class in the same place.",
+  "classroom.loading": "Loading your classes…",
   "classroom.roleOwner": "Teacher",
   "classroom.roleMember": "Student · teacher @{{owner}}",
   "classroom.memberCount": "{{count}} student(s)",

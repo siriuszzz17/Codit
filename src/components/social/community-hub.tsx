@@ -817,10 +817,25 @@ export function CommunityHub() {
               }
               description={
                 feedScope === "friends"
-                  ? "Adicione colegas na aba Pessoas ou pelo botão Amigos no topo."
-                  : "Publique um projeto com visibilidade Portfólio público ou Somente amigos."
+                  ? "Quando seus amigos publicarem projetos, eles aparecem aqui. Encontre colegas na aba Pessoas."
+                  : "Nenhum projeto combina com a busca e os filtros. Limpe os filtros ou publique o seu."
               }
-              action={{ label: "Abrir meus projetos", href: "/projetos" }}
+              action={
+                feedScope === "friends"
+                  ? { label: "Encontrar pessoas", onClick: () => setActiveTab("people") }
+                  : {
+                      label: "Limpar filtros",
+                      onClick: () => {
+                        setFeedTextFilter("");
+                        setFeedLanguage("all");
+                      },
+                    }
+              }
+              secondaryAction={
+                feedScope === "friends"
+                  ? { label: "Ver todos os projetos", onClick: () => setFeedScope("all") }
+                  : { label: "Publicar um projeto", href: "/projetos" }
+              }
             />
           ) : (
             <div className="border-t border-[var(--border-subtle)]">
@@ -972,18 +987,10 @@ export function CommunityHub() {
           </div>
 
           {peopleResults.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
-                Nenhuma pessoa encontrada.
-              </p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Tente buscar por outro{" "}
-                <code className="font-mono text-xs text-[var(--text-primary)]">
-                  @usuário
-                </code>{" "}
-                ou nome completo.
-              </p>
-            </div>
+            <EmptyStateCard
+              title="Nenhuma pessoa encontrada"
+              description="Tente outro nome de usuário ou o nome completo."
+            />
           ) : (
             <div className="border-t border-[var(--border-subtle)]">
               {peopleResults.map((person) => {

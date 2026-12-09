@@ -398,6 +398,8 @@ export const PT_BR_DICTIONARY = {
   "classroom.joinLabel": "Entrar com código",
   "classroom.join": "Entrar",
   "classroom.empty": "Você ainda não participa de nenhuma turma.",
+  "classroom.emptyDetail": "Peça o código da turma ao professor e use o campo acima para entrar. Se você dá aulas, crie uma turma no mesmo lugar.",
+  "classroom.loading": "Carregando suas turmas…",
   "classroom.roleOwner": "Professor",
   "classroom.roleMember": "Aluno · prof. @{{owner}}",
   "classroom.memberCount": "{{count}} aluno(s)",
