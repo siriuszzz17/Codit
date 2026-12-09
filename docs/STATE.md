@@ -163,5 +163,5 @@
   - `content/tracks` foi reescrito, com os slugs mantidos: 10 trilhas e 93 lições.
   - Trilhas novas: `logica-do-dia-a-dia`, `desafios-do-cotidiano` e `ciencia-e-natureza`.
   - `npm run content:verify` roda as soluções e os testes.
-  - Conteúdo publicado com `npm run content:seed` depois do release. Detalhes em [[Frontend]] e `content/README.md`.
+  - Conteúdo publicado em produção com `npm run content:seed` depois do release: 10 trilhas, 93 lições interativas. O seed precisou da migração `20261216000001` (grants do service role em `tracks` e `lessons`), aplicada via `scripts/apply-migrations.mjs` (77/77). Detalhes em [[Frontend]] e `content/README.md`.
 - 2026-12-09: release `v0.1.50` (`versionCode 51`). Tema natalino ampliado: neve acumulada (`.codit-snowcap`) no compositor, banco de neve (`.codit-snowbank`) na tab bar mobile, pisca-pisca (`SeasonalGarland`) sob a barra superior e o cabeçalho da sidebar. Ícone nativo dinâmico: Android troca entre os aliases `LauncherDefault`/`LauncherChristmas` em `onStop` (`LauncherIconSwitcher`, ponte `setLauncherIcon`); Tauri troca o ícone da janela (`core:window:allow-set-icon`, feature `image-png`).

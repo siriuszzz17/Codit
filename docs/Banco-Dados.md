@@ -252,5 +252,5 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - `fundamentos-python` vira "Python: primeiros passos" e `python-fundamentos` vira "Python na prática", com descrições que dizem para quem é cada uma (CONT-01).
 
 ## Conteúdo fora das migrações e tipos checados (auditoria v0.1.47)
-- **DB-02:** lições novas ficam em `content/tracks/<slug>.json` (formato em `content/schema.mjs`). `npm run content:check` valida (CI); `content:seed` faz upsert por slug com a service role; `content:export` traz as trilhas já publicadas para arquivos. Migrações ficam só para schema.
+- **DB-02:** lições novas ficam em `content/tracks/<slug>.json` (formato em `content/schema.mjs`). `npm run content:check` valida (CI); `content:seed` faz upsert por slug com a service role; `content:export` traz as trilhas já publicadas para arquivos. O service role só tem `SELECT, INSERT, UPDATE` em `tracks` e `lessons` (`20261216000001`), então o seed nunca apaga nada. Migrações ficam só para schema.
 - **DB-01:** `npm run db:types:check` gera os tipos com o Supabase CLI (`scripts/db-types/database.generated.ts`, fora do git) e falha se `database.types.ts` declarar tabela, coluna ou RPC inexistente ou omitir coluna de tabela declarada. Roda no job `rls-integration` do CI.
