@@ -1351,6 +1351,7 @@ export type ExerciseSubmissionRow = {
   execution_ms: number;
   hint_level_used: number;
   xp_earned: number;
+  failed_case_ids: string[];
   created_at: string;
 };
 
