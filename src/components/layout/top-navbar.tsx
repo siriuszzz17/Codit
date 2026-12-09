@@ -547,6 +547,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
 
           <AppearanceNavbarControl variant="sidebar" />
 
+          {userId ? (
           <button
             type="button"
             onClick={handleOpenDrawer}
@@ -584,6 +585,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               </span>
             ) : null}
           </button>
+          ) : null}
 
           <div className="pt-1">
             <SidebarUserPanel />

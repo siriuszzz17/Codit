@@ -1,6 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import {
+  CompeteSignInGate,
+  PracticeSignInGate,
+  ProgressSignInGate,
+} from "@/components/learning/learning-tab-gates";
 import { getLessonLanguageMeta } from "@/modules/learning/lesson-language-meta";
 import { useSearchParams } from "next/navigation";
 import {
@@ -471,7 +476,7 @@ export function TracksOverview() {
 
         {tab === "practice" ? (
           !user ? (
-            signInPrompt
+            <PracticeSignInGate />
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -639,7 +644,7 @@ export function TracksOverview() {
 
         {tab === "compete" ? (
           !userId ? (
-            signInPrompt
+            <CompeteSignInGate />
           ) : (
             <>
               <Suspense fallback={<CodeDuelPanel userId={userId} />}>
@@ -748,7 +753,7 @@ export function TracksOverview() {
 
         {tab === "progress" ? (
           !user ? (
-            signInPrompt
+            <ProgressSignInGate />
           ) : (
             <>
               <section aria-label={t("learning.stats.label")} className="space-y-3">
