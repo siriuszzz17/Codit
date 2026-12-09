@@ -1,0 +1,515 @@
+{
+  "slug": "algoritmos-e-logica",
+  "title": "Algoritmos e Lógica",
+  "description": "Os clássicos de entrevista e de olimpíada: FizzBuzz, primos, busca binária, ordenação, pilhas e memoização em 8 desafios.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "intermediate",
+  "language": "javascript",
+  "estimated_minutes": 120,
+  "order_index": 40,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "alg-fizzbuzz",
+      "title": "FizzBuzz",
+      "summary": "O aquecimento mais famoso das entrevistas de programação.",
+      "content_md": "### Desafio\nImplemente `fizzBuzz(n)` que retorna um array de textos de `1` até `n`:\n- múltiplos de 3 viram `\"Fizz\"`;\n- múltiplos de 5 viram `\"Buzz\"`;\n- múltiplos de 3 e 5 viram `\"FizzBuzz\"`;\n- os demais viram o próprio número como texto.",
+      "starter_code": "function fizzBuzz(n) {\n  const saida = [];\n  // Percorra de 1 até n\n  return saida;\n}\n",
+      "solution_code": "function fizzBuzz(n) {\n  const saida = [];\n  for (let i = 1; i <= n; i += 1) {\n    if (i % 15 === 0) saida.push(\"FizzBuzz\");\n    else if (i % 3 === 0) saida.push(\"Fizz\");\n    else if (i % 5 === 0) saida.push(\"Buzz\");\n    else saida.push(String(i));\n  }\n  return saida;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "content": "O operador % devolve o resto da divisão: i % 3 === 0 significa múltiplo de 3.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Teste primeiro o caso de 3 e 5 juntos (múltiplo de 15), senão ele nunca acontece.",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "for de 1 a n; if i % 15 → FizzBuzz; else if i % 3 → Fizz; else if i % 5 → Buzz; else String(i).",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": [
+            "1",
+            "2",
+            "Fizz",
+            "4",
+            "Buzz"
+          ],
+          "expression": "fizzBuzz(5)",
+          "id": "c1",
+          "label": "Até 5"
+        },
+        {
+          "expected": [
+            "13",
+            "14",
+            "FizzBuzz"
+          ],
+          "expression": "fizzBuzz(15).slice(-3)",
+          "id": "c2",
+          "label": "Chega ao 15"
+        },
+        {
+          "expected": [],
+          "expression": "fizzBuzz(0)",
+          "id": "c3",
+          "label": "Zero itens"
+        }
+      ],
+      "concepts": [
+        "lacos",
+        "condicionais",
+        "matematica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alg-numeros-primos",
+      "title": "Números primos até N",
+      "summary": "Liste os primos com um teste que pare cedo.",
+      "content_md": "### Desafio\nImplemente `primosAte(n)` que retorna, em ordem crescente, todos os números primos menores ou iguais a `n`.\n\n### Lembrete\nUm primo é maior que 1 e só é divisível por 1 e por ele mesmo. Basta testar divisores até a raiz quadrada.",
+      "starter_code": "function primosAte(n) {\n  // Teste cada número de 2 até n\n}\n",
+      "solution_code": "function primosAte(n) {\n  const primos = [];\n  for (let candidato = 2; candidato <= n; candidato += 1) {\n    let primo = true;\n    for (let d = 2; d * d <= candidato; d += 1) {\n      if (candidato % d === 0) {\n        primo = false;\n        break;\n      }\n    }\n    if (primo) primos.push(candidato);\n  }\n  return primos;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 90,
+      "hints": [
+        {
+          "content": "Se um número tem um divisor maior que a raiz, ele também tem um menor. Testar até a raiz basta.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Para cada candidato, procure d com d * d <= candidato e candidato % d === 0.",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Dois laços: o de fora percorre candidatos, o de dentro procura divisor e para no primeiro (break).",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": [
+            2,
+            3,
+            5,
+            7,
+            11,
+            13,
+            17,
+            19
+          ],
+          "expression": "primosAte(20)",
+          "id": "c1",
+          "label": "Até 20"
+        },
+        {
+          "expected": [],
+          "expression": "primosAte(1)",
+          "id": "c2",
+          "label": "Nenhum primo"
+        },
+        {
+          "expected": 29,
+          "expression": "primosAte(29).at(-1)",
+          "id": "c3",
+          "label": "Inclui o próprio N"
+        },
+        {
+          "expected": 168,
+          "expression": "primosAte(1000).length",
+          "id": "c4",
+          "label": "Quantidade até 1000"
+        }
+      ],
+      "concepts": [
+        "lacos",
+        "matematica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alg-busca-binaria",
+      "title": "Busca binária",
+      "summary": "Encontre um valor numa lista ordenada cortando o problema pela metade.",
+      "content_md": "### Desafio\nImplemente `buscaBinaria(lista, alvo)` que recebe um array de números **em ordem crescente** e retorna o índice do `alvo`, ou `-1` se ele não existir.\n\n### Regras\n- Não use `indexOf`, `includes` nem `find`: compare com o meio e descarte metade a cada passo.",
+      "starter_code": "function buscaBinaria(lista, alvo) {\n  let inicio = 0;\n  let fim = lista.length - 1;\n  // Enquanto houver intervalo, olhe o meio\n  return -1;\n}\n",
+      "solution_code": "function buscaBinaria(lista, alvo) {\n  let inicio = 0;\n  let fim = lista.length - 1;\n  while (inicio <= fim) {\n    const meio = Math.floor((inicio + fim) / 2);\n    if (lista[meio] === alvo) return meio;\n    if (lista[meio] < alvo) inicio = meio + 1;\n    else fim = meio - 1;\n  }\n  return -1;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 100,
+      "hints": [
+        {
+          "content": "Numa lista ordenada, comparar com o elemento do meio diz em qual metade o alvo está.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "while (inicio <= fim) { meio = Math.floor((inicio + fim) / 2); ... }",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Se lista[meio] < alvo, inicio = meio + 1; se for maior, fim = meio - 1; se for igual, retorne meio.",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": 3,
+          "expression": "buscaBinaria([1, 3, 5, 7, 9], 7)",
+          "id": "c1",
+          "label": "Encontra no meio"
+        },
+        {
+          "expected": 0,
+          "expression": "buscaBinaria([2, 4, 6], 2)",
+          "id": "c2",
+          "label": "Primeiro elemento"
+        },
+        {
+          "expected": -1,
+          "expression": "buscaBinaria([2, 4, 6], 5)",
+          "id": "c3",
+          "label": "Valor ausente"
+        },
+        {
+          "expected": -1,
+          "expression": "buscaBinaria([], 1)",
+          "id": "c4",
+          "label": "Lista vazia"
+        }
+      ],
+      "concepts": [
+        "lacos",
+        "listas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alg-ordenacao-bolha",
+      "title": "Ordenação por bolha",
+      "summary": "Ordene uma lista trocando vizinhos fora de ordem.",
+      "content_md": "### Desafio\nImplemente `ordenar(lista)` que retorna **um novo array** em ordem crescente usando o algoritmo da bolha (bubble sort).\n\n### Regras\n- Não use `.sort()`.\n- Não altere o array recebido: copie antes com `[...lista]`.",
+      "starter_code": "function ordenar(lista) {\n  const copia = [...lista];\n  // Compare vizinhos e troque quando estiverem fora de ordem\n  return copia;\n}\n",
+      "solution_code": "function ordenar(lista) {\n  const copia = [...lista];\n  for (let fim = copia.length - 1; fim > 0; fim -= 1) {\n    let trocou = false;\n    for (let i = 0; i < fim; i += 1) {\n      if (copia[i] > copia[i + 1]) {\n        [copia[i], copia[i + 1]] = [copia[i + 1], copia[i]];\n        trocou = true;\n      }\n    }\n    if (!trocou) break;\n  }\n  return copia;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 100,
+      "hints": [
+        {
+          "content": "A cada passada, o maior valor ainda fora do lugar \"borbulha\" até o fim.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Dois laços: o externo encolhe o fim; o interno compara copia[i] com copia[i + 1].",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Troque com [a[i], a[i + 1]] = [a[i + 1], a[i]] e pare cedo se uma passada não trocou nada.",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": [
+            1,
+            2,
+            4,
+            5,
+            8
+          ],
+          "expression": "ordenar([5, 1, 4, 2, 8])",
+          "id": "c1",
+          "label": "Ordena números"
+        },
+        {
+          "expected": [
+            -1,
+            0,
+            3,
+            3
+          ],
+          "expression": "ordenar([3, -1, 3, 0])",
+          "id": "c2",
+          "label": "Com repetidos e negativos"
+        },
+        {
+          "expected": [
+            2,
+            1
+          ],
+          "expression": "(() => { const l = [2, 1]; ordenar(l); return l; })()",
+          "id": "c3",
+          "label": "Não altera o original"
+        }
+      ],
+      "concepts": [
+        "lacos",
+        "listas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alg-anagramas",
+      "title": "Anagramas",
+      "summary": "Descubra se duas palavras usam exatamente as mesmas letras.",
+      "content_md": "### Desafio\nImplemente `saoAnagramas(a, b)` que retorna `true` quando os dois textos têm as mesmas letras na mesma quantidade.\n\n### Regras\n- Ignore maiúsculas/minúsculas e espaços.",
+      "starter_code": "function saoAnagramas(a, b) {\n  // Normalize e compare as letras\n}\n",
+      "solution_code": "function saoAnagramas(a, b) {\n  const chave = (texto) => texto.toLowerCase().replace(/\\s+/g, \"\").split(\"\").sort().join(\"\");\n  return chave(a) === chave(b);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 90,
+      "hints": [
+        {
+          "content": "Duas palavras são anagramas se, com as letras ordenadas, ficam iguais.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Crie uma função chave(texto): minúsculas, sem espaços, letras ordenadas.",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "chave = t => t.toLowerCase().replace(/\\s+/g, \"\").split(\"\").sort().join(\"\"); compare chave(a) com chave(b).",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": true,
+          "expression": "saoAnagramas(\"Roma\", \"amor\")",
+          "id": "c1",
+          "label": "Roma e amor"
+        },
+        {
+          "expected": true,
+          "expression": "saoAnagramas(\"dormitory\", \"dirty room\")",
+          "id": "c2",
+          "label": "Com espaços"
+        },
+        {
+          "expected": false,
+          "expression": "saoAnagramas(\"casa\", \"saca\") && saoAnagramas(\"bola\", \"lobo\")",
+          "id": "c3",
+          "label": "Letras diferentes"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "objetos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alg-fibonacci-memo",
+      "title": "Fibonacci com memoização",
+      "summary": "Torne uma recursão exponencial instantânea guardando resultados.",
+      "content_md": "### Desafio\nImplemente `fibonacci(n)` que retorna o n-ésimo número de Fibonacci (`fibonacci(0) = 0`, `fibonacci(1) = 1`).\n\n### Regra de desempenho\nO teste chama `fibonacci(50)`. A recursão ingênua leva minutos e estoura o tempo limite: guarde os valores já calculados (memoização) ou use um laço.",
+      "starter_code": "function fibonacci(n) {\n  if (n < 2) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2); // lento demais para n = 50\n}\n",
+      "solution_code": "function fibonacci(n, memo = new Map()) {\n  if (n < 2) return n;\n  if (memo.has(n)) return memo.get(n);\n  const valor = fibonacci(n - 1, memo) + fibonacci(n - 2, memo);\n  memo.set(n, valor);\n  return valor;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 10,
+      "xp_reward": 130,
+      "hints": [
+        {
+          "content": "A versão ingênua recalcula os mesmos valores bilhões de vezes.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Guarde cada fibonacci(k) num Map e devolva do Map quando já existir.",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "fibonacci(n, memo = new Map()): se memo.has(n) retorne memo.get(n); senão calcule, memo.set(n, valor) e retorne.",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": [
+            0,
+            1
+          ],
+          "expression": "[fibonacci(0), fibonacci(1)]",
+          "id": "c1",
+          "label": "Casos base"
+        },
+        {
+          "expected": 55,
+          "expression": "fibonacci(10)",
+          "id": "c2",
+          "label": "Décimo termo"
+        },
+        {
+          "expected": 12586269025,
+          "expression": "fibonacci(50)",
+          "id": "c3",
+          "label": "Rápido para n = 50"
+        }
+      ],
+      "concepts": [
+        "recursao",
+        "matematica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alg-maior-sequencia",
+      "title": "Maior sequência crescente",
+      "summary": "Meça o maior trecho seguido em que os valores só sobem.",
+      "content_md": "### Desafio\nImplemente `maiorSequenciaCrescente(lista)` que retorna o tamanho do maior trecho **contíguo** em que cada valor é estritamente maior que o anterior.\n\n### Exemplos\n- `[1, 2, 3, 1, 2]` → `3`\n- `[5, 4, 3]` → `1`\n- `[]` → `0`",
+      "starter_code": "function maiorSequenciaCrescente(lista) {\n  // Conte o trecho atual e guarde o maior\n}\n",
+      "solution_code": "function maiorSequenciaCrescente(lista) {\n  if (lista.length === 0) return 0;\n  let atual = 1;\n  let maior = 1;\n  for (let i = 1; i < lista.length; i += 1) {\n    atual = lista[i] > lista[i - 1] ? atual + 1 : 1;\n    maior = Math.max(maior, atual);\n  }\n  return maior;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 10,
+      "xp_reward": 120,
+      "hints": [
+        {
+          "content": "Uma passada basta: carregue o tamanho do trecho atual e o recorde.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Se lista[i] > lista[i - 1], o trecho cresce; senão, recomeça em 1.",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "atual = lista[i] > lista[i - 1] ? atual + 1 : 1; maior = Math.max(maior, atual).",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": 3,
+          "expression": "maiorSequenciaCrescente([1, 2, 3, 1, 2])",
+          "id": "c1",
+          "label": "Trecho no começo"
+        },
+        {
+          "expected": 1,
+          "expression": "maiorSequenciaCrescente([5, 4, 3])",
+          "id": "c2",
+          "label": "Sempre caindo"
+        },
+        {
+          "expected": 0,
+          "expression": "maiorSequenciaCrescente([])",
+          "id": "c3",
+          "label": "Lista vazia"
+        },
+        {
+          "expected": 4,
+          "expression": "maiorSequenciaCrescente([1, 2, 2, 3, 4, 5])",
+          "id": "c4",
+          "label": "Iguais quebram o trecho"
+        }
+      ],
+      "concepts": [
+        "lacos",
+        "listas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alg-validar-parenteses",
+      "title": "Parênteses balanceados",
+      "summary": "Use uma pilha para validar (), [] e {}.",
+      "content_md": "### Desafio\nImplemente `balanceado(texto)` que retorna `true` se todos os `()`, `[]` e `{}` do texto abrem e fecham na ordem certa.\n\n### Regras\n- Outros caracteres são ignorados.\n- `\"([)]\"` não é balanceado: a ordem de fechamento importa.",
+      "starter_code": "function balanceado(texto) {\n  const pilha = [];\n  // Empilhe aberturas, confira cada fechamento\n}\n",
+      "solution_code": "function balanceado(texto) {\n  const pares = { \")\": \"(\", \"]\": \"[\", \"}\": \"{\" };\n  const pilha = [];\n  for (const ch of texto) {\n    if (ch === \"(\" || ch === \"[\" || ch === \"{\") pilha.push(ch);\n    else if (ch in pares) {\n      if (pilha.pop() !== pares[ch]) return false;\n    }\n  }\n  return pilha.length === 0;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 10,
+      "xp_reward": 130,
+      "hints": [
+        {
+          "content": "Uma pilha devolve primeiro o último que entrou: exatamente a ordem em que os símbolos devem fechar.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Ao ver um fechamento, o topo da pilha precisa ser a abertura correspondente.",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "pares = {\")\":\"(\", \"]\":\"[\", \"}\":\"{\"}; push nas aberturas; no fechamento, if (pilha.pop() !== pares[ch]) return false; no fim, pilha vazia.",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": true,
+          "expression": "balanceado(\"{[()()]}\")",
+          "id": "c1",
+          "label": "Aninhado correto"
+        },
+        {
+          "expected": false,
+          "expression": "balanceado(\"([)]\")",
+          "id": "c2",
+          "label": "Ordem errada"
+        },
+        {
+          "expected": false,
+          "expression": "balanceado(\"((\")",
+          "id": "c3",
+          "label": "Sobra abertura"
+        },
+        {
+          "expected": true,
+          "expression": "balanceado(\"f(x) = [a + b] * {c}\")",
+          "id": "c4",
+          "label": "Ignora outros caracteres"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "listas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

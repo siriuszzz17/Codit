@@ -1,0 +1,250 @@
+{
+  "slug": "fundamentos-python",
+  "title": "Python: primeiros passos",
+  "description": "Comece por aqui se nunca programou em Python: variáveis, condicionais, listas e dicionários em 4 lições curtas. Depois, siga para Python na prática.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "python",
+  "estimated_minutes": 45,
+  "order_index": 2,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "py-variaveis-e-fstrings",
+      "title": "Variáveis e f-strings em Python",
+      "summary": "Formate mensagens limpas com strip() e f-strings.",
+      "content_md": "### Desafio\nImplemente a função `saudar(nome)` que remove espaços extras com `.strip()` e retorna `\"Olá, <nome>!\"`.\n\nSe `nome` vier vazio ou apenas com espaços, retorne `\"Olá, estudante!\"`.",
+      "starter_code": "def saudar(nome: str) -> str:\n    # Remova espaços extras e use f-string\n    return \"\"\n",
+      "solution_code": "def saudar(nome: str) -> str:\n    limpo = str(nome or \"\").strip()\n    if not limpo:\n        return \"Olá, estudante!\"\n    return f\"Olá, {limpo}!\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "content": "Use `.strip()` para remover espaços no início e no fim da string.",
+          "level": 1,
+          "title": "Limpeza de texto"
+        },
+        {
+          "content": "Depois do `.strip()`, verifique `if not limpo:` para retornar a saudação padrão.",
+          "level": 2,
+          "title": "Caso vazio"
+        },
+        {
+          "content": "Combine `limpo = str(nome or \"\").strip()` com `f\"Olá, {limpo}!\"`.",
+          "level": 3,
+          "title": "Estrutura da função"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": "Olá, Ana!",
+          "expression": "saudar(\"Ana\")",
+          "id": "py1-c1",
+          "label": "Nome simples"
+        },
+        {
+          "expected": "Olá, Lucas!",
+          "expression": "saudar(\"  Lucas  \")",
+          "id": "py1-c2",
+          "label": "Remove espaços extras"
+        },
+        {
+          "expected": "Olá, estudante!",
+          "expression": "saudar(\"   \")",
+          "id": "py1-c3",
+          "label": "String vazia"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "py-condicionais-nota",
+      "title": "Condicionais e classificação de nota",
+      "summary": "Classifique médias escolares com if, elif e else.",
+      "content_md": "### Desafio\nImplemente `classificar_nota(nota)`:\n- `nota >= 7`: retorna `\"Aprovado\"`\n- `nota >= 5`: retorna `\"Recuperação\"`\n- menor que 5: retorna `\"Reprovado\"`",
+      "starter_code": "def classificar_nota(nota: float) -> str:\n    # Use if / elif / else\n    return \"\"\n",
+      "solution_code": "def classificar_nota(nota: float) -> str:\n    if nota >= 7:\n        return \"Aprovado\"\n    if nota >= 5:\n        return \"Recuperação\"\n    return \"Reprovado\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "content": "Teste primeiro o maior limite (`>= 7`) antes de testar `>= 5`.",
+          "level": 1,
+          "title": "Ordem das condições"
+        },
+        {
+          "content": "Se não entrou em `>= 7`, basta testar `elif nota >= 5:`.",
+          "level": 2,
+          "title": "Faixa intermediária"
+        },
+        {
+          "content": "Qualquer valor abaixo de 5 retorna `\"Reprovado\"`.",
+          "level": 3,
+          "title": "Retorno final"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": "Aprovado",
+          "expression": "classificar_nota(8.5)",
+          "id": "py2-c1",
+          "label": "Nota 8.5 aprovada"
+        },
+        {
+          "expected": "Aprovado",
+          "expression": "classificar_nota(7.0)",
+          "id": "py2-c2",
+          "label": "Nota 7.0 no limite"
+        },
+        {
+          "expected": "Recuperação",
+          "expression": "classificar_nota(5.5)",
+          "id": "py2-c3",
+          "label": "Nota 5.5 em recuperação"
+        },
+        {
+          "expected": "Reprovado",
+          "expression": "classificar_nota(3.0)",
+          "id": "py2-c4",
+          "label": "Nota 3.0 reprovada"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "objetos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "py-listas-e-somas",
+      "title": "Listas e filtragem de pares",
+      "summary": "Some apenas os números pares de uma lista usando list comprehension ou laço for.",
+      "content_md": "### Desafio\nCrie `somar_pares(numeros)` que recebe uma lista de inteiros e retorna a soma apenas dos números pares.\n\nSe a lista estiver vazia, retorne `0`.",
+      "starter_code": "def somar_pares(numeros: list[int]) -> int:\n    # Retorne a soma dos valores pares\n    return 0\n",
+      "solution_code": "def somar_pares(numeros: list[int]) -> int:\n    return sum(n for n in numeros if n % 2 == 0)\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 70,
+      "hints": [
+        {
+          "content": "Um número é par quando `n % 2 == 0`.",
+          "level": 1,
+          "title": "Operador módulo"
+        },
+        {
+          "content": "Em Python você pode passar uma expressão geradora direto para `sum(...)`.",
+          "level": 2,
+          "title": "Função sum()"
+        },
+        {
+          "content": "Use `sum(n for n in numeros if n % 2 == 0)`.",
+          "level": 3,
+          "title": "Expressão completa"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": 12,
+          "expression": "somar_pares([1, 2, 3, 4, 5, 6])",
+          "id": "py3-c1",
+          "label": "Lista mista"
+        },
+        {
+          "expected": 0,
+          "expression": "somar_pares([1, 3, 5])",
+          "id": "py3-c2",
+          "label": "Apenas ímpares"
+        },
+        {
+          "expected": 0,
+          "expression": "somar_pares([])",
+          "id": "py3-c3",
+          "label": "Lista vazia"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "lacos",
+        "listas",
+        "matematica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "py-dicionarios-contagem",
+      "title": "Dicionários e frequência de palavras",
+      "summary": "Conte quantas vezes cada palavra aparece em uma lista normalizada em minúsculas.",
+      "content_md": "### Desafio\nImplemente `contar_palavras(palavras)` recebendo uma lista de strings e retornando um dicionário com a contagem de cada palavra em minúsculas (`.lower()`).",
+      "starter_code": "def contar_palavras(palavras: list[str]) -> dict[str, int]:\n    contagem = {}\n    return contagem\n",
+      "solution_code": "def contar_palavras(palavras: list[str]) -> dict[str, int]:\n    contagem = {}\n    for palavra in palavras:\n        chave = palavra.strip().lower()\n        if not chave:\n            continue\n        contagem[chave] = contagem.get(chave, 0) + 1\n    return contagem\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 80,
+      "hints": [
+        {
+          "content": "Converta cada item com `.strip().lower()` antes de usar como chave.",
+          "level": 1,
+          "title": "Normalização"
+        },
+        {
+          "content": "Use `contagem.get(chave, 0) + 1` para evitar `KeyError`.",
+          "level": 2,
+          "title": "Acumulador seguro"
+        },
+        {
+          "content": "Se `not chave`, use `continue` para não contar strings vazias.",
+          "level": 3,
+          "title": "Ignorando vazios"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": {
+            "codit": 1,
+            "python": 2
+          },
+          "expression": "contar_palavras([\"Python\", \"python\", \"Codit\"])",
+          "id": "py4-c1",
+          "label": "Contagem case-insensitive"
+        },
+        {
+          "expected": {},
+          "expression": "contar_palavras([])",
+          "id": "py4-c2",
+          "label": "Lista vazia"
+        },
+        {
+          "expected": {
+            "ai": 2
+          },
+          "expression": "contar_palavras([\" AI \", \"ai\", \"  \"])",
+          "id": "py4-c3",
+          "label": "Ignora espaços"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "lacos",
+        "listas",
+        "objetos",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

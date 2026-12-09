@@ -1,0 +1,657 @@
+{
+  "slug": "python-fundamentos",
+  "title": "Python na prática",
+  "description": "Continuação de Python: primeiros passos. São 12 desafios do básico ao intermediário, com listas, dicionários, recursão, matrizes e cifras, rodando direto no navegador.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "python",
+  "estimated_minutes": 130,
+  "order_index": 10,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "python-variaveis-e-print",
+      "title": "Variáveis, Tipos e Saída no Console",
+      "summary": "Declare variáveis tipadas em Python e imprima saída formatada no Web Worker Pyodide.",
+      "content_md": "## Variáveis e Tipos em Python\n\nDefina `nome` (string não vazia) e `idade` (inteiro positivo) e imprima uma saudação com `print(...)`.",
+      "starter_code": "nome = \"Codit\"\nidade = 20\nprint(f\"Olá, {nome}!\")\n",
+      "solution_code": "nome = \"Codit\"\nidade = 20\nprint(f\"Olá, {nome}! Idade: {idade}\")\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 50,
+      "hints": [],
+      "test_cases": [],
+      "concepts": [
+        "strings"
+      ],
+      "assertions_json": [
+        {
+          "expression": "isinstance(nome, str) and len(nome.strip()) > 0",
+          "id": "var-nome",
+          "label": "Variável nome deve ser string não vazia"
+        },
+        {
+          "expression": "isinstance(idade, int) and idade > 0",
+          "id": "var-idade",
+          "label": "Variável idade deve ser inteiro positivo"
+        }
+      ],
+      "is_published": true
+    },
+    {
+      "slug": "python-listas-e-medias",
+      "title": "Listas e Cálculo de Média",
+      "summary": "Calcule a média aritmética de uma lista de notas usando sum() e len().",
+      "content_md": "## Listas e Funções Nativas\n\nImplemente `calcular_media(notas)` retornando a soma dividida pela quantidade de elementos.",
+      "starter_code": "def calcular_media(notas):\n    return sum(notas) / len(notas)\n\nmedia = calcular_media([8.0, 9.0, 10.0])\nprint(f\"Média: {media:.2f}\")\n",
+      "solution_code": "def calcular_media(notas):\n    return sum(notas) / len(notas)\n\nmedia = calcular_media([8.0, 9.0, 10.0])\nprint(f\"Média: {media:.2f}\")\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 50,
+      "hints": [],
+      "test_cases": [],
+      "concepts": [
+        "listas",
+        "matematica"
+      ],
+      "assertions_json": [
+        {
+          "expression": "callable(calcular_media)",
+          "id": "fn-calcular-media",
+          "label": "Função calcular_media definida"
+        },
+        {
+          "expression": "abs(calcular_media([8, 9, 10]) - 9.0) < 1e-6",
+          "id": "media-correta",
+          "label": "calcular_media([8, 9, 10]) == 9.0"
+        }
+      ],
+      "is_published": true
+    },
+    {
+      "slug": "python-funcoes-e-condicionais",
+      "title": "Funções e Condicionais de Aprovação",
+      "summary": "Crie uma função condicional em Python para classificar notas de alunos.",
+      "content_md": "## Condicionais em Python\n\nImplemente `verificar_status(nota)` retornando `\"aprovado\"` para `nota >= 7.0` e `\"revisar\"` caso contrário.",
+      "starter_code": "def verificar_status(nota):\n    if nota >= 7.0:\n        return \"aprovado\"\n    return \"revisar\"\n\nprint(verificar_status(8.5))\n",
+      "solution_code": "def verificar_status(nota):\n    if nota >= 7.0:\n        return \"aprovado\"\n    return \"revisar\"\n\nprint(verificar_status(8.5))\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 15,
+      "xp_reward": 50,
+      "hints": [],
+      "test_cases": [],
+      "concepts": [
+        "condicionais",
+        "objetos"
+      ],
+      "assertions_json": [
+        {
+          "expression": "verificar_status(7.5) == 'aprovado'",
+          "id": "status-aprovado",
+          "label": "verificar_status(7.5) retorna aprovado"
+        },
+        {
+          "expression": "verificar_status(5.0) == 'revisar'",
+          "id": "status-revisar",
+          "label": "verificar_status(5.0) retorna revisar"
+        }
+      ],
+      "is_published": true
+    },
+    {
+      "slug": "python-strings-e-formatacao",
+      "title": "Strings e geração de @usuário",
+      "summary": "Normalize nomes com strip(), lower() e split() para montar um identificador @usuário.",
+      "content_md": "### Desafio\nImplemente `formatar_usuario(nome)` que recebe uma string e retorna um handle no formato `@nome.sobrenome`.\n\n### Regras\n- Remova espaços extras nas pontas e converta tudo para minúsculas.\n- Una as partes separadas por espaços usando ponto (`.`).\n- Se o nome vier vazio ou só com espaços, retorne `\"@estudante\"`.",
+      "starter_code": "def formatar_usuario(nome):\n    # Retorne \"@parte1.parte2\" ou \"@estudante\" se vazio\n    return \"@estudante\"\n",
+      "solution_code": "def formatar_usuario(nome):\n    partes = str(nome).strip().lower().split()\n    if not partes:\n        return \"@estudante\"\n    return \"@\" + \".\".join(partes)\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "content": "Em Python, texto.strip().lower().split() remove espaços extras, converte para minúsculas e divide em palavras.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Verifique if not partes: return \"@estudante\". Caso contrário, junte as palavras com \".\".join(partes).",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Use partes = str(nome).strip().lower().split(); retorne \"@estudante\" se vazio ou \"@\" + \".\".join(partes).",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": "@maria.silva",
+          "expression": "formatar_usuario(\"  Maria   Silva \")",
+          "id": "c1",
+          "label": "Formata nome composto com espaços extras"
+        },
+        {
+          "expected": "@octopy",
+          "expression": "formatar_usuario(\"Octopy\")",
+          "id": "c2",
+          "label": "Formata nome simples"
+        },
+        {
+          "expected": "@estudante",
+          "expression": "formatar_usuario(\"   \")",
+          "id": "c3",
+          "label": "Usa fallback para texto vazio"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-lacos-e-pares",
+      "title": "Laços e soma de números pares",
+      "summary": "Percorra uma lista de inteiros somando apenas os valores divisíveis por 2.",
+      "content_md": "### Desafio\nImplemente `somar_pares(numeros)` que recebe uma lista de números inteiros e retorna a soma apenas dos números pares.\n\n### Regras\n- Um número `n` é par quando `n % 2 == 0`.\n- Se a lista estiver vazia ou não tiver pares, retorne `0`.",
+      "starter_code": "def somar_pares(numeros):\n    # Some apenas os números pares da lista\n    return 0\n",
+      "solution_code": "def somar_pares(numeros):\n    return sum(n for n in numeros if n % 2 == 0)\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 70,
+      "hints": [
+        {
+          "content": "O operador de resto % verifica divisibilidade: n % 2 == 0 indica número par.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Você pode usar um laço for com acumulador total = 0 ou sum(n for n in numeros if n % 2 == 0).",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Retorne sum(n for n in numeros if n % 2 == 0).",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": 12,
+          "expression": "somar_pares([1, 2, 3, 4, 5, 6])",
+          "id": "c1",
+          "label": "Soma pares misturados com ímpares"
+        },
+        {
+          "expected": -2,
+          "expression": "somar_pares([-4, -3, 2, 7])",
+          "id": "c2",
+          "label": "Inclui pares negativos"
+        },
+        {
+          "expected": 0,
+          "expression": "somar_pares([1, 3, 5])",
+          "id": "c3",
+          "label": "Retorna 0 para lista sem pares"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "lacos",
+        "listas",
+        "matematica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-dicionarios-e-contagem",
+      "title": "Dicionários e contagem de vogais",
+      "summary": "Construa um dicionário contabilizando cada vogal (a, e, i, o, u) em um texto.",
+      "content_md": "### Desafio\nImplemente `contar_vogais(texto)` que retorna um dicionário com as chaves `\"a\"`, `\"e\"`, `\"i\"`, `\"o\"` e `\"u\"` contendo a quantidade de ocorrências de cada vogal no texto.\n\n### Regras\n- Ignore a diferença entre maiúsculas e minúsculas.\n- Todas as 5 chaves devem estar presentes no dicionário, mesmo com valor `0`.",
+      "starter_code": "def contar_vogais(texto):\n    # Retorne {\"a\": ..., \"e\": ..., \"i\": ..., \"o\": ..., \"u\": ...}\n    return {\"a\": 0, \"e\": 0, \"i\": 0, \"o\": 0, \"u\": 0}\n",
+      "solution_code": "def contar_vogais(texto):\n    contagem = {\"a\": 0, \"e\": 0, \"i\": 0, \"o\": 0, \"u\": 0}\n    for ch in str(texto).lower():\n        if ch in contagem:\n            contagem[ch] += 1\n    return contagem\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 90,
+      "hints": [
+        {
+          "content": "Inicializar o dicionário com as 5 vogais zeradas garante que todas as chaves existam no resultado.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Percorra for ch in texto.lower(): e faça if ch in contagem: contagem[ch] += 1.",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Crie contagem = {\"a\": 0, \"e\": 0, \"i\": 0, \"o\": 0, \"u\": 0}, percorra str(texto).lower() e incremente quando ch in contagem.",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": {
+            "a": 1,
+            "e": 0,
+            "i": 2,
+            "o": 2,
+            "u": 0
+          },
+          "expression": "contar_vogais(\"Codit Python AI\")",
+          "id": "c1",
+          "label": "Conta vogais em maiúsculas e minúsculas"
+        },
+        {
+          "expected": {
+            "a": 0,
+            "e": 0,
+            "i": 0,
+            "o": 0,
+            "u": 0
+          },
+          "expression": "contar_vogais(\"rhythm\")",
+          "id": "c2",
+          "label": "Retorna tudo zerado para texto sem vogais"
+        },
+        {
+          "expected": {
+            "a": 2,
+            "e": 2,
+            "i": 2,
+            "o": 2,
+            "u": 2
+          },
+          "expression": "contar_vogais(\"aeiouAEIOU\")",
+          "id": "c3",
+          "label": "Conta vogais repetidas corretamente"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "lacos",
+        "objetos",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-compreensao-e-filtro",
+      "title": "List comprehension e filtro estatístico",
+      "summary": "Use list comprehension para filtrar valores estritamente acima da média da lista.",
+      "content_md": "### Desafio\nImplemente `filtrar_acima_da_media(numeros)` que retorna uma nova lista contendo apenas os valores estritamente maiores que a média aritmética da lista.\n\n### Regras\n- Preserve a ordem original dos elementos.\n- Se a lista estiver vazia, retorne `[]`.",
+      "starter_code": "def filtrar_acima_da_media(numeros):\n    # Retorne apenas os valores estritamente maiores que a média\n    return []\n",
+      "solution_code": "def filtrar_acima_da_media(numeros):\n    if not numeros:\n        return []\n    media = sum(numeros) / len(numeros)\n    return [n for n in numeros if n > media]\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 100,
+      "hints": [
+        {
+          "content": "List comprehensions ([n for n in numeros if ...]) filtram listas em uma linha mantendo a ordem.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Primeiro trate if not numeros: return []. Depois calcule media = sum(numeros) / len(numeros).",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Se numeros for vazia retorne []; senão calcule a média e retorne [n for n in numeros if n > media].",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": [
+            10,
+            12
+          ],
+          "expression": "filtrar_acima_da_media([10, 4, 8, 6, 12])",
+          "id": "c1",
+          "label": "Filtra valores acima da média mantendo a ordem"
+        },
+        {
+          "expected": [],
+          "expression": "filtrar_acima_da_media([5, 5, 5])",
+          "id": "c2",
+          "label": "Retorna vazio quando todos os valores são iguais"
+        },
+        {
+          "expected": [],
+          "expression": "filtrar_acima_da_media([])",
+          "id": "c3",
+          "label": "Retorna vazio para lista vazia"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "lacos",
+        "listas",
+        "matematica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-validacao-de-senha",
+      "title": "Validação de força de senha",
+      "summary": "Verifique comprimento mínimo e presença de maiúscula, minúscula e dígito usando any().",
+      "content_md": "### Desafio\nImplemente `senha_forte(senha)` que retorna `True` se a senha atender a todos os critérios de segurança e `False` caso contrário.\n\n### Regras\n- Deve ter pelo menos `8` caracteres.\n- Deve conter ao menos uma letra maiúscula (`c.isupper()`).\n- Deve conter ao menos uma letra minúscula (`c.islower()`).\n- Deve conter ao menos um dígito numérico (`c.isdigit()`).",
+      "starter_code": "def senha_forte(senha):\n    # Retorne True se atender aos 4 critérios de segurança\n    return False\n",
+      "solution_code": "def senha_forte(senha):\n    if not isinstance(senha, str) or len(senha) < 8:\n        return False\n    tem_maiuscula = any(c.isupper() for c in senha)\n    tem_minuscula = any(c.islower() for c in senha)\n    tem_digito = any(c.isdigit() for c in senha)\n    return tem_maiuscula and tem_minuscula and tem_digito\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 120,
+      "hints": [
+        {
+          "content": "A função nativa any() retorna True assim que encontra o primeiro caractere que satisfaz a condição.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Verifique len(senha) >= 8 e combine any(c.isupper() ...), any(c.islower() ...) e any(c.isdigit() ...).",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Retorne len(senha) >= 8 and any(c.isupper() for c in senha) and any(c.islower() for c in senha) and any(c.isdigit() for c in senha).",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": true,
+          "expression": "senha_forte(\"Codit2026\")",
+          "id": "c1",
+          "label": "Aceita senha com 8+ caracteres, maiúscula, minúscula e dígito"
+        },
+        {
+          "expected": false,
+          "expression": "senha_forte(\"Codit26\")",
+          "id": "c2",
+          "label": "Rejeita senha curta com menos de 8 caracteres"
+        },
+        {
+          "expected": false,
+          "expression": "senha_forte(\"CoditForte\")",
+          "id": "c3",
+          "label": "Rejeita senha sem dígito numérico"
+        },
+        {
+          "expected": false,
+          "expression": "senha_forte(\"codit2026\")",
+          "id": "c4",
+          "label": "Rejeita senha sem letra maiúscula"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "lacos",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-recursao-fatorial",
+      "title": "Recursão: fatorial",
+      "summary": "Uma função que chama a si mesma até chegar no caso base.",
+      "content_md": "### Desafio\nImplemente `fatorial(n)` de forma **recursiva**: `fatorial(0)` e `fatorial(1)` valem `1`, e `fatorial(n) = n * fatorial(n - 1)`.",
+      "starter_code": "def fatorial(n):\n    # Caso base primeiro, depois a chamada recursiva\n    pass\n",
+      "solution_code": "def fatorial(n):\n    if n <= 1:\n        return 1\n    return n * fatorial(n - 1)\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 90,
+      "hints": [
+        {
+          "content": "Toda recursão precisa de um caso base que para as chamadas.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "if n <= 1: return 1",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "return n * fatorial(n - 1) depois do caso base.",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": 120,
+          "expression": "fatorial(5)",
+          "id": "c1",
+          "label": "Fatorial de 5"
+        },
+        {
+          "expected": 1,
+          "expression": "fatorial(0)",
+          "id": "c2",
+          "label": "Caso base"
+        },
+        {
+          "expected": 3628800,
+          "expression": "fatorial(10)",
+          "id": "c3",
+          "label": "Fatorial de 10"
+        }
+      ],
+      "concepts": [
+        "recursao",
+        "matematica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-palavra-mais-frequente",
+      "title": "Palavra mais frequente",
+      "summary": "Conte palavras com um dicionário e desempate pela primeira que apareceu.",
+      "content_md": "### Desafio\nImplemente `palavra_mais_frequente(texto)` que retorna, em minúsculas, a palavra que mais aparece no texto.\n\n### Regras\n- Separe as palavras por espaço com `texto.split()`.\n- Ignore maiúsculas/minúsculas.\n- Em caso de empate, vence a que apareceu primeiro.",
+      "starter_code": "def palavra_mais_frequente(texto):\n    contagem = {}\n    # Conte e escolha a vencedora\n    return \"\"\n",
+      "solution_code": "def palavra_mais_frequente(texto):\n    contagem = {}\n    for palavra in texto.lower().split():\n        contagem[palavra] = contagem.get(palavra, 0) + 1\n    melhor = \"\"\n    for palavra, total in contagem.items():\n        if melhor == \"\" or total > contagem[melhor]:\n            melhor = palavra\n    return melhor\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 100,
+      "hints": [
+        {
+          "content": "Dicionários em Python preservam a ordem de inserção: útil para desempatar.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "contagem[palavra] = contagem.get(palavra, 0) + 1 para cada palavra.",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Percorra contagem.items() e troque a vencedora só quando o total for estritamente maior.",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": "o",
+          "expression": "palavra_mais_frequente(\"o gato e o rato e o queijo\")",
+          "id": "c1",
+          "label": "Uma vencedora"
+        },
+        {
+          "expected": "python",
+          "expression": "palavra_mais_frequente(\"Python python JS\")",
+          "id": "c2",
+          "label": "Ignora maiúsculas"
+        },
+        {
+          "expected": "azul",
+          "expression": "palavra_mais_frequente(\"azul verde azul verde\")",
+          "id": "c3",
+          "label": "Empate: a primeira vence"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "objetos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-matriz-transposta",
+      "title": "Transpor uma matriz",
+      "summary": "Troque linhas por colunas em uma lista de listas.",
+      "content_md": "### Desafio\nImplemente `transpor(matriz)` que recebe uma lista de listas (todas do mesmo tamanho) e retorna a matriz transposta: a linha `i` vira a coluna `i`.\n\n### Exemplo\n`transpor([[1, 2, 3], [4, 5, 6]])` retorna `[[1, 4], [2, 5], [3, 6]]`.",
+      "starter_code": "def transpor(matriz):\n    # Monte uma nova lista de listas\n    return []\n",
+      "solution_code": "def transpor(matriz):\n    if not matriz:\n        return []\n    return [[linha[i] for linha in matriz] for i in range(len(matriz[0]))]\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 100,
+      "hints": [
+        {
+          "content": "A coluna i da matriz original é a lista com o elemento i de cada linha.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "[linha[i] for linha in matriz] monta a coluna i.",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "return [[linha[i] for linha in matriz] for i in range(len(matriz[0]))] (cuide da matriz vazia).",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": [
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              6
+            ]
+          ],
+          "expression": "transpor([[1, 2, 3], [4, 5, 6]])",
+          "id": "c1",
+          "label": "2 x 3"
+        },
+        {
+          "expected": [
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ],
+          "expression": "transpor([[1, 2], [3, 4]])",
+          "id": "c2",
+          "label": "Quadrada"
+        },
+        {
+          "expected": [],
+          "expression": "transpor([])",
+          "id": "c3",
+          "label": "Vazia"
+        }
+      ],
+      "concepts": [
+        "listas",
+        "lacos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "python-cifra-de-cesar",
+      "title": "Cifra de César",
+      "summary": "Desloque letras no alfabeto mantendo maiúsculas e pontuação.",
+      "content_md": "### Desafio\nImplemente `cifrar(texto, deslocamento)` que troca cada letra de `a` a `z` (e de `A` a `Z`) pela letra `deslocamento` posições à frente, dando a volta no alfabeto.\n\n### Regras\n- Maiúsculas continuam maiúsculas.\n- Espaços, números, acentos e pontuação ficam como estão.\n- O deslocamento pode ser negativo (decifrar).",
+      "starter_code": "def cifrar(texto, deslocamento):\n    resultado = \"\"\n    # Use ord() e chr() com % 26\n    return resultado\n",
+      "solution_code": "def cifrar(texto, deslocamento):\n    resultado = []\n    for ch in texto:\n        if \"a\" <= ch <= \"z\":\n            resultado.append(chr((ord(ch) - 97 + deslocamento) % 26 + 97))\n        elif \"A\" <= ch <= \"Z\":\n            resultado.append(chr((ord(ch) - 65 + deslocamento) % 26 + 65))\n        else:\n            resultado.append(ch)\n    return \"\".join(resultado)\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 10,
+      "xp_reward": 120,
+      "hints": [
+        {
+          "content": "ord('a') é 97 e chr(97) é 'a'. O operador % 26 faz o alfabeto dar a volta.",
+          "level": 1,
+          "title": "Conceito"
+        },
+        {
+          "content": "Para minúsculas: chr((ord(ch) - 97 + deslocamento) % 26 + 97).",
+          "level": 2,
+          "title": "Pista prática"
+        },
+        {
+          "content": "Trate minúsculas, maiúsculas (base 65) e deixe o resto igual; junte com \"\".join(...).",
+          "level": 3,
+          "title": "Solução guiada"
+        }
+      ],
+      "test_cases": [
+        {
+          "expected": "def abc",
+          "expression": "cifrar(\"abc xyz\", 3)",
+          "id": "c1",
+          "label": "Desloca 3"
+        },
+        {
+          "expected": "Pj, Bob!",
+          "expression": "cifrar(\"Oi, Ana!\", 1)",
+          "id": "c2",
+          "label": "Mantém maiúsculas e pontuação"
+        },
+        {
+          "expected": "Codit",
+          "expression": "cifrar(\"Frglw\", -3)",
+          "id": "c3",
+          "label": "Decifra com negativo"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "matematica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

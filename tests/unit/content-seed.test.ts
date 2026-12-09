@@ -39,6 +39,9 @@ describe("conteúdo versionado (DB-02)", () => {
   it("exige teste em toda lição e recusa slug repetido", () => {
     expect(contentTrackSchema.safeParse({ ...track, lessons: [{ ...lesson, test_cases: [] }] }).success).toBe(false);
     expect(contentTrackSchema.safeParse({ ...track, lessons: [lesson, lesson] }).success).toBe(false);
+    // Formato antigo: testes em assertions_json também valem.
+    const legacy = { ...lesson, test_cases: [], assertions_json: [{ id: "a", label: "x", expression: "1 == 1" }] };
+    expect(contentTrackSchema.safeParse({ ...track, lessons: [legacy] }).success).toBe(true);
   });
 
   it("valida arquivos, nome igual ao slug e lição em uma trilha só", () => {

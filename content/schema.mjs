@@ -20,7 +20,8 @@ export const contentTestCaseSchema = z.object({
   expected: z.unknown(),
 });
 
-export const contentLessonSchema = z.object({
+export const contentLessonSchema = z
+  .object({
   slug,
   title: z.string().min(1).max(160),
   summary: z.string().default(""),
@@ -32,11 +33,18 @@ export const contentLessonSchema = z.object({
   estimated_minutes: z.number().int().min(1).max(600).default(10),
   xp_reward: z.number().int().min(0).max(1000).default(20),
   hints: z.array(contentHintSchema).default([]),
-  test_cases: z.array(contentTestCaseSchema).min(1, "toda lição precisa de pelo menos um teste"),
+  test_cases: z.array(contentTestCaseSchema).default([]),
   concepts: z.array(z.string().min(1)).default([]),
   assertions_json: z.unknown().default([]),
   is_published: z.boolean().default(true),
-});
+  })
+  // Lições antigas guardam os testes em assertions_json; as novas, em test_cases.
+  .refine(
+    (lesson) =>
+      lesson.test_cases.length > 0 ||
+      (Array.isArray(lesson.assertions_json) && lesson.assertions_json.length > 0),
+    { message: "toda lição precisa de pelo menos um teste", path: ["test_cases"] },
+  );
 
 export const contentTrackSchema = z
   .object({
