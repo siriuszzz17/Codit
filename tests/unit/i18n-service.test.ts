@@ -10,6 +10,8 @@ import {
   readLocalLocalePreference,
   translate,
   writeLocalLocalePreference,
+  isDictionaryLoaded,
+  loadDictionary,
 } from "@/modules/i18n/i18n-service";
 import {
   detectDeviceLocale,
@@ -64,7 +66,17 @@ describe("i18n locale catalog & dictionaries", () => {
     }
   });
 
-  it("interpolates variables safely without executing markup", () => {
+  it("falls back to Portuguese until the English dictionary loads (PERF-01)", async () => {
+    expect(isDictionaryLoaded("en")).toBe(false);
+    expect(translate("en", "nav.friendsWithRequests", { count: 3 })).toBe(
+      "Amigos (3 pendentes)",
+    );
+    await loadDictionary("en");
+    expect(isDictionaryLoaded("en")).toBe(true);
+  });
+
+  it("interpolates variables safely without executing markup", async () => {
+    await loadDictionary("en");
     expect(
       translate("pt-BR", "nav.friendsWithRequests", { count: 3 }),
     ).toBe("Amigos (3 pendentes)");

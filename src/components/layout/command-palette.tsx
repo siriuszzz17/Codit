@@ -141,77 +141,11 @@ export function normalizeSearchText(value: string): string {
     .trim();
 }
 
-export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
-  if (!target || typeof target !== "object") {
-    return false;
-  }
-  const element = target as {
-    tagName?: string;
-    isContentEditable?: boolean;
-    getAttribute?: (name: string) => string | null;
-    closest?: (selector: string) => unknown;
-  };
-  const tag = element.tagName?.toUpperCase();
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-    return true;
-  }
-  if (
-    element.isContentEditable ||
-    element.getAttribute?.("contenteditable") === "true"
-  ) {
-    return true;
-  }
-  if (typeof element.closest === "function") {
-    if (element.closest('[contenteditable="true"], .cm-content')) {
-      return true;
-    }
-  }
-  return false;
-}
-
-export function isCommandPaletteShortcut(event: {
-  key: string;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  altKey: boolean;
-}): boolean {
-  return (
-    (event.ctrlKey || event.metaKey) &&
-    !event.altKey &&
-    event.key.toLowerCase() === "k"
-  );
-}
-
-export function isShortcutsHelpShortcut(event: {
-  key: string;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  altKey: boolean;
-  target?: EventTarget | null;
-}): boolean {
-  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "/") {
-    const targetEl = event.target as {
-      closest?: (s: string) => Element | null;
-    } | null;
-    if (
-      typeof targetEl?.closest === "function" &&
-      targetEl.closest(".cm-editor, .cm-content")
-    ) {
-      return false;
-    }
-    return true;
-  }
-  if (
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey &&
-    event.key === "?" &&
-    !isEditableKeyboardTarget(event.target ?? null)
-  ) {
-    return true;
-  }
-  return false;
-}
+export {
+  isCommandPaletteShortcut,
+  isEditableKeyboardTarget,
+  isShortcutsHelpShortcut,
+} from "@/components/layout/command-palette-shortcuts";
 
 export function filterCommandRoutes(
   query: string,
@@ -374,32 +308,7 @@ export function CommandPalette({
     onClose: closeShortcuts,
   });
 
-  // Global keyboard shortcuts (Ctrl+K / Cmd+K and ? / Ctrl+/)
-  useEffect(() => {
-    function handleGlobalKeyDown(event: KeyboardEvent) {
-      if (isCommandPaletteShortcut(event)) {
-        event.preventDefault();
-        if (shortcutsOpen) {
-          onShortcutsOpenChange(false);
-        }
-        onOpenChange(!open);
-        return;
-      }
-
-      if (isShortcutsHelpShortcut(event)) {
-        event.preventDefault();
-        if (open) {
-          onOpenChange(false);
-        }
-        onShortcutsOpenChange(!shortcutsOpen);
-      }
-    }
-
-    window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleGlobalKeyDown);
-    };
-  }, [open, onOpenChange, shortcutsOpen, onShortcutsOpenChange]);
+  // Os atalhos globais (Ctrl+K e ?) ficam no AppShell: a paleta só carrega ao abrir.
 
   // Load recent projects when palette opens
   useEffect(() => {

@@ -12,7 +12,6 @@ import { DuelBanner } from "@/components/learning/duel-banner";
 import { GhostRaceCard } from "@/components/learning/ghost-race-card";
 import { LessonDiscussionPanel } from "@/components/learning/lesson-discussion-panel";
 import { LessonAiAssistant } from "@/components/learning/lesson-ai-assistant";
-import { TraceStepper } from "@/components/learning/trace-stepper";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
 import { useCodeDuel } from "@/components/learning/use-code-duel";
 import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
@@ -30,12 +29,8 @@ import type { RecordLessonAttemptRpcResult } from "@/lib/supabase/database.types
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import type { AssertRunSummary } from "@/modules/learning/assert-runner";
-import {
-  isTraceSupported,
-  runExecutionTrace,
-  summarizeTraceForTutor,
-  type ExecutionTrace,
-} from "@/modules/learning/execution-trace";
+import type { ExecutionTrace } from "@/modules/learning/execution-trace";
+import { isTraceSupported } from "@/modules/learning/trace-support";
 import { extractFailedCasesForAi } from "@/modules/learning/lesson-ai-tutor-service";
 import {
   extractFunctionSignature,
@@ -66,6 +61,12 @@ import {
 
 // Editor do Estúdio carregado sob demanda: a lição abre rápido e ganha realce,
 // números de linha, Tab que indenta e fechamento de parênteses (UX-06).
+// O stepper usa execution-trace (parser do CodeMirror): só carrega com um rastreio aberto.
+const TraceStepper = dynamic(
+  () => import("@/components/learning/trace-stepper").then((mod) => mod.TraceStepper),
+  { ssr: false },
+);
+
 const LessonCodeEditor = dynamic(
   () => import("@/components/sandbox/sandbox-code-editor").then((mod) => mod.SandboxCodeEditor),
   {
@@ -131,6 +132,7 @@ export function LessonWorkbench() {
     failed: boolean;
     code: string;
     value: ExecutionTrace;
+    tutorSummary: string;
   } | null>(null);
   const [tracingCaseId, setTracingCaseId] = useState<string | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
@@ -424,8 +426,20 @@ export function LessonWorkbench() {
     if (!bundle || tracingCaseId) return;
     setTracingCaseId(testCase.id);
     try {
+      // O rastreio traz o parser do CodeMirror: só carrega quando a pessoa pede.
+      const { runExecutionTrace, summarizeTraceForTutor } = await import(
+        "@/modules/learning/execution-trace"
+      );
       const value = await runExecutionTrace(bundle.lesson.language, code, testCase.expression);
-      setTrace({ caseId: testCase.id, label: testCase.label, expected, failed, code, value });
+      setTrace({
+        caseId: testCase.id,
+        label: testCase.label,
+        expected,
+        failed,
+        code,
+        value,
+        tutorSummary: summarizeTraceForTutor(value, expected),
+      });
     } catch (err) {
       emitAppToast({
         tone: "error",
@@ -840,9 +854,7 @@ export function LessonWorkbench() {
             isAuthenticated={Boolean(user)}
             onHintLevelChange={setHintLevelUsed}
             traceSummary={
-              trace && trace.code === code
-                ? summarizeTraceForTutor(trace.value, trace.expected)
-                : null
+              trace && trace.code === code ? trace.tutorSummary : null
             }
             traceLabel={trace && trace.code === code ? trace.label : null}
           />

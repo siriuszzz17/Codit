@@ -1,19 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { MfaGate } from "@/components/auth/mfa-gate";
-import { DownloadTray } from "@/components/downloads/download-tray";
 import { UiFeedbackBridge } from "@/components/feedback/ui-feedback-bridge";
 import { AnnouncementBanner } from "@/components/layout/announcement-banner";
 import { AppShell } from "@/components/layout/top-navbar";
-import { WhatsNewDialog } from "@/components/layout/whats-new-dialog";
-import { GlobalCallOverlay } from "@/components/messaging/global-call-overlay";
-import { AppUpdateModal } from "@/components/native/app-update-modal";
 import { NativeInsetsSync } from "@/components/native/native-insets-sync";
 import { NotificationToastViewport } from "@/components/notifications/notification-toast-viewport";
 import { ObservabilityErrorObserver } from "@/components/observability/observability-error-observer";
-import { PrivacyConsentGate } from "@/components/privacy/privacy-consent-gate";
 import { PresenceHeartbeat } from "@/components/profile/presence-heartbeat";
 import { OfflineBanner } from "@/components/pwa/offline-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
@@ -21,6 +16,30 @@ import { TelemetryErrorObserver } from "@/components/telemetry/telemetry-error-o
 import { isIsolatedToolWindowPath } from "@/lib/navigation";
 import { VoiceCallProvider } from "@/modules/messaging/voice-call-provider";
 import { NotificationsProvider } from "@/modules/notifications/notifications-provider";
+import { useAuth } from "@/modules/auth/auth-provider";
+
+// PERF-01: diálogos e camadas que quase nunca aparecem saem do JS inicial.
+const MfaGate = dynamic(() => import("@/components/auth/mfa-gate").then((m) => m.MfaGate), { ssr: false });
+const DownloadTray = dynamic(
+  () => import("@/components/downloads/download-tray").then((m) => m.DownloadTray),
+  { ssr: false },
+);
+const WhatsNewDialog = dynamic(
+  () => import("@/components/layout/whats-new-dialog").then((m) => m.WhatsNewDialog),
+  { ssr: false },
+);
+const GlobalCallOverlay = dynamic(
+  () => import("@/components/messaging/global-call-overlay").then((m) => m.GlobalCallOverlay),
+  { ssr: false },
+);
+const AppUpdateModal = dynamic(
+  () => import("@/components/native/app-update-modal").then((m) => m.AppUpdateModal),
+  { ssr: false },
+);
+const PrivacyConsentGate = dynamic(
+  () => import("@/components/privacy/privacy-consent-gate").then((m) => m.PrivacyConsentGate),
+  { ssr: false },
+);
 
 /**
  * Camadas globais do app. A janela de ferramentas locais do desktop (SEC-01)
@@ -29,6 +48,8 @@ import { NotificationsProvider } from "@/modules/notifications/notifications-pro
  */
 export function AppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const signedIn = Boolean(user);
 
   if (isIsolatedToolWindowPath(pathname)) {
     return (
@@ -54,11 +75,11 @@ export function AppChrome({ children }: { children: ReactNode }) {
           <AnnouncementBanner />
           <AppUpdateModal />
           <WhatsNewDialog />
-          <PrivacyConsentGate />
-          <MfaGate />
+          {signedIn ? <PrivacyConsentGate /> : null}
+          {signedIn ? <MfaGate /> : null}
           <NotificationToastViewport />
           <UiFeedbackBridge />
-          <GlobalCallOverlay />
+          {signedIn ? <GlobalCallOverlay /> : null}
           <AppShell>{children}</AppShell>
         </div>
       </VoiceCallProvider>

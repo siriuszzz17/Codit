@@ -1,15 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, ViewTransition } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { AppearanceNavbarControl } from "@/components/layout/appearance-menu";
-import { CommandPalette } from "@/components/layout/command-palette";
+import {
+  isCommandPaletteShortcut,
+  isShortcutsHelpShortcut,
+} from "@/components/layout/command-palette-shortcuts";
 import { NotificationsNavbarControl } from "@/components/notifications/notifications-bell-menu";
 import { SidebarUserPanel } from "@/components/layout/sidebar-user-panel";
-import { FriendshipsDrawer } from "@/components/social/friendships-drawer";
 import {
   ADMIN_NAV_ITEM,
   isNavItemActive,
@@ -37,6 +40,16 @@ import {
   listUserFriendships,
   type UserFriendshipsBundle,
 } from "@/modules/social/social-service";
+
+// PERF-01: paleta e amizades só carregam quando abertas.
+const CommandPalette = dynamic(
+  () => import("@/components/layout/command-palette").then((mod) => mod.CommandPalette),
+  { ssr: false },
+);
+const FriendshipsDrawer = dynamic(
+  () => import("@/components/social/friendships-drawer").then((mod) => mod.FriendshipsDrawer),
+  { ssr: false },
+);
 
 const EMPTY_FRIENDSHIPS: UserFriendshipsBundle = {
   raw: [],
@@ -213,6 +226,25 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
   const [drawerTab, setDrawerTab] = useState<FriendshipsDrawerTab>("friends");
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
+
+  // Atalhos globais: Ctrl+K abre a paleta e ? abre a ajuda de atalhos.
+  useEffect(() => {
+    function handleGlobalKeyDown(event: KeyboardEvent) {
+      if (isCommandPaletteShortcut(event)) {
+        event.preventDefault();
+        setShortcutsHelpOpen(false);
+        setCommandPaletteOpen((current) => !current);
+        return;
+      }
+      if (isShortcutsHelpShortcut(event)) {
+        event.preventDefault();
+        setCommandPaletteOpen(false);
+        setShortcutsHelpOpen((current) => !current);
+      }
+    }
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, []);
 
   const incomingCountRef = useRef(0);
   useEffect(() => {
@@ -749,23 +781,27 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         </div>
       </nav>
 
-      <FriendshipsDrawer
-        isOpen={drawerOpen}
-        activeTab={drawerTab}
-        friendshipsBundle={friendshipsBundle}
-        isLoading={loadingFriendships}
-        error={friendshipsError}
-        onSelectTab={setDrawerTab}
-        onClose={() => setDrawerOpen(false)}
-        onRefresh={refreshFriendshipsNow}
-      />
+      {drawerOpen ? (
+        <FriendshipsDrawer
+          isOpen={drawerOpen}
+          activeTab={drawerTab}
+          friendshipsBundle={friendshipsBundle}
+          isLoading={loadingFriendships}
+          error={friendshipsError}
+          onSelectTab={setDrawerTab}
+          onClose={() => setDrawerOpen(false)}
+          onRefresh={refreshFriendshipsNow}
+        />
+      ) : null}
 
-      <CommandPalette
-        open={commandPaletteOpen}
-        onOpenChange={setCommandPaletteOpen}
-        shortcutsOpen={shortcutsHelpOpen}
-        onShortcutsOpenChange={setShortcutsHelpOpen}
-      />
+      {commandPaletteOpen || shortcutsHelpOpen ? (
+        <CommandPalette
+          open={commandPaletteOpen}
+          onOpenChange={setCommandPaletteOpen}
+          shortcutsOpen={shortcutsHelpOpen}
+          onShortcutsOpenChange={setShortcutsHelpOpen}
+        />
+      ) : null}
     </>
   );
 }

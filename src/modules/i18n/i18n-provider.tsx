@@ -23,6 +23,8 @@ import {
   persistUserLocalePreference,
   readLocalLocalePreference,
   translate,
+  isDictionaryLoaded,
+  loadDictionary,
   writeLocalLocalePreference,
   type TranslationParams,
 } from "@/modules/i18n/i18n-service";
@@ -181,10 +183,27 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [isConfigured, isOnline, userId],
   );
 
+  const [dictionaryTick, setDictionaryTick] = useState(0);
+  useEffect(() => {
+    if (isDictionaryLoaded(locale)) return;
+    let cancelled = false;
+    void loadDictionary(locale).then(() => {
+      if (!cancelled) setDictionaryTick((tick) => tick + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
+  // Até o dicionário do idioma chegar, os textos ficam em português; o tick
+  // força a nova renderização quando ele carrega.
+  const textLocale: AppLocale =
+    dictionaryTick >= 0 && isDictionaryLoaded(locale) ? locale : DEFAULT_LOCALE;
+
   const t = useCallback(
     (key: TranslationKey, params?: TranslationParams) =>
-      translate(locale, key, params),
-    [locale],
+      translate(textLocale, key, params),
+    [textLocale],
   );
 
   const formatNumber = useCallback(

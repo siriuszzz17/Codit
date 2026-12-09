@@ -7,9 +7,6 @@ import {
 import { isSchemaMismatchError } from "@/lib/supabase/errors";
 import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
 import {
-  EN_DICTIONARY,
-} from "@/modules/i18n/dictionaries/en";
-import {
   PT_BR_DICTIONARY,
   type TranslationDictionary,
   type TranslationKey,
@@ -38,10 +35,23 @@ export class I18nServiceError extends Error {
   }
 }
 
-const DICTIONARIES: Record<AppLocale, TranslationDictionary> = {
+// PERF-01: só o português entra no bundle inicial; os outros idiomas chegam sob
+// demanda (loadDictionary) e, até lá, as chaves caem no português.
+const DICTIONARIES: Partial<Record<AppLocale, TranslationDictionary>> = {
   "pt-BR": PT_BR_DICTIONARY,
-  en: EN_DICTIONARY,
 };
+
+export function isDictionaryLoaded(locale: AppLocale): boolean {
+  return Boolean(DICTIONARIES[locale]);
+}
+
+export async function loadDictionary(locale: AppLocale): Promise<void> {
+  if (DICTIONARIES[locale]) return;
+  if (locale === "en") {
+    const { EN_DICTIONARY } = await import("@/modules/i18n/dictionaries/en");
+    DICTIONARIES.en = EN_DICTIONARY;
+  }
+}
 
 export function getDictionary(locale: AppLocale): TranslationDictionary {
   return DICTIONARIES[locale] ?? PT_BR_DICTIONARY;
