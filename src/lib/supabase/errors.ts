@@ -526,6 +526,16 @@ function resolveSupabaseAuthErrorMessage(
   }
 
   if (
+    codeLower === "same_password" ||
+    messageLower.includes("should be different from the old password")
+  ) {
+    return {
+      detail: "A nova senha precisa ser diferente da senha atual.",
+      meta,
+    };
+  }
+
+  if (
     codeLower === "weak_password" ||
     messageLower.includes("password should be at least")
   ) {

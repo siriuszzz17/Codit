@@ -36,6 +36,7 @@ import {
   type OAuthLoginProvider,
   signUpWithEmail,
 } from "@/modules/auth/auth-service";
+import { PASSWORD_RESET_REQUEST_PATH } from "@/modules/auth/password-recovery";
 
 type AuthMode = "login" | "signup";
 
@@ -932,6 +933,18 @@ export function AuthScreen() {
                     }
                     className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-foreground placeholder:text-muted focus:border-accent focus:outline-none sm:text-sm"
                   />
+                  {mode === "login" ? (
+                    <Link
+                      href={
+                        email.trim()
+                          ? `${PASSWORD_RESET_REQUEST_PATH}?email=${encodeURIComponent(email.trim())}`
+                          : PASSWORD_RESET_REQUEST_PATH
+                      }
+                      className="inline-flex min-h-6 items-center text-xs font-medium text-accent-strong underline-offset-4 hover:underline"
+                    >
+                      {t("auth.forgotPassword")}
+                    </Link>
+                  ) : null}
                   {mode === "signup" && !fieldErrors.password ? (
                     <p
                       id="codit-auth-password-hint"

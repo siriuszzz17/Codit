@@ -18,13 +18,19 @@ import {
   CURRENT_PRIVACY_VERSION,
   emailFieldSchema,
   loginSchema,
+  passwordResetSchema,
   resolveEmailConfirmationRedirectUrl,
   resolveNativeMobileRedirectUrl,
   resolveOAuthRedirectUrl,
   signUpSchema,
   type LoginInput,
+  type PasswordResetInput,
   type SignUpInput,
 } from "@/modules/auth/auth-schemas";
+import {
+  clearPasswordRecoveryRequest,
+  markPasswordRecoveryRequested,
+} from "@/modules/auth/password-recovery";
 import { recordPrivacyConsent } from "@/modules/privacy/privacy-consent-service";
 
 export const EMAIL_RESEND_COOLDOWN_SECONDS = 60;
@@ -307,6 +313,65 @@ export async function signUpWithEmail(
     alreadyRegistered,
     emailRedirectTo,
   };
+}
+
+/**
+ * Envia o e-mail de redefinição de senha (UX-02). O link volta por
+ * `/auth/callback`, que leva a pessoa para `/auth/nova-senha`.
+ * Não revela se o e-mail tem conta: a tela sempre mostra a mesma confirmação.
+ */
+export async function requestPasswordReset(
+  rawEmail: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<void> {
+  const parsedEmail = emailFieldSchema.safeParse(rawEmail);
+  if (!parsedEmail.success) {
+    const firstIssue = parsedEmail.error.issues[0];
+    throw new AuthValidationError(
+      firstIssue?.message ?? "Informe um endereço de e-mail válido.",
+    );
+  }
+
+  const runtimeConfig = getRuntimeSupabaseConfig();
+  const redirectTo = resolveEmailConfirmationRedirectUrl({
+    platform: getAuthPlatform(),
+    configuredRedirectUrl: runtimeConfig?.authRedirectUrl,
+    nativeRedirectUrl: runtimeConfig?.nativeRedirectUrl,
+  });
+
+  const { error } = await client.auth.resetPasswordForEmail(parsedEmail.data, {
+    ...(redirectTo ? { redirectTo } : {}),
+  });
+
+  if (error) {
+    throw toAuthServiceError(error, "requestPasswordReset");
+  }
+
+  markPasswordRecoveryRequested();
+}
+
+/** Define a nova senha da sessão aberta pelo link de recuperação. */
+export async function updatePasswordAfterRecovery(
+  input: PasswordResetInput,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<void> {
+  const parsed = passwordResetSchema.safeParse(input);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    throw new AuthValidationError(
+      firstIssue?.message ?? "Verifique a nova senha informada.",
+    );
+  }
+
+  const { error } = await client.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    throw toAuthServiceError(error, "updatePasswordAfterRecovery");
+  }
+
+  clearPasswordRecoveryRequest();
 }
 
 export async function resendSignUpConfirmationEmail(

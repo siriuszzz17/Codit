@@ -11,6 +11,11 @@ import {
 } from "@/lib/native-oauth";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { mapSupabaseAuthError } from "@/lib/supabase/errors";
+import {
+  consumePasswordRecoveryRequest,
+  PASSWORD_RESET_PATH,
+  resolvePostAuthDestination,
+} from "@/modules/auth/password-recovery";
 import { ensureProfile } from "@/modules/profiles/profile-service";
 
 export default function AuthCallbackPage() {
@@ -29,6 +34,11 @@ export default function AuthCallbackPage() {
       const currentHref =
         typeof window !== "undefined" ? window.location.href : "";
       const parsedCallback = parseOAuthCallbackUrl(currentHref);
+      const destination = resolvePostAuthDestination({
+        otpType:
+          parsedCallback.kind === "token_hash" ? parsedCallback.type : null,
+        recoveryRequested: consumePasswordRecoveryRequest(),
+      });
 
       if (
         typeof window !== "undefined" &&
@@ -41,7 +51,9 @@ export default function AuthCallbackPage() {
         );
       }
 
-      if (parsedCallback.kind === "token_hash") {
+      if (destination === PASSWORD_RESET_PATH) {
+        setStatusTitle("Abrindo a troca de senha com segurança...");
+      } else if (parsedCallback.kind === "token_hash") {
         setStatusTitle("Confirmando seu e-mail com segurança...");
       }
 
@@ -77,7 +89,7 @@ export default function AuthCallbackPage() {
               // AuthProvider sincroniza em seguida se falhar aqui.
             }
             if (!cancelled) {
-              router.replace("/conta");
+              router.replace(destination);
             }
             return;
           }
@@ -112,7 +124,7 @@ export default function AuthCallbackPage() {
           // Não bloqueia redirecionamento se o perfil sincronizar no provider.
         }
         if (!cancelled) {
-          router.replace("/conta");
+          router.replace(destination);
         }
         return;
       }
@@ -130,7 +142,7 @@ export default function AuthCallbackPage() {
               // Ignora erro não-fatal aqui; AuthProvider reportará se necessário.
             }
             if (!cancelled) {
-              router.replace("/conta");
+              router.replace(destination);
             }
             return;
           }
@@ -146,7 +158,7 @@ export default function AuthCallbackPage() {
               // Não bloqueia redirecionamento.
             }
             if (!cancelled) {
-              router.replace("/conta");
+              router.replace(destination);
             }
             return;
           }
@@ -172,9 +184,13 @@ export default function AuthCallbackPage() {
             return;
           }
           if (
-            (event === "SIGNED_IN" || event === "INITIAL_SESSION") &&
+            (event === "SIGNED_IN" ||
+              event === "INITIAL_SESSION" ||
+              event === "PASSWORD_RECOVERY") &&
             nextSession?.user
           ) {
+            const nextDestination =
+              event === "PASSWORD_RECOVERY" ? PASSWORD_RESET_PATH : destination;
             void (async () => {
               try {
                 await ensureProfile(nextSession.user, client);
@@ -182,7 +198,7 @@ export default function AuthCallbackPage() {
                 // Ignora erro não-fatal aqui; AuthProvider reportará se necessário.
               }
               if (!cancelled) {
-                router.replace("/conta");
+                router.replace(nextDestination);
               }
             })();
           }
