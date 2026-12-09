@@ -110,7 +110,6 @@ export function ConversationListSidebar({
             type="button"
             onClick={() => emitOpenFriendshipsDrawer("friends")}
             title={t("chat.sidebar.manageFriends")}
-            aria-label={`${t("chat.sidebar.friends")} ${friends.length}`}
             className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full border border-border bg-surface-muted/70 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
           >
             {/* Tela estreita: ícone + número, para o @usuário não sumir. */}
@@ -130,10 +129,10 @@ export function ConversationListSidebar({
               <circle cx="9" cy="7" r="4" />
               <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
-            <span aria-hidden="true" className="hidden min-[420px]:inline">
+            <span className="sr-only min-[420px]:not-sr-only">
               {t("chat.sidebar.friends")}
-            </span>
-            <span aria-hidden="true" className="codit-num">
+            </span>{" "}
+            <span className="codit-num">
               {friends.length}
             </span>
           </button>
