@@ -32,7 +32,8 @@
     "db:types:check": "npm run db:types && tsc -p scripts/db-types/tsconfig.json",
     "content:check": "node scripts/seed-content.mjs --dry-run",
     "content:seed": "node scripts/seed-content.mjs",
-    "content:export": "node scripts/seed-content.mjs --export"
+    "content:export": "node scripts/seed-content.mjs --export",
+    "docs:stats": "node scripts/docs-stats.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
