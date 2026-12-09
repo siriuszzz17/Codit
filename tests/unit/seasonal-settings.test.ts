@@ -1,9 +1,31 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   isChristmasSeason,
   isChristmasThemeActive,
   normalizeSeasonalPrefs,
+  readChristmasThemeActive,
+  seasonalPrefsStore,
+  setChristmasThemeEnabled,
 } from "@/modules/settings/seasonal-settings";
+
+function stubWindowStorage() {
+  const data = new Map<string, string>();
+  vi.stubGlobal("window", {
+    localStorage: {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => data.set(key, value),
+      removeItem: (key: string) => data.delete(key),
+    },
+    dispatchEvent: () => true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  });
+  return data;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("seasonal-settings", () => {
   it("considera temporada de 1º de dezembro a 6 de janeiro", () => {
@@ -21,6 +43,23 @@ describe("seasonal-settings", () => {
     expect(isChristmasThemeActive({ christmas: "auto" }, july)).toBe(false);
     expect(isChristmasThemeActive({ christmas: "on" }, july)).toBe(true);
     expect(isChristmasThemeActive({ christmas: "off" }, christmas)).toBe(false);
+  });
+
+  it("grava a escolha do toggle e lê o estado ativo", () => {
+    const data = stubWindowStorage();
+    const listener = vi.fn();
+    const unsubscribe = seasonalPrefsStore.subscribe(listener);
+
+    setChristmasThemeEnabled(false);
+    expect(data.get("codit:seasonal-prefs:v1")).toBe('{"christmas":"off"}');
+    expect(readChristmasThemeActive()).toBe(false);
+
+    setChristmasThemeEnabled(true);
+    expect(readChristmasThemeActive()).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    seasonalPrefsStore.reset();
   });
 
   it("normaliza valores inválidos para auto", () => {

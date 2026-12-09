@@ -46,7 +46,7 @@ export function isChristmasThemeActive(
   return isChristmasSeason(date);
 }
 
-function readActive(): boolean {
+export function readChristmasThemeActive(): boolean {
   return isChristmasThemeActive(seasonalPrefsStore.read());
 }
 
@@ -54,7 +54,7 @@ function readActive(): boolean {
 export function useChristmasThemeActive(): boolean {
   return useSyncExternalStore(
     seasonalPrefsStore.subscribe,
-    readActive,
+    readChristmasThemeActive,
     () => false,
   );
 }
