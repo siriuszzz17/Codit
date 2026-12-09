@@ -33,6 +33,7 @@ export function OctopyBadge({
         width={size}
         height={size}
         unoptimized
+        loading="eager"
         aria-hidden={decorative ? true : undefined}
         className="h-full w-full object-contain"
         style={{ imageRendering: "pixelated" }}

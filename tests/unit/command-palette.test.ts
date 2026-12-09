@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   COMMAND_ROUTE_ITEMS,
   filterCommandRoutes,
+  filterLearningEntries,
   filterRecentProjects,
   isCommandPaletteShortcut,
   isEditableKeyboardTarget,
@@ -9,6 +10,57 @@ import {
   KEYBOARD_SHORTCUT_GROUPS,
 } from "@/components/layout/command-palette";
 import type { SandboxProjectRow } from "@/lib/supabase/database.types";
+import type { TrackWithLessonsAndProgress } from "@/modules/learning/learning-service";
+
+function makeTrack(
+  slug: string,
+  title: string,
+  lessons: Array<{ slug: string; title: string }>,
+): TrackWithLessonsAndProgress {
+  return {
+    track: { id: `t-${slug}`, slug, title, description: null },
+    lessons: lessons.map((lesson) => ({
+      lesson: { id: `l-${lesson.slug}`, slug: lesson.slug, title: lesson.title, summary: "" },
+      progress: null,
+      status: "not_started",
+    })),
+  } as unknown as TrackWithLessonsAndProgress;
+}
+
+describe("busca de trilhas e lições na paleta (UX-08)", () => {
+  const tracks = [
+    makeTrack("fundamentos-python", "Fundamentos de Python", [
+      { slug: "py-variaveis", title: "Variáveis em Python" },
+    ]),
+    makeTrack("fundamentos-javascript", "Fundamentos de JavaScript", [
+      { slug: "variaveis-e-saudacao", title: "Variáveis e strings" },
+    ]),
+  ];
+
+  it("\"python\" encontra a trilha e as lições de Python", () => {
+    const results = filterLearningEntries(tracks, "python");
+    expect(results.map((item) => item.href)).toEqual([
+      "/trilhas?trilha=fundamentos-python",
+      "/trilhas/licao?slug=py-variaveis",
+    ]);
+  });
+
+  it("ignora acentos, consulta vazia e busca por @", () => {
+    expect(filterLearningEntries(tracks, "variaveis")).toHaveLength(2);
+    expect(filterLearningEntries(tracks, "")).toEqual([]);
+    expect(filterLearningEntries(tracks, "@python")).toEqual([]);
+  });
+});
+
+describe("rotas da paleta para visitante (UX-10)", () => {
+  it("marca Mensagens e Configurações como restritas a quem tem conta", () => {
+    const restricted = COMMAND_ROUTE_ITEMS.filter((route) => route.requiresAuth).map(
+      (route) => route.href,
+    );
+    expect(restricted).toEqual(expect.arrayContaining(["/mensagens", "/conta#security"]));
+    expect(COMMAND_ROUTE_ITEMS.find((route) => route.href === "/trilhas")?.requiresAuth).toBe(false);
+  });
+});
 
 function makeProject(
   overrides: Partial<SandboxProjectRow> = {},

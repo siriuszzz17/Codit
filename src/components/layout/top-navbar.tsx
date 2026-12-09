@@ -406,7 +406,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label="Abrir paleta de comandos (Ctrl+K)"
-            className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong,var(--border-subtle))] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong,var(--border-subtle))] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <span className="flex min-w-0 items-center gap-2">
               <svg
@@ -424,9 +424,9 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
-              <span className="truncate">{t("nav.search")}...</span>
+              <span className="truncate">{t("nav.search")}…</span>
             </span>
-            <kbd className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[10px]">
+            <kbd className="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
               Ctrl+K
             </kbd>
           </button>
@@ -540,7 +540,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               </svg>
               <span>{t("nav.shortcuts")}</span>
             </span>
-            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
               ?
             </kbd>
           </button>
@@ -689,10 +689,10 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[11px] font-medium transition-colors ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-xs font-medium transition-colors ${
                   active
                     ? "text-[var(--accent-primary)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {active ? (

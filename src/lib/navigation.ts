@@ -64,7 +64,7 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     href: "/mensagens",
     label: "Mensagens",
-    shortLabel: "Chat",
+    shortLabel: "Mensagens",
     description: "Mensagens entre amigos, grupos e voz",
     labelKey: "nav.messages",
     shortLabelKey: "nav.messagesShort",
@@ -107,7 +107,7 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     href: "/projetos",
     label: "Projetos",
-    shortLabel: "Estúdio",
+    shortLabel: "Projetos",
     description: "Estúdio e Sandbox de código",
     labelKey: "nav.projects",
     shortLabelKey: "nav.projectsShort",
@@ -117,7 +117,7 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     href: "/comunidade",
     label: "Comunidade",
-    shortLabel: "Feed",
+    shortLabel: "Comunidade",
     description: "Feed de projetos e busca por @",
     labelKey: "nav.community",
     shortLabelKey: "nav.communityShort",
@@ -127,7 +127,7 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     href: "/mensagens",
     label: "Mensagens",
-    shortLabel: "Chat",
+    shortLabel: "Mensagens",
     description: "Mensagens entre amigos, grupos e voz",
     labelKey: "nav.messages",
     shortLabelKey: "nav.messagesShort",

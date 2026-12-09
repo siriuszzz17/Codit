@@ -37,6 +37,11 @@ function subscribeToNothing(): () => void {
   return () => undefined;
 }
 
+/** `/trilhas?trilha=<slug>` (paleta de comandos) abre direto nessa trilha. */
+function readRequestedTrackSlug(): string {
+  return new URLSearchParams(window.location.search).get("trilha")?.trim() ?? "";
+}
+
 function readStoredTrackId(): string {
   try {
     return window.localStorage.getItem(SELECTED_TRACK_KEY) ?? "";
@@ -123,8 +128,16 @@ export function LearningPath({
 
   // A escolha do aluno fica salva no aparelho; sem escolha, abre onde ele parou.
   const storedId = useSyncExternalStore(subscribeToNothing, readStoredTrackId, () => "");
+  const requestedSlug = useSyncExternalStore(
+    subscribeToNothing,
+    readRequestedTrackSlug,
+    () => "",
+  );
+  const requestedId =
+    tracks.find((item) => item.track.slug === requestedSlug)?.track.id ?? "";
   const selectedId =
-    chosenId ?? pickDefaultTrackId(tracks, storedId || preferredTrackId);
+    chosenId ??
+    pickDefaultTrackId(tracks, requestedId || storedId || preferredTrackId);
 
   function selectTrack(trackId: string) {
     setChosenId(trackId);

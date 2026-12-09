@@ -13,6 +13,10 @@ import type {
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import {
+  listPublishedTracksWithProgress,
+  type TrackWithLessonsAndProgress,
+} from "@/modules/learning/learning-service";
 import { getLanguageMeta } from "@/modules/sandbox/language-catalog";
 import { listUserSandboxProjects } from "@/modules/sandbox/sandbox-project-service";
 import { searchCommunityUsers } from "@/modules/social/social-service";
@@ -23,7 +27,11 @@ export interface CommandRouteItem {
   description: string;
   href: string;
   keywords: readonly string[];
+  /** Destino que só funciona com conta: some da paleta para visitante (UX-10). */
+  requiresAuth?: boolean;
 }
+
+const AUTH_ONLY_HREFS = new Set(["/mensagens", "/conta#security"]);
 
 export const COMMAND_ROUTE_ITEMS: readonly CommandRouteItem[] = [
   ...PRIMARY_NAV_ITEMS.map((item) => ({
@@ -31,7 +39,8 @@ export const COMMAND_ROUTE_ITEMS: readonly CommandRouteItem[] = [
     label: item.label,
     description: item.description,
     href: item.href,
-    keywords: [item.label, item.shortLabel, item.description, item.href],
+    keywords: [item.label, item.shortLabel, item.description],
+    requiresAuth: AUTH_ONLY_HREFS.has(item.href),
   })),
   {
     id: "route:/privacidade",
@@ -217,6 +226,58 @@ export function filterCommandRoutes(
   });
 }
 
+export interface LearningSearchEntry {
+  id: string;
+  kind: "track" | "lesson";
+  label: string;
+  subtitle: string;
+  href: string;
+}
+
+/** Busca trilhas e lições por título, resumo, slug e linguagem (UX-08). */
+export function filterLearningEntries(
+  tracks: readonly TrackWithLessonsAndProgress[],
+  query: string,
+  limit = 6,
+): LearningSearchEntry[] {
+  const normalized = normalizeSearchText(query);
+  if (!normalized || query.trim().startsWith("@")) {
+    return [];
+  }
+  const matches: LearningSearchEntry[] = [];
+  for (const { track, lessons } of tracks) {
+    const trackText = normalizeSearchText(
+      `${track.title} ${track.slug} ${track.description ?? ""}`,
+    );
+    if (trackText.includes(normalized)) {
+      matches.push({
+        id: `track:${track.id}`,
+        kind: "track",
+        label: track.title,
+        subtitle: `Trilha · ${lessons.length} lições`,
+        href: `/trilhas?trilha=${encodeURIComponent(track.slug)}`,
+      });
+    }
+  }
+  for (const { track, lessons } of tracks) {
+    for (const { lesson } of lessons) {
+      const lessonText = normalizeSearchText(
+        `${lesson.title} ${lesson.slug} ${lesson.summary ?? ""} ${track.title}`,
+      );
+      if (lessonText.includes(normalized)) {
+        matches.push({
+          id: `lesson:${lesson.id}`,
+          kind: "lesson",
+          label: lesson.title,
+          subtitle: `Lição · ${track.title}`,
+          href: `/trilhas/licao?slug=${encodeURIComponent(lesson.slug)}`,
+        });
+      }
+    }
+  }
+  return matches.slice(0, limit);
+}
+
 export function filterRecentProjects(
   projects: readonly SandboxProjectRow[],
   query: string,
@@ -241,7 +302,7 @@ export function filterRecentProjects(
 
 type PaletteEntry = {
   id: string;
-  group: "routes" | "projects" | "users" | "actions";
+  group: "learning" | "routes" | "projects" | "users" | "actions";
   label: string;
   subtitle: string;
   badge?: string;
@@ -278,6 +339,9 @@ export function CommandPalette({
   const [recentProjects, setRecentProjects] = useState<SandboxProjectRow[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
 
+  const [learningTracks, setLearningTracks] = useState<
+    TrackWithLessonsAndProgress[]
+  >([]);
   const [userResults, setUserResults] = useState<PublicProfileRow[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [usersError, setUsersError] = useState<string | null>(null);
@@ -363,6 +427,29 @@ export function CommandPalette({
       cancelled = true;
     };
   }, [open, userId, isConfigured, isOnline]);
+
+  // Trilhas e lições publicadas (também para visitante), carregadas uma vez.
+  const learningLoaded = learningTracks.length > 0;
+  useEffect(() => {
+    if (!open || learningLoaded || !isConfigured || !isOnline) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    let cancelled = false;
+    listPublishedTracksWithProgress(null, client)
+      .then((tracks) => {
+        if (!cancelled) setLearningTracks(tracks);
+      })
+      .catch(() => {
+        // Silencioso: a paleta segue navegando por rotas.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, learningLoaded, isConfigured, isOnline]);
 
   // Debounced user search (@handle or 2+ chars)
   const trimmedQuery = query.trim();
@@ -458,10 +545,24 @@ export function CommandPalette({
       }
     }
 
+    // Trilhas e lições primeiro: é o que a maioria procura.
+    for (const item of filterLearningEntries(learningTracks, query)) {
+      list.push({
+        id: item.id,
+        group: "learning",
+        label: item.label,
+        subtitle: item.subtitle,
+        onSelect: () => navigateTo(item.href),
+      });
+    }
+
     // Routes
+    const visibleRoutes = userId
+      ? COMMAND_ROUTE_ITEMS
+      : COMMAND_ROUTE_ITEMS.filter((route) => !route.requiresAuth);
     const availableRoutes: readonly CommandRouteItem[] = isAdmin
       ? [
-          ...COMMAND_ROUTE_ITEMS,
+          ...visibleRoutes,
           {
             id: "route:/admin",
             label: "Painel Administrador",
@@ -470,7 +571,7 @@ export function CommandPalette({
             keywords: ["admin", "painel", "emblemas", "badges", "fundador"],
           },
         ]
-      : COMMAND_ROUTE_ITEMS;
+      : visibleRoutes;
     const matchedRoutes = filterCommandRoutes(query, availableRoutes);
     for (const route of matchedRoutes) {
       list.push({
@@ -478,7 +579,6 @@ export function CommandPalette({
         group: "routes",
         label: route.label,
         subtitle: route.description,
-        badge: route.href,
         onSelect: () => navigateTo(route.href),
       });
     }
@@ -529,18 +629,22 @@ export function CommandPalette({
         keywords: string;
         onSelect: () => void;
       }> = [
-        {
-          id: "action:friends",
+        ...(userId
+          ? [
+              {
+                id: "action:friends",
           label: "Abrir amizades",
           subtitle: "Ver amigos e solicitações pendentes",
           badge: "Ação",
           keywords: "amigos amizades solicitacoes contatos",
-          onSelect: () => {
-            onOpenChange(false);
-            setQuery("");
-            emitOpenFriendshipsDrawer();
-          },
-        },
+                onSelect: () => {
+                  onOpenChange(false);
+                  setQuery("");
+                  emitOpenFriendshipsDrawer();
+                },
+              },
+            ]
+          : []),
         {
           id: "action:shortcuts",
           label: "Atalhos de teclado",
@@ -574,6 +678,7 @@ export function CommandPalette({
   }, [
     isAdmin,
     isHandleQuery,
+    learningTracks,
     navigateTo,
     onOpenChange,
     openShortcutsFromPalette,
@@ -631,6 +736,7 @@ export function CommandPalette({
     }> = isHandleQuery
       ? [{ key: "users", title: t("command.section.people") }]
       : [
+          { key: "learning", title: t("command.section.learning") },
           { key: "routes", title: t("command.section.navigation") },
           { key: "projects", title: t("command.section.projects") },
           { key: "users", title: t("command.section.people") },
@@ -797,7 +903,7 @@ export function CommandPalette({
                                 </span>
                               </span>
                               {entry.badge ? (
-                                <span className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                                <span className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
                                   {entry.badge}
                                 </span>
                               ) : null}

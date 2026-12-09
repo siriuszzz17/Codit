@@ -30,11 +30,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Codit — Programação, IA e Carreira Tech",
+    default: "Codit — Aprenda a programar resolvendo desafios",
     template: "%s | Codit",
   },
   description:
-    "Plataforma educacional e rede de estudos Mobile-First para aprender programação, criar projetos no Sandbox e colaborar com amigos.",
+    "Aprenda a programar no navegador com lições curtas, correção na hora e um tutor que te faz pensar. Grátis, com turmas para professores.",
   applicationName: "Codit",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
