@@ -6,9 +6,11 @@ import {
   SettingsPanel,
   ToggleRow,
 } from "@/components/settings/settings-controls";
+import { LEGAL_DOCS_VERSION } from "@/lib/legal";
 import {
   clearLocalDeviceData,
   privacyControlsStore,
+  recordErrorTelemetryDecision,
 } from "@/modules/settings/privacy-settings";
 
 export function PrivacyControlsPanel({
@@ -31,11 +33,11 @@ export function PrivacyControlsPanel({
     >
       <div className="grid gap-3 lg:grid-cols-2">
         <ToggleRow
-          label="Enviar relatórios anônimos de erro"
-          description="Ajudam a corrigir falhas. Não incluem mensagens, e-mail nem dados pessoais."
+          label="Enviar relatórios de erro"
+          description="Desligado até você escolher. Ajudam a corrigir falhas e não incluem mensagens, e-mail nem código."
           checked={controls.errorTelemetry}
           onChange={(errorTelemetry) =>
-            privacyControlsStore.update({ errorTelemetry })
+            recordErrorTelemetryDecision(errorTelemetry, LEGAL_DOCS_VERSION)
           }
         />
         <ToggleRow

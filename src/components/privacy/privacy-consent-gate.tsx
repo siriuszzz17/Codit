@@ -14,6 +14,7 @@ import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { CURRENT_PRIVACY_VERSION } from "@/modules/auth/auth-schemas";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import { recordErrorTelemetryDecision } from "@/modules/settings/privacy-settings";
 import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
 import {
   isPrivacyPolicyUpdate,
@@ -49,6 +50,7 @@ export function PrivacyConsentGate() {
   const [confirmUsername, setConfirmUsername] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shareErrorReports, setShareErrorReports] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -105,6 +107,7 @@ export function PrivacyConsentGate() {
         },
         client,
       );
+      recordErrorTelemetryDecision(shareErrorReports, CURRENT_PRIVACY_VERSION);
       await refreshProfile();
     } catch (err) {
       const message =
@@ -219,6 +222,21 @@ export function PrivacyConsentGate() {
                 {error}
               </p>
             ) : null}
+
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] px-3.5 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <input
+                type="checkbox"
+                checked={shareErrorReports}
+                onChange={(event) => setShareErrorReports(event.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-primary)]"
+              />
+              <span>
+                <span className="block font-semibold text-[var(--text-primary)]">
+                  {t("privacyConsent.shareErrors")}
+                </span>
+                {t("privacyConsent.shareErrorsHint")}
+              </span>
+            </label>
 
             <div className="flex flex-col gap-2.5">
               <button

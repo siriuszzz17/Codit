@@ -36,6 +36,8 @@ import {
   signUpWithEmail,
 } from "@/modules/auth/auth-service";
 import { PASSWORD_RESET_REQUEST_PATH } from "@/modules/auth/password-recovery";
+import { CURRENT_PRIVACY_VERSION } from "@/modules/auth/auth-schemas";
+import { recordErrorTelemetryDecision } from "@/modules/settings/privacy-settings";
 
 type AuthMode = "login" | "signup";
 
@@ -131,6 +133,7 @@ export function AuthScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [shareErrorReports, setShareErrorReports] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState<
@@ -378,6 +381,7 @@ export function AuthScreen() {
     }
 
     setSubmittingAction("email");
+    recordErrorTelemetryDecision(shareErrorReports, CURRENT_PRIVACY_VERSION);
     try {
       const result = await signUpWithEmail(parsed.data, client);
       if (result.alreadyRegistered) {
@@ -994,6 +998,18 @@ export function AuthScreen() {
                           {fieldErrors.acceptedTerms}
                         </p>
                       ) : null}
+                      <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-muted">
+                        <input
+                          name="shareErrorReports"
+                          type="checkbox"
+                          checked={shareErrorReports}
+                          onChange={(event) =>
+                            setShareErrorReports(event.target.checked)
+                          }
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-accent"
+                        />
+                        <span>{t("auth.shareErrors")}</span>
+                      </label>
                     </div>
                   </div>
                 ) : null}

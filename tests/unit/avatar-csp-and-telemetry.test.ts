@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { buildCsp } from "../../csp.config.mjs";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   extractSafeAvatarOrigin,
   reportAvatarLoadFailure,
@@ -12,6 +12,14 @@ import {
   type SanitizedErrorPayload,
 } from "@/lib/telemetry/error-reporter";
 import { updateProfileSchema } from "@/modules/profiles/profile-service";
+
+// PRIV-02: relatórios só saem com opt-in; estes testes cobrem o envio já autorizado.
+const telemetryConsent = vi.hoisted(() => ({ allowed: true }));
+vi.mock("@/modules/settings/privacy-settings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/settings/privacy-settings")>()),
+  isErrorTelemetryAllowed: () => telemetryConsent.allowed,
+}));
+
 
 function readRepoFile(relativePath: string): string {
   return fs.readFileSync(path.resolve(process.cwd(), relativePath), "utf8");

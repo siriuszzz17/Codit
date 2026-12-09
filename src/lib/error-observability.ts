@@ -1,4 +1,5 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { isErrorTelemetryAllowed } from "@/modules/settings/privacy-settings";
 import type { ProblemDetails } from "@/lib/problem-details";
 
 export interface CaptureErrorEventInput {
@@ -41,7 +42,7 @@ export async function captureErrorEvent(
     input.message.trim().slice(0, 2000) || "Falha não especificada.";
   const signature = `${input.source ?? "frontend"}:${cleanTitle}:${cleanMessage.slice(0, 120)}`;
 
-  if (shouldSkipDuplicate(signature)) {
+  if (!isErrorTelemetryAllowed() || shouldSkipDuplicate(signature)) {
     return;
   }
 

@@ -27,7 +27,11 @@ const PURPOSES: ReadonlyArray<{ purpose: string; basis: string }> = [
     basis: "Consentimento ao usar o recurso (art. 7º, I)",
   },
   {
-    purpose: "Segurança, prevenção de abuso e registro de erros técnicos",
+    purpose: "Relatórios de erro enviados pelo aparelho",
+    basis: "Consentimento, desligado até você escolher (art. 7º, I)",
+  },
+  {
+    purpose: "Segurança e prevenção de abuso",
     basis: "Legítimo interesse, limitado ao necessário (art. 7º, IX)",
   },
   {
@@ -90,8 +94,8 @@ export default function PrivacyPage() {
             denúncias.
           </li>
           <li>
-            <strong>Dados técnicos:</strong> tipo de aparelho e navegador, registros de erro e
-            identificador para notificações, quando você as ativa.
+            <strong>Dados técnicos:</strong> tipo de aparelho e navegador, identificador para
+            notificações e relatórios de erro, só quando você ativa cada um.
           </li>
         </ul>
         <p>Não usamos seus dados para publicidade e não vendemos dados a ninguém.</p>

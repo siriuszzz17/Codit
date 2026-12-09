@@ -15,6 +15,14 @@ import {
   type SanitizedErrorPayload,
 } from "@/lib/telemetry/error-reporter";
 
+// PRIV-02: relatórios só saem com opt-in; estes testes cobrem o envio já autorizado.
+const telemetryConsent = vi.hoisted(() => ({ allowed: true }));
+vi.mock("@/modules/settings/privacy-settings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/settings/privacy-settings")>()),
+  isErrorTelemetryAllowed: () => telemetryConsent.allowed,
+}));
+
+
 afterEach(() => {
   setProblemDetailsObserver(null);
   resetErrorReporterStateForTests();
@@ -109,5 +117,19 @@ describe("error-reporter (sanitized telemetry + throttle 5/session)", () => {
     expect(sent[0]?.status_code).toBe(500);
     expect(sent[0]?.route).toBe("/projetos");
     expect(sent[0]?.message).not.toContain("aluno@dominio.com");
+  });
+
+  it("não envia nada sem opt-in (PRIV-02)", async () => {
+    const sent: unknown[] = [];
+    setErrorReporterTransportForTests(async (payload) => {
+      sent.push(payload);
+    });
+    telemetryConsent.allowed = false;
+    try {
+      await expect(reportClientError(new Error("falha"))).resolves.toBe(false);
+      expect(sent).toHaveLength(0);
+    } finally {
+      telemetryConsent.allowed = true;
+    }
   });
 });
