@@ -1,3 +1,4 @@
+import { PYODIDE_CDN } from "../csp.config.mjs";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
@@ -86,6 +87,25 @@ export function resolveStaticFilePath(rootDir, rawPathname) {
     return { status: 200, filePath: directCandidate };
   }
 
+  // Prefetch RSC do Next 16: o cliente pede `/<rota>/__next.<a>.<b>.__PAGE__.txt`,
+  // mas o export grava `/<rota>/__next.<a>/<b>/__PAGE__.txt` (a Vercel resolve).
+  const segmentMatch = /^(.*\/)?__next\.([^/]+)\.(__[A-Za-z_]+__)\.txt$/.exec(
+    relativeSegments,
+  );
+  if (segmentMatch) {
+    const [, dir = "", dotted, fileName] = segmentMatch;
+    const [first, ...rest] = dotted.split(".");
+    const mapped = path.resolve(
+      resolvedRoot,
+      `${dir}__next.${first}`,
+      ...rest,
+      `${fileName}.txt`,
+    );
+    if (isWithinRoot(resolvedRoot, mapped) && isFile(mapped)) {
+      return { status: 200, filePath: mapped };
+    }
+  }
+
   const trimmed = relativeSegments.replace(/\/+$/, "");
   const htmlCandidate = path.resolve(resolvedRoot, `${trimmed}.html`);
   if (isWithinRoot(resolvedRoot, htmlCandidate) && isFile(htmlCandidate)) {
@@ -145,8 +165,12 @@ function adaptCspForLocalHttp(cspValue) {
 
   return directives
     .map((directive) => {
+      // Build local (sem VERCEL=1) baixa o Pyodide do CDN: libera só no servidor de E2E.
+      if (directive.startsWith("script-src ") && directive.includes("wasm-unsafe-eval")) {
+        return `${directive} ${PYODIDE_CDN}`;
+      }
       if (directive.startsWith("connect-src ")) {
-        return `${directive} http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321`;
+        return `${directive} ${PYODIDE_CDN} http://127.0.0.1:54321 ws://127.0.0.1:54321 http://localhost:54321 ws://localhost:54321`;
       }
       if (directive.startsWith("img-src ")) {
         return `${directive} http://127.0.0.1:54321 http://localhost:54321`;

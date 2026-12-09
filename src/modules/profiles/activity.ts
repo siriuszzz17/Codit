@@ -1,14 +1,11 @@
-// Atividade (jogo atual): o app desktop detecta; navegador e Android não expõem
-// processos, então nesses ambientes o jogo é informado manualmente.
+// Atividade (jogo atual): sempre informada à mão pela própria pessoa (PRIV-01).
+// O Codit não lê a lista de processos do computador.
 
-import { isTauriDesktop } from "@/lib/desktop-updater";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
 import { PRESENCE_HEARTBEAT_MS } from "@/modules/profiles/presence";
-import {
-  createDevicePrefsStore,
-  readBoolean,
-} from "@/modules/settings/device-prefs-store";
+import { createDevicePrefsStore } from "@/modules/settings/device-prefs-store";
 
 export const ACTIVITY_NAME_MAX = 64;
 export const ACTIVITY_POLL_MS = 30_000;
@@ -16,7 +13,6 @@ export const ACTIVITY_POLL_MS = 30_000;
 export interface ActivityPrefs {
   /** Conta que escolheu estas opções; outra conta no aparelho não as herda. */
   ownerId: string;
-  autoDetect: boolean;
   manualGame: string;
 }
 
@@ -32,35 +28,23 @@ export function normalizeActivityName(value: unknown): string {
 
 export const activityPrefsStore = createDevicePrefsStore<ActivityPrefs>({
   key: "codit:activity-prefs:v1",
-  // Detecção começa desligada: publicar o que a pessoa joga exige escolha dela.
-  defaults: { ownerId: "", autoDetect: false, manualGame: "" },
+  defaults: { ownerId: "", manualGame: "" },
   normalize: (raw) => {
     const value = (raw ?? {}) as Partial<ActivityPrefs>;
     return {
       ownerId: typeof value.ownerId === "string" ? value.ownerId : "",
-      autoDetect: readBoolean(value.autoDetect, false),
       manualGame: normalizeActivityName(value.manualGame),
     };
   },
 });
 
-export async function detectRunningGame(): Promise<string | null> {
-  if (!isTauriDesktop()) {
-    return null;
-  }
-  const { invoke } = await import("@tauri-apps/api/core");
-  const name = await invoke<string | null>("detect_running_game");
-  return normalizeActivityName(name) || null;
-}
-
 /**
  * Decide o que enviar a cada ciclo. Só limpa o que este aparelho publicou, para
- * um navegador aberto não apagar o jogo detectado no computador.
+ * um navegador aberto não apagar o jogo informado em outro aparelho.
  */
 export function createActivityTracker(options: {
-  detect: () => Promise<string | null>;
   publish: (name: string | null) => Promise<boolean>;
-  readPrefs: () => Pick<ActivityPrefs, "autoDetect" | "manualGame">;
+  readPrefs: () => Pick<ActivityPrefs, "manualGame">;
   now?: () => number;
 }) {
   const now = options.now ?? Date.now;
@@ -69,8 +53,7 @@ export function createActivityTracker(options: {
   let queue: Promise<void> = Promise.resolve();
 
   async function run() {
-    const { autoDetect, manualGame } = options.readPrefs();
-    const name = manualGame || (autoDetect ? await options.detect() : null);
+    const name = options.readPrefs().manualGame || null;
     // Reenvia antes de a atividade vencer no servidor.
     const fresh = name === sent && now() - sentAt < PRESENCE_HEARTBEAT_MS;
     if (name === null ? sent === null : fresh) {
@@ -84,7 +67,7 @@ export function createActivityTracker(options: {
 
   return {
     tick(): Promise<void> {
-      // Falha na detecção ou na rede mantém o estado e tenta no próximo ciclo.
+      // Falha na rede mantém o estado e tenta no próximo ciclo.
       queue = queue.then(run).catch(() => undefined);
       return queue;
     },
@@ -96,17 +79,18 @@ export function startActivitySync(
   onPublished: () => void,
 ): () => void {
   const client = getSupabaseClient();
-  if (!client || typeof client.rpc !== "function") {
+  if (
+    !client ||
+    typeof client.rpc !== "function" ||
+    !isFeatureEnabled("gamePresence")
+  ) {
     return () => undefined;
   }
 
   const tracker = createActivityTracker({
-    detect: detectRunningGame,
     readPrefs: () => {
       const prefs = activityPrefsStore.read();
-      return prefs.ownerId === userId
-        ? prefs
-        : { autoDetect: false, manualGame: "" };
+      return prefs.ownerId === userId ? prefs : { manualGame: "" };
     },
     publish: async (name) => {
       await assertAuthenticatedUserMatches(
@@ -125,7 +109,6 @@ export function startActivitySync(
     },
   });
 
-  // Sem checar visibilidade: durante o jogo o app costuma estar minimizado.
   const tick = () => void tracker.tick();
   tick();
   const timer = setInterval(tick, ACTIVITY_POLL_MS);

@@ -9,6 +9,7 @@ import {
   SANDBOX_VISIBILITY_LABELS,
 } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -524,18 +525,14 @@ export function ProjectViewerModal({
 
             {canPreviewHtml && viewMode === "preview" ? (
               <div className="space-y-2">
-                <iframe
+                <SandboxFrame
                   title={`Prévia isolada de ${project.title}`}
-                  sandbox="allow-scripts"
                   referrerPolicy="no-referrer"
-                  srcDoc={buildSafeHtmlPreviewDoc(project.source_code)}
+                  html={buildSafeHtmlPreviewDoc(project.source_code)}
                   className="h-80 w-full rounded-lg border border-[var(--border-subtle)] bg-white"
                 />
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Prévia executada exclusivamente no seu navegador em{" "}
-                  <code className="font-mono text-xs">iframe</code> sandboxed sem
-                  acesso à sua sessão (
-                  <code className="font-mono text-xs">RN-201</code>).
+                  A prévia roda isolada no seu navegador, sem acesso à sua conta.
                 </p>
               </div>
             ) : (

@@ -169,8 +169,9 @@ describe("sql-runner (SQLite WASM Worker)", () => {
         ?.headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
     expect(vercelCsp).toMatch(/script-src[^;]*blob:/);
 
-    const nextConfig = readFileSync(path.join(root, "next.config.ts"), "utf8");
-    expect(nextConfig).toMatch(/script-src[^`]*blob:/);
+    // next.config.ts gera a CSP a partir de csp.config.mjs (PLAT-01).
+    const cspSource = readFileSync(path.join(root, "csp.config.mjs"), "utf8");
+    expect(cspSource).toMatch(/"blob:",\n\s*\.\.\.pyodide/);
 
     const tauriConf = JSON.parse(
       readFileSync(path.join(root, "src-tauri", "tauri.conf.json"), "utf8"),

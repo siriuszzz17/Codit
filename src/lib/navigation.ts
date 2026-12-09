@@ -217,6 +217,13 @@ export function isNavItemActive(
   );
 }
 
+/** Janela de ferramentas locais do desktop: sem camadas sociais (SEC-01). */
+export function isIsolatedToolWindowPath(
+  pathname: string | null | undefined,
+): boolean {
+  return normalizePathname(pathname) === "/projetos/ferramentas";
+}
+
 export function shouldShowTopNavbar(
   pathname: string | null | undefined,
 ): boolean {
@@ -224,6 +231,7 @@ export function shouldShowTopNavbar(
   return (
     normalizedPath !== "/auth/callback" &&
     normalizedPath !== "/auth/native-callback" &&
-    normalizedPath !== "/projetos/janela"
+    normalizedPath !== "/projetos/janela" &&
+    normalizedPath !== "/projetos/ferramentas"
   );
 }

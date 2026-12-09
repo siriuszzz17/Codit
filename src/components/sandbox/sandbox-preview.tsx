@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { LanguageBadge } from "@/components/sandbox/language-icon";
+import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
 import { ConsoleView } from "@/components/workspace/console-view";
 import { emitProblemToast } from "@/lib/app-toast";
 import { saveFile } from "@/modules/downloads/download-manager";
@@ -1311,12 +1312,11 @@ export function SandboxPreview({
             )}
           </div>
         ) : (
-          <iframe
+          <SandboxFrame
             key={activeRunId}
             ref={iframeRef}
             title={`Pré-visualização isolada: ${projectTitle || meta.label}`}
-            sandbox="allow-scripts"
-            srcDoc={srcDoc}
+            html={srcDoc}
             onLoad={handleIframeLoad}
             className={`h-full w-full border-0 ${embedded ? "min-h-0" : "min-h-[220px]"}`}
           />

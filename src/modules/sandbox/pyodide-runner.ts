@@ -1,3 +1,4 @@
+import { loadSandboxDocument } from "@/modules/sandbox/sandbox-origin";
 import {
   LESSON_RUNNER_SOURCE,
   buildTimeoutSummary,
@@ -138,7 +139,7 @@ function createSandboxedIframePyodideWorker(): PyodideWorkerLike {
     pyodideBase === PYODIDE_CDN_BASE ? PYODIDE_CDN_BASE : `${pyodideBase} ${PYODIDE_CDN_BASE}`;
   const bridgeCsp = `default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' ${pyodideSources}; worker-src blob:; connect-src ${pyodideSources};`;
 
-  iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="${bridgeCsp}" /></head><body><script>
+  loadSandboxDocument(iframe, `<!doctype html><html><head><meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="${bridgeCsp}" /></head><body><script>
 (function(){
   var worker = null;
   var queue = [];
@@ -171,7 +172,7 @@ function createSandboxedIframePyodideWorker(): PyodideWorkerLike {
   });
   window.parent.postMessage({ __coditBridge: "ready" }, "*");
 })();
-</script></body></html>`;
+</script></body></html>`);
 
   const onWindowMessage = (event: MessageEvent) => {
     if (terminated || !iframe.contentWindow || event.source !== iframe.contentWindow) {

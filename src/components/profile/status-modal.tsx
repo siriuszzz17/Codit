@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { PresenceGlyph } from "@/components/profile/presence-indicators";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
-import { isTauriDesktop } from "@/lib/desktop-updater";
+import { useFeatureFlag } from "@/lib/use-feature-flag";
 import {
   ACTIVITY_NAME_MAX,
   activityPrefsStore,
@@ -50,9 +50,9 @@ export function StatusModal({
     const prefs = activityPrefsStore.read();
     return prefs.ownerId === userId
       ? prefs
-      : { ownerId: userId, autoDetect: false, manualGame: "" };
+      : { ownerId: userId, manualGame: "" };
   });
-  const canDetect = isTauriDesktop();
+  const showActivity = useFeatureFlag("gamePresence");
 
   useDialogA11y({ open: true, onClose, containerRef: dialogRef });
 
@@ -163,46 +163,27 @@ export function StatusModal({
           </select>
         </label>
 
-        <div className="space-y-2">
-          <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-            Jogo atual
-            <input
-              value={activity.manualGame}
-              maxLength={ACTIVITY_NAME_MAX}
-              onChange={(event) =>
-                setActivity({ ...activity, manualGame: event.target.value })
-              }
-              placeholder={
-                canDetect && activity.autoDetect
-                  ? "Detectado automaticamente"
-                  : "O que você está jogando?"
-              }
-              aria-describedby="activity-hint"
-              className={FIELD}
-            />
-          </label>
-          {canDetect ? (
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[var(--text-primary)]">
+        {showActivity ? (
+          <div className="space-y-2">
+            <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
+              Jogo atual
               <input
-                type="checkbox"
-                checked={activity.autoDetect}
+                value={activity.manualGame}
+                maxLength={ACTIVITY_NAME_MAX}
                 onChange={(event) =>
-                  setActivity({
-                    ...activity,
-                    autoDetect: event.target.checked,
-                  })
+                  setActivity({ ...activity, manualGame: event.target.value })
                 }
-                className="h-4 w-4 accent-[var(--accent-primary)]"
+                placeholder="O que você está jogando?"
+                aria-describedby="activity-hint"
+                className={FIELD}
               />
-              Detectar jogos abertos neste computador
             </label>
-          ) : null}
-          <p id="activity-hint" className="text-xs text-[var(--text-muted)]">
-            {canDetect
-              ? "Só jogos reconhecidos são publicados. O nome digitado tem prioridade."
-              : "Este dispositivo não permite ver programas abertos. Digite o jogo e apague quando parar."}
-          </p>
-        </div>
+            <p id="activity-hint" className="text-xs text-[var(--text-secondary)]">
+              Aparece no seu perfil enquanto você estiver online. Apague quando
+              parar de jogar.
+            </p>
+          </div>
+        ) : null}
 
         <fieldset className="space-y-1.5">
           <legend className="mb-1.5 text-xs font-medium text-[var(--text-secondary)]">

@@ -175,10 +175,14 @@ export function getGitHubStatus(
 export async function startGitHubConnect(
   returnTo: string | null,
   client: CoditSupabaseClient = requireSupabaseClient(),
+  options: { includePrivate?: boolean } = {},
 ): Promise<string> {
   const result = await callBridge(
     "connect_start",
-    returnTo ? { returnTo } : {},
+    {
+      ...(returnTo ? { returnTo } : {}),
+      ...(options.includePrivate ? { includePrivate: true } : {}),
+    },
     z.object({ authorizeUrl: z.string().url() }),
     client,
   );

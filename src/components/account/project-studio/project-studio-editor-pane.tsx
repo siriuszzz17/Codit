@@ -14,6 +14,7 @@ import {
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { isTauriDesktop } from "@/lib/desktop-updater";
+import { useFeatureFlag } from "@/lib/use-feature-flag";
 import type { WorkspaceWindowKind } from "@/modules/workspace/window-manager";
 import {
   clampBottomHeight,
@@ -208,6 +209,7 @@ export function ProjectStudioEditorPane({
   onSaveNow,
   onToggleOctopyDock,
 }: ProjectStudioEditorPaneProps) {
+  const localToolsEnabled = useFeatureFlag("localTools");
   const editorRef = useRef<SandboxCodeEditorHandle | null>(null);
   const [cursorPos, setCursorPos] = useState<EditorCursorPosition>({
     line: 1,
@@ -696,7 +698,7 @@ export function ProjectStudioEditorPane({
                           },
                         ]
                       : []),
-                    ...(isTauriDesktop()
+                    ...(isTauriDesktop() && localToolsEnabled
                       ? [
                           {
                             label: "Terminal",

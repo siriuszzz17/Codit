@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import {
   useCallback,
   useEffect,
@@ -10,10 +9,10 @@ import {
 } from "react";
 import { isTauriDesktop } from "@/lib/desktop-updater";
 import { SandboxPreview } from "@/components/sandbox/sandbox-preview";
-import { AgentView } from "@/components/workspace/agent-view";
 import { ConsoleView } from "@/components/workspace/console-view";
 import { DetachedHost } from "@/components/workspace/detached-host";
 import { FloatingWindow } from "@/components/workspace/floating-window";
+import { LocalToolsLauncher } from "@/components/workspace/local-tools-launcher";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";
 import { getLanguageMeta } from "@/modules/sandbox/language-catalog";
 import {
@@ -34,12 +33,6 @@ import {
   type WorkspaceState,
   type WorkspaceWindow,
 } from "@/modules/workspace/window-manager";
-
-// O xterm só é baixado quando um terminal é aberto no desktop.
-const TerminalView = dynamic(
-  () => import("@/components/workspace/terminal-view"),
-  { ssr: false },
-);
 
 interface WorkspaceWindowLayerProps {
   workspace: WorkspaceState;
@@ -209,10 +202,8 @@ export function WorkspaceWindowLayer({
               <p className="p-3 text-xs text-[var(--text-secondary)]">
                 Disponível apenas no aplicativo desktop do Codit.
               </p>
-            ) : item.kind === "terminal" ? (
-              <TerminalView scope={projectScope} />
             ) : (
-              <AgentView scope={projectScope} />
+              <LocalToolsLauncher scope={projectScope} tool={item.kind} />
             )
           ) : item.kind === "console" ? (
             <ConsoleView

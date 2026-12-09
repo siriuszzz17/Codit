@@ -68,7 +68,9 @@ public class MainActivity extends BridgeActivity {
         "font-src 'self' data:; " +
         "media-src 'self' blob: https://yirtthdqdttxufoxvvml.supabase.co; " +
         "connect-src 'self' https://yirtthdqdttxufoxvvml.supabase.co wss://yirtthdqdttxufoxvvml.supabase.co https://cdn.jsdelivr.net/pyodide/v0.27.4/full/ https://api.github.com https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com; " +
-        "object-src 'none'; base-uri 'self'; form-action 'self'";
+        "object-src 'none'; " +
+        "base-uri 'self'; " +
+        "form-action 'self'";
 
     public static void signInternalIntent(@NonNull Intent intent) {
         intent.putExtra(EXTRA_INTERNAL_INTENT_TOKEN, INTERNAL_INTENT_SECRET);

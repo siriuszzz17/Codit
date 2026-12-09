@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "postbuild": "node scripts/copy-pyodide.mjs",
+    "prebuild": "node scripts/sync-csp.mjs --check",
+    "postbuild": "node scripts/copy-pyodide.mjs && node scripts/csp-hash-inline.mjs",
+    "csp:sync": "node scripts/sync-csp.mjs",
     "analyze": "next analyze",
     "start": "next start",
     "lint": "eslint",

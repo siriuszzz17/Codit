@@ -23,7 +23,10 @@ import {
 } from "../_shared/cors.ts";
 
 const GITHUB_API = "https://api.github.com";
-const OAUTH_SCOPES = "repo read:user";
+// SEC-03: por padrão só repositórios públicos. "repo" (inclui privados) só
+// quando a pessoa marca essa opção ao conectar.
+const OAUTH_SCOPES_PUBLIC = "public_repo read:user";
+const OAUTH_SCOPES_WITH_PRIVATE = "repo read:user";
 const STATE_TTL_MS = 10 * 60 * 1000;
 const MAX_FILES = 20;
 const MAX_FILE_BYTES = 256 * 1024;
@@ -331,7 +334,11 @@ async function handleAuthorizeRedirect(url: URL): Promise<Response> {
   const authorize = new URL("https://github.com/login/oauth/authorize");
   authorize.searchParams.set("client_id", env("GITHUB_OAUTH_CLIENT_ID"));
   authorize.searchParams.set("redirect_uri", callbackUrl());
-  authorize.searchParams.set("scope", OAUTH_SCOPES);
+  const includePrivate = url.searchParams.get("acesso") === "privado";
+  authorize.searchParams.set(
+    "scope",
+    includePrivate ? OAUTH_SCOPES_WITH_PRIVATE : OAUTH_SCOPES_PUBLIC,
+  );
   authorize.searchParams.set("state", state);
   authorize.searchParams.set("allow_signup", "true");
   return Response.redirect(authorize.toString(), 302);
@@ -450,8 +457,9 @@ async function actionConnectStart(userId: string, body: Body) {
       return_to: returnTo,
     }),
   });
+  const access = body.includePrivate === true ? "&acesso=privado" : "";
   return {
-    authorizeUrl: `${callbackUrl()}?action=authorize&state=${state}`,
+    authorizeUrl: `${callbackUrl()}?action=authorize&state=${state}${access}`,
   };
 }
 

@@ -22,7 +22,10 @@ use tauri_plugin_dialog::DialogExt;
 const MAX_TERMINALS: usize = 4;
 const MAX_WRITE_BYTES: usize = 64 * 1024;
 const MAX_AGENT_MESSAGE_BYTES: usize = 128 * 1024;
-const MAIN_WINDOW: &str = "main";
+/// Única janela autorizada a usar terminal e agentes (SEC-01). Ela só mostra
+/// ferramentas locais, nunca chat, comunidade ou perfis de outras pessoas, e
+/// tem uma capability própria (`capabilities/local-tools.json`).
+pub const BRIDGE_WINDOW: &str = "bridge";
 
 /// Variáveis repassadas ao sidecar. O restante do ambiente fica de fora.
 const AGENT_ENV: &[&str] = &[
@@ -93,11 +96,11 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn ensure_main(window: &WebviewWindow) -> Result<(), String> {
-    if window.label() == MAIN_WINDOW {
+fn ensure_bridge_window(window: &WebviewWindow) -> Result<(), String> {
+    if window.label() == BRIDGE_WINDOW {
         Ok(())
     } else {
-        Err("Comando permitido apenas na janela principal.".into())
+        Err("Comando permitido apenas na janela de ferramentas locais.".into())
     }
 }
 
@@ -284,7 +287,7 @@ pub async fn bridge_pick_folder(
     window: WebviewWindow,
     state: State<'_, BridgeState>,
 ) -> Result<Option<Folder>, String> {
-    ensure_main(&window)?;
+    ensure_bridge_window(&window)?;
     let Some(picked) = app
         .dialog()
         .file()
@@ -319,7 +322,7 @@ pub async fn bridge_terminal_open(
     cols: u16,
     rows: u16,
 ) -> Result<String, String> {
-    ensure_main(&window)?;
+    ensure_bridge_window(&window)?;
     let cwd = lock(&state.folders)
         .get(&folder_id)
         .cloned()
@@ -345,7 +348,7 @@ pub async fn bridge_terminal_open(
                 data: buffer[..count].to_vec(),
             };
             if output_app
-                .emit_to(MAIN_WINDOW, "bridge://terminal", payload)
+                .emit_to(BRIDGE_WINDOW, "bridge://terminal", payload)
                 .is_err()
             {
                 break;
@@ -358,7 +361,7 @@ pub async fn bridge_terminal_open(
         let _ = child.wait();
         let finished = lock(&registry).remove(&exit_id);
         drop(finished);
-        let _ = app.emit_to(MAIN_WINDOW, "bridge://terminal-exit", exit_id);
+        let _ = app.emit_to(BRIDGE_WINDOW, "bridge://terminal-exit", exit_id);
     });
     Ok(id)
 }
@@ -370,7 +373,7 @@ pub async fn bridge_terminal_write(
     id: String,
     data: String,
 ) -> Result<(), String> {
-    ensure_main(&window)?;
+    ensure_bridge_window(&window)?;
     if data.len() > MAX_WRITE_BYTES {
         return Err("Entrada grande demais.".into());
     }
@@ -391,7 +394,7 @@ pub async fn bridge_terminal_resize(
     cols: u16,
     rows: u16,
 ) -> Result<(), String> {
-    ensure_main(&window)?;
+    ensure_bridge_window(&window)?;
     if let Some(terminal) = lock(&state.terminals).get(&id) {
         terminal
             .master
@@ -407,7 +410,7 @@ pub async fn bridge_terminal_close(
     state: State<'_, BridgeState>,
     id: String,
 ) -> Result<(), String> {
-    ensure_main(&window)?;
+    ensure_bridge_window(&window)?;
     let terminal = lock(&state.terminals).remove(&id);
     if let Some(terminal) = terminal {
         end_terminal(terminal);
@@ -421,7 +424,7 @@ pub async fn bridge_reset(
     window: WebviewWindow,
     state: State<'_, BridgeState>,
 ) -> Result<(), String> {
-    ensure_main(&window)?;
+    ensure_bridge_window(&window)?;
     shutdown(&state);
     Ok(())
 }
@@ -438,7 +441,7 @@ pub async fn bridge_agent_modules_dir(
     app: AppHandle,
     window: WebviewWindow,
 ) -> Result<String, String> {
-    ensure_main(&window)?;
+    ensure_bridge_window(&window)?;
     Ok(agent_modules_dir(&app)?.to_string_lossy().into_owned())
 }
 
@@ -510,7 +513,7 @@ fn start_agent(app: &AppHandle, registry: Arc<Mutex<Option<Agent>>>) -> Result<A
     std::thread::spawn(move || {
         for line in BufReader::new(stdout).lines() {
             let Ok(line) = line else { break };
-            if events.emit_to(MAIN_WINDOW, "bridge://agent", line).is_err() {
+            if events.emit_to(BRIDGE_WINDOW, "bridge://agent", line).is_err() {
                 break;
             }
         }
@@ -522,7 +525,7 @@ fn start_agent(app: &AppHandle, registry: Arc<Mutex<Option<Agent>>>) -> Result<A
             if let Some(mut agent) = current.take() {
                 let _ = agent.child.wait();
             }
-            let _ = events.emit_to(MAIN_WINDOW, "bridge://agent-exit", ());
+            let _ = events.emit_to(BRIDGE_WINDOW, "bridge://agent-exit", ());
         }
     });
     Ok(Agent {
@@ -539,7 +542,7 @@ pub async fn bridge_agent_send(
     state: State<'_, BridgeState>,
     message: Value,
 ) -> Result<(), String> {
-    ensure_main(&window)?;
+    ensure_bridge_window(&window)?;
     let folders = lock(&state.folders).clone();
     let mut slot = lock(&state.agent);
     if slot.is_none() {

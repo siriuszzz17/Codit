@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "local-tools",
+  "description": "Janela de ferramentas locais (terminal e agentes): só ela chama os comandos do bridge e nunca exibe conteúdo de terceiros",
+  "windows": ["bridge"],
+  "permissions": [
+    "core:default",
+    "allow-bridge-pick-folder",
+    "allow-bridge-terminal-open",
+    "allow-bridge-terminal-write",
+    "allow-bridge-terminal-resize",
+    "allow-bridge-terminal-close",
+    "allow-bridge-reset",
+    "allow-bridge-agent-modules-dir",
+    "allow-bridge-agent-send"
+  ]
+}

@@ -1,29 +1,25 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import packageJson from "./package.json";
+import {
+  buildCsp,
+  resolveSandboxOriginForCsp,
+  SERVICE_WORKER_CSP,
+} from "./csp.config.mjs";
 
-function buildGlobalCsp(isDev: boolean): string {
-  const directives = [
-    "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/pyodide/v0.27.4/full/${isDev ? " 'unsafe-eval'" : ""}`,
-    "worker-src 'self' blob:",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data: https://yirtthdqdttxufoxvvml.supabase.co https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com https://avatars.githubusercontent.com",
-    "font-src 'self' data:",
-    "media-src 'self' blob: https://yirtthdqdttxufoxvvml.supabase.co",
-    `connect-src 'self' https://yirtthdqdttxufoxvvml.supabase.co wss://yirtthdqdttxufoxvvml.supabase.co https://cdn.jsdelivr.net/pyodide/v0.27.4/full/${isDev ? " ws: wss:" : ""}`,
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
-  ];
-
-  return directives.join("; ");
+function buildGlobalCsp(isDev: boolean, selfHostPyodide: boolean): string {
+  // Fonte única: csp.config.mjs (PLAT-01).
+  return buildCsp({
+    target: "web",
+    dev: isDev,
+    pyodideCdn: !selfHostPyodide,
+    sandboxOrigin: resolveSandboxOriginForCsp(),
+  });
 }
 
 function createSecurityHeaders(
   isDev: boolean,
+  selfHostPyodide: boolean,
 ): NonNullable<NextConfig["headers"]> {
   const globalHeaders = [
     {
@@ -44,7 +40,7 @@ function createSecurityHeaders(
     },
     {
       key: "Content-Security-Policy",
-      value: buildGlobalCsp(isDev),
+      value: buildGlobalCsp(isDev, selfHostPyodide),
     },
     ...(isDev
       ? []
@@ -78,7 +74,7 @@ function createSecurityHeaders(
         },
         {
           key: "Content-Security-Policy",
-          value: "default-src 'self'; script-src 'self'",
+          value: SERVICE_WORKER_CSP,
         },
       ],
     },
@@ -120,6 +116,6 @@ export default function createNextConfig(phase: string): NextConfig {
       unoptimized: true,
     },
     ...(useStaticExport ? { output: "export" as const } : {}),
-    ...(useStaticExport ? {} : { headers: createSecurityHeaders(isDev) }),
+    ...(useStaticExport ? {} : { headers: createSecurityHeaders(isDev, selfHostPyodide) }),
   };
 }

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { buildCsp } from "../../csp.config.mjs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -40,9 +41,10 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
     expect(extractImgSrc(vercelCsp)).toContain("https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com");
     expect(extractImgSrc(vercelCsp)).not.toContain("lh3.googleusercontent.com");
 
-    const nextConfigSource = readRepoFile("next.config.ts");
-    expect(nextConfigSource).toContain("https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com");
-    expect(nextConfigSource).not.toContain("lh3.googleusercontent.com");
+    // next.config.ts gera a CSP a partir de csp.config.mjs (PLAT-01).
+    const nextDevCsp = buildCsp({ target: "web", dev: true });
+    expect(extractImgSrc(nextDevCsp)).toContain("https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com");
+    expect(nextDevCsp).not.toContain("lh3.googleusercontent.com");
 
     const tauriConf = JSON.parse(
       readRepoFile("src-tauri/tauri.conf.json"),

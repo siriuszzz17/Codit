@@ -154,12 +154,15 @@ function GitHubConnectionCard({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [includePrivate, setIncludePrivate] = useState(false);
 
   async function handleConnect() {
     setBusy(true);
     setError(null);
     try {
-      const url = await startGitHubConnect(await resolveGitHubReturnTo());
+      const url = await startGitHubConnect(await resolveGitHubReturnTo(), undefined, {
+        includePrivate,
+      });
       await openGitHubAuthorizeUrl(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível abrir o GitHub.");
@@ -242,10 +245,25 @@ function GitHubConnectionCard({
       ) : (
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            O GitHub vai pedir acesso de leitura e escrita aos seus repositórios,
-            inclusive privados. O token fica cifrado no servidor do Codit e nunca
-            no seu aparelho.
+            O GitHub vai pedir acesso de leitura e escrita aos seus repositórios
+            públicos. O token fica cifrado no servidor do Codit e nunca no seu
+            aparelho.
           </p>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-xs leading-relaxed text-[var(--text-primary)]">
+            <input
+              type="checkbox"
+              checked={includePrivate}
+              onChange={(event) => setIncludePrivate(event.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--accent-primary)]"
+            />
+            <span>
+              Incluir repositórios privados
+              <span className="block text-[var(--text-secondary)]">
+                O GitHub só oferece acesso a todos os privados de uma vez. Marque
+                apenas se precisar importar ou enviar para um repositório privado.
+              </span>
+            </span>
+          </label>
           <button
             type="button"
             onClick={() => void handleConnect()}

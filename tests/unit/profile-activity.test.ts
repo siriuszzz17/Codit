@@ -10,17 +10,15 @@ import {
   resolvePresence,
 } from "@/modules/profiles/presence";
 
-function setup(prefs = { autoDetect: true, manualGame: "" }) {
-  const state = { game: null as string | null, time: 0 };
+function setup() {
+  const state = { game: "", time: 0 };
   const publish = vi.fn(async () => true);
-  const detect = vi.fn(async () => state.game);
   const tracker = createActivityTracker({
-    detect,
     publish,
-    readPrefs: () => prefs,
+    readPrefs: () => ({ manualGame: state.game }),
     now: () => state.time,
   });
-  return { state, publish, detect, tracker };
+  return { state, publish, tracker };
 }
 
 describe("atividade", () => {
@@ -31,7 +29,7 @@ describe("atividade", () => {
 
     state.game = "Celeste";
     await tracker.tick();
-    state.game = null;
+    state.game = "";
     await tracker.tick();
     expect(publish.mock.calls).toEqual([["Celeste"], [null]]);
   });
@@ -48,23 +46,18 @@ describe("atividade", () => {
     expect(publish).toHaveBeenCalledTimes(2);
   });
 
-  it("prioriza o nome manual e não detecta com a opção desligada", async () => {
-    const manual = setup({ autoDetect: true, manualGame: "Tetris" });
-    await manual.tracker.tick();
-    expect(manual.publish).toHaveBeenCalledWith("Tetris");
-
-    const off = setup({ autoDetect: false, manualGame: "" });
-    await off.tracker.tick();
-    expect(off.detect).not.toHaveBeenCalled();
+  it("mantém o estado quando a publicação falha e tenta de novo", async () => {
+    const { state, publish, tracker } = setup();
+    state.game = "Celeste";
+    publish.mockRejectedValueOnce(new Error("rede"));
+    await tracker.tick();
+    await tracker.tick();
+    expect(publish).toHaveBeenCalledTimes(2);
   });
 
-  it("mantém o jogo publicado quando a detecção falha", async () => {
-    const { state, publish, detect, tracker } = setup();
-    state.game = "Celeste";
-    await tracker.tick();
-    detect.mockRejectedValueOnce(new Error("tasklist"));
-    await tracker.tick();
-    expect(publish).toHaveBeenCalledTimes(1);
+  it("não expõe detecção automática de processos", async () => {
+    const activity = await import("@/modules/profiles/activity");
+    expect("detectRunningGame" in activity).toBe(false);
   });
 
   it("limpa caracteres de controle e corta o nome", () => {
