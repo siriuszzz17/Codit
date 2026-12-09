@@ -1,5 +1,3 @@
-import { CURRENT_PRIVACY_VERSION } from "@/modules/auth/auth-schemas";
-
 /**
  * Dados do controlador e do encarregado (LGPD art. 41) usados em /privacidade e
  * /termos. Ficam em variáveis de build para não fixar dados pessoais no código.
@@ -23,5 +21,9 @@ export function readLegalContact(
   };
 }
 
-/** Mesma versão gravada no aceite: mudar a política pede novo aceite. */
-export const LEGAL_DOCS_VERSION = CURRENT_PRIVACY_VERSION;
+/**
+ * Versão da Política e dos Termos. É a mesma gravada no aceite
+ * (CURRENT_PRIVACY_VERSION): mudar o texto de forma relevante pede novo aceite.
+ * Fica neste módulo sem imports para as páginas estáticas não puxarem código cliente.
+ */
+export const LEGAL_DOCS_VERSION = "2026-12";

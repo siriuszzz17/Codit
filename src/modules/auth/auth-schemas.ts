@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LEGAL_DOCS_VERSION } from "@/lib/legal";
 import {
   NATIVE_MOBILE_AUTH_BRIDGE_URL,
   type AuthPlatform,
@@ -26,7 +27,7 @@ export const loginSchema = z.object({
     .min(1, "Informe sua senha."),
 });
 
-export const CURRENT_PRIVACY_VERSION = "2026-12";
+export const CURRENT_PRIVACY_VERSION = LEGAL_DOCS_VERSION;
 
 /** Regras de senha nova (cadastro e redefinição). */
 export const newPasswordFieldSchema = z
