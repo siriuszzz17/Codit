@@ -1,8 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { MobileCodeToolbar } from "@/components/account/project-studio/mobile-code-toolbar";
 import { LiveSessionBanner } from "@/components/classroom/live-session-banner";
 import { useClassroomLiveReporter } from "@/components/classroom/use-classroom-live-reporter";
 import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
@@ -14,6 +16,10 @@ import { TraceStepper } from "@/components/learning/trace-stepper";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
 import { useCodeDuel } from "@/components/learning/use-code-duel";
 import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
+import type {
+  CodeEditorLanguage,
+  SandboxCodeEditorHandle,
+} from "@/components/sandbox/sandbox-code-editor";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { emitAppToast } from "@/lib/app-toast";
@@ -57,6 +63,28 @@ import {
   type LessonDetailBundle,
 } from "@/modules/learning/learning-service";
 
+
+// Editor do Estúdio carregado sob demanda: a lição abre rápido e ganha realce,
+// números de linha, Tab que indenta e fechamento de parênteses (UX-06).
+const LessonCodeEditor = dynamic(
+  () => import("@/components/sandbox/sandbox-code-editor").then((mod) => mod.SandboxCodeEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[18rem] p-4 text-xs text-[var(--text-secondary)]">
+        Carregando editor…
+      </div>
+    ),
+  },
+);
+
+function toEditorLanguage(language: string): CodeEditorLanguage {
+  if (language === "javascript" || language === "typescript" || language === "html") {
+    return language;
+  }
+  return "plain";
+}
+
 export function LessonWorkbench() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug")?.trim() ?? "";
@@ -82,6 +110,9 @@ export function LessonWorkbench() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [code, setCode] = useState("");
+  const [mobilePane, setMobilePane] = useState<"task" | "code">("task");
+  const editorRef = useRef<SandboxCodeEditorHandle | null>(null);
+  const consoleRef = useRef<HTMLElement | null>(null);
   const [running, setRunning] = useState(false);
   const [savingAttempt, setSavingAttempt] = useState(false);
   const [runSummary, setRunSummary] = useState<AssertRunSummary | null>(null);
@@ -261,6 +292,13 @@ export function LessonWorkbench() {
       );
       setRunSummary(summary);
       setRunSeq((current) => current + 1);
+      // No celular o resultado fica abaixo do editor: leva a pessoa até ele (UX-07).
+      setMobilePane("code");
+      if (window.matchMedia("(max-width: 1023px)").matches) {
+        window.requestAnimationFrame(() =>
+          consoleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        );
+      }
       uiFeedback(summary.passed ? "success" : "error");
       if (isPython) {
         setPyodideProgress(null);
@@ -502,10 +540,36 @@ export function LessonWorkbench() {
         </div>
       ) : null}
 
+      {/* Celular: enunciado e código em abas, para o editor ficar a 1 toque (UX-07) */}
+      <div
+        role="group"
+        aria-label={t("lesson.pane.label")}
+        className="sticky top-12 z-10 grid grid-cols-2 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 lg:hidden"
+      >
+        {(["task", "code"] as const).map((pane) => (
+          <button
+            key={pane}
+            type="button"
+            aria-pressed={mobilePane === pane}
+            onClick={() => setMobilePane(pane)}
+            className={`min-h-11 rounded-md px-3 text-sm font-medium transition-colors ${
+              mobilePane === pane
+                ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {pane === "task" ? t("lesson.pane.task") : t("lesson.pane.code")}
+            {pane === "code" && runSummary
+              ? ` · ${runSummary.passedCount}/${runSummary.totalCount}`
+              : ""}
+          </button>
+        ))}
+      </div>
+
       {/* Área dividida: Tarefa + Casos de teste | Editor + Console */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.15fr]">
         {/* Coluna esquerda: Painel da tarefa */}
-        <div className="min-w-0 space-y-4">
+        <div className={`min-w-0 space-y-4 lg:block ${mobilePane === "task" ? "" : "hidden"}`}>
           <section
             aria-labelledby="lesson-instructions-title"
             className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
@@ -785,7 +849,7 @@ export function LessonWorkbench() {
         </div>
 
         {/* Coluna direita: Editor técnico */}
-        <div className="min-w-0 space-y-4">
+        <div className={`min-w-0 space-y-4 lg:block ${mobilePane === "code" ? "" : "hidden"}`}>
           <section
             aria-label={t("lesson.editorLabel", { language: languageMeta.label })}
             className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] text-[var(--text-primary)]"
@@ -805,7 +869,7 @@ export function LessonWorkbench() {
                   type="button"
                   onClick={handleResetCode}
                   disabled={running}
-                  className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-strong)] px-2.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
+                  className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
                 >
                   {t("lesson.reset")}
                 </button>
@@ -813,7 +877,7 @@ export function LessonWorkbench() {
                   type="button"
                   onClick={() => void handleRunTests()}
                   disabled={running || savingAttempt}
-                  className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                  className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
                 >
                   {running
                     ? t("lesson.running")
@@ -824,19 +888,28 @@ export function LessonWorkbench() {
               </div>
             </div>
 
-            <textarea
-              aria-label={t("lesson.solutionLabel", { language: languageMeta.label })}
-              value={code}
-              onChange={(event) => {
-                setCode(event.target.value);
-                timeline.recordChange(event.target.value);
-              }}
+            <div
               onPaste={(event) =>
                 timeline.recordPaste(event.clipboardData.getData("text").length)
               }
-              spellCheck={false}
-              rows={15}
-              className="block w-full resize-y bg-transparent p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)] focus:outline-none sm:text-sm"
+            >
+              <LessonCodeEditor
+                ref={editorRef}
+                value={code}
+                language={toEditorLanguage(lessonLanguage)}
+                ariaLabel={t("lesson.solutionLabel", { language: languageMeta.label })}
+                minHeight="18rem"
+                onChange={(nextValue) => {
+                  setCode(nextValue);
+                  timeline.recordChange(nextValue);
+                }}
+                onRunShortcut={() => void handleRunTests()}
+              />
+            </div>
+            <MobileCodeToolbar
+              tabString="  "
+              onInsertText={(text, offset) => editorRef.current?.insertText(text, offset)}
+              onMoveCursor={(direction) => editorRef.current?.moveCursor(direction)}
             />
           </section>
 
@@ -849,6 +922,43 @@ export function LessonWorkbench() {
               caseFailed={trace.failed}
               onClose={() => setTrace(null)}
             />
+          ) : null}
+
+          {/* Celular: resultado dos testes ao lado do editor (UX-07) */}
+          {runSummary ? (
+            <section
+              ref={consoleRef}
+              aria-label={t("lesson.mobileResults.label")}
+              className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:hidden"
+            >
+              <p
+                className={`text-sm font-semibold ${
+                  runSummary.passed ? "text-[var(--status-success)]" : "text-[var(--text-primary)]"
+                }`}
+              >
+                {t("lesson.mobileResults.summary", {
+                  passed: String(runSummary.passedCount),
+                  total: String(runSummary.totalCount),
+                })}
+              </p>
+              <ul className="space-y-2">
+                {runSummary.results
+                  .filter((res) => !res.passed)
+                  .map((res) => (
+                    <li key={res.id} className="space-y-0.5 text-xs">
+                      <p className="font-medium text-[var(--text-primary)]">{res.label}</p>
+                      <p className="overflow-x-auto font-mono text-[var(--status-error)]">
+                        {res.errorMessage
+                          ? t("lesson.case.error", { message: res.errorMessage })
+                          : t("lesson.case.diff", {
+                              expected: res.expectedFormatted,
+                              actual: res.actualFormatted,
+                            })}
+                      </p>
+                    </li>
+                  ))}
+              </ul>
+            </section>
           ) : null}
 
           {/* Console de saída */}

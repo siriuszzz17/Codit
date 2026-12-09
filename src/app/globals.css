@@ -685,6 +685,10 @@ textarea {
   --text-secondary: #9aa0ae;
   --text-muted: #818897;
   --border-subtle: #23262f;
+  /* Chips e botões dentro do código também ficam escuros no tema claro. */
+  --bg-surface: #13151a;
+  --bg-elevated: #1a1d24;
+  --border-strong: #323744;
   background-color: var(--bg-code);
   color: var(--text-primary);
 }
