@@ -1,0 +1,1262 @@
+/* Cenas das lições interativas. Estados na raiz do SVG:
+   .on   resultado positivo (testes passaram ou o laboratório devolveu "ligado")
+   .win  testes passaram (comemoração completa)
+   .fail testes falharam (a cena tenta, enfraquece e apaga)
+   .busy executando
+   --level (0..1) dá intensidade a cenas com medidor. */
+
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-mono);
+}
+
+/* Elementos com atributo transform (rotate com centro) ficam no sistema do viewBox. */
+.scene *:not([transform]) {
+  transform-box: fill-box;
+}
+
+.ink {
+  fill: none;
+  stroke: var(--scene-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.label {
+  fill: var(--text-secondary);
+  font-size: 10px;
+}
+
+.display {
+  fill: var(--scene-glow);
+  font-size: 15px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.fail .display {
+  fill: var(--scene-red);
+  animation: blink 0.5s steps(2) 4;
+}
+
+.led {
+  fill: var(--scene-metal-dark);
+  transition: fill 0.3s ease;
+}
+
+.on .led {
+  fill: var(--scene-green);
+}
+
+.fail .led {
+  fill: var(--scene-red);
+  animation: blink 0.4s steps(2) infinite;
+}
+
+.busy .led {
+  fill: var(--scene-light);
+  animation: blink 0.6s steps(2) infinite;
+}
+
+.failShake {
+  transform-origin: center;
+}
+
+.fail .failShake {
+  animation: shake 0.45s ease-in-out 2;
+}
+
+/* ---------- Lâmpada ---------- */
+
+.lampWire {
+  fill: none;
+  stroke: var(--scene-metal-dark);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lampCurrent {
+  fill: none;
+  stroke: var(--scene-light);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 6 12;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.on .lampCurrent {
+  opacity: 1;
+  animation: flow 0.9s linear infinite;
+}
+
+.busy .lampCurrent {
+  opacity: 0.55;
+  animation: flow 1.6s linear infinite;
+}
+
+.fail .lampCurrent {
+  animation: flickerOut 1.6s ease-out forwards;
+}
+
+.lampPatch {
+  stroke: var(--scene-light);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.on .lampPatch {
+  opacity: 1;
+}
+
+.lampSpark {
+  fill: var(--scene-glow);
+  opacity: 0;
+  transform-origin: center;
+}
+
+.fail .lampSpark,
+.busy .lampSpark {
+  animation: spark 0.5s ease-out 3;
+}
+
+.lampSwitch {
+  stroke: var(--scene-metal);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transform-origin: left center;
+  transform: rotate(-32deg);
+  transition: transform 0.35s var(--ease-spring, ease);
+}
+
+.on .lampSwitch,
+.busy .lampSwitch,
+.fail .lampSwitch {
+  transform: rotate(0deg);
+}
+
+.lampGlass {
+  fill: var(--scene-line);
+  stroke: var(--scene-metal);
+  stroke-width: 2;
+  transition: fill 0.4s ease;
+}
+
+.lampFilament {
+  fill: none;
+  stroke: var(--scene-metal-dark);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.lampGlow {
+  opacity: 0;
+  transform-origin: center;
+  transition: opacity 0.5s ease;
+}
+
+.lampRays {
+  stroke: var(--scene-light);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-origin: center;
+}
+
+.on .lampGlass {
+  fill: var(--scene-light);
+}
+
+.on .lampFilament {
+  stroke: var(--scene-cream);
+}
+
+.on .lampGlow {
+  opacity: 0.75;
+  animation: glowPulse 2.4s ease-in-out infinite;
+}
+
+.on .lampRays {
+  opacity: 1;
+  animation: raysIn 0.6s var(--ease-spring, ease-out);
+}
+
+.busy .lampFilament {
+  stroke: var(--scene-fire);
+  animation: pulse 0.8s ease-in-out infinite;
+}
+
+.fail .lampGlass {
+  animation: weakBulb 1.8s ease-out forwards;
+}
+
+.fail .lampGlow {
+  animation: weakGlow 1.8s ease-out forwards;
+}
+
+/* ---------- Planta ---------- */
+
+.plantBody {
+  transform-origin: center bottom;
+  transform: scale(calc(0.62 + var(--level, 0) * 0.38));
+  transition: transform 1s var(--ease-spring, ease);
+}
+
+.plantLeaf {
+  fill: var(--scene-leaf-deep);
+  transform-origin: center;
+  transition: fill 0.6s ease, transform 0.6s ease;
+}
+
+.plantStem {
+  stroke: var(--scene-leaf-deep);
+  stroke-width: 4;
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke 0.6s ease;
+}
+
+.on .plantLeaf {
+  fill: var(--scene-leaf);
+  animation: sway 3s ease-in-out infinite;
+}
+
+.plantFlower {
+  transform-origin: center;
+  transform: scale(0);
+  transition: transform 0.7s var(--ease-spring, ease) 0.3s;
+}
+
+.on .plantFlower {
+  transform: scale(1);
+}
+
+.fail .plantLeaf {
+  fill: var(--scene-wood);
+  transform: rotate(28deg) translateY(4px);
+}
+
+.fail .plantStem {
+  stroke: var(--scene-wood);
+}
+
+.fail .plantBody {
+  animation: wilt 1.6s ease-in-out forwards;
+}
+
+.plantCan {
+  transform-origin: right bottom;
+  transition: transform 0.5s ease;
+}
+
+.busy .plantCan,
+.win .plantCan {
+  transform: rotate(-24deg);
+}
+
+.plantDrop {
+  fill: var(--scene-water);
+  opacity: 0;
+}
+
+.busy .plantDrop,
+.win .plantDrop {
+  animation: dropFall 0.9s ease-in infinite;
+}
+
+.plantSun {
+  fill: var(--scene-light);
+  opacity: 0.15;
+  transform-origin: center;
+  transition: opacity 0.6s ease;
+}
+
+.on .plantSun {
+  opacity: 1;
+  animation: spin 18s linear infinite;
+}
+
+/* ---------- Semáforo ---------- */
+
+.trafficLamp {
+  opacity: 0.16;
+  transition: opacity 0.25s ease;
+}
+
+.trafficLamp.lit {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.busy .trafficLamp.lit {
+  animation: blink 0.7s steps(2) infinite;
+}
+
+.trafficCar {
+  transform: translateX(0);
+  transition: transform 0.9s ease-out;
+}
+
+.carGo .trafficCar {
+  animation: drive 3.2s ease-in-out infinite;
+}
+
+.carStop .trafficCar {
+  transform: translateX(92px);
+}
+
+.fail.carStop .trafficCar {
+  animation: brake 0.9s ease-out forwards;
+}
+
+.roadDash {
+  stroke: var(--scene-light);
+  stroke-width: 3;
+  stroke-dasharray: 14 12;
+  opacity: 0.5;
+}
+
+.carGo .roadDash {
+  animation: flow 0.6s linear infinite;
+}
+
+/* ---------- Foguete ---------- */
+
+.rocketShip {
+  transform-origin: center bottom;
+  transition: transform 0.8s var(--ease-spring, ease);
+}
+
+.on .rocketShip {
+  transform: translateY(-26px);
+}
+
+.win .rocketShip {
+  animation: launch 2.6s ease-in forwards;
+}
+
+.busy .rocketShip {
+  animation: shake 0.15s linear infinite;
+}
+
+.fail .rocketShip {
+  animation: tilt 1.4s ease-out forwards;
+}
+
+.rocketFlame {
+  fill: var(--scene-fire);
+  transform-origin: center top;
+  transform: scaleY(0);
+  transition: transform 0.3s ease;
+}
+
+.busy .rocketFlame {
+  transform: scaleY(0.5);
+  animation: flame 0.12s ease-in-out infinite alternate;
+}
+
+.on .rocketFlame,
+.win .rocketFlame {
+  transform: scaleY(1);
+  animation: flame 0.1s ease-in-out infinite alternate;
+}
+
+.fail .rocketFlame {
+  animation: sputter 1.2s ease-out forwards;
+}
+
+.rocketSmoke {
+  fill: var(--scene-metal);
+  opacity: 0;
+  transform-origin: center;
+}
+
+.win .rocketSmoke,
+.fail .rocketSmoke {
+  animation: puff 1.6s ease-out forwards;
+}
+
+.star {
+  fill: var(--scene-cream);
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+
+.gaugeFill {
+  fill: var(--scene-leaf);
+  transform-origin: center bottom;
+  transform: scaleY(var(--level, 0));
+  transition: transform 0.8s ease;
+}
+
+.fail .gaugeFill {
+  fill: var(--scene-red);
+}
+
+/* ---------- Cofre ---------- */
+
+.vaultDoor {
+  transform-origin: left center;
+  transition: transform 0.9s var(--ease-spring, ease);
+}
+
+.on .vaultDoor {
+  transform: scaleX(0.14);
+}
+
+.vaultDial {
+  transform-origin: center;
+  transition: transform 0.6s ease;
+}
+
+.busy .vaultDial {
+  animation: spin 1.2s linear infinite;
+}
+
+.fail .vaultDial {
+  animation: wobble 0.5s ease-in-out 3;
+}
+
+.vaultGold {
+  fill: var(--scene-light);
+  opacity: 0.35;
+  transition: opacity 0.6s ease 0.4s;
+}
+
+.on .vaultGold {
+  opacity: 1;
+  animation: glowPulse 2s ease-in-out infinite 1s;
+}
+
+/* ---------- Cafeteira ---------- */
+
+.coffeeStream {
+  fill: var(--scene-wood);
+  transform-origin: center top;
+  transform: scaleY(0);
+  transition: transform 0.4s ease;
+}
+
+.on .coffeeStream {
+  transform: scaleY(1);
+  animation: pulse 0.5s ease-in-out infinite;
+}
+
+.fail .coffeeStream {
+  animation: sputter 1.2s ease-out forwards;
+}
+
+.coffeeFill {
+  fill: var(--scene-wood);
+  transform-origin: center bottom;
+  transform: scaleY(0);
+  transition: transform 1.6s ease 0.3s;
+}
+
+.on .coffeeFill {
+  transform: scaleY(max(0.25, var(--level, 1)));
+}
+
+.fail .coffeeFill {
+  transform: scaleY(0.12);
+}
+
+.steam {
+  fill: none;
+  stroke: var(--scene-metal);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.on .steam {
+  animation: steamUp 2.2s ease-out infinite;
+}
+
+.steam:nth-of-type(2) {
+  animation-delay: 0.7s !important;
+}
+
+.steam:nth-of-type(3) {
+  animation-delay: 1.4s !important;
+}
+
+/* ---------- Forno e bolo ---------- */
+
+.ovenGlow {
+  fill: var(--scene-fire);
+  opacity: 0.06;
+  transition: opacity 0.6s ease;
+}
+
+.busy .ovenGlow {
+  opacity: 0.35;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.on .ovenGlow {
+  opacity: 0.28;
+}
+
+.cakeBody {
+  fill: var(--scene-cream);
+  transform-origin: center bottom;
+  transform: scaleY(calc(0.4 + var(--level, 0) * 0.6));
+  transition: transform 1.4s var(--ease-spring, ease), fill 0.8s ease;
+}
+
+.on .cakeBody {
+  fill: var(--scene-light);
+}
+
+.fail .cakeBody {
+  fill: var(--scene-soil);
+  transform: scaleY(0.3);
+}
+
+.cakeIcing {
+  fill: var(--scene-pink);
+  opacity: 0;
+  transition: opacity 0.5s ease 0.9s;
+}
+
+.on .cakeIcing {
+  opacity: 1;
+}
+
+.candleFlame {
+  fill: var(--scene-light);
+  opacity: 0;
+  transform-origin: center bottom;
+}
+
+.win .candleFlame {
+  opacity: 1;
+  animation: flame 0.2s ease-in-out infinite alternate;
+}
+
+.smoke {
+  fill: var(--scene-metal);
+  opacity: 0;
+}
+
+.fail .smoke {
+  animation: smokeUp 2s ease-out infinite;
+}
+
+.smoke:nth-of-type(2) {
+  animation-delay: 0.6s !important;
+}
+
+.smoke:nth-of-type(3) {
+  animation-delay: 1.2s !important;
+}
+
+/* ---------- Robô aspirador ---------- */
+
+.robotBot {
+  transition: transform 0.8s ease;
+}
+
+.win .robotBot {
+  animation: robotPath 3s ease-in-out forwards;
+}
+
+.on:not(.win) .robotBot {
+  transform: translate(100px, -50px);
+}
+
+.fail .robotBot {
+  animation: robotBump 1.6s ease-in-out forwards;
+}
+
+.busy .robotBot {
+  animation: wobble 0.6s ease-in-out infinite;
+}
+
+.robotBeam {
+  fill: var(--scene-water);
+  opacity: 0;
+}
+
+.busy .robotBeam,
+.on .robotBeam {
+  animation: pulse 0.9s ease-in-out infinite;
+}
+
+.dust {
+  fill: var(--scene-metal-dark);
+  transition: opacity 0.4s ease 1.6s;
+}
+
+.win .dust {
+  opacity: 0;
+}
+
+/* ---------- Termostato ---------- */
+
+.thermoFill {
+  fill: var(--scene-fire);
+  transform-origin: center bottom;
+  transform: scaleY(var(--level, 0.3));
+  transition: transform 1s ease, fill 0.6s ease;
+}
+
+.on .thermoFill {
+  fill: var(--scene-water);
+}
+
+.fail .thermoFill {
+  fill: var(--scene-red);
+}
+
+.air {
+  fill: none;
+  stroke: var(--scene-water);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 8 10;
+  opacity: 0;
+}
+
+.on .air {
+  opacity: 0.85;
+  animation: flow 0.8s linear infinite;
+}
+
+.snow {
+  fill: var(--scene-cream);
+  opacity: 0;
+}
+
+.on .snow {
+  animation: snowFall 2.4s linear infinite;
+}
+
+/* ---------- Caixa registradora ---------- */
+
+.registerDrawer {
+  transition: transform 0.6s var(--ease-spring, ease);
+}
+
+.on .registerDrawer {
+  transform: translateY(14px);
+}
+
+.coin {
+  fill: var(--scene-light);
+  stroke: var(--scene-wood);
+  stroke-width: 1.5;
+  opacity: 0;
+}
+
+.win .coin {
+  animation: coinPop 1.2s var(--ease-spring, ease-out) forwards;
+}
+
+/* ---------- Esteira ---------- */
+
+.belt {
+  stroke: var(--scene-metal);
+  stroke-width: 3;
+  stroke-dasharray: 10 10;
+}
+
+.busy .belt,
+.on .belt {
+  animation: flow 0.5s linear infinite;
+}
+
+.box {
+  fill: var(--scene-wood);
+  stroke: var(--scene-soil);
+  stroke-width: 1.5;
+}
+
+.win .boxGroup {
+  animation: toBin 2.6s ease-in forwards;
+}
+
+.fail .boxDrop {
+  animation: boxFall 1.4s ease-in forwards;
+}
+
+.busy .boxGroup {
+  animation: nudge 0.8s ease-in-out infinite;
+}
+
+/* ---------- Ponte ---------- */
+
+.plank {
+  fill: var(--scene-wood);
+  stroke: var(--scene-soil);
+  stroke-width: 1;
+  opacity: 0;
+  transform: translateY(-30px);
+  transition: opacity 0.4s ease, transform 0.5s var(--ease-spring, ease);
+}
+
+.plank.placed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.fail .plank.falling {
+  opacity: 1;
+  animation: plankFall 1.4s ease-in forwards;
+}
+
+.bridgeCar {
+  transition: transform 0.6s ease;
+}
+
+.win .bridgeCar {
+  animation: crossBridge 2.8s ease-in-out forwards;
+}
+
+.wave {
+  fill: none;
+  stroke: var(--scene-water);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  animation: waveShift 2.4s ease-in-out infinite alternate;
+}
+
+/* ---------- Aquário ---------- */
+
+.water {
+  fill: var(--scene-water-deep);
+  opacity: 0.7;
+  transform-origin: center bottom;
+  transform: scaleY(calc(0.3 + var(--level, 0) * 0.7));
+  transition: transform 1.2s ease, fill 0.6s ease;
+}
+
+.fail .water {
+  fill: var(--scene-soil);
+  transform: scaleY(0.3);
+}
+
+.fish {
+  fill: var(--scene-fire);
+  transition: transform 0.8s ease;
+}
+
+.on .fish {
+  animation: swim 4s ease-in-out infinite;
+}
+
+.fail .fish {
+  transform: translateY(18px) rotate(160deg);
+  transform-origin: center;
+}
+
+.bubble {
+  fill: none;
+  stroke: var(--scene-cream);
+  stroke-width: 1.5;
+  opacity: 0;
+}
+
+.on .bubble {
+  animation: bubbleUp 2.6s ease-in infinite;
+}
+
+.bubble:nth-of-type(2) {
+  animation-delay: 0.8s !important;
+}
+
+.bubble:nth-of-type(3) {
+  animation-delay: 1.6s !important;
+}
+
+.seaweed {
+  fill: none;
+  stroke: var(--scene-leaf-deep);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transform-origin: center bottom;
+  animation: sway 3.4s ease-in-out infinite;
+}
+
+/* ---------- Música ---------- */
+
+.eqBar {
+  fill: var(--scene-metal-dark);
+  transform-origin: center bottom;
+  transform: scaleY(0.15);
+  transition: transform 0.4s ease, fill 0.4s ease;
+}
+
+.on .eqBar {
+  fill: var(--scene-leaf);
+  animation: eq 0.9s ease-in-out infinite alternate;
+}
+
+.busy .eqBar {
+  fill: var(--scene-light);
+  animation: eq 1.6s ease-in-out infinite alternate;
+}
+
+.fail .eqBar {
+  fill: var(--scene-red);
+  animation: eqDrop 1.2s ease-in forwards;
+}
+
+.note {
+  fill: var(--scene-glow);
+  font-size: 18px;
+  opacity: 0;
+}
+
+.on .note {
+  animation: noteFloat 2.4s ease-out infinite;
+}
+
+.note:nth-of-type(2) {
+  animation-delay: 0.8s !important;
+}
+
+.note:nth-of-type(3) {
+  animation-delay: 1.6s !important;
+}
+
+.speaker {
+  transform-origin: center;
+}
+
+.on .speaker {
+  animation: beat 0.45s ease-in-out infinite;
+}
+
+/* ---------- Monitor cardíaco ---------- */
+
+.ecg {
+  fill: none;
+  stroke: var(--scene-metal-dark);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 0;
+}
+
+.on .ecg {
+  stroke: var(--scene-green);
+  animation: ecgDraw 1.8s linear infinite;
+}
+
+.busy .ecg {
+  stroke: var(--scene-light);
+  animation: ecgDraw 2.6s linear infinite;
+}
+
+.flat {
+  fill: none;
+  stroke: var(--scene-red);
+  stroke-width: 2.5;
+  opacity: 0;
+}
+
+.fail .flat {
+  opacity: 1;
+  animation: blink 0.6s steps(2) infinite;
+}
+
+.fail .ecg {
+  opacity: 0;
+}
+
+.heartShape {
+  fill: var(--scene-metal-dark);
+  transform-origin: center;
+  transition: fill 0.4s ease;
+}
+
+.on .heartShape {
+  fill: var(--scene-red);
+  animation: beat 0.9s ease-in-out infinite;
+}
+
+/* ---------- Clima ---------- */
+
+.sun {
+  fill: var(--scene-light);
+  transform-origin: center;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.skySun .sun {
+  opacity: 1;
+  animation: spin 20s linear infinite;
+}
+
+.cloud {
+  fill: var(--scene-metal);
+  opacity: 0.25;
+  transition: opacity 0.6s ease, fill 0.6s ease;
+}
+
+.skyCloud .cloud,
+.skyRain .cloud,
+.skySnow .cloud {
+  opacity: 0.95;
+  animation: drift 6s ease-in-out infinite alternate;
+}
+
+.skyStorm .cloud {
+  fill: var(--scene-metal-dark);
+  opacity: 1;
+  animation: drift 2s ease-in-out infinite alternate;
+}
+
+.rain {
+  stroke: var(--scene-water);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.skyRain .rain,
+.skyStorm .rain {
+  animation: rainFall 0.8s linear infinite;
+}
+
+.flake {
+  fill: var(--scene-cream);
+  opacity: 0;
+}
+
+.skySnow .flake {
+  animation: snowFall 2.6s linear infinite;
+}
+
+.bolt {
+  fill: var(--scene-light);
+  opacity: 0;
+}
+
+.skyStorm .bolt {
+  animation: lightning 1.8s steps(1) infinite;
+}
+
+.rainbow {
+  fill: none;
+  stroke-width: 5;
+  opacity: 0;
+  transition: opacity 1s ease 0.6s;
+}
+
+.win .rainbow {
+  opacity: 0.85;
+}
+
+/* Atrasos escalonados para elementos repetidos */
+.d1 { animation-delay: 0.15s !important; }
+.d2 { animation-delay: 0.3s !important; }
+.d3 { animation-delay: 0.45s !important; }
+.d4 { animation-delay: 0.6s !important; }
+.d5 { animation-delay: 0.75s !important; }
+.d6 { animation-delay: 0.9s !important; }
+.d7 { animation-delay: 1.05s !important; }
+.d8 { animation-delay: 1.2s !important; }
+
+/* ---------- Keyframes ---------- */
+
+@keyframes flow {
+  to { stroke-dashoffset: -36; }
+}
+
+@keyframes blink {
+  50% { opacity: 0.2; }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.45; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+@keyframes wobble {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-14deg); }
+  70% { transform: rotate(14deg); }
+}
+
+@keyframes flickerOut {
+  0% { opacity: 1; }
+  15% { opacity: 0.2; }
+  25% { opacity: 0.8; }
+  40% { opacity: 0.1; }
+  55% { opacity: 0.5; }
+  100% { opacity: 0; }
+}
+
+@keyframes weakBulb {
+  0% { fill: var(--scene-wood); }
+  15% { fill: var(--scene-line); }
+  30% { fill: var(--scene-wood); }
+  45% { fill: var(--scene-line); }
+  60% { fill: var(--scene-soil); }
+  100% { fill: var(--scene-line); }
+}
+
+@keyframes weakGlow {
+  0% { opacity: 0.3; }
+  20% { opacity: 0; }
+  35% { opacity: 0.22; }
+  55% { opacity: 0.05; }
+  100% { opacity: 0; }
+}
+
+@keyframes glowPulse {
+  50% { opacity: 0.5; }
+}
+
+@keyframes raysIn {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes spark {
+  0% { opacity: 0; transform: scale(0.3); }
+  30% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(0.6); }
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@keyframes wilt {
+  to { transform: scale(0.5) rotate(-6deg); }
+}
+
+@keyframes dropFall {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(46px); }
+}
+
+@keyframes drive {
+  0% { transform: translateX(0); }
+  70% { transform: translateX(330px); opacity: 1; }
+  71% { opacity: 0; }
+  72% { transform: translateX(-80px); opacity: 0; }
+  73% { opacity: 1; }
+  100% { transform: translateX(0); }
+}
+
+@keyframes brake {
+  0% { transform: translateX(40px); }
+  70% { transform: translateX(92px); }
+  80% { transform: translateX(86px); }
+  90% { transform: translateX(92px); }
+  100% { transform: translateX(92px); }
+}
+
+@keyframes launch {
+  0% { transform: translateY(0); }
+  15% { transform: translateY(4px); }
+  100% { transform: translateY(-260px); }
+}
+
+@keyframes tilt {
+  0% { transform: rotate(0deg) translateY(0); }
+  40% { transform: rotate(-4deg) translateY(-14px); }
+  100% { transform: rotate(9deg) translateY(0); }
+}
+
+@keyframes flame {
+  from { transform: scaleY(0.85) scaleX(0.95); }
+  to { transform: scaleY(1.15) scaleX(1.05); }
+}
+
+@keyframes sputter {
+  0% { transform: scaleY(0.8); }
+  20% { transform: scaleY(0.1); }
+  35% { transform: scaleY(0.6); }
+  50% { transform: scaleY(0.05); }
+  65% { transform: scaleY(0.3); }
+  100% { transform: scaleY(0); }
+}
+
+@keyframes puff {
+  0% { opacity: 0; transform: scale(0.4); }
+  30% { opacity: 0.7; }
+  100% { opacity: 0; transform: scale(2) translateY(-10px); }
+}
+
+@keyframes twinkle {
+  50% { opacity: 0.25; }
+}
+
+@keyframes steamUp {
+  0% { opacity: 0; transform: translateY(6px); }
+  30% { opacity: 0.8; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+
+@keyframes smokeUp {
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  30% { opacity: 0.7; }
+  100% { opacity: 0; transform: translateY(-34px) scale(1.6); }
+}
+
+@keyframes robotPath {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(100px, 0); }
+  40% { transform: translate(100px, -50px); }
+  65% { transform: translate(200px, -50px); }
+  80% { transform: translate(200px, 0); }
+  100% { transform: translate(234px, 0); }
+}
+
+@keyframes robotBump {
+  0% { transform: translate(0, 0); }
+  55% { transform: translate(122px, 0); }
+  62% { transform: translate(114px, 0); }
+  70% { transform: translate(122px, 0) rotate(20deg); }
+  85% { transform: translate(116px, 0) rotate(-20deg); }
+  100% { transform: translate(116px, 0) rotate(0deg); }
+}
+
+@keyframes snowFall {
+  0% { opacity: 0; transform: translateY(-8px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(40px); }
+}
+
+@keyframes coinPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.4); }
+  40% { opacity: 1; transform: translateY(-26px) scale(1.1); }
+  100% { opacity: 1; transform: translateY(-14px) scale(1); }
+}
+
+@keyframes toBin {
+  0% { transform: translate(0, 0); }
+  70% { transform: translate(190px, 0); }
+  100% { transform: translate(214px, 34px); opacity: 0.9; }
+}
+
+@keyframes boxFall {
+  0% { transform: translate(0, 0) rotate(0); }
+  40% { transform: translate(60px, 0) rotate(0); }
+  100% { transform: translate(92px, 60px) rotate(80deg); opacity: 0.4; }
+}
+
+@keyframes nudge {
+  50% { transform: translateX(8px); }
+}
+
+@keyframes plankFall {
+  0% { transform: translateY(0) rotate(0); }
+  100% { transform: translateY(70px) rotate(40deg); opacity: 0; }
+}
+
+@keyframes crossBridge {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(240px); }
+}
+
+@keyframes waveShift {
+  from { transform: translateX(-6px); }
+  to { transform: translateX(6px); }
+}
+
+@keyframes swim {
+  0%, 100% { transform: translate(0, 0) scaleX(1); }
+  45% { transform: translate(110px, -12px) scaleX(1); }
+  50% { transform: translate(110px, -12px) scaleX(-1); }
+  95% { transform: translate(0, 0) scaleX(-1); }
+}
+
+@keyframes bubbleUp {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-70px); }
+}
+
+@keyframes eq {
+  0% { transform: scaleY(0.2); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes eqDrop {
+  0% { transform: scaleY(0.8); }
+  100% { transform: scaleY(0.05); }
+}
+
+@keyframes noteFloat {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(18px, -50px) rotate(20deg); }
+}
+
+@keyframes beat {
+  0%, 100% { transform: scale(1); }
+  20% { transform: scale(1.15); }
+  40% { transform: scale(0.98); }
+}
+
+@keyframes ecgDraw {
+  from { stroke-dashoffset: 840; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes drift {
+  from { transform: translateX(-8px); }
+  to { transform: translateX(8px); }
+}
+
+@keyframes rainFall {
+  0% { opacity: 0; transform: translateY(-6px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(36px); }
+}
+
+@keyframes lightning {
+  0%, 100% { opacity: 0; }
+  10% { opacity: 1; }
+  14% { opacity: 0; }
+  18% { opacity: 1; }
+  22% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene *,
+  .scene {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .win .rocketShip {
+    transform: translateY(-40px);
+  }
+
+  .win .robotBot {
+    transform: translate(234px, 0);
+  }
+
+  .win .bridgeCar {
+    transform: translateX(240px);
+  }
+}

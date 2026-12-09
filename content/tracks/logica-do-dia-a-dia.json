@@ -1,0 +1,761 @@
+{
+  "slug": "logica-do-dia-a-dia",
+  "title": "Lógica do dia a dia",
+  "description": "O ponto de partida. Em Python, você conserta a luz do quarto, programa o semáforo, regula o ar-condicionado e abre um cofre. Primeiro arrastando blocos, depois organizando linhas e por fim escrevendo o código sozinho.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "python",
+  "estimated_minutes": 88,
+  "order_index": 0,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "dia-lampada-acesa",
+      "title": "A lâmpada que não acende",
+      "summary": "Use `and` para descobrir se a energia chega até a lâmpada.",
+      "content_md": "### Desafio\nA luz do quarto da Bia não acende. O circuito só funciona quando **o interruptor está ligado** e **o fio está inteiro**, as duas coisas ao mesmo tempo.\n\nComplete a função `tem_luz` arrastando os blocos para as lacunas.\n\n### Regras\n- `tem_luz(interruptor_ligado, fio_inteiro)` recebe `True` ou `False` em cada parâmetro.\n- Retorne `True` só quando os dois forem `True`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"O fio entre o interruptor e a lâmpada está partido. Seu código decide se a energia passa.\",\n    \"success\": \"A lâmpada acendeu! A energia foi do começo ao fim do circuito.\",\n    \"fail\": \"A lâmpada piscou fraca e apagou.\"\n  },\n  \"blocks\": {\n    \"template\": \"def tem_luz(interruptor_ligado, fio_inteiro):\\n    return {{0}} {{1}} {{2}}\\n\",\n    \"chips\": [\n      \"interruptor_ligado\",\n      \"and\",\n      \"fio_inteiro\",\n      \"or\",\n      \"not\",\n      \"True\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Ligue e desligue o interruptor e o fio para testar a sua função.\",\n    \"expression\": \"tem_luz({{interruptor}}, {{fio}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"toggle\",\n        \"id\": \"interruptor\",\n        \"label\": \"Interruptor ligado\",\n        \"default\": true\n      },\n      {\n        \"type\": \"toggle\",\n        \"id\": \"fio\",\n        \"label\": \"Fio inteiro\",\n        \"default\": false\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def tem_luz(interruptor_ligado, fio_inteiro):\n    return ___ ___ ___\n",
+      "solution_code": "def tem_luz(interruptor_ligado, fio_inteiro):\n    return interruptor_ligado and fio_inteiro\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 5,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`and` só devolve `True` quando os dois lados são `True`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Coloque um parâmetro de cada lado do operador."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return interruptor_ligado and fio_inteiro`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Interruptor ligado e fio inteiro: acende",
+          "expression": "tem_luz(True, True)",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Fio partido: não acende",
+          "expression": "tem_luz(True, False)",
+          "expected": false
+        },
+        {
+          "id": "t3",
+          "label": "Interruptor desligado: não acende",
+          "expression": "tem_luz(False, True)",
+          "expected": false
+        },
+        {
+          "id": "t4",
+          "label": "Tudo desligado: não acende",
+          "expression": "tem_luz(False, False)",
+          "expected": false
+        }
+      ],
+      "concepts": [
+        "booleanos",
+        "operadores lógicos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-regar-planta",
+      "title": "Hora de regar",
+      "summary": "Compare a umidade da terra com um limite.",
+      "content_md": "### Desafio\nO vaso da cozinha tem um sensor que mede a umidade da terra de 0 a 100. Abaixo de **30**, a planta está com sede.\n\nComplete `precisa_regar` para o regador automático saber a hora certa.\n\n### Regras\n- Retorne `True` quando a umidade for menor que 30.\n- Com 30 ou mais, a planta está bem: retorne `False`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"Quando a função disser que precisa regar, o regador entra em ação.\",\n    \"success\": \"Regador calibrado! A planta recebe água só quando precisa e floresceu.\",\n    \"fail\": \"O regador errou a hora e a planta murchou.\"\n  },\n  \"blocks\": {\n    \"template\": \"def precisa_regar(umidade):\\n    return umidade {{0}} {{1}}\\n\",\n    \"chips\": [\n      \"<\",\n      \"30\",\n      \">\",\n      \"==\",\n      \"300\",\n      \"\\\"30\\\"\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude a umidade e veja se o regador liga.\",\n    \"expression\": \"precisa_regar({{umidade}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"umidade\",\n        \"label\": \"Umidade da terra (%)\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 1,\n        \"default\": 20\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def precisa_regar(umidade):\n    return umidade ___ ___\n",
+      "solution_code": "def precisa_regar(umidade):\n    return umidade < 30\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 5,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Comparações como `<` e `>` devolvem `True` ou `False`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O limite é o número 30, não o texto \"30\"."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return umidade < 30`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Terra seca (10): regar",
+          "expression": "precisa_regar(10)",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Quase no limite (29): regar",
+          "expression": "precisa_regar(29)",
+          "expected": true
+        },
+        {
+          "id": "t3",
+          "label": "No limite (30): ainda não",
+          "expression": "precisa_regar(30)",
+          "expected": false
+        },
+        {
+          "id": "t4",
+          "label": "Terra úmida (80): não regar",
+          "expression": "precisa_regar(80)",
+          "expected": false
+        }
+      ],
+      "concepts": [
+        "comparação",
+        "booleanos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-semaforo",
+      "title": "O semáforo da esquina",
+      "summary": "Use `if` e `elif` para escolher a cor certa.",
+      "content_md": "### Desafio\nO semáforo da esquina tem um ciclo de 60 segundos: **verde** nos primeiros 30, **amarelo** até o segundo 40 e **vermelho** até o fim.\n\nComplete `cor_do_semaforo(segundos)` para o carro saber se pode passar.\n\n### Regras\n- De 0 a 29 segundos: `\"verde\"`.\n- De 30 a 39: `\"amarelo\"`.\n- De 40 em diante: `\"vermelho\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Arraste o tempo no laboratório e veja o carro obedecer o sinal.\",\n    \"success\": \"Ciclo perfeito! Verde, amarelo e vermelho na hora certa.\",\n    \"fail\": \"O sinal trocou na hora errada e o carro freou em cima da faixa.\"\n  },\n  \"blocks\": {\n    \"template\": \"def cor_do_semaforo(segundos):\\n    if segundos < {{0}}:\\n        return \\\"verde\\\"\\n    {{1}} segundos < 40:\\n        return {{2}}\\n    return \\\"vermelho\\\"\\n\",\n    \"chips\": [\n      \"30\",\n      \"elif\",\n      \"\\\"amarelo\\\"\",\n      \"40\",\n      \"else\",\n      \"\\\"azul\\\"\",\n      \"20\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha o segundo do ciclo.\",\n    \"expression\": \"cor_do_semaforo({{segundos}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"segundos\",\n        \"label\": \"Segundo do ciclo\",\n        \"min\": 0,\n        \"max\": 59,\n        \"step\": 1,\n        \"default\": 10\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def cor_do_semaforo(segundos):\n    if segundos < ___:\n        return \"verde\"\n    ___ segundos < 40:\n        return ___\n    return \"vermelho\"\n",
+      "solution_code": "def cor_do_semaforo(segundos):\n    if segundos < 30:\n        return \"verde\"\n    elif segundos < 40:\n        return \"amarelo\"\n    return \"vermelho\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`elif` testa outra condição só quando a anterior foi falsa."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O verde acaba no segundo 30."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`if segundos < 30` ... `elif segundos < 40: return \"amarelo\"`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Começo do ciclo: verde",
+          "expression": "cor_do_semaforo(0)",
+          "expected": "verde"
+        },
+        {
+          "id": "t2",
+          "label": "Segundo 29: ainda verde",
+          "expression": "cor_do_semaforo(29)",
+          "expected": "verde"
+        },
+        {
+          "id": "t3",
+          "label": "Segundo 30: amarelo",
+          "expression": "cor_do_semaforo(30)",
+          "expected": "amarelo"
+        },
+        {
+          "id": "t4",
+          "label": "Segundo 39: amarelo",
+          "expression": "cor_do_semaforo(39)",
+          "expected": "amarelo"
+        },
+        {
+          "id": "t5",
+          "label": "Segundo 40: vermelho",
+          "expression": "cor_do_semaforo(40)",
+          "expected": "vermelho"
+        },
+        {
+          "id": "t6",
+          "label": "Fim do ciclo: vermelho",
+          "expression": "cor_do_semaforo(59)",
+          "expected": "vermelho"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "elif"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-cafe-pronto",
+      "title": "Cafeteira do escritório",
+      "summary": "Monte a função na ordem certa: cada `if` checa uma coisa.",
+      "content_md": "### Desafio\nA cafeteira do escritório confere a água e o pó antes de passar o café. As linhas do programa caíram fora de ordem. Monte a função de novo.\n\n### Regras\n- Com menos de 100 ml de água: `\"falta água\"`.\n- Com água, mas menos de 10 g de pó: `\"falta pó\"`.\n- Com tudo certo: `\"café pronto\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"A cafeteira só passa o café quando a sua função responde \\\"café pronto\\\".\",\n    \"success\": \"Café passado! O escritório agradece.\",\n    \"fail\": \"A cafeteira engasgou e só pingou umas gotas.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"def preparar_cafe(agua_ml, po_g):\",\n      \"    if agua_ml < 100:\",\n      \"        return \\\"falta água\\\"\",\n      \"    if po_g < 10:\",\n      \"        return \\\"falta pó\\\"\",\n      \"    return \\\"café pronto\\\"\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Coloque água e pó e veja o que a cafeteira diz.\",\n    \"expression\": \"preparar_cafe({{agua}}, {{po}})\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"café pronto\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"agua\",\n        \"label\": \"Água (ml)\",\n        \"min\": 0,\n        \"max\": 300,\n        \"step\": 10,\n        \"default\": 150\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"po\",\n        \"label\": \"Pó (g)\",\n        \"min\": 0,\n        \"max\": 30,\n        \"step\": 1,\n        \"default\": 5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "    if agua_ml < 100:\ndef preparar_cafe(agua_ml, po_g):\n    return \"café pronto\"\n        return \"falta pó\"\n    if po_g < 10:\n        return \"falta água\"\n",
+      "solution_code": "def preparar_cafe(agua_ml, po_g):\n    if agua_ml < 100:\n        return \"falta água\"\n    if po_g < 10:\n        return \"falta pó\"\n    return \"café pronto\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A primeira linha é sempre o `def`. O `return` final fica fora dos `if`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Cada `return` com 8 espaços fica logo abaixo do `if` que ele responde."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ordem: def, if água, return água, if pó, return pó, return café pronto."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Água e pó suficientes",
+          "expression": "preparar_cafe(200, 15)",
+          "expected": "café pronto"
+        },
+        {
+          "id": "t2",
+          "label": "Pouca água",
+          "expression": "preparar_cafe(50, 15)",
+          "expected": "falta água"
+        },
+        {
+          "id": "t3",
+          "label": "Pouco pó",
+          "expression": "preparar_cafe(200, 5)",
+          "expected": "falta pó"
+        },
+        {
+          "id": "t4",
+          "label": "Sem os dois: a água é conferida primeiro",
+          "expression": "preparar_cafe(50, 5)",
+          "expected": "falta água"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-troco-da-feira",
+      "title": "Troco da feira",
+      "summary": "Faça uma conta simples com dois parâmetros.",
+      "content_md": "### Desafio\nNa barraca de frutas, o caixa precisa calcular o troco rápido. Complete `troco(valor_pago, preco)`.\n\n### Regras\n- O troco é o valor pago menos o preço.\n- Os valores podem ter centavos.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O display da caixa mostra o troco que a sua função calcular.\",\n    \"success\": \"Troco certinho! A gaveta abriu e as moedas pularam.\",\n    \"fail\": \"A caixa apitou ERRO: o troco não bateu.\"\n  },\n  \"blocks\": {\n    \"template\": \"def troco(valor_pago, preco):\\n    return {{0}} {{1}} {{2}}\\n\",\n    \"chips\": [\n      \"valor_pago\",\n      \"-\",\n      \"preco\",\n      \"+\",\n      \"*\",\n      \"troco\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Simule uma compra.\",\n    \"expression\": \"troco({{pago}}, {{preco}})\",\n    \"output\": \"number\",\n    \"max\": 100,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"pago\",\n        \"label\": \"Valor pago (R$)\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 1,\n        \"default\": 20\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"preco\",\n        \"label\": \"Preço (R$)\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 0.5,\n        \"default\": 12.5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def troco(valor_pago, preco):\n    return ___ ___ ___\n",
+      "solution_code": "def troco(valor_pago, preco):\n    return valor_pago - preco\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 5,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Operadores aritméticos: `+`, `-`, `*`, `/`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Quem pagou mais do que o preço recebe a diferença."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return valor_pago - preco`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Pagou 20, custou 12,50",
+          "expression": "troco(20, 12.5)",
+          "expected": 7.5
+        },
+        {
+          "id": "t2",
+          "label": "Valor exato: troco zero",
+          "expression": "troco(50, 50)",
+          "expected": 0
+        },
+        {
+          "id": "t3",
+          "label": "Centavos também contam",
+          "expression": "troco(10, 3.25)",
+          "expected": 6.75
+        }
+      ],
+      "concepts": [
+        "aritmética",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-ar-condicionado",
+      "title": "Ar-condicionado inteligente",
+      "summary": "Duas condições e um valor padrão.",
+      "content_md": "### Desafio\nO ar-condicionado da sala decide sozinho: acima de 26 graus ele **resfria**, abaixo de 18 ele **aquece** e no meio fica **desligado** para economizar energia.\n\n### Regras\n- Temperatura maior que 26: `\"resfriar\"`.\n- Temperatura menor que 18: `\"aquecer\"`.\n- Entre 18 e 26 (inclusive): `\"desligado\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O painel mostra o modo que a sua função escolher.\",\n    \"success\": \"Sala na temperatura certa e conta de luz baixa.\",\n    \"fail\": \"O alarme do painel disparou: modo errado.\"\n  },\n  \"blocks\": {\n    \"template\": \"def modo_do_ar(temperatura):\\n    if temperatura {{0}} 26:\\n        return \\\"resfriar\\\"\\n    if temperatura {{1}} 18:\\n        return \\\"aquecer\\\"\\n    return {{2}}\\n\",\n    \"chips\": [\n      \">\",\n      \"<\",\n      \"\\\"desligado\\\"\",\n      \"==\",\n      \">=\",\n      \"\\\"ligado\\\"\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude a temperatura da sala.\",\n    \"expression\": \"modo_do_ar({{temperatura}})\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"resfriar\",\n      \"aquecer\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"temperatura\",\n        \"label\": \"Temperatura (°C)\",\n        \"min\": 0,\n        \"max\": 40,\n        \"step\": 1,\n        \"default\": 31\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def modo_do_ar(temperatura):\n    if temperatura ___ 26:\n        return \"resfriar\"\n    if temperatura ___ 18:\n        return \"aquecer\"\n    return ___\n",
+      "solution_code": "def modo_do_ar(temperatura):\n    if temperatura > 26:\n        return \"resfriar\"\n    if temperatura < 18:\n        return \"aquecer\"\n    return \"desligado\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`>` não inclui o próprio número; `>=` inclui."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Com exatamente 26 graus o ar fica desligado."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`temperatura > 26`, `temperatura < 18` e `return \"desligado\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "30 graus: resfriar",
+          "expression": "modo_do_ar(30)",
+          "expected": "resfriar"
+        },
+        {
+          "id": "t2",
+          "label": "26 graus: ainda desligado",
+          "expression": "modo_do_ar(26)",
+          "expected": "desligado"
+        },
+        {
+          "id": "t3",
+          "label": "22 graus: desligado",
+          "expression": "modo_do_ar(22)",
+          "expected": "desligado"
+        },
+        {
+          "id": "t4",
+          "label": "18 graus: desligado",
+          "expression": "modo_do_ar(18)",
+          "expected": "desligado"
+        },
+        {
+          "id": "t5",
+          "label": "10 graus: aquecer",
+          "expression": "modo_do_ar(10)",
+          "expected": "aquecer"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "comparação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-contar-passos",
+      "title": "Passos da semana",
+      "summary": "Some uma lista com `for`.",
+      "content_md": "### Desafio\nO relógio de corrida guarda quantos passos você deu em cada dia. Monte a função que soma a semana inteira.\n\n### Regras\n- `dias` é uma lista de números.\n- Lista vazia soma 0.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O monitor mostra o ritmo quando a soma estiver certa.\",\n    \"success\": \"Semana somada! Ritmo saudável no monitor.\",\n    \"fail\": \"O monitor perdeu o sinal: a soma não bateu.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"def total_passos(dias):\",\n      \"    total = 0\",\n      \"    for passos in dias:\",\n      \"        total = total + passos\",\n      \"    return total\"\n    ]\n  }\n}\n```",
+      "starter_code": "        total = total + passos\n    for passos in dias:\n    return total\ndef total_passos(dias):\n    total = 0\n",
+      "solution_code": "def total_passos(dias):\n    total = 0\n    for passos in dias:\n        total = total + passos\n    return total\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Comece o total com 0 e some cada item dentro do `for`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O `return` fica fora do `for` (4 espaços), senão a função para no primeiro dia."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "def, total = 0, for, total = total + passos, return total."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três dias",
+          "expression": "total_passos([1000, 2000, 3000])",
+          "expected": 6000
+        },
+        {
+          "id": "t2",
+          "label": "Nenhum dia registrado",
+          "expression": "total_passos([])",
+          "expected": 0
+        },
+        {
+          "id": "t3",
+          "label": "Um dia só",
+          "expression": "total_passos([8500])",
+          "expected": 8500
+        }
+      ],
+      "concepts": [
+        "laços",
+        "listas",
+        "acumulador"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-cofre-senha",
+      "title": "O cofre do hotel",
+      "summary": "Compare textos e entenda a diferença entre `\"4729\"` e `4729`.",
+      "content_md": "### Desafio\nO cofre do quarto de hotel abre com a senha **4729**. O teclado envia o que foi digitado como **texto**. Complete `abre_cofre`.\n\n### Regras\n- Retorne `True` só para a senha certa.\n- Lembre: o teclado envia texto, não número.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"Digite senhas no laboratório e veja se a porta abre.\",\n    \"success\": \"Clique! O cofre abriu e o ouro brilhou.\",\n    \"fail\": \"Senha recusada. A luz vermelha piscou.\"\n  },\n  \"blocks\": {\n    \"template\": \"def abre_cofre(tentativa):\\n    return {{0}} == {{1}}\\n\",\n    \"chips\": [\n      \"tentativa\",\n      \"\\\"4729\\\"\",\n      \"4729\",\n      \"senha\",\n      \"\\\"tentativa\\\"\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Tente uma senha.\",\n    \"expression\": \"abre_cofre({{senha}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"senha\",\n        \"label\": \"Senha digitada\",\n        \"default\": \"1234\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def abre_cofre(tentativa):\n    return ___ == ___\n",
+      "solution_code": "def abre_cofre(tentativa):\n    return tentativa == \"4729\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Em Python, `\"4729\" == 4729` é `False`: texto e número são tipos diferentes."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Compare o parâmetro com a senha entre aspas."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return tentativa == \"4729\"`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Senha certa abre",
+          "expression": "abre_cofre(\"4729\")",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Senha errada não abre",
+          "expression": "abre_cofre(\"1234\")",
+          "expected": false
+        },
+        {
+          "id": "t3",
+          "label": "Um dígito a mais não abre",
+          "expression": "abre_cofre(\"47290\")",
+          "expected": false
+        }
+      ],
+      "concepts": [
+        "strings",
+        "comparação",
+        "tipos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-previsao-do-tempo",
+      "title": "O que levar na mochila?",
+      "summary": "Escreva sozinho uma sequência de `if`.",
+      "content_md": "### Desafio\nHora de escrever do zero. Com a chuva prevista (em mm) e a temperatura, a função sugere o que levar na mochila.\n\n### Regras\n- Chuva acima de 5 mm: `\"guarda-chuva\"` (vale mais que qualquer outra regra).\n- Senão, temperatura abaixo de 15: `\"casaco\"`.\n- Senão, temperatura acima de 28: `\"protetor solar\"`.\n- Nos outros casos: `\"nada extra\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O céu muda conforme a sugestão da sua função.\",\n    \"success\": \"Previsão afinada! Até apareceu um arco-íris.\",\n    \"fail\": \"Tempestade: a mochila foi com a coisa errada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Monte a previsão do dia.\",\n    \"expression\": \"o_que_levar({{chuva}}, {{temperatura}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"chuva\",\n        \"label\": \"Chuva (mm)\",\n        \"min\": 0,\n        \"max\": 30,\n        \"step\": 1,\n        \"default\": 12\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"temperatura\",\n        \"label\": \"Temperatura (°C)\",\n        \"min\": 0,\n        \"max\": 40,\n        \"step\": 1,\n        \"default\": 24\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def o_que_levar(chuva_mm, temperatura):\n    # Escreva as regras na ordem do enunciado\n    return \"\"\n",
+      "solution_code": "def o_que_levar(chuva_mm, temperatura):\n    if chuva_mm > 5:\n        return \"guarda-chuva\"\n    if temperatura < 15:\n        return \"casaco\"\n    if temperatura > 28:\n        return \"protetor solar\"\n    return \"nada extra\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A ordem dos `if` importa: o primeiro que for verdadeiro decide."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Teste a chuva primeiro, depois o frio e por último o calor."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`if chuva_mm > 5: return \"guarda-chuva\"` e assim por diante."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Chuva forte vence o calor",
+          "expression": "o_que_levar(10, 30)",
+          "expected": "guarda-chuva"
+        },
+        {
+          "id": "t2",
+          "label": "Frio sem chuva",
+          "expression": "o_que_levar(0, 10)",
+          "expected": "casaco"
+        },
+        {
+          "id": "t3",
+          "label": "Calor sem chuva",
+          "expression": "o_que_levar(0, 32)",
+          "expected": "protetor solar"
+        },
+        {
+          "id": "t4",
+          "label": "5 mm ainda não pede guarda-chuva",
+          "expression": "o_que_levar(5, 20)",
+          "expected": "nada extra"
+        },
+        {
+          "id": "t5",
+          "label": "15 graus não é frio",
+          "expression": "o_que_levar(0, 15)",
+          "expected": "nada extra"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-contagem-regressiva",
+      "title": "Contagem regressiva",
+      "summary": "Use `range` com passo negativo.",
+      "content_md": "### Desafio\nA base de lançamento precisa da lista da contagem regressiva: de **n** até **1**. Complete `contagem(n)` usando `range`.\n\n### Regras\n- `contagem(3)` devolve `[3, 2, 1]`.\n- `contagem(0)` devolve uma lista vazia.\n- `range(início, fim, passo)` para **antes** do fim.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O medidor enche com os números da contagem.\",\n    \"success\": \"3, 2, 1... decolagem!\",\n    \"fail\": \"O motor engasgou e o foguete tombou na plataforma.\"\n  },\n  \"blocks\": {\n    \"template\": \"def contagem(n):\\n    return list(range({{0}}, {{1}}, {{2}}))\\n\",\n    \"chips\": [\n      \"n\",\n      \"0\",\n      \"-1\",\n      \"1\",\n      \"n + 1\",\n      \"-n\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha de onde a contagem começa. O medidor mostra quantos números saíram.\",\n    \"expression\": \"len(contagem({{n}}))\",\n    \"output\": \"number\",\n    \"max\": 10,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"n\",\n        \"label\": \"Começar em\",\n        \"min\": 0,\n        \"max\": 10,\n        \"step\": 1,\n        \"default\": 5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def contagem(n):\n    return list(range(___, ___, ___))\n",
+      "solution_code": "def contagem(n):\n    return list(range(n, 0, -1))\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`range(5, 0, -1)` gera 5, 4, 3, 2, 1."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para parar no 1, o fim precisa ser 0."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`range(n, 0, -1)`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Contagem de 3",
+          "expression": "contagem(3)",
+          "expected": [
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Contagem de 1",
+          "expression": "contagem(1)",
+          "expected": [
+            1
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem contagem",
+          "expression": "contagem(0)",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "range",
+        "listas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-aquario",
+      "title": "Água do aquário",
+      "summary": "Combine duas faixas de valores com `and`.",
+      "content_md": "### Desafio\nO Nemo só fica feliz com a água certa. Escreva `agua_boa(ph, temperatura)` para o alarme do aquário.\n\n### Regras\n- pH entre 6.5 e 7.5, incluindo os limites.\n- Temperatura entre 24 e 28 graus, incluindo os limites.\n- Retorne `True` só quando as duas faixas estiverem certas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"Com a água certa, o peixe nada e solta bolhas.\",\n    \"success\": \"Água perfeita! O peixe está nadando feliz.\",\n    \"fail\": \"A água ficou turva e o peixe passou mal.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Ajuste o pH e a temperatura.\",\n    \"expression\": \"agua_boa({{ph}}, {{temperatura}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"ph\",\n        \"label\": \"pH\",\n        \"min\": 5,\n        \"max\": 9,\n        \"step\": 0.1,\n        \"default\": 7\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"temperatura\",\n        \"label\": \"Temperatura (°C)\",\n        \"min\": 18,\n        \"max\": 34,\n        \"step\": 1,\n        \"default\": 31\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def agua_boa(ph, temperatura):\n    # Dica: Python aceita 6.5 <= ph <= 7.5\n    return False\n",
+      "solution_code": "def agua_boa(ph, temperatura):\n    ph_ok = 6.5 <= ph <= 7.5\n    temperatura_ok = 24 <= temperatura <= 28\n    return ph_ok and temperatura_ok\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`a <= x <= b` confere se `x` está entre `a` e `b`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Guarde cada teste numa variável e junte com `and`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return 6.5 <= ph <= 7.5 and 24 <= temperatura <= 28`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Tudo no meio da faixa",
+          "expression": "agua_boa(7.0, 26)",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Limites contam",
+          "expression": "agua_boa(6.5, 24)",
+          "expected": true
+        },
+        {
+          "id": "t3",
+          "label": "pH alto",
+          "expression": "agua_boa(8.0, 26)",
+          "expected": false
+        },
+        {
+          "id": "t4",
+          "label": "Água quente demais",
+          "expression": "agua_boa(7.0, 30)",
+          "expected": false
+        },
+        {
+          "id": "t5",
+          "label": "Tudo fora da faixa",
+          "expression": "agua_boa(6.0, 20)",
+          "expected": false
+        }
+      ],
+      "concepts": [
+        "operadores lógicos",
+        "comparação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dia-playlist",
+      "title": "Duração da playlist",
+      "summary": "Some segundos e formate como minutos.",
+      "content_md": "### Desafio\nO app de música mostra a duração da playlist no formato **minutos:segundos**. Monte a função que soma as músicas (em segundos) e formata o total.\n\n### Regras\n- `[180, 200]` dá 380 segundos, que viram `\"6:20\"`.\n- Os segundos sempre aparecem com 2 dígitos: `\"1:00\"`.\n- `//` é a divisão inteira e `%` é o resto.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"Com a duração certa, o som começa.\",\n    \"success\": \"Playlist pronta! O equalizador está dançando.\",\n    \"fail\": \"A música travou: a duração saiu errada.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"def duracao_playlist(musicas):\",\n      \"    total = 0\",\n      \"    for segundos in musicas:\",\n      \"        total += segundos\",\n      \"    minutos = total // 60\",\n      \"    resto = total % 60\",\n      \"    return f\\\"{minutos}:{resto:02d}\\\"\"\n    ]\n  }\n}\n```",
+      "starter_code": "    resto = total % 60\ndef duracao_playlist(musicas):\n    for segundos in musicas:\n    return f\"{minutos}:{resto:02d}\"\n        total += segundos\n    minutos = total // 60\n    total = 0\n",
+      "solution_code": "def duracao_playlist(musicas):\n    total = 0\n    for segundos in musicas:\n        total += segundos\n    minutos = total // 60\n    resto = total % 60\n    return f\"{minutos}:{resto:02d}\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Primeiro some tudo; só depois divida em minutos e segundos."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`minutos` e `resto` são calculados depois do `for`, com 4 espaços."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`f\"{minutos}:{resto:02d}\"` completa com zero à esquerda."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas músicas",
+          "expression": "duracao_playlist([180, 200])",
+          "expected": "6:20"
+        },
+        {
+          "id": "t2",
+          "label": "Exatamente um minuto",
+          "expression": "duracao_playlist([59, 1])",
+          "expected": "1:00"
+        },
+        {
+          "id": "t3",
+          "label": "Playlist vazia",
+          "expression": "duracao_playlist([])",
+          "expected": "0:00"
+        },
+        {
+          "id": "t4",
+          "label": "Uma hora",
+          "expression": "duracao_playlist([3600])",
+          "expected": "60:00"
+        }
+      ],
+      "concepts": [
+        "laços",
+        "aritmética",
+        "f-strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

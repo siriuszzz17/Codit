@@ -1,247 +1,248 @@
 {
   "slug": "fundamentos-python",
   "title": "Python: primeiros passos",
-  "description": "Comece por aqui se nunca programou em Python: variáveis, condicionais, listas e dicionários em 4 lições curtas. Depois, siga para Python na prática.",
+  "description": "Etiquetas de confeitaria, bateria do celular, carrinho de compras e a fila da feira: variáveis, f-strings, condicionais, listas e dicionários em quatro desafios curtos.",
   "category": "programming",
   "level": "beginner",
   "difficulty": "beginner",
   "language": "python",
-  "estimated_minutes": 45,
+  "estimated_minutes": 32,
   "order_index": 2,
   "is_published": true,
   "lessons": [
     {
       "slug": "py-variaveis-e-fstrings",
-      "title": "Variáveis e f-strings em Python",
-      "summary": "Formate mensagens limpas com strip() e f-strings.",
-      "content_md": "### Desafio\nImplemente a função `saudar(nome)` que remove espaços extras com `.strip()` e retorna `\"Olá, <nome>!\"`.\n\nSe `nome` vier vazio ou apenas com espaços, retorne `\"Olá, estudante!\"`.",
-      "starter_code": "def saudar(nome: str) -> str:\n    # Remova espaços extras e use f-string\n    return \"\"\n",
-      "solution_code": "def saudar(nome: str) -> str:\n    limpo = str(nome or \"\").strip()\n    if not limpo:\n        return \"Olá, estudante!\"\n    return f\"Olá, {limpo}!\"\n",
+      "title": "Etiquetas da confeitaria",
+      "summary": "Monte textos com f-strings.",
+      "content_md": "### Desafio\nA confeitaria da Dona Rosa imprime uma etiqueta para cada bolo. Complete a f-string de `etiqueta_bolo` com os blocos certos.\n\n### Regras\n- `etiqueta_bolo(\"cenoura\", 8)` devolve `\"Bolo de cenoura (8 fatias)\"`.\n- Dentro de uma f-string, variáveis ficam entre chaves: `{nome}`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"Com a etiqueta certa, o bolo sai do forno.\",\n    \"success\": \"Etiqueta impressa e bolo no ponto!\",\n    \"fail\": \"A etiqueta saiu torta e o bolo solou.\"\n  },\n  \"blocks\": {\n    \"template\": \"def etiqueta_bolo(sabor, fatias):\\n    return f\\\"Bolo de {{0}} ({{1}} fatias)\\\"\\n\",\n    \"chips\": [\n      \"{sabor}\",\n      \"{fatias}\",\n      \"sabor\",\n      \"{bolo}\",\n      \"fatias\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha o sabor e as fatias.\",\n    \"expression\": \"etiqueta_bolo({{sabor}}, {{fatias}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"sabor\",\n        \"label\": \"Sabor\",\n        \"options\": [\n          {\n            \"label\": \"Cenoura\",\n            \"value\": \"cenoura\"\n          },\n          {\n            \"label\": \"Chocolate\",\n            \"value\": \"chocolate\"\n          },\n          {\n            \"label\": \"Fubá\",\n            \"value\": \"fubá\"\n          }\n        ]\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"fatias\",\n        \"label\": \"Fatias\",\n        \"min\": 1,\n        \"max\": 16,\n        \"step\": 1,\n        \"default\": 8\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def etiqueta_bolo(sabor, fatias):\n    return f\"Bolo de ___ (___ fatias)\"\n",
+      "solution_code": "def etiqueta_bolo(sabor, fatias):\n    return f\"Bolo de {sabor} ({fatias} fatias)\"\n",
       "language": "python",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 50,
+      "estimated_minutes": 6,
+      "xp_reward": 20,
       "hints": [
         {
-          "content": "Use `.strip()` para remover espaços no início e no fim da string.",
           "level": 1,
-          "title": "Limpeza de texto"
+          "title": "Conceito",
+          "content": "O `f` antes das aspas liga a troca de `{variavel}` pelo valor."
         },
         {
-          "content": "Depois do `.strip()`, verifique `if not limpo:` para retornar a saudação padrão.",
           "level": 2,
-          "title": "Caso vazio"
+          "title": "Pista",
+          "content": "Sem as chaves, o Python escreve a palavra literal, não o valor."
         },
         {
-          "content": "Combine `limpo = str(nome or \"\").strip()` com `f\"Olá, {limpo}!\"`.",
           "level": 3,
-          "title": "Estrutura da função"
+          "title": "Quase lá",
+          "content": "`f\"Bolo de {sabor} ({fatias} fatias)\"`"
         }
       ],
       "test_cases": [
         {
-          "expected": "Olá, Ana!",
-          "expression": "saudar(\"Ana\")",
-          "id": "py1-c1",
-          "label": "Nome simples"
+          "id": "t1",
+          "label": "Bolo de cenoura",
+          "expression": "etiqueta_bolo(\"cenoura\", 8)",
+          "expected": "Bolo de cenoura (8 fatias)"
         },
         {
-          "expected": "Olá, Lucas!",
-          "expression": "saudar(\"  Lucas  \")",
-          "id": "py1-c2",
-          "label": "Remove espaços extras"
-        },
-        {
-          "expected": "Olá, estudante!",
-          "expression": "saudar(\"   \")",
-          "id": "py1-c3",
-          "label": "String vazia"
+          "id": "t2",
+          "label": "Bolo de chocolate",
+          "expression": "etiqueta_bolo(\"chocolate\", 12)",
+          "expected": "Bolo de chocolate (12 fatias)"
         }
       ],
       "concepts": [
-        "condicionais",
-        "strings"
+        "variáveis",
+        "f-strings"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "py-condicionais-nota",
-      "title": "Condicionais e classificação de nota",
-      "summary": "Classifique médias escolares com if, elif e else.",
-      "content_md": "### Desafio\nImplemente `classificar_nota(nota)`:\n- `nota >= 7`: retorna `\"Aprovado\"`\n- `nota >= 5`: retorna `\"Recuperação\"`\n- menor que 5: retorna `\"Reprovado\"`",
-      "starter_code": "def classificar_nota(nota: float) -> str:\n    # Use if / elif / else\n    return \"\"\n",
-      "solution_code": "def classificar_nota(nota: float) -> str:\n    if nota >= 7:\n        return \"Aprovado\"\n    if nota >= 5:\n        return \"Recuperação\"\n    return \"Reprovado\"\n",
+      "title": "Bateria do celular",
+      "summary": "Classifique um valor em três faixas com `if`, `elif` e `else`.",
+      "content_md": "### Desafio\nO celular avisa o que fazer de acordo com a bateria. Escreva `status_bateria(porcentagem)`.\n\n### Regras\n- 50% ou mais: `\"ok\"`.\n- De 20% até 49%: `\"economia\"`.\n- Abaixo de 20%: `\"carregar\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A bateria acende a lâmpada quando a função responde \\\"ok\\\".\",\n    \"success\": \"Bateria monitorada direitinho!\",\n    \"fail\": \"A lâmpada falhou: alguma faixa ficou errada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Mexa na carga da bateria.\",\n    \"expression\": \"status_bateria({{carga}})\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"ok\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"carga\",\n        \"label\": \"Bateria (%)\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 1,\n        \"default\": 35\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def status_bateria(porcentagem):\n    # use if, elif e else\n    return \"\"\n",
+      "solution_code": "def status_bateria(porcentagem):\n    if porcentagem >= 50:\n        return \"ok\"\n    elif porcentagem >= 20:\n        return \"economia\"\n    else:\n        return \"carregar\"\n",
       "language": "python",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 60,
+      "estimated_minutes": 8,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Teste primeiro o maior limite (`>= 7`) antes de testar `>= 5`.",
           "level": 1,
-          "title": "Ordem das condições"
+          "title": "Conceito",
+          "content": "Teste do maior limite para o menor."
         },
         {
-          "content": "Se não entrou em `>= 7`, basta testar `elif nota >= 5:`.",
           "level": 2,
-          "title": "Faixa intermediária"
+          "title": "Pista",
+          "content": "`elif porcentagem >= 20` só roda quando a bateria não passou de 50."
         },
         {
-          "content": "Qualquer valor abaixo de 5 retorna `\"Reprovado\"`.",
           "level": 3,
-          "title": "Retorno final"
+          "title": "Quase lá",
+          "content": "if >= 50: ok / elif >= 20: economia / else: carregar"
         }
       ],
       "test_cases": [
         {
-          "expected": "Aprovado",
-          "expression": "classificar_nota(8.5)",
-          "id": "py2-c1",
-          "label": "Nota 8.5 aprovada"
+          "id": "t1",
+          "label": "90%: ok",
+          "expression": "status_bateria(90)",
+          "expected": "ok"
         },
         {
-          "expected": "Aprovado",
-          "expression": "classificar_nota(7.0)",
-          "id": "py2-c2",
-          "label": "Nota 7.0 no limite"
+          "id": "t2",
+          "label": "50%: ok (limite)",
+          "expression": "status_bateria(50)",
+          "expected": "ok"
         },
         {
-          "expected": "Recuperação",
-          "expression": "classificar_nota(5.5)",
-          "id": "py2-c3",
-          "label": "Nota 5.5 em recuperação"
+          "id": "t3",
+          "label": "49%: economia",
+          "expression": "status_bateria(49)",
+          "expected": "economia"
         },
         {
-          "expected": "Reprovado",
-          "expression": "classificar_nota(3.0)",
-          "id": "py2-c4",
-          "label": "Nota 3.0 reprovada"
+          "id": "t4",
+          "label": "20%: economia (limite)",
+          "expression": "status_bateria(20)",
+          "expected": "economia"
+        },
+        {
+          "id": "t5",
+          "label": "5%: carregar",
+          "expression": "status_bateria(5)",
+          "expected": "carregar"
         }
       ],
       "concepts": [
         "condicionais",
-        "objetos"
+        "elif"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "py-listas-e-somas",
-      "title": "Listas e filtragem de pares",
-      "summary": "Some apenas os números pares de uma lista usando list comprehension ou laço for.",
-      "content_md": "### Desafio\nCrie `somar_pares(numeros)` que recebe uma lista de inteiros e retorna a soma apenas dos números pares.\n\nSe a lista estiver vazia, retorne `0`.",
-      "starter_code": "def somar_pares(numeros: list[int]) -> int:\n    # Retorne a soma dos valores pares\n    return 0\n",
-      "solution_code": "def somar_pares(numeros: list[int]) -> int:\n    return sum(n for n in numeros if n % 2 == 0)\n",
+      "title": "Carrinho com cupom",
+      "summary": "Some uma lista e aplique um desconto.",
+      "content_md": "### Desafio\nO carrinho do mercado online soma os preços e aplica o cupom de desconto (em porcentagem). Escreva `total_compras(precos, cupom)`.\n\n### Regras\n- Some todos os preços da lista.\n- Aplique o desconto: com cupom 10, o total cai 10%.\n- Arredonde para 2 casas com `round(valor, 2)`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A caixa mostra o total que a sua função calcular.\",\n    \"success\": \"Compra fechada com o desconto certo!\",\n    \"fail\": \"A caixa apitou: o total não confere.\"\n  }\n}\n```",
+      "starter_code": "def total_compras(precos, cupom):\n    # dica: sum(lista) soma todos os itens\n    return 0\n",
+      "solution_code": "def total_compras(precos, cupom):\n    soma = sum(precos)\n    desconto = soma * cupom / 100\n    return round(soma - desconto, 2)\n",
       "language": "python",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 70,
+      "estimated_minutes": 8,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Um número é par quando `n % 2 == 0`.",
           "level": 1,
-          "title": "Operador módulo"
+          "title": "Conceito",
+          "content": "`sum([1, 2, 3])` devolve 6."
         },
         {
-          "content": "Em Python você pode passar uma expressão geradora direto para `sum(...)`.",
           "level": 2,
-          "title": "Função sum()"
+          "title": "Pista",
+          "content": "O desconto é `soma * cupom / 100`."
         },
         {
-          "content": "Use `sum(n for n in numeros if n % 2 == 0)`.",
           "level": 3,
-          "title": "Expressão completa"
+          "title": "Quase lá",
+          "content": "`return round(soma - soma * cupom / 100, 2)`"
         }
       ],
       "test_cases": [
         {
-          "expected": 12,
-          "expression": "somar_pares([1, 2, 3, 4, 5, 6])",
-          "id": "py3-c1",
-          "label": "Lista mista"
+          "id": "t1",
+          "label": "Sem cupom",
+          "expression": "total_compras([10, 20, 30], 0)",
+          "expected": 60
         },
         {
-          "expected": 0,
-          "expression": "somar_pares([1, 3, 5])",
-          "id": "py3-c2",
-          "label": "Apenas ímpares"
+          "id": "t2",
+          "label": "Cupom de 10%",
+          "expression": "total_compras([10, 20, 30], 10)",
+          "expected": 54
         },
         {
-          "expected": 0,
-          "expression": "somar_pares([])",
-          "id": "py3-c3",
-          "label": "Lista vazia"
+          "id": "t3",
+          "label": "Carrinho vazio",
+          "expression": "total_compras([], 50)",
+          "expected": 0
+        },
+        {
+          "id": "t4",
+          "label": "Centavos com 15%",
+          "expression": "total_compras([19.9, 5.5], 15)",
+          "expected": 21.59
         }
       ],
       "concepts": [
-        "condicionais",
-        "lacos",
         "listas",
-        "matematica"
+        "aritmética"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "py-dicionarios-contagem",
-      "title": "Dicionários e frequência de palavras",
-      "summary": "Conte quantas vezes cada palavra aparece em uma lista normalizada em minúsculas.",
-      "content_md": "### Desafio\nImplemente `contar_palavras(palavras)` recebendo uma lista de strings e retornando um dicionário com a contagem de cada palavra em minúsculas (`.lower()`).",
-      "starter_code": "def contar_palavras(palavras: list[str]) -> dict[str, int]:\n    contagem = {}\n    return contagem\n",
-      "solution_code": "def contar_palavras(palavras: list[str]) -> dict[str, int]:\n    contagem = {}\n    for palavra in palavras:\n        chave = palavra.strip().lower()\n        if not chave:\n            continue\n        contagem[chave] = contagem.get(chave, 0) + 1\n    return contagem\n",
+      "title": "Fila da feira",
+      "summary": "Conte itens com um dicionário.",
+      "content_md": "### Desafio\nA esteira da feira passa as frutas uma a uma. Conte quantas vieram de cada tipo com `contar_frutas(cesta)`.\n\n### Regras\n- `cesta` é uma lista de nomes, como `[\"maçã\", \"banana\", \"maçã\"]`.\n- Devolva um dicionário: `{\"maçã\": 2, \"banana\": 1}`.\n- Cesta vazia devolve `{}`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"As caixas vão para o cesto quando a contagem bate.\",\n    \"success\": \"Tudo contado e separado!\",\n    \"fail\": \"Uma caixa caiu da esteira: a contagem errou.\"\n  }\n}\n```",
+      "starter_code": "def contar_frutas(cesta):\n    contagem = {}\n    # para cada fruta, some 1 no dicionário\n    return contagem\n",
+      "solution_code": "def contar_frutas(cesta):\n    contagem = {}\n    for fruta in cesta:\n        contagem[fruta] = contagem.get(fruta, 0) + 1\n    return contagem\n",
       "language": "python",
       "difficulty": "beginner",
       "estimated_minutes": 10,
-      "xp_reward": 80,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "Converta cada item com `.strip().lower()` antes de usar como chave.",
           "level": 1,
-          "title": "Normalização"
+          "title": "Conceito",
+          "content": "`dicionario.get(chave, 0)` devolve 0 quando a chave ainda não existe."
         },
         {
-          "content": "Use `contagem.get(chave, 0) + 1` para evitar `KeyError`.",
           "level": 2,
-          "title": "Acumulador seguro"
+          "title": "Pista",
+          "content": "Dentro do `for`, faça `contagem[fruta] = contagem.get(fruta, 0) + 1`."
         },
         {
-          "content": "Se `not chave`, use `continue` para não contar strings vazias.",
           "level": 3,
-          "title": "Ignorando vazios"
+          "title": "Quase lá",
+          "content": "Percorra a cesta, atualize a contagem e devolva o dicionário."
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Duas maçãs e uma banana",
+          "expression": "contar_frutas([\"maçã\", \"banana\", \"maçã\"])",
           "expected": {
-            "codit": 1,
-            "python": 2
-          },
-          "expression": "contar_palavras([\"Python\", \"python\", \"Codit\"])",
-          "id": "py4-c1",
-          "label": "Contagem case-insensitive"
+            "maçã": 2,
+            "banana": 1
+          }
         },
         {
-          "expected": {},
-          "expression": "contar_palavras([])",
-          "id": "py4-c2",
-          "label": "Lista vazia"
+          "id": "t2",
+          "label": "Uma uva",
+          "expression": "contar_frutas([\"uva\"])",
+          "expected": {
+            "uva": 1
+          }
         },
         {
-          "expected": {
-            "ai": 2
-          },
-          "expression": "contar_palavras([\" AI \", \"ai\", \"  \"])",
-          "id": "py4-c3",
-          "label": "Ignora espaços"
+          "id": "t3",
+          "label": "Cesta vazia",
+          "expression": "contar_frutas([])",
+          "expected": {}
         }
       ],
       "concepts": [
-        "condicionais",
-        "lacos",
-        "listas",
-        "objetos",
-        "strings"
+        "dicionários",
+        "laços"
       ],
       "assertions_json": [],
       "is_published": true

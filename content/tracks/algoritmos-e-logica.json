@@ -1,512 +1,517 @@
 {
   "slug": "algoritmos-e-logica",
   "title": "Algoritmos e Lógica",
-  "description": "Os clássicos de entrevista e de olimpíada: FizzBuzz, primos, busca binária, ordenação, pilhas e memoização em 8 desafios.",
+  "description": "Algoritmos clássicos com cara de problema real: comandos do robô, cofre de primos, busca na estante, esteira de caixas, nomes de bandas, coelhos de Fibonacci, sequência de treinos e expressões balanceadas.",
   "category": "programming",
-  "level": "beginner",
+  "level": "intermediate",
   "difficulty": "intermediate",
   "language": "javascript",
-  "estimated_minutes": 120,
+  "estimated_minutes": 86,
   "order_index": 40,
   "is_published": true,
   "lessons": [
     {
       "slug": "alg-fizzbuzz",
-      "title": "FizzBuzz",
-      "summary": "O aquecimento mais famoso das entrevistas de programação.",
-      "content_md": "### Desafio\nImplemente `fizzBuzz(n)` que retorna um array de textos de `1` até `n`:\n- múltiplos de 3 viram `\"Fizz\"`;\n- múltiplos de 5 viram `\"Buzz\"`;\n- múltiplos de 3 e 5 viram `\"FizzBuzz\"`;\n- os demais viram o próprio número como texto.",
-      "starter_code": "function fizzBuzz(n) {\n  const saida = [];\n  // Percorra de 1 até n\n  return saida;\n}\n",
-      "solution_code": "function fizzBuzz(n) {\n  const saida = [];\n  for (let i = 1; i <= n; i += 1) {\n    if (i % 15 === 0) saida.push(\"FizzBuzz\");\n    else if (i % 3 === 0) saida.push(\"Fizz\");\n    else if (i % 5 === 0) saida.push(\"Buzz\");\n    else saida.push(String(i));\n  }\n  return saida;\n}\n",
+      "title": "Bip, Bop, BipBop",
+      "summary": "O clássico FizzBuzz com um robô.",
+      "content_md": "### Desafio\nO robô de brinquedo recebe números. Ele faz **Bip** nos múltiplos de 3, **Bop** nos múltiplos de 5 e **BipBop** nos múltiplos dos dois. Nos outros, só repete o número.\n\n### Regras\n- Devolva sempre um texto (`String(n)` nos outros casos).\n- Confira o caso dos dois múltiplos primeiro.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"Mande números para o robô no laboratório.\",\n    \"success\": \"Comandos certos! O robô chegou na base.\",\n    \"fail\": \"O robô entendeu errado e bateu na caixa.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha um número.\",\n    \"expression\": \"comandoDoRobo({{n}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"n\",\n        \"label\": \"Número\",\n        \"min\": 1,\n        \"max\": 60,\n        \"step\": 1,\n        \"default\": 15\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function comandoDoRobo(n) {\n  return String(n);\n}\n",
+      "solution_code": "function comandoDoRobo(n) {\n  if (n % 15 === 0) return \"BipBop\";\n  if (n % 3 === 0) return \"Bip\";\n  if (n % 5 === 0) return \"Bop\";\n  return String(n);\n}\n",
       "language": "javascript",
-      "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 60,
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "O operador % devolve o resto da divisão: i % 3 === 0 significa múltiplo de 3.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`n % 3 === 0` diz se `n` é múltiplo de 3."
         },
         {
-          "content": "Teste primeiro o caso de 3 e 5 juntos (múltiplo de 15), senão ele nunca acontece.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Múltiplo de 3 e de 5 é múltiplo de 15."
         },
         {
-          "content": "for de 1 a n; if i % 15 → FizzBuzz; else if i % 3 → Fizz; else if i % 5 → Buzz; else String(i).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Teste 15, depois 3, depois 5."
         }
       ],
       "test_cases": [
         {
-          "expected": [
-            "1",
-            "2",
-            "Fizz",
-            "4",
-            "Buzz"
-          ],
-          "expression": "fizzBuzz(5)",
-          "id": "c1",
-          "label": "Até 5"
+          "id": "t1",
+          "label": "Múltiplo de 3",
+          "expression": "comandoDoRobo(9)",
+          "expected": "Bip"
         },
         {
-          "expected": [
-            "13",
-            "14",
-            "FizzBuzz"
-          ],
-          "expression": "fizzBuzz(15).slice(-3)",
-          "id": "c2",
-          "label": "Chega ao 15"
+          "id": "t2",
+          "label": "Múltiplo de 5",
+          "expression": "comandoDoRobo(10)",
+          "expected": "Bop"
         },
         {
-          "expected": [],
-          "expression": "fizzBuzz(0)",
-          "id": "c3",
-          "label": "Zero itens"
+          "id": "t3",
+          "label": "Múltiplo de 3 e 5",
+          "expression": "comandoDoRobo(30)",
+          "expected": "BipBop"
+        },
+        {
+          "id": "t4",
+          "label": "Nenhum dos dois",
+          "expression": "comandoDoRobo(7)",
+          "expected": "7"
         }
       ],
       "concepts": [
-        "lacos",
         "condicionais",
-        "matematica"
+        "módulo"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "alg-numeros-primos",
-      "title": "Números primos até N",
-      "summary": "Liste os primos com um teste que pare cedo.",
-      "content_md": "### Desafio\nImplemente `primosAte(n)` que retorna, em ordem crescente, todos os números primos menores ou iguais a `n`.\n\n### Lembrete\nUm primo é maior que 1 e só é divisível por 1 e por ele mesmo. Basta testar divisores até a raiz quadrada.",
-      "starter_code": "function primosAte(n) {\n  // Teste cada número de 2 até n\n}\n",
-      "solution_code": "function primosAte(n) {\n  const primos = [];\n  for (let candidato = 2; candidato <= n; candidato += 1) {\n    let primo = true;\n    for (let d = 2; d * d <= candidato; d += 1) {\n      if (candidato % d === 0) {\n        primo = false;\n        break;\n      }\n    }\n    if (primo) primos.push(candidato);\n  }\n  return primos;\n}\n",
+      "title": "O cofre dos primos",
+      "summary": "Teste se um número é primo de forma eficiente.",
+      "content_md": "### Desafio\nO cofre do museu só gira em números primos. Escreva `ehPrimo(n)`.\n\n### Regras\n- Primo: maior que 1 e divisível só por 1 e por ele mesmo.\n- Basta testar divisores até a raiz quadrada de `n`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"Gire o número no laboratório e veja se o cofre abre.\",\n    \"success\": \"O cofre reconheceu todos os primos!\",\n    \"fail\": \"O cofre abriu com o número errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha um número.\",\n    \"expression\": \"ehPrimo({{n}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"n\",\n        \"label\": \"Número\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 1,\n        \"default\": 13\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function ehPrimo(n) {\n  return false;\n}\n",
+      "solution_code": "function ehPrimo(n) {\n  if (n < 2) return false;\n  for (let d = 2; d * d <= n; d += 1) {\n    if (n % d === 0) return false;\n  }\n  return true;\n}\n",
       "language": "javascript",
       "difficulty": "intermediate",
       "estimated_minutes": 10,
-      "xp_reward": 90,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "Se um número tem um divisor maior que a raiz, ele também tem um menor. Testar até a raiz basta.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Se `n` tem um divisor maior que a raiz, também tem um menor."
         },
         {
-          "content": "Para cada candidato, procure d com d * d <= candidato e candidato % d === 0.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`for (let d = 2; d * d <= n; d++)`"
         },
         {
-          "content": "Dois laços: o de fora percorre candidatos, o de dentro procura divisor e para no primeiro (break).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Achou divisor? `return false`. Terminou o laço? `return true`."
         }
       ],
       "test_cases": [
         {
-          "expected": [
-            2,
-            3,
-            5,
-            7,
-            11,
-            13,
-            17,
-            19
-          ],
-          "expression": "primosAte(20)",
-          "id": "c1",
-          "label": "Até 20"
+          "id": "t1",
+          "label": "2 é primo",
+          "expression": "ehPrimo(2)",
+          "expected": true
         },
         {
-          "expected": [],
-          "expression": "primosAte(1)",
-          "id": "c2",
-          "label": "Nenhum primo"
+          "id": "t2",
+          "label": "97 é primo",
+          "expression": "ehPrimo(97)",
+          "expected": true
         },
         {
-          "expected": 29,
-          "expression": "primosAte(29).at(-1)",
-          "id": "c3",
-          "label": "Inclui o próprio N"
+          "id": "t3",
+          "label": "1 não é primo",
+          "expression": "ehPrimo(1)",
+          "expected": false
         },
         {
-          "expected": 168,
-          "expression": "primosAte(1000).length",
-          "id": "c4",
-          "label": "Quantidade até 1000"
+          "id": "t4",
+          "label": "91 = 7 × 13",
+          "expression": "ehPrimo(91)",
+          "expected": false
+        },
+        {
+          "id": "t5",
+          "label": "0 não é primo",
+          "expression": "ehPrimo(0)",
+          "expected": false
         }
       ],
       "concepts": [
-        "lacos",
-        "matematica"
+        "laços",
+        "matemática"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "alg-busca-binaria",
-      "title": "Busca binária",
-      "summary": "Encontre um valor numa lista ordenada cortando o problema pela metade.",
-      "content_md": "### Desafio\nImplemente `buscaBinaria(lista, alvo)` que recebe um array de números **em ordem crescente** e retorna o índice do `alvo`, ou `-1` se ele não existir.\n\n### Regras\n- Não use `indexOf`, `includes` nem `find`: compare com o meio e descarte metade a cada passo.",
-      "starter_code": "function buscaBinaria(lista, alvo) {\n  let inicio = 0;\n  let fim = lista.length - 1;\n  // Enquanto houver intervalo, olhe o meio\n  return -1;\n}\n",
-      "solution_code": "function buscaBinaria(lista, alvo) {\n  let inicio = 0;\n  let fim = lista.length - 1;\n  while (inicio <= fim) {\n    const meio = Math.floor((inicio + fim) / 2);\n    if (lista[meio] === alvo) return meio;\n    if (lista[meio] < alvo) inicio = meio + 1;\n    else fim = meio - 1;\n  }\n  return -1;\n}\n",
+      "title": "Achar o livro na estante",
+      "summary": "Monte a busca binária linha a linha.",
+      "content_md": "### Desafio\nA estante da biblioteca está em ordem alfabética. Em vez de olhar livro por livro, abra no meio e descarte a metade errada. Monte a busca binária.\n\n### Regras\n- Devolva a posição do livro, ou `-1` se não existir.\n- A estante já está ordenada.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô bibliotecário anda pela estante.\",\n    \"success\": \"Livro encontrado em poucos passos!\",\n    \"fail\": \"O robô se perdeu entre as prateleiras.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"function buscarLivro(estante, alvo) {\",\n      \"  let inicio = 0;\",\n      \"  let fim = estante.length - 1;\",\n      \"  while (inicio <= fim) {\",\n      \"    const meio = Math.floor((inicio + fim) / 2);\",\n      \"    if (estante[meio] === alvo) return meio;\",\n      \"    if (estante[meio] < alvo) inicio = meio + 1;\",\n      \"    else fim = meio - 1;\",\n      \"  }\",\n      \"  return -1;\",\n      \"}\"\n    ]\n  }\n}\n```",
+      "starter_code": "  while (inicio <= fim) {\n    if (estante[meio] === alvo) return meio;\n  return -1;\n    else fim = meio - 1;\n  }\nfunction buscarLivro(estante, alvo) {\n    const meio = Math.floor((inicio + fim) / 2);\n  let fim = estante.length - 1;\n}\n    if (estante[meio] < alvo) inicio = meio + 1;\n  let inicio = 0;\n",
+      "solution_code": "function buscarLivro(estante, alvo) {\n  let inicio = 0;\n  let fim = estante.length - 1;\n  while (inicio <= fim) {\n    const meio = Math.floor((inicio + fim) / 2);\n    if (estante[meio] === alvo) return meio;\n    if (estante[meio] < alvo) inicio = meio + 1;\n    else fim = meio - 1;\n  }\n  return -1;\n}\n",
       "language": "javascript",
       "difficulty": "intermediate",
       "estimated_minutes": 10,
-      "xp_reward": 100,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "Numa lista ordenada, comparar com o elemento do meio diz em qual metade o alvo está.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "A cada passo a busca descarta metade da estante."
         },
         {
-          "content": "while (inicio <= fim) { meio = Math.floor((inicio + fim) / 2); ... }",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`meio` é calculado dentro do `while`, antes dos `if`."
         },
         {
-          "content": "Se lista[meio] < alvo, inicio = meio + 1; se for maior, fim = meio - 1; se for igual, retorne meio.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "O `else fim = meio - 1;` fica logo depois do `if` do `inicio`."
         }
       ],
       "test_cases": [
         {
-          "expected": 3,
-          "expression": "buscaBinaria([1, 3, 5, 7, 9], 7)",
-          "id": "c1",
-          "label": "Encontra no meio"
+          "id": "t1",
+          "label": "Caio na posição 2",
+          "expression": "buscarLivro([\"Ana\", \"Bia\", \"Caio\", \"Duda\"], \"Caio\")",
+          "expected": 2
         },
         {
-          "expected": 0,
-          "expression": "buscaBinaria([2, 4, 6], 2)",
-          "id": "c2",
-          "label": "Primeiro elemento"
+          "id": "t2",
+          "label": "Número 7",
+          "expression": "buscarLivro([1, 3, 5, 7, 9], 7)",
+          "expected": 3
         },
         {
-          "expected": -1,
-          "expression": "buscaBinaria([2, 4, 6], 5)",
-          "id": "c3",
-          "label": "Valor ausente"
+          "id": "t3",
+          "label": "Não está na estante",
+          "expression": "buscarLivro([1, 3, 5], 4)",
+          "expected": -1
         },
         {
-          "expected": -1,
-          "expression": "buscaBinaria([], 1)",
-          "id": "c4",
-          "label": "Lista vazia"
+          "id": "t4",
+          "label": "Estante vazia",
+          "expression": "buscarLivro([], 1)",
+          "expected": -1
         }
       ],
       "concepts": [
-        "lacos",
-        "listas"
+        "busca binária",
+        "laços"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "alg-ordenacao-bolha",
-      "title": "Ordenação por bolha",
-      "summary": "Ordene uma lista trocando vizinhos fora de ordem.",
-      "content_md": "### Desafio\nImplemente `ordenar(lista)` que retorna **um novo array** em ordem crescente usando o algoritmo da bolha (bubble sort).\n\n### Regras\n- Não use `.sort()`.\n- Não altere o array recebido: copie antes com `[...lista]`.",
-      "starter_code": "function ordenar(lista) {\n  const copia = [...lista];\n  // Compare vizinhos e troque quando estiverem fora de ordem\n  return copia;\n}\n",
-      "solution_code": "function ordenar(lista) {\n  const copia = [...lista];\n  for (let fim = copia.length - 1; fim > 0; fim -= 1) {\n    let trocou = false;\n    for (let i = 0; i < fim; i += 1) {\n      if (copia[i] > copia[i + 1]) {\n        [copia[i], copia[i + 1]] = [copia[i + 1], copia[i]];\n        trocou = true;\n      }\n    }\n    if (!trocou) break;\n  }\n  return copia;\n}\n",
+      "title": "Esteira de caixas",
+      "summary": "Ordene com bubble sort, sem usar `.sort()`.",
+      "content_md": "### Desafio\nA esteira do armazém compara caixas vizinhas e troca as que estão fora de ordem, várias vezes, até tudo ficar do mais leve ao mais pesado. Escreva `ordenarCaixas(pesos)`.\n\n### Regras\n- Não use `.sort()`.\n- Devolva um array novo; não mexa no original.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"As caixas descem para o cesto em ordem.\",\n    \"success\": \"Caixas em ordem, do mais leve ao mais pesado!\",\n    \"fail\": \"Uma caixa pesada caiu da esteira.\"\n  }\n}\n```",
+      "starter_code": "function ordenarCaixas(pesos) {\n  const caixas = [...pesos];\n  return caixas;\n}\n",
+      "solution_code": "function ordenarCaixas(pesos) {\n  const caixas = [...pesos];\n  for (let i = 0; i < caixas.length - 1; i += 1) {\n    for (let j = 0; j < caixas.length - 1 - i; j += 1) {\n      if (caixas[j] > caixas[j + 1]) {\n        const temp = caixas[j];\n        caixas[j] = caixas[j + 1];\n        caixas[j + 1] = temp;\n      }\n    }\n  }\n  return caixas;\n}\n",
       "language": "javascript",
       "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 100,
+      "estimated_minutes": 12,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "A cada passada, o maior valor ainda fora do lugar \"borbulha\" até o fim.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Depois de cada volta, a maior caixa já está no fim."
         },
         {
-          "content": "Dois laços: o externo encolhe o fim; o interno compara copia[i] com copia[i + 1].",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Dois `for`: o de fora conta as voltas, o de dentro compara vizinhos."
         },
         {
-          "content": "Troque com [a[i], a[i + 1]] = [a[i + 1], a[i]] e pare cedo se uma passada não trocou nada.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Troque `caixas[j]` e `caixas[j + 1]` quando o da esquerda for maior."
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Quatro caixas",
+          "expression": "ordenarCaixas([5, 1, 4, 2])",
           "expected": [
             1,
             2,
             4,
-            5,
-            8
-          ],
-          "expression": "ordenar([5, 1, 4, 2, 8])",
-          "id": "c1",
-          "label": "Ordena números"
+            5
+          ]
         },
         {
+          "id": "t2",
+          "label": "Pesos repetidos",
+          "expression": "ordenarCaixas([3, 3, 1])",
           "expected": [
-            -1,
-            0,
+            1,
             3,
             3
-          ],
-          "expression": "ordenar([3, -1, 3, 0])",
-          "id": "c2",
-          "label": "Com repetidos e negativos"
+          ]
         },
         {
+          "id": "t3",
+          "label": "Esteira vazia",
+          "expression": "ordenarCaixas([])",
+          "expected": []
+        },
+        {
+          "id": "t4",
+          "label": "O array original não muda",
+          "expression": "(() => { const original = [2, 1]; ordenarCaixas(original); return original; })()",
           "expected": [
             2,
             1
-          ],
-          "expression": "(() => { const l = [2, 1]; ordenar(l); return l; })()",
-          "id": "c3",
-          "label": "Não altera o original"
+          ]
         }
       ],
       "concepts": [
-        "lacos",
-        "listas"
+        "ordenação",
+        "laços aninhados"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "alg-anagramas",
-      "title": "Anagramas",
-      "summary": "Descubra se duas palavras usam exatamente as mesmas letras.",
-      "content_md": "### Desafio\nImplemente `saoAnagramas(a, b)` que retorna `true` quando os dois textos têm as mesmas letras na mesma quantidade.\n\n### Regras\n- Ignore maiúsculas/minúsculas e espaços.",
-      "starter_code": "function saoAnagramas(a, b) {\n  // Normalize e compare as letras\n}\n",
-      "solution_code": "function saoAnagramas(a, b) {\n  const chave = (texto) => texto.toLowerCase().replace(/\\s+/g, \"\").split(\"\").sort().join(\"\");\n  return chave(a) === chave(b);\n}\n",
+      "title": "Nomes de bandas",
+      "summary": "Compare letras ordenadas para achar anagramas.",
+      "content_md": "### Desafio\nA banda quer um nome que seja anagrama do nome antigo (as mesmas letras, em outra ordem). Escreva `saoAnagramas(a, b)`.\n\n### Regras\n- Ignore espaços e maiúsculas.\n- Textos iguais também contam como anagramas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"Teste nomes no laboratório: anagramas fazem o som tocar.\",\n    \"success\": \"Nome novo aprovado. A banda já está tocando!\",\n    \"fail\": \"Nome recusado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Compare dois nomes.\",\n    \"expression\": \"saoAnagramas({{a}}, {{b}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"a\",\n        \"label\": \"Nome antigo\",\n        \"default\": \"Roma\"\n      },\n      {\n        \"type\": \"text\",\n        \"id\": \"b\",\n        \"label\": \"Nome novo\",\n        \"default\": \"Amor\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function saoAnagramas(a, b) {\n  return false;\n}\n",
+      "solution_code": "function saoAnagramas(a, b) {\n  const chave = (texto) => texto.toLowerCase().replace(/\\s/g, \"\").split(\"\").sort().join(\"\");\n  return chave(a) === chave(b);\n}\n",
       "language": "javascript",
       "difficulty": "intermediate",
       "estimated_minutes": 10,
-      "xp_reward": 90,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "Duas palavras são anagramas se, com as letras ordenadas, ficam iguais.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Anagramas viram o mesmo texto quando as letras são ordenadas."
         },
         {
-          "content": "Crie uma função chave(texto): minúsculas, sem espaços, letras ordenadas.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`split(\"\").sort().join(\"\")` ordena as letras."
         },
         {
-          "content": "chave = t => t.toLowerCase().replace(/\\s+/g, \"\").split(\"\").sort().join(\"\"); compare chave(a) com chave(b).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Crie uma função de limpeza e compare os dois resultados."
         }
       ],
       "test_cases": [
         {
-          "expected": true,
+          "id": "t1",
+          "label": "Roma e amor",
           "expression": "saoAnagramas(\"Roma\", \"amor\")",
-          "id": "c1",
-          "label": "Roma e amor"
+          "expected": true
         },
         {
-          "expected": true,
-          "expression": "saoAnagramas(\"dormitory\", \"dirty room\")",
-          "id": "c2",
-          "label": "Com espaços"
+          "id": "t2",
+          "label": "Com espaços",
+          "expression": "saoAnagramas(\"A gentleman\", \"Elegant man\")",
+          "expected": true
         },
         {
-          "expected": false,
-          "expression": "saoAnagramas(\"casa\", \"saca\") && saoAnagramas(\"bola\", \"lobo\")",
-          "id": "c3",
-          "label": "Letras diferentes"
+          "id": "t3",
+          "label": "Letras diferentes",
+          "expression": "saoAnagramas(\"casa\", \"saco\")",
+          "expected": false
+        },
+        {
+          "id": "t4",
+          "label": "Mesmas letras, quantidades diferentes",
+          "expression": "saoAnagramas(\"aab\", \"abb\")",
+          "expected": false
         }
       ],
       "concepts": [
         "strings",
-        "objetos"
+        "ordenação"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "alg-fibonacci-memo",
-      "title": "Fibonacci com memoização",
-      "summary": "Torne uma recursão exponencial instantânea guardando resultados.",
-      "content_md": "### Desafio\nImplemente `fibonacci(n)` que retorna o n-ésimo número de Fibonacci (`fibonacci(0) = 0`, `fibonacci(1) = 1`).\n\n### Regra de desempenho\nO teste chama `fibonacci(50)`. A recursão ingênua leva minutos e estoura o tempo limite: guarde os valores já calculados (memoização) ou use um laço.",
-      "starter_code": "function fibonacci(n) {\n  if (n < 2) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2); // lento demais para n = 50\n}\n",
-      "solution_code": "function fibonacci(n, memo = new Map()) {\n  if (n < 2) return n;\n  if (memo.has(n)) return memo.get(n);\n  const valor = fibonacci(n - 1, memo) + fibonacci(n - 2, memo);\n  memo.set(n, valor);\n  return valor;\n}\n",
+      "title": "Coelhos de Fibonacci",
+      "summary": "Use memorização para não recalcular.",
+      "content_md": "### Desafio\nNum jardim, cada casal de coelhos gera um casal novo por mês a partir do segundo mês. O total segue Fibonacci: 1, 1, 2, 3, 5, 8... Escreva `coelhos(mes)`.\n\n### Regras\n- `coelhos(1)` e `coelhos(2)` valem 1.\n- Precisa responder `coelhos(70)` rápido: guarde os resultados já calculados.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"O jardim cresce com a população de coelhos.\",\n    \"success\": \"Jardim cheio de coelhos e calculado num piscar!\",\n    \"fail\": \"O cálculo travou e o jardim murchou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha o mês.\",\n    \"expression\": \"coelhos({{mes}})\",\n    \"output\": \"number\",\n    \"max\": 832040,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"mes\",\n        \"label\": \"Mês\",\n        \"min\": 1,\n        \"max\": 30,\n        \"step\": 1,\n        \"default\": 12\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function coelhos(mes) {\n  if (mes <= 2) return 1;\n  return coelhos(mes - 1) + coelhos(mes - 2);\n}\n",
+      "solution_code": "const memoria = new Map();\nfunction coelhos(mes) {\n  if (mes <= 2) return 1;\n  if (memoria.has(mes)) return memoria.get(mes);\n  const total = coelhos(mes - 1) + coelhos(mes - 2);\n  memoria.set(mes, total);\n  return total;\n}\n",
       "language": "javascript",
-      "difficulty": "advanced",
-      "estimated_minutes": 10,
-      "xp_reward": 130,
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
       "hints": [
         {
-          "content": "A versão ingênua recalcula os mesmos valores bilhões de vezes.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Sem memória, a mesma conta é refeita bilhões de vezes."
         },
         {
-          "content": "Guarde cada fibonacci(k) num Map e devolva do Map quando já existir.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Guarde cada resultado num `Map` e consulte antes de calcular."
         },
         {
-          "content": "fibonacci(n, memo = new Map()): se memo.has(n) retorne memo.get(n); senão calcule, memo.set(n, valor) e retorne.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`if (memoria.has(mes)) return memoria.get(mes);`"
         }
       ],
       "test_cases": [
         {
-          "expected": [
-            0,
-            1
-          ],
-          "expression": "[fibonacci(0), fibonacci(1)]",
-          "id": "c1",
-          "label": "Casos base"
+          "id": "t1",
+          "label": "Mês 1",
+          "expression": "coelhos(1)",
+          "expected": 1
         },
         {
-          "expected": 55,
-          "expression": "fibonacci(10)",
-          "id": "c2",
-          "label": "Décimo termo"
+          "id": "t2",
+          "label": "Mês 10",
+          "expression": "coelhos(10)",
+          "expected": 55
         },
         {
-          "expected": 12586269025,
-          "expression": "fibonacci(50)",
-          "id": "c3",
-          "label": "Rápido para n = 50"
+          "id": "t3",
+          "label": "Mês 70 (só com memorização)",
+          "expression": "coelhos(70)",
+          "expected": 190392490709135
         }
       ],
       "concepts": [
-        "recursao",
-        "matematica"
+        "recursão",
+        "memorização"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "alg-maior-sequencia",
-      "title": "Maior sequência crescente",
-      "summary": "Meça o maior trecho seguido em que os valores só sobem.",
-      "content_md": "### Desafio\nImplemente `maiorSequenciaCrescente(lista)` que retorna o tamanho do maior trecho **contíguo** em que cada valor é estritamente maior que o anterior.\n\n### Exemplos\n- `[1, 2, 3, 1, 2]` → `3`\n- `[5, 4, 3]` → `1`\n- `[]` → `0`",
-      "starter_code": "function maiorSequenciaCrescente(lista) {\n  // Conte o trecho atual e guarde o maior\n}\n",
-      "solution_code": "function maiorSequenciaCrescente(lista) {\n  if (lista.length === 0) return 0;\n  let atual = 1;\n  let maior = 1;\n  for (let i = 1; i < lista.length; i += 1) {\n    atual = lista[i] > lista[i - 1] ? atual + 1 : 1;\n    maior = Math.max(maior, atual);\n  }\n  return maior;\n}\n",
+      "title": "Sequência de treinos",
+      "summary": "Encontre a maior sequência seguida.",
+      "content_md": "### Desafio\nO app de corrida guarda `true` nos dias com treino e `false` nos dias sem. Qual foi a maior sequência de dias seguidos treinando?\n\n### Regras\n- Devolva o tamanho da maior sequência de `true` seguidos.\n- Sem treinos, devolva 0.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O coração bate firme quando a sequência estiver certa.\",\n    \"success\": \"Recorde calculado! Coração em forma.\",\n    \"fail\": \"O monitor perdeu a contagem.\"\n  }\n}\n```",
+      "starter_code": "function maiorSequencia(dias) {\n  return 0;\n}\n",
+      "solution_code": "function maiorSequencia(dias) {\n  let atual = 0;\n  let maior = 0;\n  for (const treinou of dias) {\n    atual = treinou ? atual + 1 : 0;\n    if (atual > maior) maior = atual;\n  }\n  return maior;\n}\n",
       "language": "javascript",
-      "difficulty": "advanced",
+      "difficulty": "intermediate",
       "estimated_minutes": 10,
-      "xp_reward": 120,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "Uma passada basta: carregue o tamanho do trecho atual e o recorde.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Guarde a sequência atual e a maior já vista."
         },
         {
-          "content": "Se lista[i] > lista[i - 1], o trecho cresce; senão, recomeça em 1.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Dia sem treino zera a sequência atual."
         },
         {
-          "content": "atual = lista[i] > lista[i - 1] ? atual + 1 : 1; maior = Math.max(maior, atual).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`atual = treinou ? atual + 1 : 0;`"
         }
       ],
       "test_cases": [
         {
-          "expected": 3,
-          "expression": "maiorSequenciaCrescente([1, 2, 3, 1, 2])",
-          "id": "c1",
-          "label": "Trecho no começo"
+          "id": "t1",
+          "label": "Três dias no fim",
+          "expression": "maiorSequencia([true, true, false, true, true, true])",
+          "expected": 3
         },
         {
-          "expected": 1,
-          "expression": "maiorSequenciaCrescente([5, 4, 3])",
-          "id": "c2",
-          "label": "Sempre caindo"
+          "id": "t2",
+          "label": "Nenhum treino",
+          "expression": "maiorSequencia([false, false])",
+          "expected": 0
         },
         {
-          "expected": 0,
-          "expression": "maiorSequenciaCrescente([])",
-          "id": "c3",
-          "label": "Lista vazia"
+          "id": "t3",
+          "label": "Um dia só",
+          "expression": "maiorSequencia([true])",
+          "expected": 1
         },
         {
-          "expected": 4,
-          "expression": "maiorSequenciaCrescente([1, 2, 2, 3, 4, 5])",
-          "id": "c4",
-          "label": "Iguais quebram o trecho"
+          "id": "t4",
+          "label": "Sem registros",
+          "expression": "maiorSequencia([])",
+          "expected": 0
         }
       ],
       "concepts": [
-        "lacos",
-        "listas"
+        "laços",
+        "acumulador"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "alg-validar-parenteses",
-      "title": "Parênteses balanceados",
-      "summary": "Use uma pilha para validar (), [] e {}.",
-      "content_md": "### Desafio\nImplemente `balanceado(texto)` que retorna `true` se todos os `()`, `[]` e `{}` do texto abrem e fecham na ordem certa.\n\n### Regras\n- Outros caracteres são ignorados.\n- `\"([)]\"` não é balanceado: a ordem de fechamento importa.",
-      "starter_code": "function balanceado(texto) {\n  const pilha = [];\n  // Empilhe aberturas, confira cada fechamento\n}\n",
-      "solution_code": "function balanceado(texto) {\n  const pares = { \")\": \"(\", \"]\": \"[\", \"}\": \"{\" };\n  const pilha = [];\n  for (const ch of texto) {\n    if (ch === \"(\" || ch === \"[\" || ch === \"{\") pilha.push(ch);\n    else if (ch in pares) {\n      if (pilha.pop() !== pares[ch]) return false;\n    }\n  }\n  return pilha.length === 0;\n}\n",
+      "title": "Ponte de parênteses",
+      "summary": "Use uma pilha para conferir aberturas e fechamentos.",
+      "content_md": "### Desafio\nA calculadora só aceita expressões balanceadas: cada `(`, `[` e `{` precisa fechar no lugar certo. Escreva `expressaoBalanceada(texto)`.\n\n### Regras\n- Outros caracteres são ignorados.\n- `\"([)]\"` não é balanceada: o `[` fecha depois do `)`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Cada teste aprovado coloca uma tábua na ponte.\",\n    \"success\": \"Ponte balanceada! O carro atravessou.\",\n    \"fail\": \"Uma tábua mal encaixada caiu no rio.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma expressão.\",\n    \"expression\": \"expressaoBalanceada({{texto}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"texto\",\n        \"label\": \"Expressão\",\n        \"default\": \"(2 + [3 * 4])\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function expressaoBalanceada(texto) {\n  const pilha = [];\n  return false;\n}\n",
+      "solution_code": "function expressaoBalanceada(texto) {\n  const pares = { \")\": \"(\", \"]\": \"[\", \"}\": \"{\" };\n  const pilha = [];\n  for (const c of texto) {\n    if (\"([{\".includes(c)) {\n      pilha.push(c);\n    } else if (c in pares) {\n      if (pilha.pop() !== pares[c]) return false;\n    }\n  }\n  return pilha.length === 0;\n}\n",
       "language": "javascript",
-      "difficulty": "advanced",
-      "estimated_minutes": 10,
-      "xp_reward": 130,
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 45,
       "hints": [
         {
-          "content": "Uma pilha devolve primeiro o último que entrou: exatamente a ordem em que os símbolos devem fechar.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Pilha: o último que entra é o primeiro que sai."
         },
         {
-          "content": "Ao ver um fechamento, o topo da pilha precisa ser a abertura correspondente.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Ao fechar, o topo da pilha tem que ser a abertura correspondente."
         },
         {
-          "content": "pares = {\")\":\"(\", \"]\":\"[\", \"}\":\"{\"}; push nas aberturas; no fechamento, if (pilha.pop() !== pares[ch]) return false; no fim, pilha vazia.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "No fim, a pilha precisa estar vazia."
         }
       ],
       "test_cases": [
         {
-          "expected": true,
-          "expression": "balanceado(\"{[()()]}\")",
-          "id": "c1",
-          "label": "Aninhado correto"
+          "id": "t1",
+          "label": "Balanceada",
+          "expression": "expressaoBalanceada(\"(2 + [3 * 4])\")",
+          "expected": true
         },
         {
-          "expected": false,
-          "expression": "balanceado(\"([)]\")",
-          "id": "c2",
-          "label": "Ordem errada"
+          "id": "t2",
+          "label": "Fecha na ordem errada",
+          "expression": "expressaoBalanceada(\"([)]\")",
+          "expected": false
         },
         {
-          "expected": false,
-          "expression": "balanceado(\"((\")",
-          "id": "c3",
-          "label": "Sobra abertura"
+          "id": "t3",
+          "label": "Faltou fechar",
+          "expression": "expressaoBalanceada(\"((\")",
+          "expected": false
         },
         {
-          "expected": true,
-          "expression": "balanceado(\"f(x) = [a + b] * {c}\")",
-          "id": "c4",
-          "label": "Ignora outros caracteres"
+          "id": "t4",
+          "label": "Fecha sem abrir",
+          "expression": "expressaoBalanceada(\"}\")",
+          "expected": false
+        },
+        {
+          "id": "t5",
+          "label": "Nada para conferir",
+          "expression": "expressaoBalanceada(\"sem parênteses\")",
+          "expected": true
         }
       ],
       "concepts": [
-        "strings",
-        "listas"
+        "pilhas",
+        "strings"
       ],
       "assertions_json": [],
       "is_published": true

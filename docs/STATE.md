@@ -1,12 +1,12 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.50`)
+## 1. Status de Build, Release & Qualidade (`v0.1.51`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.50` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.50"` / `versionCode 51`).
+- **Versão sincronizada em todas as plataformas:** `0.1.51` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.51"` / `versionCode 52`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.50_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 51`).
+  - Desktop Windows: `Codit_0.1.51_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 52`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as migrações).
@@ -158,4 +158,10 @@
   - Pyodide hospedado no próprio domínio só na web (`scripts/copy-pyodide.mjs` no `prebuild`, em `public/pyodide/`, ligado por `VERCEL=1` ou `CODIT_SELF_HOST_PYODIDE=1`), com o CDN como reserva. Testado num navegador real com o jsdelivr bloqueado. Tradução completa e divisão dos componentes grandes ficaram para depois, por decisão do usuário.
 - 2026-12-09: release `v0.1.48` (`versionCode 49`). Auditoria v0.1.47 completa (PR #29): UX da lição no celular, privacidade/termos 2026-12, opt-in de telemetria, axe-core, CSP de fonte única, JS inicial menor e conteúdo em `content/`.
 - 2026-12-09: release `v0.1.49` (`versionCode 50`). Tema natalino: neve discreta global, gorro no Octopy e favicon com gorro, com toggle em Aparência (padrão automático 1º dez–6 jan).
+- 2026-12-09: release `v0.1.51` (`versionCode 52`). Lições interativas.
+  - Cenas animadas, modos `blocks` (arrastar blocos) e `order` (ordenar linhas), e laboratório com controles.
+  - `content/tracks` foi reescrito, com os slugs mantidos: 10 trilhas e 93 lições.
+  - Trilhas novas: `logica-do-dia-a-dia`, `desafios-do-cotidiano` e `ciencia-e-natureza`.
+  - `npm run content:verify` roda as soluções e os testes.
+  - Conteúdo publicado com `npm run content:seed` depois do release. Detalhes em [[Frontend]] e `content/README.md`.
 - 2026-12-09: release `v0.1.50` (`versionCode 51`). Tema natalino ampliado: neve acumulada (`.codit-snowcap`) no compositor, banco de neve (`.codit-snowbank`) na tab bar mobile, pisca-pisca (`SeasonalGarland`) sob a barra superior e o cabeçalho da sidebar. Ícone nativo dinâmico: Android troca entre os aliases `LauncherDefault`/`LauncherChristmas` em `onStop` (`LauncherIconSwitcher`, ponte `setLauncherIcon`); Tauri troca o ícone da janela (`core:window:allow-set-icon`, feature `image-png`).

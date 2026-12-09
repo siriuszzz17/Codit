@@ -132,6 +132,22 @@
 
 `lesson-language-meta.ts` (rótulos, sem runners) e `lesson-language-runner.ts` (`runLessonForLanguage`, runners carregados sob demanda): JavaScript, TypeScript (Sucrase), Python (Pyodide), SQL (sql.js) e HTML (iframe sandbox com o HTML do aluno no `body`). O admin edita casos de teste, dicas e asserções em `admin-lesson-rows-editor.tsx` e testa a solução antes de salvar.
 
+## Lições interativas
+
+- **Configuração:** fica num bloco ` ```codit-interaction ` dentro do `content_md`. Não exige migração e continua editável no admin.
+- **Parser e helpers:** ficam em `src/modules/learning/lesson-interaction.ts` (`parseLessonInteraction`, `resolveInteractiveCode`, `toSceneProbe`). Formato em `content/README.md`.
+- **Editores:** `LessonBlocksEditor` (chips → lacunas) e `LessonOrderEditor` (Parsons), em `src/components/learning/interactive/`.
+  - Arrastar usa pointer events, com toque como alternativa.
+  - Teclado e anúncios usam `aria-live`.
+  - Os dois editores geram o código normal enviado aos runners.
+- **Cena:** `LessonSceneStage` (`src/components/learning/scenes/`) tem 16 cenas SVG.
+  - Estados: `.on`, `.win`, `.fail`, `.busy` e `--level`.
+  - Paleta em `--scene-*` (`globals.css`). O palco é sempre escuro.
+  - Há um bloco `prefers-reduced-motion`.
+- **Laboratório:** roda `runLessonForLanguage` com um caso `lab`. Depois do primeiro teste manual, repete sozinho a cada mudança (320 ms).
+- **Onde aparece:** `LessonWorkbench` e `QuickPracticeModal` (sem laboratório).
+- **Correção:** os testes continuam decidindo a aprovação.
+
 ## Turmas, chat e admin
 
 `/turmas` usa i18n (`classroom.*`), `components/ui/confirm-dialog.tsx` (no lugar de `window.confirm`), exportação CSV (`buildProgressCsv`, `;` + BOM, fórmulas neutralizadas) e situação de prazo (`describeDueDate`). Chat: encaminhar mensagem de texto/código (`workspace/forward-message-modal.tsx`). Admin: aba Saúde (`admin-health-tab.tsx`, RPC `admin_health_summary`). `npm run analyze` abre o analisador de bundle do Turbopack.

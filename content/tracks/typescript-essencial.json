@@ -1,511 +1,532 @@
 {
   "slug": "typescript-essencial",
   "title": "TypeScript Essencial",
-  "description": "Tipos, interfaces, uniões, narrowing, genéricos, tipos utilitários e uniões discriminadas em 9 desafios.",
+  "description": "Tipos que evitam bugs de verdade: conversor de temperatura, ficha do pet, fila do banco, sensores, rota do ônibus, carrinho, cardápio de bebidas, ficha médica e cadastro com resultado tipado.",
   "category": "programming",
   "level": "beginner",
   "difficulty": "beginner",
   "language": "typescript",
-  "estimated_minutes": 110,
+  "estimated_minutes": 73,
   "order_index": 30,
   "is_published": true,
   "lessons": [
     {
       "slug": "ts-soma-tipada",
-      "title": "Função tipada",
-      "summary": "Declare tipos nos parâmetros e no retorno.",
-      "content_md": "### Desafio\nImplemente `somar(a: number, b: number): number` que retorna a soma dos dois números.\n\n### Dica\nTipos aparecem depois de `:` nos parâmetros e no retorno.",
-      "starter_code": "function somar(a: number, b: number): number {\n  // retorne a soma\n}\n",
-      "solution_code": "function somar(a: number, b: number): number {\n  return a + b;\n}\n",
+      "title": "Conversor de temperatura",
+      "summary": "Complete uma função tipada com a fórmula certa.",
+      "content_md": "### Desafio\nO termômetro importado mostra Fahrenheit. Complete `paraCelsius(f: number): number` com a fórmula de conversão.\n\n### Regras\n- Celsius = (F − 32) × 5 ÷ 9.\n- `paraCelsius(212)` devolve 100.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O painel mostra a temperatura convertida.\",\n    \"success\": \"Conversão perfeita! O painel está em Celsius.\",\n    \"fail\": \"O painel mostrou uma temperatura absurda.\"\n  },\n  \"blocks\": {\n    \"template\": \"function paraCelsius(f: number): number {\\n  return ({{0}} - 32) {{1}} 5 / 9;\\n}\\n\",\n    \"chips\": [\n      \"f\",\n      \"*\",\n      \"c\",\n      \"+\",\n      \"/\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha uma temperatura em Fahrenheit.\",\n    \"expression\": \"Math.round(paraCelsius({{f}}))\",\n    \"output\": \"number\",\n    \"max\": 50,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"f\",\n        \"label\": \"Fahrenheit\",\n        \"min\": 0,\n        \"max\": 220,\n        \"step\": 1,\n        \"default\": 86\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function paraCelsius(f: number): number {\n  return (___ - 32) ___ 5 / 9;\n}\n",
+      "solution_code": "function paraCelsius(f: number): number {\n  return (f - 32) * 5 / 9;\n}\n",
       "language": "typescript",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 40,
+      "estimated_minutes": 6,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Anotações de tipo ficam após dois pontos, como em a: number.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "O tipo `number` vale para inteiros e decimais."
         },
         {
-          "content": "Use return a + b;",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Primeiro subtraia 32, depois multiplique por 5 e divida por 9."
         },
         {
-          "content": "function somar(a: number, b: number): number { return a + b; }",
           "level": 3,
-          "title": "Solução"
+          "title": "Quase lá",
+          "content": "`(f - 32) * 5 / 9`"
         }
       ],
       "test_cases": [
         {
-          "expected": 5,
-          "expression": "somar(2, 3)",
-          "id": "c1",
-          "label": "Soma inteiros"
+          "id": "t1",
+          "label": "Água fervendo",
+          "expression": "paraCelsius(212)",
+          "expected": 100
         },
         {
-          "expected": -3,
-          "expression": "somar(-4, 1)",
-          "id": "c2",
-          "label": "Soma negativos"
+          "id": "t2",
+          "label": "Água congelando",
+          "expression": "paraCelsius(32)",
+          "expected": 0
+        },
+        {
+          "id": "t3",
+          "label": "Corpo humano",
+          "expression": "paraCelsius(98.6)",
+          "expected": 37
         }
       ],
       "concepts": [
-        "matematica",
-        "tipagem"
+        "tipos",
+        "funções"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "ts-interface-usuario",
-      "title": "Interfaces",
-      "summary": "Descreva a forma de um objeto com uma interface.",
-      "content_md": "### Desafio\nDefina a interface `Usuario` com `nome: string` e `idade: number` e implemente `apresentar(u: Usuario): string` que retorna `\"Nome (idade anos)\"`.\n\nExemplo: `apresentar({ nome: \"Ana\", idade: 30 })` retorna `\"Ana (30 anos)\"`.",
-      "starter_code": "interface Usuario {\n  // defina os campos\n}\n\nfunction apresentar(u: Usuario): string {\n  // retorne o texto formatado\n}\n",
-      "solution_code": "interface Usuario {\n  nome: string;\n  idade: number;\n}\n\nfunction apresentar(u: Usuario): string {\n  return `${u.nome} (${u.idade} anos)`;\n}\n",
+      "title": "Ficha do pet",
+      "summary": "Descreva um objeto com `interface`.",
+      "content_md": "### Desafio\nA clínica veterinária quer uma ficha padrão. Crie a interface `Pet` e a função `apresentarPet(pet: Pet): string`.\n\n### Regras\n- `Pet` tem `nome: string`, `especie: string` e `idade: number`.\n- `apresentarPet({ nome: \"Nemo\", especie: \"peixe\", idade: 2 })` devolve `\"Nemo (peixe, 2 anos)\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"O Nemo nada feliz quando a ficha sai certa.\",\n    \"success\": \"Ficha pronta! O Nemo agradece.\",\n    \"fail\": \"A ficha saiu errada e o Nemo ficou tonto.\"\n  }\n}\n```",
+      "starter_code": "interface Pet {\n  // nome, especie, idade\n}\n\nfunction apresentarPet(pet: Pet): string {\n  return \"\";\n}\n",
+      "solution_code": "interface Pet {\n  nome: string;\n  especie: string;\n  idade: number;\n}\n\nfunction apresentarPet(pet: Pet): string {\n  return `${pet.nome} (${pet.especie}, ${pet.idade} anos)`;\n}\n",
       "language": "typescript",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 50,
+      "estimated_minutes": 8,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Interfaces descrevem a forma de objetos e somem na compilação.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`interface` descreve a forma de um objeto e some na hora de rodar."
         },
         {
-          "content": "Use um template string com ${u.nome} e ${u.idade}.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Use template string com `${pet.nome}`."
         },
         {
-          "content": "return `${u.nome} (${u.idade} anos)`;",
           "level": 3,
-          "title": "Solução"
+          "title": "Quase lá",
+          "content": "`` `${pet.nome} (${pet.especie}, ${pet.idade} anos)` ``"
         }
       ],
       "test_cases": [
         {
-          "expected": "Ana (30 anos)",
-          "expression": "apresentar({ nome: \"Ana\", idade: 30 })",
-          "id": "c1",
-          "label": "Formata usuário"
+          "id": "t1",
+          "label": "Nemo",
+          "expression": "apresentarPet({ nome: \"Nemo\", especie: \"peixe\", idade: 2 })",
+          "expected": "Nemo (peixe, 2 anos)"
         },
         {
-          "expected": "Rui (18 anos)",
-          "expression": "apresentar({ nome: \"Rui\", idade: 18 })",
-          "id": "c2",
-          "label": "Outro usuário"
+          "id": "t2",
+          "label": "Rex",
+          "expression": "apresentarPet({ nome: \"Rex\", especie: \"cachorro\", idade: 7 })",
+          "expected": "Rex (cachorro, 7 anos)"
         }
       ],
       "concepts": [
-        "strings",
-        "tipagem"
+        "interfaces",
+        "template strings"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "ts-generico-primeiro",
-      "title": "Genéricos",
-      "summary": "Use um parâmetro de tipo para funcionar com qualquer lista.",
-      "content_md": "### Desafio\nImplemente `primeiro<T>(itens: T[]): T | undefined` que retorna o primeiro item da lista ou `undefined` se ela estiver vazia.",
-      "starter_code": "function primeiro<T>(itens: T[]): T | undefined {\n  // retorne o primeiro item\n}\n",
-      "solution_code": "function primeiro<T>(itens: T[]): T | undefined {\n  return itens[0];\n}\n",
+      "title": "Próximo da fila",
+      "summary": "Escreva uma função genérica com `<T>`.",
+      "content_md": "### Desafio\nO painel do banco chama o próximo da fila, seja um nome, uma senha numérica ou um objeto. Escreva `proximoDaFila<T>(fila: T[]): T | undefined`.\n\n### Regras\n- Devolva o primeiro item.\n- Fila vazia devolve `undefined`.\n- Não altere a fila original.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"A esteira entrega o primeiro da fila.\",\n    \"success\": \"Fila andando na ordem certa!\",\n    \"fail\": \"Chamou a pessoa errada.\"\n  }\n}\n```",
+      "starter_code": "function proximoDaFila<T>(fila: T[]): T | undefined {\n  return fila[fila.length - 1];\n}\n",
+      "solution_code": "function proximoDaFila<T>(fila: T[]): T | undefined {\n  return fila[0];\n}\n",
       "language": "typescript",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 60,
+      "estimated_minutes": 7,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "<T> declara um tipo que o chamador define; ele mantém o tipo do item no retorno.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`<T>` deixa a função funcionar com qualquer tipo, sem perder a tipagem."
         },
         {
-          "content": "Acesse itens[0].",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "O primeiro item de um array fica na posição 0."
         },
         {
-          "content": "return itens[0];",
           "level": 3,
-          "title": "Solução"
+          "title": "Quase lá",
+          "content": "`return fila[0];`"
         }
       ],
       "test_cases": [
         {
-          "expected": 7,
-          "expression": "primeiro([7, 8, 9])",
-          "id": "c1",
-          "label": "Primeiro número"
+          "id": "t1",
+          "label": "Fila de nomes",
+          "expression": "proximoDaFila([\"Ana\", \"Bia\", \"Caio\"])",
+          "expected": "Ana"
         },
         {
-          "expected": "a",
-          "expression": "primeiro([\"a\", \"b\"])",
-          "id": "c2",
-          "label": "Primeira string"
+          "id": "t2",
+          "label": "Fila de senhas",
+          "expression": "proximoDaFila([42, 43])",
+          "expected": 42
         },
         {
-          "expected": true,
-          "expression": "primeiro([]) === undefined",
-          "id": "c3",
-          "label": "Lista vazia"
+          "id": "t3",
+          "label": "Fila vazia",
+          "expression": "proximoDaFila([]) === undefined",
+          "expected": true
         }
       ],
       "concepts": [
-        "listas",
-        "tipagem"
+        "genéricos",
+        "arrays"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "ts-uniao-e-narrowing",
-      "title": "Uniões e narrowing",
-      "summary": "Trate um valor que pode ser texto ou número.",
-      "content_md": "### Desafio\nImplemente `descrever(valor: string | number): string`:\n- para texto, retorne `texto: <valor>`;\n- para número, retorne `número: <valor com 2 casas>` (use `toFixed(2)`).\n\nUse `typeof` para estreitar o tipo (narrowing).",
-      "starter_code": "function descrever(valor: string | number): string {\n  // Use typeof para separar os casos\n  return \"\";\n}\n",
-      "solution_code": "function descrever(valor: string | number): string {\n  if (typeof valor === \"string\") {\n    return `texto: ${valor}`;\n  }\n  return `número: ${valor.toFixed(2)}`;\n}\n",
+      "title": "Sensores misturados",
+      "summary": "Trate `number | string` com `typeof`.",
+      "content_md": "### Desafio\nAlguns sensores enviam a temperatura como número (`25`) e outros como texto (`\"25.5°C\"`). Escreva `lerTemperatura(valor: number | string): number`.\n\n### Regras\n- Número: devolva como veio.\n- Texto: tire o `°C` e converta com `parseFloat`.\n- Use `typeof valor === \"number\"` para separar os casos.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O painel junta a leitura dos dois tipos de sensor.\",\n    \"success\": \"Todos os sensores conversando!\",\n    \"fail\": \"Um sensor mandou um valor que o painel não entendeu.\"\n  }\n}\n```",
+      "starter_code": "function lerTemperatura(valor: number | string): number {\n  return 0;\n}\n",
+      "solution_code": "function lerTemperatura(valor: number | string): number {\n  if (typeof valor === \"number\") {\n    return valor;\n  }\n  return parseFloat(valor.replace(\"°C\", \"\"));\n}\n",
       "language": "typescript",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 90,
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "Depois de um if (typeof valor === \"string\"), o TypeScript sabe que valor é string dentro do bloco.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Depois de `typeof valor === \"number\"`, o TypeScript sabe que é número."
         },
         {
-          "content": "Fora do if, só sobra number: toFixed(2) passa a ser permitido.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "No outro caso, `valor` é `string`: dá para usar `replace`."
         },
         {
-          "content": "if (typeof valor === \"string\") return `texto: ${valor}`; return `número: ${valor.toFixed(2)}`;",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`parseFloat(valor.replace(\"°C\", \"\"))`"
         }
       ],
       "test_cases": [
         {
-          "expected": "texto: oi",
-          "expression": "descrever(\"oi\")",
-          "id": "c1",
-          "label": "Texto"
+          "id": "t1",
+          "label": "Sensor numérico",
+          "expression": "lerTemperatura(25)",
+          "expected": 25
         },
         {
-          "expected": "número: 3.14",
-          "expression": "descrever(3.14159)",
-          "id": "c2",
-          "label": "Número"
+          "id": "t2",
+          "label": "Sensor de texto",
+          "expression": "lerTemperatura(\"25.5°C\")",
+          "expected": 25.5
+        },
+        {
+          "id": "t3",
+          "label": "Temperatura negativa",
+          "expression": "lerTemperatura(\"-3°C\")",
+          "expected": -3
         }
       ],
       "concepts": [
-        "tipagem",
-        "condicionais"
+        "união de tipos",
+        "narrowing"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "ts-genericos-ultimo",
-      "title": "Funções genéricas",
-      "summary": "Escreva uma função que funciona para qualquer tipo de lista.",
-      "content_md": "### Desafio\nImplemente `ultimo<T>(lista: T[], padrao: T): T` que retorna o último item da lista, ou `padrao` quando a lista estiver vazia.\n\nO genérico `T` garante que o retorno tem o mesmo tipo dos itens.",
-      "starter_code": "function ultimo<T>(lista: T[], padrao: T): T {\n  // Retorne o último item ou o padrão\n  return padrao;\n}\n",
-      "solution_code": "function ultimo<T>(lista: T[], padrao: T): T {\n  return lista.length > 0 ? lista[lista.length - 1] : padrao;\n}\n",
+      "title": "Próxima parada do ônibus",
+      "summary": "Genéricos com busca por índice.",
+      "content_md": "### Desafio\nO aplicativo do ônibus mostra a próxima parada. Escreva `proximaParada<T>(rota: T[], atual: T): T | undefined`.\n\n### Regras\n- Devolva o item logo depois de `atual`.\n- Se `atual` for a última parada ou não estiver na rota, devolva `undefined`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O ônibus segue quando a próxima parada estiver certa.\",\n    \"success\": \"Ônibus no horário!\",\n    \"fail\": \"O ônibus parou no ponto errado.\"\n  }\n}\n```",
+      "starter_code": "function proximaParada<T>(rota: T[], atual: T): T | undefined {\n  return undefined;\n}\n",
+      "solution_code": "function proximaParada<T>(rota: T[], atual: T): T | undefined {\n  const indice = rota.indexOf(atual);\n  if (indice === -1) return undefined;\n  return rota[indice + 1];\n}\n",
       "language": "typescript",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 100,
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "<T> é um parâmetro de tipo: quem chama decide se é number, string ou outro.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`indexOf` devolve -1 quando não encontra."
         },
         {
-          "content": "lista.length > 0 ? lista[lista.length - 1] : padrao",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Passar do fim do array devolve `undefined` sozinho."
         },
         {
-          "content": "return lista.length > 0 ? lista[lista.length - 1] : padrao;",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Confira o -1 e devolva `rota[indice + 1]`."
         }
       ],
       "test_cases": [
         {
-          "expected": 3,
-          "expression": "ultimo([1, 2, 3], 0)",
-          "id": "c1",
-          "label": "Números"
+          "id": "t1",
+          "label": "Depois da Escola",
+          "expression": "proximaParada([\"Centro\", \"Escola\", \"Praça\"], \"Escola\")",
+          "expected": "Praça"
         },
         {
-          "expected": "vazio",
-          "expression": "ultimo([], \"vazio\")",
-          "id": "c2",
-          "label": "Lista vazia usa o padrão"
+          "id": "t2",
+          "label": "Paradas numeradas",
+          "expression": "proximaParada([10, 20, 30], 10)",
+          "expected": 20
+        },
+        {
+          "id": "t3",
+          "label": "Fim da linha",
+          "expression": "proximaParada([\"Centro\", \"Praça\"], \"Praça\") === undefined",
+          "expected": true
+        },
+        {
+          "id": "t4",
+          "label": "Parada que não existe",
+          "expression": "proximaParada([\"Centro\"], \"Lua\") === undefined",
+          "expected": true
         }
       ],
       "concepts": [
-        "tipagem",
-        "listas"
+        "genéricos",
+        "arrays"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "ts-interface-carrinho",
-      "title": "Interface de carrinho",
-      "summary": "Descreva itens com uma interface e some o total.",
-      "content_md": "### Desafio\nDeclare a interface `Item` com `nome: string`, `preco: number` e `quantidade: number`. Depois implemente `totalCarrinho(itens: Item[]): number` que retorna a soma de `preco * quantidade`, arredondada para 2 casas.\n\nDica: `Math.round(total * 100) / 100`.",
-      "starter_code": "interface Item {\n  // nome, preco e quantidade\n}\n\nfunction totalCarrinho(itens: Item[]): number {\n  return 0;\n}\n",
+      "title": "Carrinho tipado",
+      "summary": "Some itens descritos por uma interface.",
+      "content_md": "### Desafio\nO carrinho da loja online usa a interface `Item`. Escreva `totalCarrinho(itens: Item[]): number`.\n\n### Regras\n- `Item` tem `nome`, `preco` e `quantidade`.\n- Total = soma de `preco × quantidade`.\n- Arredonde para 2 casas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A caixa fecha a compra com o total da sua função.\",\n    \"success\": \"Compra aprovada!\",\n    \"fail\": \"O total não bateu com a nota.\"\n  }\n}\n```",
+      "starter_code": "interface Item {\n  nome: string;\n  preco: number;\n  quantidade: number;\n}\n\nfunction totalCarrinho(itens: Item[]): number {\n  return 0;\n}\n",
       "solution_code": "interface Item {\n  nome: string;\n  preco: number;\n  quantidade: number;\n}\n\nfunction totalCarrinho(itens: Item[]): number {\n  const total = itens.reduce((soma, item) => soma + item.preco * item.quantidade, 0);\n  return Math.round(total * 100) / 100;\n}\n",
       "language": "typescript",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 100,
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "Uma interface descreve o formato de um objeto sem gerar código.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`reduce` soma item por item começando de 0."
         },
         {
-          "content": "itens.reduce((soma, item) => soma + item.preco * item.quantidade, 0)",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Cada item vale `item.preco * item.quantidade`."
         },
         {
-          "content": "Some com reduce e arredonde com Math.round(total * 100) / 100.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Arredonde com `Math.round(total * 100) / 100`."
         }
       ],
       "test_cases": [
         {
-          "expected": 29.5,
-          "expression": "totalCarrinho([{ nome: \"Café\", preco: 12.5, quantidade: 2 }, { nome: \"Pão\", preco: 0.75, quantidade: 6 }])",
-          "id": "c1",
-          "label": "Dois itens"
+          "id": "t1",
+          "label": "Caderno e canetas",
+          "expression": "totalCarrinho([{ nome: \"caderno\", preco: 12.5, quantidade: 2 }, { nome: \"caneta\", preco: 1.99, quantidade: 3 }])",
+          "expected": 30.97
         },
         {
-          "expected": 0.3,
-          "expression": "totalCarrinho([{ nome: \"Bala\", preco: 0.1, quantidade: 3 }])",
-          "id": "c2",
-          "label": "Arredonda centavos"
-        },
-        {
-          "expected": 0,
+          "id": "t2",
+          "label": "Carrinho vazio",
           "expression": "totalCarrinho([])",
-          "id": "c3",
-          "label": "Carrinho vazio"
+          "expected": 0
         }
       ],
       "concepts": [
-        "tipagem",
-        "objetos",
-        "matematica"
+        "interfaces",
+        "reduce"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "ts-uniao-discriminada",
-      "title": "Uniões discriminadas",
-      "summary": "Calcule a área de formas diferentes usando um campo que identifica o tipo.",
-      "content_md": "### Desafio\nDado o tipo\n```ts\ntype Forma =\n  | { tipo: \"circulo\"; raio: number }\n  | { tipo: \"retangulo\"; largura: number; altura: number }\n  | { tipo: \"triangulo\"; base: number; altura: number };\n```\nimplemente `area(forma: Forma): number`, arredondando para 2 casas decimais.\n\n### Regras\n- Use `switch (forma.tipo)`: o TypeScript estreita o tipo em cada `case`.\n- Círculo: `Math.PI * raio²`. Triângulo: `base * altura / 2`.",
-      "starter_code": "type Forma =\n  | { tipo: \"circulo\"; raio: number }\n  | { tipo: \"retangulo\"; largura: number; altura: number }\n  | { tipo: \"triangulo\"; base: number; altura: number };\n\nfunction area(forma: Forma): number {\n  return 0;\n}\n",
-      "solution_code": "type Forma =\n  | { tipo: \"circulo\"; raio: number }\n  | { tipo: \"retangulo\"; largura: number; altura: number }\n  | { tipo: \"triangulo\"; base: number; altura: number };\n\nfunction area(forma: Forma): number {\n  let valor: number;\n  switch (forma.tipo) {\n    case \"circulo\":\n      valor = Math.PI * forma.raio ** 2;\n      break;\n    case \"retangulo\":\n      valor = forma.largura * forma.altura;\n      break;\n    case \"triangulo\":\n      valor = (forma.base * forma.altura) / 2;\n      break;\n  }\n  return Math.round(valor * 100) / 100;\n}\n",
+      "title": "Cardápio de bebidas",
+      "summary": "Use uma união discriminada com `switch`.",
+      "content_md": "### Desafio\nA cafeteria vende três tipos de bebida, cada um com dados diferentes. Escreva `precoDaBebida(bebida: Bebida): number`.\n\n### Regras\n- Café: `{ tipo: \"cafe\", tamanho: \"P\" | \"G\" }`, que custa 5 (P) ou 7 (G).\n- Chá: `{ tipo: \"cha\" }`, que custa 4.\n- Suco: `{ tipo: \"suco\", fruta: string }`, que custa 8 (laranja sai por 6).\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"A cafeteira serve quando o preço estiver certo.\",\n    \"success\": \"Cardápio certinho. Pode servir!\",\n    \"fail\": \"Cobrou errado e o cliente desistiu.\"\n  }\n}\n```",
+      "starter_code": "type Bebida =\n  | { tipo: \"cafe\"; tamanho: \"P\" | \"G\" }\n  | { tipo: \"cha\" }\n  | { tipo: \"suco\"; fruta: string };\n\nfunction precoDaBebida(bebida: Bebida): number {\n  return 0;\n}\n",
+      "solution_code": "type Bebida =\n  | { tipo: \"cafe\"; tamanho: \"P\" | \"G\" }\n  | { tipo: \"cha\" }\n  | { tipo: \"suco\"; fruta: string };\n\nfunction precoDaBebida(bebida: Bebida): number {\n  switch (bebida.tipo) {\n    case \"cafe\":\n      return bebida.tamanho === \"G\" ? 7 : 5;\n    case \"cha\":\n      return 4;\n    case \"suco\":\n      return bebida.fruta === \"laranja\" ? 6 : 8;\n  }\n}\n",
       "language": "typescript",
-      "difficulty": "advanced",
+      "difficulty": "beginner",
       "estimated_minutes": 10,
-      "xp_reward": 120,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "O campo tipo é o discriminante: cada valor corresponde a um formato de objeto.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "O campo `tipo` diz qual variante da união chegou."
         },
         {
-          "content": "Dentro de case \"circulo\", forma.raio existe; fora dele, não.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Dentro de `case \"cafe\"`, o TypeScript sabe que existe `tamanho`."
         },
         {
-          "content": "switch (forma.tipo) { case \"circulo\": ...; case \"retangulo\": ...; case \"triangulo\": ... } e depois Math.round(valor * 100) / 100",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Um `switch (bebida.tipo)` com três `case`."
         }
       ],
       "test_cases": [
         {
-          "expected": 3.14,
-          "expression": "area({ tipo: \"circulo\", raio: 1 })",
-          "id": "c1",
-          "label": "Círculo de raio 1"
+          "id": "t1",
+          "label": "Café grande",
+          "expression": "precoDaBebida({ tipo: \"cafe\", tamanho: \"G\" })",
+          "expected": 7
         },
         {
-          "expected": 12,
-          "expression": "area({ tipo: \"retangulo\", largura: 3, altura: 4 })",
-          "id": "c2",
-          "label": "Retângulo 3 × 4"
+          "id": "t2",
+          "label": "Café pequeno",
+          "expression": "precoDaBebida({ tipo: \"cafe\", tamanho: \"P\" })",
+          "expected": 5
         },
         {
-          "expected": 7.5,
-          "expression": "area({ tipo: \"triangulo\", base: 5, altura: 3 })",
-          "id": "c3",
-          "label": "Triângulo base 5, altura 3"
+          "id": "t3",
+          "label": "Chá",
+          "expression": "precoDaBebida({ tipo: \"cha\" })",
+          "expected": 4
+        },
+        {
+          "id": "t4",
+          "label": "Suco de laranja",
+          "expression": "precoDaBebida({ tipo: \"suco\", fruta: \"laranja\" })",
+          "expected": 6
+        },
+        {
+          "id": "t5",
+          "label": "Suco de uva",
+          "expression": "precoDaBebida({ tipo: \"suco\", fruta: \"uva\" })",
+          "expected": 8
         }
       ],
       "concepts": [
-        "tipagem",
-        "condicionais",
-        "matematica"
+        "união discriminada",
+        "switch"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "ts-pick-e-partial",
-      "title": "Pick e Partial na prática",
-      "summary": "Aplique uma atualização parcial a um perfil sem perder os outros campos.",
-      "content_md": "### Desafio\nCom a interface\n```ts\ninterface Perfil { nome: string; email: string; bio: string; xp: number }\n```\nimplemente:\n- `atualizar(perfil: Perfil, mudancas: Partial<Perfil>): Perfil`, que devolve um **novo** objeto com as mudanças aplicadas;\n- `resumo(perfil: Perfil): Pick<Perfil, \"nome\" | \"xp\">`, que devolve só nome e xp.\n\n### Regras\n- Não altere o objeto recebido.",
-      "starter_code": "interface Perfil {\n  nome: string;\n  email: string;\n  bio: string;\n  xp: number;\n}\n\nfunction atualizar(perfil: Perfil, mudancas: Partial<Perfil>): Perfil {\n  return perfil;\n}\n\nfunction resumo(perfil: Perfil): Pick<Perfil, \"nome\" | \"xp\"> {\n  return perfil;\n}\n",
-      "solution_code": "interface Perfil {\n  nome: string;\n  email: string;\n  bio: string;\n  xp: number;\n}\n\nfunction atualizar(perfil: Perfil, mudancas: Partial<Perfil>): Perfil {\n  return { ...perfil, ...mudancas };\n}\n\nfunction resumo(perfil: Perfil): Pick<Perfil, \"nome\" | \"xp\"> {\n  return { nome: perfil.nome, xp: perfil.xp };\n}\n",
+      "title": "Ficha médica",
+      "summary": "Atualize só parte de um objeto com `Partial`.",
+      "content_md": "### Desafio\nNo posto de saúde, a enfermeira atualiza só alguns campos da ficha (peso, por exemplo). Complete `atualizarFicha`: os campos novos substituem os antigos.\n\n### Regras\n- `Partial<Ficha>` deixa todos os campos opcionais.\n- No spread, quem vem por último vence.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O monitor confirma a ficha atualizada.\",\n    \"success\": \"Ficha atualizada sem perder nada!\",\n    \"fail\": \"A ficha voltou com os dados antigos.\"\n  },\n  \"blocks\": {\n    \"template\": \"interface Ficha {\\n  nome: string;\\n  peso: number;\\n  altura: number;\\n}\\n\\nfunction atualizarFicha(ficha: Ficha, mudancas: Partial<Ficha>): Ficha {\\n  return { ...{{0}}, ...{{1}} };\\n}\\n\",\n    \"chips\": [\n      \"ficha\",\n      \"mudancas\",\n      \"Ficha\",\n      \"Partial\"\n    ]\n  }\n}\n```",
+      "starter_code": "interface Ficha {\n  nome: string;\n  peso: number;\n  altura: number;\n}\n\nfunction atualizarFicha(ficha: Ficha, mudancas: Partial<Ficha>): Ficha {\n  return { ...___, ...___ };\n}\n",
+      "solution_code": "interface Ficha {\n  nome: string;\n  peso: number;\n  altura: number;\n}\n\nfunction atualizarFicha(ficha: Ficha, mudancas: Partial<Ficha>): Ficha {\n  return { ...ficha, ...mudancas };\n}\n",
       "language": "typescript",
-      "difficulty": "advanced",
-      "estimated_minutes": 10,
-      "xp_reward": 120,
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Partial<T> deixa todos os campos opcionais; Pick<T, K> mantém só as chaves K.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`{ ...a, ...b }` copia `a` e depois sobrescreve com `b`."
         },
         {
-          "content": "O spread { ...a, ...b } cria um objeto novo em que b sobrescreve a.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "As mudanças precisam vir por último."
         },
         {
-          "content": "return { ...perfil, ...mudancas }; e return { nome: perfil.nome, xp: perfil.xp };",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`{ ...ficha, ...mudancas }`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Só o peso muda",
+          "expression": "atualizarFicha({ nome: \"Ana\", peso: 60, altura: 1.65 }, { peso: 62 })",
           "expected": {
-            "bio": "Dev",
-            "email": "a@x.com",
             "nome": "Ana",
-            "xp": 10
-          },
-          "expression": "atualizar({ nome: \"Ana\", email: \"a@x.com\", bio: \"\", xp: 10 }, { bio: \"Dev\" })",
-          "id": "c1",
-          "label": "Aplica a mudança"
+            "peso": 62,
+            "altura": 1.65
+          }
         },
         {
-          "expected": 10,
-          "expression": "(function () { var p = { nome: \"Ana\", email: \"a@x.com\", bio: \"\", xp: 10 }; atualizar(p, { xp: 50 }); return p.xp; })()",
-          "id": "c2",
-          "label": "Não altera o original"
-        },
-        {
+          "id": "t2",
+          "label": "Sem mudanças",
+          "expression": "atualizarFicha({ nome: \"Rui\", peso: 80, altura: 1.8 }, {})",
           "expected": {
-            "nome": "Bia",
-            "xp": 7
-          },
-          "expression": "resumo({ nome: \"Bia\", email: \"b@x.com\", bio: \"Oi\", xp: 7 })",
-          "id": "c3",
-          "label": "Resumo só com nome e xp"
+            "nome": "Rui",
+            "peso": 80,
+            "altura": 1.8
+          }
         }
       ],
       "concepts": [
-        "tipagem",
-        "objetos"
+        "Partial",
+        "spread"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "ts-resultado-tipado",
-      "title": "Resultado tipado",
-      "summary": "Troque exceções por um retorno que obriga a tratar o erro.",
-      "content_md": "### Desafio\nCom o tipo\n```ts\ntype Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string };\n```\nimplemente `lerIdade(texto: string): Resultado<number>`:\n- texto vazio (depois de `trim`) retorna `{ ok: false, erro: \"vazio\" }`;\n- texto que não é número inteiro retorna `{ ok: false, erro: \"invalido\" }`;\n- número fora de 0 a 130 retorna `{ ok: false, erro: \"fora-do-limite\" }`;\n- caso contrário, `{ ok: true, valor: idade }`.",
-      "starter_code": "type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string };\n\nfunction lerIdade(texto: string): Resultado<number> {\n  return { ok: true, valor: Number(texto) };\n}\n",
-      "solution_code": "type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string };\n\nfunction lerIdade(texto: string): Resultado<number> {\n  const limpo = texto.trim();\n  if (limpo === \"\") return { ok: false, erro: \"vazio\" };\n  if (!/^-?\\d+$/.test(limpo)) return { ok: false, erro: \"invalido\" };\n  const idade = Number(limpo);\n  if (idade < 0 || idade > 130) return { ok: false, erro: \"fora-do-limite\" };\n  return { ok: true, valor: idade };\n}\n",
+      "title": "Cadastro sem quebrar",
+      "summary": "Devolva sucesso ou erro com um tipo `Resultado<T>`.",
+      "content_md": "### Desafio\nO formulário de cadastro recebe a idade como texto. Em vez de lançar erro, devolva um `Resultado<number>` que diz se deu certo.\n\n### Regras\n- Texto que não é número inteiro: `{ ok: false, erro: \"não é número\" }`.\n- Idade menor que 0 ou maior que 130: `{ ok: false, erro: \"idade inválida\" }`.\n- Senão: `{ ok: true, valor: idade }`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cadastro só é guardado no cofre quando a leitura funciona.\",\n    \"success\": \"Cadastro seguro, sem nenhum erro estourando!\",\n    \"fail\": \"Um dado errado passou pelo cadastro.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma idade.\",\n    \"expression\": \"lerIdade({{idade}}).ok\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"idade\",\n        \"label\": \"Idade digitada\",\n        \"default\": \"17\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string };\n\nfunction lerIdade(texto: string): Resultado<number> {\n  return { ok: false, erro: \"\" };\n}\n",
+      "solution_code": "type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string };\n\nfunction lerIdade(texto: string): Resultado<number> {\n  const limpo = texto.trim();\n  if (!/^-?\\d+$/.test(limpo)) {\n    return { ok: false, erro: \"não é número\" };\n  }\n  const idade = Number(limpo);\n  if (idade < 0 || idade > 130) {\n    return { ok: false, erro: \"idade inválida\" };\n  }\n  return { ok: true, valor: idade };\n}\n",
       "language": "typescript",
-      "difficulty": "advanced",
-      "estimated_minutes": 10,
-      "xp_reward": 130,
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
       "hints": [
         {
-          "content": "Um tipo genérico Resultado<T> descreve sucesso ou falha no próprio retorno.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Uma união com `ok: true` / `ok: false` obriga quem chama a tratar o erro."
         },
         {
-          "content": "Valide na ordem: vazio, formato (regex /^-?\\d+$/), depois o limite.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Teste o formato com `/^-?\\d+$/` antes de converter."
         },
         {
-          "content": "const limpo = texto.trim(); if (limpo === \"\") return { ok: false, erro: \"vazio\" }; ...",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Depois confira a faixa de 0 a 130."
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Idade válida",
+          "expression": "lerIdade(\"17\")",
           "expected": {
             "ok": true,
-            "valor": 25
-          },
-          "expression": "lerIdade(\" 25 \")",
-          "id": "c1",
-          "label": "Idade válida"
+            "valor": 17
+          }
         },
         {
+          "id": "t2",
+          "label": "Com espaços",
+          "expression": "lerIdade(\" 42 \")",
           "expected": {
-            "erro": "vazio",
-            "ok": false
-          },
-          "expression": "lerIdade(\"   \")",
-          "id": "c2",
-          "label": "Texto vazio"
+            "ok": true,
+            "valor": 42
+          }
         },
         {
+          "id": "t3",
+          "label": "Texto",
+          "expression": "lerIdade(\"abc\")",
           "expected": {
-            "erro": "invalido",
-            "ok": false
-          },
-          "expression": "lerIdade(\"vinte\")",
-          "id": "c3",
-          "label": "Não é número"
+            "ok": false,
+            "erro": "não é número"
+          }
         },
         {
-          "expected": {
-            "erro": "fora-do-limite",
-            "ok": false
-          },
+          "id": "t4",
+          "label": "Idade impossível",
           "expression": "lerIdade(\"200\")",
-          "id": "c4",
-          "label": "Fora do limite"
+          "expected": {
+            "ok": false,
+            "erro": "idade inválida"
+          }
         }
       ],
       "concepts": [
-        "tipagem",
-        "funcoes",
-        "strings"
+        "genéricos",
+        "tratamento de erros"
       ],
       "assertions_json": [],
       "is_published": true

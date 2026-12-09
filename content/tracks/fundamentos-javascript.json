@@ -1,558 +1,515 @@
 {
   "slug": "fundamentos-javascript",
   "title": "Fundamentos de JavaScript",
-  "description": "Variáveis, condicionais, funções, arrays, objetos, closures e transformação de dados em 12 desafios, do iniciante ao avançado.",
+  "description": "JavaScript resolvendo coisas reais: aviso de pedido na cafeteria, carro autônomo no cruzamento, IMC, água da semana, horta, supermercado, festa e a catraca do show. São 12 desafios com blocos, linhas e código livre.",
   "category": "programming",
   "level": "beginner",
   "difficulty": "beginner",
   "language": "javascript",
-  "estimated_minutes": 130,
+  "estimated_minutes": 95,
   "order_index": 1,
   "is_published": true,
   "lessons": [
     {
       "slug": "variaveis-e-saudacao",
-      "title": "Variáveis e strings",
-      "summary": "Monte uma saudação personalizada usando template strings e tratamento de espaços.",
-      "content_md": "### Desafio\nCrie a função `saudar(nome)` que recebe um texto com o nome da pessoa e retorna `\"Olá, <nome>!\"`.\n\n### Regras\n- Remova espaços extras no início e no fim de `nome` usando `.trim()`.\n- Se o nome vier vazio ou só com espaços, retorne `\"Olá, estudante!\"`.",
-      "starter_code": "function saudar(nome) {\n  // Remova espaços extras e retorne a saudação esperada\n  return \"\";\n}\n",
-      "solution_code": "function saudar(nome) {\n  const limpo = String(nome ?? \"\").trim();\n  if (!limpo) {\n    return \"Olá, estudante!\";\n  }\n  return `Olá, ${limpo}!`;\n}\n",
+      "title": "Seu pedido está pronto",
+      "summary": "Monte textos com template strings.",
+      "content_md": "### Desafio\nO painel da cafeteria chama cada cliente pelo nome e pelo número do pedido. Complete a template string de `avisoPedido`.\n\n### Regras\n- `avisoPedido(\"Ana\", 7)` devolve `\"Olá, Ana! Pedido nº 7 pronto.\"`.\n- Dentro de crases, variáveis entram como `${variavel}`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"Quando o aviso sai certo, o café é servido.\",\n    \"success\": \"Café servido! O cliente ouviu o próprio nome.\",\n    \"fail\": \"O painel chamou errado e o café esfriou.\"\n  },\n  \"blocks\": {\n    \"template\": \"function avisoPedido(nome, numero) {\\n  return `Olá, {{0}}! Pedido nº {{1}} pronto.`;\\n}\\n\",\n    \"chips\": [\n      \"${nome}\",\n      \"${numero}\",\n      \"nome\",\n      \"${pedido}\",\n      \"{numero}\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Chame um cliente.\",\n    \"expression\": \"avisoPedido({{nome}}, {{numero}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nome\",\n        \"label\": \"Nome\",\n        \"default\": \"Bia\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"numero\",\n        \"label\": \"Pedido\",\n        \"min\": 1,\n        \"max\": 99,\n        \"step\": 1,\n        \"default\": 12\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function avisoPedido(nome, numero) {\n  return `Olá, ___! Pedido nº ___ pronto.`;\n}\n",
+      "solution_code": "function avisoPedido(nome, numero) {\n  return `Olá, ${nome}! Pedido nº ${numero} pronto.`;\n}\n",
       "language": "javascript",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 50,
+      "estimated_minutes": 5,
+      "xp_reward": 20,
       "hints": [
         {
-          "content": "Strings em JavaScript têm o método .trim() para limpar espaços nas pontas e template strings com crase (`Olá, ${valor}!`) facilitam montar frases.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Template strings usam crases e trocam `${expressão}` pelo valor."
         },
         {
-          "content": "Guarde const limpo = String(nome ?? \"\").trim(); verifique if (!limpo) para retornar \"Olá, estudante!\" antes da frase final.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Sem o `${}`, a palavra aparece literalmente no texto."
         },
         {
-          "content": "Use const limpo = String(nome ?? \"\").trim(); se !limpo retorne \"Olá, estudante!\"; caso contrário retorne `Olá, ${limpo}!`.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`Olá, ${nome}! Pedido nº ${numero} pronto.`"
         }
       ],
       "test_cases": [
         {
-          "expected": "Olá, Ana!",
-          "expression": "saudar(\"Ana\")",
-          "id": "c1",
-          "label": "Saúda um nome simples"
+          "id": "t1",
+          "label": "Pedido da Ana",
+          "expression": "avisoPedido(\"Ana\", 7)",
+          "expected": "Olá, Ana! Pedido nº 7 pronto."
         },
         {
-          "expected": "Olá, Lucas!",
-          "expression": "saudar(\"  Lucas  \")",
-          "id": "c2",
-          "label": "Remove espaços extras nas pontas"
-        },
-        {
-          "expected": "Olá, estudante!",
-          "expression": "saudar(\"   \")",
-          "id": "c3",
-          "label": "Usa fallback para string vazia"
+          "id": "t2",
+          "label": "Pedido do Léo",
+          "expression": "avisoPedido(\"Léo\", 42)",
+          "expected": "Olá, Léo! Pedido nº 42 pronto."
         }
       ],
       "concepts": [
-        "condicionais",
-        "strings"
+        "variáveis",
+        "template strings"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "condicionais-e-logica",
-      "title": "Condicionais e faixas de nota",
-      "summary": "Classifique o desempenho de um aluno usando estruturas if/else encadeadas.",
-      "content_md": "### Desafio\nImplemente a função `classificarNota(nota)` que recebe um número de `0` a `10` e retorna:\n- `\"Excelente\"` para notas `>= 9`\n- `\"Aprovado\"` para notas `>= 7` e `< 9`\n- `\"Recuperação\"` para notas `>= 5` e `< 7`\n- `\"Reprovado\"` para notas `< 5`",
-      "starter_code": "function classificarNota(nota) {\n  // Retorne \"Excelente\", \"Aprovado\", \"Recuperação\" ou \"Reprovado\"\n}\n",
-      "solution_code": "function classificarNota(nota) {\n  if (nota >= 9) return \"Excelente\";\n  if (nota >= 7) return \"Aprovado\";\n  if (nota >= 5) return \"Recuperação\";\n  return \"Reprovado\";\n}\n",
+      "title": "Carro autônomo no cruzamento",
+      "summary": "Compare com `===` e combine com `&&`.",
+      "content_md": "### Desafio\nO carro autônomo só avança quando o sinal está **verde** e a faixa de pedestres está **livre**. Complete `podeAvancar`.\n\n### Regras\n- `sinal` é um texto: `\"verde\"`, `\"amarelo\"` ou `\"vermelho\"`.\n- `faixaLivre` é `true` ou `false`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Mude o sinal e a faixa no laboratório e veja o carro decidir.\",\n    \"success\": \"Direção segura! O carro só passa quando pode.\",\n    \"fail\": \"O carro avançou na hora errada e freou em cima da faixa.\"\n  },\n  \"blocks\": {\n    \"template\": \"function podeAvancar(sinal, faixaLivre) {\\n  return sinal {{0}} \\\"verde\\\" {{1}} faixaLivre;\\n}\\n\",\n    \"chips\": [\n      \"===\",\n      \"&&\",\n      \"=\",\n      \"||\",\n      \"!==\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Monte a situação do cruzamento.\",\n    \"expression\": \"podeAvancar({{sinal}}, {{faixa}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"sinal\",\n        \"label\": \"Sinal\",\n        \"options\": [\n          {\n            \"label\": \"Verde\",\n            \"value\": \"verde\"\n          },\n          {\n            \"label\": \"Amarelo\",\n            \"value\": \"amarelo\"\n          },\n          {\n            \"label\": \"Vermelho\",\n            \"value\": \"vermelho\"\n          }\n        ]\n      },\n      {\n        \"type\": \"toggle\",\n        \"id\": \"faixa\",\n        \"label\": \"Faixa livre\",\n        \"default\": false\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function podeAvancar(sinal, faixaLivre) {\n  return sinal ___ \"verde\" ___ faixaLivre;\n}\n",
+      "solution_code": "function podeAvancar(sinal, faixaLivre) {\n  return sinal === \"verde\" && faixaLivre;\n}\n",
       "language": "javascript",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 60,
+      "estimated_minutes": 6,
+      "xp_reward": 20,
       "hints": [
         {
-          "content": "Ao testar faixas numéricas de cima para baixo (9, depois 7, depois 5), cada return encerra a função e evita sobreposição.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`=` guarda um valor; `===` compara."
         },
         {
-          "content": "Comece com if (nota >= 9) return \"Excelente\"; depois teste >= 7 e >= 5. O retorno final cobre qualquer valor abaixo de 5.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "As duas coisas precisam ser verdade: isso é `&&`."
         },
         {
-          "content": "Encadeie if (nota >= 9) return \"Excelente\"; if (nota >= 7) return \"Aprovado\"; if (nota >= 5) return \"Recuperação\"; return \"Reprovado\";.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`return sinal === \"verde\" && faixaLivre;`"
         }
       ],
       "test_cases": [
         {
-          "expected": "Excelente",
-          "expression": "classificarNota(9.5)",
-          "id": "c1",
-          "label": "Nota 9.5 é Excelente"
+          "id": "t1",
+          "label": "Verde e faixa livre",
+          "expression": "podeAvancar(\"verde\", true)",
+          "expected": true
         },
         {
-          "expected": "Aprovado",
-          "expression": "classificarNota(7)",
-          "id": "c2",
-          "label": "Nota 7 é Aprovado"
+          "id": "t2",
+          "label": "Pedestre atravessando",
+          "expression": "podeAvancar(\"verde\", false)",
+          "expected": false
         },
         {
-          "expected": "Recuperação",
-          "expression": "classificarNota(5.5)",
-          "id": "c3",
-          "label": "Nota 5.5 é Recuperação"
+          "id": "t3",
+          "label": "Sinal vermelho",
+          "expression": "podeAvancar(\"vermelho\", true)",
+          "expected": false
         },
         {
-          "expected": "Reprovado",
-          "expression": "classificarNota(4)",
-          "id": "c4",
-          "label": "Nota 4 é Reprovado"
+          "id": "t4",
+          "label": "Amarelo e faixa ocupada",
+          "expression": "podeAvancar(\"amarelo\", false)",
+          "expected": false
         }
       ],
       "concepts": [
         "condicionais",
-        "objetos"
+        "operadores lógicos"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "funcoes-e-calculos",
-      "title": "Funções e cálculos puros",
-      "summary": "Calcule o preço final com desconto percentual validando limites de entrada.",
-      "content_md": "### Desafio\nImplemente `aplicarDesconto(preco, percentual)` que retorna o preço final após aplicar o desconto.\n\n### Regras\n- Arredonde o resultado para 2 casas decimais como número (`Math.round((valor + Number.EPSILON) * 100) / 100`).\n- Se `percentual` for menor que `0`, trate como `0`. Se for maior que `100`, trate como `100`.",
-      "starter_code": "function aplicarDesconto(preco, percentual) {\n  // Calcule o preço com desconto arredondado para 2 casas\n}\n",
-      "solution_code": "function aplicarDesconto(preco, percentual) {\n  const taxa = Math.min(100, Math.max(0, percentual));\n  const final = preco * (1 - taxa / 100);\n  return Math.round((final + Number.EPSILON) * 100) / 100;\n}\n",
+      "title": "Calculadora de IMC",
+      "summary": "Escreva uma função com conta e arredondamento.",
+      "content_md": "### Desafio\nO posto de saúde quer uma calculadora de IMC. Escreva `calcularImc(peso, altura)`.\n\n### Regras\n- IMC = peso ÷ (altura × altura).\n- Arredonde para 1 casa: `Math.round(valor * 10) / 10`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O monitor mostra o IMC que a sua função calcular.\",\n    \"success\": \"Cálculo certo! O monitor está estável.\",\n    \"fail\": \"O monitor apitou: o IMC não confere.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha peso e altura.\",\n    \"expression\": \"calcularImc({{peso}}, {{altura}})\",\n    \"output\": \"number\",\n    \"max\": 40,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"peso\",\n        \"label\": \"Peso (kg)\",\n        \"min\": 30,\n        \"max\": 150,\n        \"step\": 1,\n        \"default\": 70\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"altura\",\n        \"label\": \"Altura (m)\",\n        \"min\": 1.2,\n        \"max\": 2.1,\n        \"step\": 0.01,\n        \"default\": 1.75\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function calcularImc(peso, altura) {\n  return 0;\n}\n",
+      "solution_code": "function calcularImc(peso, altura) {\n  const imc = peso / (altura * altura);\n  return Math.round(imc * 10) / 10;\n}\n",
       "language": "javascript",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 70,
+      "estimated_minutes": 8,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Limitar um valor entre mínimo e máximo (clamp) evita descontos negativos ou acima de 100%. Use Math.min e Math.max.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Parênteses mudam a ordem das contas."
         },
         {
-          "content": "Faça const taxa = Math.min(100, Math.max(0, percentual)); multiplique preco * (1 - taxa / 100) e converta .toFixed(2) com Number(...).",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Divida o peso pela altura ao quadrado."
         },
         {
-          "content": "Calcule const taxa = Math.min(100, Math.max(0, percentual)); return Number((preco * (1 - taxa / 100)).toFixed(2));.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`Math.round((peso / (altura * altura)) * 10) / 10`"
         }
       ],
       "test_cases": [
         {
-          "expected": 90,
-          "expression": "aplicarDesconto(100, 10)",
-          "id": "c1",
-          "label": "Aplica 10% sobre 100"
+          "id": "t1",
+          "label": "70 kg e 1,75 m",
+          "expression": "calcularImc(70, 1.75)",
+          "expected": 22.9
         },
         {
-          "expected": 42.42,
-          "expression": "aplicarDesconto(49.9, 15)",
-          "id": "c2",
-          "label": "Arredonda para 2 casas decimais"
+          "id": "t2",
+          "label": "50 kg e 1,60 m",
+          "expression": "calcularImc(50, 1.6)",
+          "expected": 19.5
         },
         {
-          "expected": 80,
-          "expression": "aplicarDesconto(80, -20)",
-          "id": "c3",
-          "label": "Limita desconto negativo a 0%"
-        },
-        {
-          "expected": 0,
-          "expression": "aplicarDesconto(80, 150)",
-          "id": "c4",
-          "label": "Limita desconto acima de 100%"
+          "id": "t3",
+          "label": "90 kg e 1,80 m",
+          "expression": "calcularImc(90, 1.8)",
+          "expected": 27.8
         }
       ],
       "concepts": [
-        "lacos",
-        "matematica"
+        "funções",
+        "aritmética"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "arrays-e-lacos",
-      "title": "Arrays e acumulação",
-      "summary": "Percorra listas numéricas filtrando apenas valores positivos.",
-      "content_md": "### Desafio\nCrie a função `somarPositivos(numeros)` que recebe um array de números e retorna a soma apenas dos valores maiores que `0`.\n\n### Regras\n- Se o array estiver vazio ou só tiver números negativos/zero, retorne `0`.",
-      "starter_code": "function somarPositivos(numeros) {\n  // Some apenas os números maiores que zero\n}\n",
-      "solution_code": "function somarPositivos(numeros) {\n  let total = 0;\n  for (const n of numeros) {\n    if (n > 0) {\n      total += n;\n    }\n  }\n  return total;\n}\n",
+      "title": "Água da semana",
+      "summary": "Percorra um array com `for...of`.",
+      "content_md": "### Desafio\nO app de saúde conta quantos copos de 250 ml você bebeu em cada dia. Monte a função que diz quantos **litros** foram na semana.\n\n### Regras\n- Some os copos de todos os dias.\n- Cada copo tem 250 ml; 1000 ml = 1 litro.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"O aquário enche quando a conta da água estiver certa.\",\n    \"success\": \"Hidratação em dia! O aquário está cheio.\",\n    \"fail\": \"A água baixou: a soma não bateu.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"function litrosDaSemana(coposPorDia) {\",\n      \"  let copos = 0;\",\n      \"  for (const dia of coposPorDia) {\",\n      \"    copos += dia;\",\n      \"  }\",\n      \"  return (copos * 250) / 1000;\",\n      \"}\"\n    ]\n  }\n}\n```",
+      "starter_code": "  return (copos * 250) / 1000;\n  let copos = 0;\n    copos += dia;\n  for (const dia of coposPorDia) {\nfunction litrosDaSemana(coposPorDia) {\n}\n  }\n",
+      "solution_code": "function litrosDaSemana(coposPorDia) {\n  let copos = 0;\n  for (const dia of coposPorDia) {\n    copos += dia;\n  }\n  return (copos * 250) / 1000;\n}\n",
       "language": "javascript",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 80,
+      "estimated_minutes": 7,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Você pode percorrer um array com for...of ou combinar .filter() com .reduce() começando o acumulador em 0.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Use `let` para a variável que muda dentro do laço."
         },
         {
-          "content": "Inicialize let total = 0; dentro do laço for (const n of numeros), adicione if (n > 0) total += n; e retorne total.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "A conversão para litros acontece só no `return`, depois do laço."
         },
         {
-          "content": "Use let total = 0; for (const n of numeros) { if (n > 0) total += n; } return total;.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "function, let copos, for, copos += dia, fecha for, return, fecha função."
         }
       ],
       "test_cases": [
         {
-          "expected": 14,
-          "expression": "somarPositivos([3, -2, 7, 0, -5, 4])",
-          "id": "c1",
-          "label": "Soma positivos misturados com negativos"
+          "id": "t1",
+          "label": "8 copos por dia",
+          "expression": "litrosDaSemana([8, 8, 8, 8, 8, 8, 8])",
+          "expected": 14
         },
         {
-          "expected": 0,
-          "expression": "somarPositivos([])",
-          "id": "c2",
-          "label": "Retorna 0 para lista vazia"
+          "id": "t2",
+          "label": "Dois dias",
+          "expression": "litrosDaSemana([4, 2])",
+          "expected": 1.5
         },
         {
-          "expected": 0,
-          "expression": "somarPositivos([-1, -10, 0])",
-          "id": "c3",
-          "label": "Ignora lista só com negativos"
+          "id": "t3",
+          "label": "Nenhum registro",
+          "expression": "litrosDaSemana([])",
+          "expected": 0
         }
       ],
       "concepts": [
-        "condicionais",
-        "lacos",
-        "listas",
-        "matematica"
+        "arrays",
+        "laços"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "objetos-e-transformacao",
-      "title": "Objetos e resumo de progresso",
-      "summary": "Combine propriedades de objetos e arrays para gerar um relatório estruturado.",
-      "content_md": "### Desafio\nImplemente `resumirAluno(aluno)` que recebe um objeto `{ nome: string, notas: number[] }` e retorna um novo objeto:\n```js\n{ nome: string, media: number, aprovado: boolean }\n```\n\n### Regras\n- `media` deve ser a média aritmética arredondada para 1 casa decimal (`Number(media.toFixed(1))`), ou `0` se `notas` estiver vazio.\n- `aprovado` é `true` quando `media >= 7`.",
-      "starter_code": "function resumirAluno(aluno) {\n  // Calcule a média e retorne { nome, media, aprovado }\n}\n",
-      "solution_code": "function resumirAluno(aluno) {\n  const notas = Array.isArray(aluno.notas) ? aluno.notas : [];\n  const soma = notas.reduce((acc, n) => acc + n, 0);\n  const media = notas.length > 0 ? Number((soma / notas.length).toFixed(1)) : 0;\n  return {\n    nome: aluno.nome,\n    media,\n    aprovado: media >= 7,\n  };\n}\n",
+      "title": "Comanda da padaria",
+      "summary": "Leia propriedades de um objeto e devolva outro.",
+      "content_md": "### Desafio\nA padaria anota cada pedido como um objeto. Escreva `resumoPedido(pedido)` para imprimir a comanda.\n\n### Regras\n- Entrada: `{ item, quantidade, precoUnitario }`.\n- Saída: `{ item, total }`, com `total = quantidade × precoUnitario`.\n- Arredonde o total para 2 casas: `Math.round(total * 100) / 100`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A caixa fecha a comanda quando o resumo estiver certo.\",\n    \"success\": \"Comanda impressa! Pode levar o pão quentinho.\",\n    \"fail\": \"A caixa recusou a comanda.\"\n  }\n}\n```",
+      "starter_code": "function resumoPedido(pedido) {\n  return {};\n}\n",
+      "solution_code": "function resumoPedido(pedido) {\n  const total = pedido.quantidade * pedido.precoUnitario;\n  return { item: pedido.item, total: Math.round(total * 100) / 100 };\n}\n",
       "language": "javascript",
       "difficulty": "beginner",
-      "estimated_minutes": 10,
-      "xp_reward": 100,
+      "estimated_minutes": 8,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "A média aritmética é a soma das notas dividida pela quantidade de itens. Trate o caso de array vazio para evitar divisão por zero (NaN).",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Acesse propriedades com `pedido.quantidade`."
         },
         {
-          "content": "Some com notas.reduce((acc, n) => acc + n, 0), calcule media = notas.length ? Number((soma / notas.length).toFixed(1)) : 0 e retorne { nome: aluno.nome, media, aprovado: media >= 7 }.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Devolva um objeto novo com só duas chaves."
         },
         {
-          "content": "Calcule a soma com reduce, proteja notas.length === 0 retornando 0, arredonde com toFixed(1) e retorne { nome: aluno.nome, media, aprovado: media >= 7 }.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`return { item: pedido.item, total: ... }`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Dez pães",
+          "expression": "resumoPedido({ item: \"pão francês\", quantidade: 10, precoUnitario: 0.8 })",
           "expected": {
-            "aprovado": true,
-            "media": 8,
-            "nome": "Bia"
-          },
-          "expression": "resumirAluno({ nome: \"Bia\", notas: [8, 9, 7] })",
-          "id": "c1",
-          "label": "Aluno aprovado com média exata"
+            "item": "pão francês",
+            "total": 8
+          }
         },
         {
+          "id": "t2",
+          "label": "Três sonhos",
+          "expression": "resumoPedido({ item: \"sonho\", quantidade: 3, precoUnitario: 4.35 })",
           "expected": {
-            "aprovado": false,
-            "media": 5.7,
-            "nome": "Caio"
-          },
-          "expression": "resumirAluno({ nome: \"Caio\", notas: [5, 6, 6] })",
-          "id": "c2",
-          "label": "Aluno reprovado com arredondamento"
-        },
-        {
-          "expected": {
-            "aprovado": false,
-            "media": 0,
-            "nome": "Duda"
-          },
-          "expression": "resumirAluno({ nome: \"Duda\", notas: [] })",
-          "id": "c3",
-          "label": "Lista de notas vazia retorna média 0"
+            "item": "sonho",
+            "total": 13.05
+          }
         }
       ],
       "concepts": [
-        "listas",
-        "matematica",
-        "objetos",
-        "strings"
+        "objetos"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "js-filtrar-e-mapear",
-      "title": "Filtrar, mapear e ordenar listas",
-      "summary": "Selecione alunos aprovados, limpe os nomes e devolva a lista em ordem alfabética.",
-      "content_md": "### Desafio\nImplemente `listarAprovados(alunos)` que recebe um array de objetos `{ nome: string, nota: number }` e retorna um array apenas com os nomes dos alunos com `nota >= 7`.\n\n### Regras\n- Remova espaços extras nas pontas de cada `nome` com `.trim()`.\n- Retorne os nomes em ordem alfabética crescente (`a.localeCompare(b)`).\n- Se ninguém for aprovado ou a lista estiver vazia, retorne `[]`.",
-      "starter_code": "function listarAprovados(alunos) {\n  // Filtre nota >= 7, limpe os nomes e ordene alfabeticamente\n}\n",
-      "solution_code": "function listarAprovados(alunos) {\n  return alunos\n    .filter((aluno) => aluno.nota >= 7)\n    .map((aluno) => String(aluno.nome).trim())\n    .sort((a, b) => a.localeCompare(b));\n}\n",
+      "title": "Quais plantas regar?",
+      "summary": "Encadeie `filter` e `map`.",
+      "content_md": "### Desafio\nO jardim tem sensores em cada vaso. Liste o **nome** das plantas com umidade abaixo de 30.\n\n### Regras\n- `filter` escolhe itens; `map` transforma cada item.\n- Mantenha a ordem original.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"O regador vai até as plantas da lista.\",\n    \"success\": \"Jardim regado na medida certa!\",\n    \"fail\": \"Regou a planta errada e outra murchou.\"\n  },\n  \"blocks\": {\n    \"template\": \"function plantasParaRegar(plantas) {\\n  return plantas\\n    .{{0}}((planta) => planta.umidade < 30)\\n    .{{1}}((planta) => planta.nome);\\n}\\n\",\n    \"chips\": [\n      \"filter\",\n      \"map\",\n      \"forEach\",\n      \"find\",\n      \"reduce\",\n      \"sort\"\n    ]\n  }\n}\n```",
+      "starter_code": "function plantasParaRegar(plantas) {\n  return plantas\n    .___((planta) => planta.umidade < 30)\n    .___((planta) => planta.nome);\n}\n",
+      "solution_code": "function plantasParaRegar(plantas) {\n  return plantas\n    .filter((planta) => planta.umidade < 30)\n    .map((planta) => planta.nome);\n}\n",
       "language": "javascript",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 90,
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Encadear .filter(), .map() e .sort() permite transformar listas sem alterar o array original.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`filter` recebe uma função que devolve `true` para quem fica."
         },
         {
-          "content": "Filtre com aluno.nota >= 7, mapeie para String(aluno.nome).trim() e ordene com .sort((a, b) => a.localeCompare(b)).",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "Primeiro filtre, depois transforme em nomes."
         },
         {
-          "content": "Retorne alunos.filter((a) => a.nota >= 7).map((a) => String(a.nome).trim()).sort((a, b) => a.localeCompare(b)).",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`.filter(...)` e depois `.map(...)`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Duas plantas com sede",
+          "expression": "plantasParaRegar([{ nome: \"samambaia\", umidade: 20 }, { nome: \"cacto\", umidade: 60 }, { nome: \"hortelã\", umidade: 10 }])",
           "expected": [
-            "Ana",
-            "Carlos"
-          ],
-          "expression": "listarAprovados([{ nome: \"  Carlos \", nota: 8 }, { nome: \"Ana\", nota: 9.5 }, { nome: \"Bruno\", nota: 6.5 }])",
-          "id": "c1",
-          "label": "Filtra aprovados e ordena nomes"
+            "samambaia",
+            "hortelã"
+          ]
         },
         {
-          "expected": [
-            "Lia"
-          ],
-          "expression": "listarAprovados([{ nome: \"Lia\", nota: 7 }, { nome: \"Dan\", nota: 6.9 }])",
-          "id": "c2",
-          "label": "Inclui nota exatamente igual a 7"
-        },
-        {
-          "expected": [],
-          "expression": "listarAprovados([{ nome: \"Rui\", nota: 4 }])",
-          "id": "c3",
-          "label": "Retorna lista vazia quando ninguém passa"
+          "id": "t2",
+          "label": "Jardim vazio",
+          "expression": "plantasParaRegar([])",
+          "expected": []
         }
       ],
       "concepts": [
-        "lacos",
-        "listas",
-        "objetos",
-        "strings"
+        "arrays",
+        "filter",
+        "map"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "js-contar-palavras",
-      "title": "Frequência de palavras com objetos",
-      "summary": "Normalize um texto e conte quantas vezes cada palavra aparece usando um mapa de frequências.",
-      "content_md": "### Desafio\nImplemente `contarPalavras(texto)` que recebe uma string e retorna um objeto com a contagem de cada palavra em minúsculas.\n\n### Regras\n- Ignore espaços extras no início, no fim e múltiplos espaços entre palavras.\n- Trate maiúsculas e minúsculas como a mesma palavra (`\"JS\"` e `\"js\"` contam juntas).\n- Para texto vazio ou só com espaços, retorne `{}`.",
-      "starter_code": "function contarPalavras(texto) {\n  // Retorne um objeto com a contagem de cada palavra em minúsculas\n}\n",
-      "solution_code": "function contarPalavras(texto) {\n  const limpo = String(texto ?? \"\").trim().toLowerCase();\n  if (!limpo) return {};\n  const contagem = {};\n  for (const palavra of limpo.split(/\\s+/)) {\n    contagem[palavra] = (contagem[palavra] ?? 0) + 1;\n  }\n  return contagem;\n}\n",
+      "title": "Mensagem do grupo",
+      "summary": "Divida um texto em palavras, cuidando dos espaços extras.",
+      "content_md": "### Desafio\nO grupo da turma limita as mensagens a 20 palavras. Escreva `contarPalavras(mensagem)`.\n\n### Regras\n- Espaços repetidos, no começo ou no fim não contam como palavra.\n- Mensagem vazia (ou só espaços) tem 0 palavras.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada palavra vira uma caixa na esteira.\",\n    \"success\": \"Contagem certinha! Mensagem enviada.\",\n    \"fail\": \"Uma caixa caiu: a contagem errou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva uma mensagem.\",\n    \"expression\": \"contarPalavras({{mensagem}})\",\n    \"output\": \"number\",\n    \"max\": 20,\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"mensagem\",\n        \"label\": \"Mensagem\",\n        \"default\": \"  bora  estudar hoje \"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function contarPalavras(mensagem) {\n  return mensagem.split(\" \").length;\n}\n",
+      "solution_code": "function contarPalavras(mensagem) {\n  const limpa = mensagem.trim();\n  if (limpa === \"\") return 0;\n  return limpa.split(/\\s+/).length;\n}\n",
       "language": "javascript",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 100,
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 25,
       "hints": [
         {
-          "content": "Usar .trim().toLowerCase() seguido de .split(/\\\\s+/) separa palavras ignorando múltiplos espaços.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`trim()` tira espaços das pontas."
         },
         {
-          "content": "Crie const contagem = {}; para cada palavra faça contagem[palavra] = (contagem[palavra] ?? 0) + 1.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`split(/\\s+/)` quebra em qualquer quantidade de espaços."
         },
         {
-          "content": "Se o texto limpo estiver vazio retorne {}; senão percorra limpo.split(/\\\\s+/) acumulando no objeto contagem.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Trate a mensagem vazia antes de dividir."
         }
       ],
       "test_cases": [
         {
-          "expected": {
-            "codit": 2,
-            "js": 2
-          },
-          "expression": "contarPalavras(\"Codit JS codit  js\")",
-          "id": "c1",
-          "label": "Conta palavras repetidas sem diferenciar maiúsculas"
+          "id": "t1",
+          "label": "Três palavras",
+          "expression": "contarPalavras(\"bora estudar hoje\")",
+          "expected": 3
         },
         {
-          "expected": {
-            "mundo": 1,
-            "ola": 2
-          },
-          "expression": "contarPalavras(\"   ola mundo ola   \")",
-          "id": "c2",
-          "label": "Ignora espaços extras nas pontas"
+          "id": "t2",
+          "label": "Espaços extras",
+          "expression": "contarPalavras(\"  bora   estudar  \")",
+          "expected": 2
         },
         {
-          "expected": {},
+          "id": "t3",
+          "label": "Só espaços",
           "expression": "contarPalavras(\"   \")",
-          "id": "c3",
-          "label": "Retorna objeto vazio para string vazia"
+          "expected": 0
+        },
+        {
+          "id": "t4",
+          "label": "Mensagem vazia",
+          "expression": "contarPalavras(\"\")",
+          "expected": 0
         }
       ],
       "concepts": [
-        "condicionais",
-        "lacos",
-        "objetos",
-        "strings"
+        "strings",
+        "regex"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "js-agrupar-por-categoria",
-      "title": "Agrupamento e soma por categoria",
-      "summary": "Agrupe lançamentos financeiros por categoria arredondando os totais para 2 casas decimais.",
-      "content_md": "### Desafio\nImplemente `somarPorCategoria(itens)` que recebe um array de objetos `{ categoria: string, valor: number }` e retorna um objeto com a soma total de cada categoria.\n\n### Regras\n- Arredonde cada total para 2 casas decimais como número.\n- Se o array estiver vazio, retorne `{}`.",
-      "starter_code": "function somarPorCategoria(itens) {\n  // Agrupe e some os valores por categoria com 2 casas decimais\n}\n",
-      "solution_code": "function somarPorCategoria(itens) {\n  const totais = {};\n  for (const item of itens) {\n    const acumulado = (totais[item.categoria] ?? 0) + item.valor;\n    totais[item.categoria] = Math.round((acumulado + Number.EPSILON) * 100) / 100;\n  }\n  return totais;\n}\n",
+      "title": "Corredores do supermercado",
+      "summary": "Agrupe itens num objeto de arrays.",
+      "content_md": "### Desafio\nO app do supermercado organiza a lista de compras por corredor. Escreva `agruparPorSetor(produtos)`.\n\n### Regras\n- Cada produto: `{ nome, setor }`.\n- Resultado: `{ setor: [nomes...] }`, na ordem em que aparecem.\n- Lista vazia devolve `{}`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Os produtos seguem para o corredor certo.\",\n    \"success\": \"Lista organizada por corredor!\",\n    \"fail\": \"Um produto foi parar no corredor errado.\"\n  }\n}\n```",
+      "starter_code": "function agruparPorSetor(produtos) {\n  const grupos = {};\n  return grupos;\n}\n",
+      "solution_code": "function agruparPorSetor(produtos) {\n  const grupos = {};\n  for (const produto of produtos) {\n    if (!grupos[produto.setor]) {\n      grupos[produto.setor] = [];\n    }\n    grupos[produto.setor].push(produto.nome);\n  }\n  return grupos;\n}\n",
       "language": "javascript",
-      "difficulty": "intermediate",
+      "difficulty": "beginner",
       "estimated_minutes": 10,
-      "xp_reward": 120,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "Objetos funcionam como dicionários de acumulação: a chave é a categoria e o valor é a soma parcial.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Crie o array do setor na primeira vez que ele aparecer."
         },
         {
-          "content": "Some (totais[item.categoria] ?? 0) + item.valor e arredonde com Math.round((valor + Number.EPSILON) * 100) / 100.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`if (!grupos[setor]) grupos[setor] = [];`"
         },
         {
-          "content": "Percorra itens, acumule em totais[item.categoria] e arredonde cada passo para 2 casas decimais.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Depois é só `grupos[produto.setor].push(produto.nome)`."
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Dois setores",
+          "expression": "agruparPorSetor([{ nome: \"alface\", setor: \"hortifrúti\" }, { nome: \"pão\", setor: \"padaria\" }, { nome: \"tomate\", setor: \"hortifrúti\" }])",
           "expected": {
-            "cursos": 100,
-            "livros": 50
-          },
-          "expression": "somarPorCategoria([{ categoria: \"livros\", valor: 39.9 }, { categoria: \"cursos\", valor: 100 }, { categoria: \"livros\", valor: 10.1 }])",
-          "id": "c1",
-          "label": "Soma itens de categorias iguais e distintas"
+            "hortifrúti": [
+              "alface",
+              "tomate"
+            ],
+            "padaria": [
+              "pão"
+            ]
+          }
         },
         {
-          "expected": {
-            "cafe": 0.3
-          },
-          "expression": "somarPorCategoria([{ categoria: \"cafe\", valor: 0.1 }, { categoria: \"cafe\", valor: 0.2 }])",
-          "id": "c2",
-          "label": "Mantém precisão decimal em somas de centavos"
-        },
-        {
-          "expected": {},
-          "expression": "somarPorCategoria([])",
-          "id": "c3",
-          "label": "Retorna objeto vazio para lista vazia"
+          "id": "t2",
+          "label": "Lista vazia",
+          "expression": "agruparPorSetor([])",
+          "expected": {}
         }
       ],
       "concepts": [
-        "lacos",
-        "listas",
-        "matematica",
         "objetos",
-        "strings"
+        "arrays"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "js-agrupar-com-reduce",
-      "title": "Agrupar com reduce",
-      "summary": "Transforme uma lista de produtos em um catálogo agrupado por categoria.",
-      "content_md": "### Desafio\nImplemente `agruparPorCategoria(produtos)` que recebe um array de objetos `{ nome, categoria }` e retorna um objeto em que cada chave é uma categoria e o valor é a lista de nomes daquela categoria.\n\n### Regras\n- Mantenha os nomes na ordem em que aparecem.\n- Lista vazia retorna `{}`.\n\n### Exemplo\n`agruparPorCategoria([{ nome: \"Maçã\", categoria: \"fruta\" }])` retorna `{ fruta: [\"Maçã\"] }`.",
-      "starter_code": "function agruparPorCategoria(produtos) {\n  // Use reduce para montar o objeto { categoria: [nomes] }\n}\n",
-      "solution_code": "function agruparPorCategoria(produtos) {\n  return produtos.reduce((grupos, produto) => {\n    (grupos[produto.categoria] ??= []).push(produto.nome);\n    return grupos;\n  }, {});\n}\n",
+      "title": "Gastos do mês",
+      "summary": "Some valores por categoria com `reduce`.",
+      "content_md": "### Desafio\nO app de finanças pessoais mostra quanto foi gasto em cada categoria. Escreva `gastosPorCategoria(gastos)` usando `reduce`.\n\n### Regras\n- Cada gasto: `{ categoria, valor }`.\n- Resultado: `{ categoria: soma }`.\n- Arredonde cada soma para 2 casas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A caixa fecha o mês quando as somas estiverem certas.\",\n    \"success\": \"Orçamento fechado! Sobrou dinheiro.\",\n    \"fail\": \"As contas não fecharam.\"\n  }\n}\n```",
+      "starter_code": "function gastosPorCategoria(gastos) {\n  return gastos.reduce((acumulado, gasto) => {\n    return acumulado;\n  }, {});\n}\n",
+      "solution_code": "function gastosPorCategoria(gastos) {\n  return gastos.reduce((acumulado, gasto) => {\n    const atual = acumulado[gasto.categoria] ?? 0;\n    acumulado[gasto.categoria] = Math.round((atual + gasto.valor) * 100) / 100;\n    return acumulado;\n  }, {});\n}\n",
       "language": "javascript",
-      "difficulty": "intermediate",
+      "difficulty": "beginner",
       "estimated_minutes": 10,
-      "xp_reward": 100,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "reduce percorre a lista carregando um acumulador; aqui o acumulador é um objeto.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`reduce` carrega um acumulador de item em item."
         },
         {
-          "content": "Comece com {} e, para cada produto, crie a lista da categoria se ela não existir.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`acumulado[categoria] ?? 0` começa a soma do zero."
         },
         {
-          "content": "produtos.reduce((g, p) => { (g[p.categoria] ??= []).push(p.nome); return g; }, {})",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Some, arredonde e devolva o acumulado a cada passo."
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Duas categorias",
+          "expression": "gastosPorCategoria([{ categoria: \"mercado\", valor: 120.5 }, { categoria: \"lazer\", valor: 40 }, { categoria: \"mercado\", valor: 30.25 }])",
           "expected": {
-            "fruta": [
-              "Maçã",
-              "Uva"
-            ],
-            "verdura": [
-              "Alface"
-            ]
-          },
-          "expression": "agruparPorCategoria([{ nome: \"Maçã\", categoria: \"fruta\" }, { nome: \"Alface\", categoria: \"verdura\" }, { nome: \"Uva\", categoria: \"fruta\" }])",
-          "id": "c1",
-          "label": "Agrupa duas categorias"
+            "mercado": 150.75,
+            "lazer": 40
+          }
         },
         {
-          "expected": {},
-          "expression": "agruparPorCategoria([])",
-          "id": "c2",
-          "label": "Lista vazia"
+          "id": "t2",
+          "label": "Centavos sem erro de arredondamento",
+          "expression": "gastosPorCategoria([{ categoria: \"transporte\", valor: 0.1 }, { categoria: \"transporte\", valor: 0.2 }])",
+          "expected": {
+            "transporte": 0.3
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Mês sem gastos",
+          "expression": "gastosPorCategoria([])",
+          "expected": {}
         }
       ],
       "concepts": [
-        "listas",
+        "reduce",
         "objetos"
       ],
       "assertions_json": [],
@@ -560,184 +517,170 @@
     },
     {
       "slug": "js-remover-duplicados",
-      "title": "Remover duplicados",
-      "summary": "Limpe uma lista mantendo só a primeira ocorrência de cada valor.",
-      "content_md": "### Desafio\nImplemente `semDuplicados(lista)` que retorna um novo array sem valores repetidos, mantendo a ordem da primeira ocorrência.\n\n### Regras\n- Não altere o array recebido.\n- Funciona para números e textos.",
-      "starter_code": "function semDuplicados(lista) {\n  // Dica: um Set lembra o que você já viu\n}\n",
-      "solution_code": "function semDuplicados(lista) {\n  return [...new Set(lista)];\n}\n",
+      "title": "Lista de convidados",
+      "summary": "Remova repetidos com `Set`.",
+      "content_md": "### Desafio\nNa planilha da festa, alguns convidados foram digitados duas vezes. Devolva a lista sem repetidos, na ordem em que apareceram.\n\n### Regras\n- `Set` guarda cada valor uma vez só.\n- `[...conjunto]` transforma de volta em array.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"O bolo fica pronto quando a lista estiver limpa.\",\n    \"success\": \"Lista sem repetidos. Que comece a festa!\",\n    \"fail\": \"Convidado repetido: o bolo solou.\"\n  },\n  \"blocks\": {\n    \"template\": \"function convidadosUnicos(lista) {\\n  return [...new {{0}}({{1}})];\\n}\\n\",\n    \"chips\": [\n      \"Set\",\n      \"lista\",\n      \"Map\",\n      \"Array\",\n      \"convidados\"\n    ]\n  }\n}\n```",
+      "starter_code": "function convidadosUnicos(lista) {\n  return [...new ___(___)];\n}\n",
+      "solution_code": "function convidadosUnicos(lista) {\n  return [...new Set(lista)];\n}\n",
       "language": "javascript",
-      "difficulty": "intermediate",
-      "estimated_minutes": 10,
-      "xp_reward": 90,
+      "difficulty": "beginner",
+      "estimated_minutes": 5,
+      "xp_reward": 20,
       "hints": [
         {
-          "content": "Um Set guarda cada valor uma única vez e preserva a ordem de inserção.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "`new Set([1, 1, 2])` guarda só 1 e 2."
         },
         {
-          "content": "Crie new Set(lista) e converta de volta para array.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "O `Set` recebe a lista original."
         },
         {
-          "content": "return [...new Set(lista)];",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`[...new Set(lista)]`"
         }
       ],
       "test_cases": [
         {
+          "id": "t1",
+          "label": "Ana estava repetida",
+          "expression": "convidadosUnicos([\"Ana\", \"Bia\", \"Ana\", \"Caio\"])",
           "expected": [
-            3,
-            1,
-            2
-          ],
-          "expression": "semDuplicados([3, 1, 3, 2, 1])",
-          "id": "c1",
-          "label": "Números repetidos"
+            "Ana",
+            "Bia",
+            "Caio"
+          ]
         },
         {
+          "id": "t2",
+          "label": "Um convidado",
+          "expression": "convidadosUnicos([\"Rui\"])",
           "expected": [
-            "a",
-            "b"
-          ],
-          "expression": "semDuplicados([\"a\", \"b\", \"a\"])",
-          "id": "c2",
-          "label": "Textos"
+            "Rui"
+          ]
         },
         {
-          "expected": [
-            1,
-            2
-          ],
-          "expression": "semDuplicados([1, 2])",
-          "id": "c3",
-          "label": "Sem repetição"
+          "id": "t3",
+          "label": "Lista vazia",
+          "expression": "convidadosUnicos([])",
+          "expected": []
         }
       ],
       "concepts": [
-        "listas"
+        "Set",
+        "arrays"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "js-palindromo",
-      "title": "Detectar palíndromos",
-      "summary": "Diga se uma frase se lê igual de trás para frente, ignorando espaços e pontuação.",
-      "content_md": "### Desafio\nImplemente `ehPalindromo(texto)` que retorna `true` se o texto for um palíndromo.\n\n### Regras\n- Ignore maiúsculas/minúsculas.\n- Ignore tudo que não for letra ou número (espaços, vírgulas, hífens).\n- Ignore acentos: use `texto.normalize(\"NFD\")` e remova as marcas com `/[\\u0300-\\u036f]/g`.",
-      "starter_code": "function ehPalindromo(texto) {\n  // Limpe o texto e compare com ele mesmo invertido\n}\n",
-      "solution_code": "function ehPalindromo(texto) {\n  const limpo = texto\n    .normalize(\"NFD\")\n    .replace(/[\\u0300-\\u036f]/g, \"\")\n    .toLowerCase()\n    .replace(/[^a-z0-9]/g, \"\");\n  return limpo === [...limpo].reverse().join(\"\");\n}\n",
+      "title": "Senha espelhada",
+      "summary": "Normalize um texto e compare com o reverso.",
+      "content_md": "### Desafio\nUm cofre antigo só aceita frases que se leem igual de trás para frente (palíndromos). Escreva `ehPalindromo(texto)`.\n\n### Regras\n- Ignore maiúsculas, espaços, pontuação e acentos.\n- `texto.normalize(\"NFD\")` separa o acento da letra.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"Teste frases no laboratório: só palíndromos abrem.\",\n    \"success\": \"O cofre reconheceu a frase espelhada!\",\n    \"fail\": \"Frase recusada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva uma frase.\",\n    \"expression\": \"ehPalindromo({{frase}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"frase\",\n        \"label\": \"Frase\",\n        \"default\": \"Ame a ema\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function ehPalindromo(texto) {\n  return false;\n}\n",
+      "solution_code": "function ehPalindromo(texto) {\n  const limpo = texto\n    .toLowerCase()\n    .normalize(\"NFD\")\n    .replace(/[^a-z0-9]/g, \"\");\n  return limpo === limpo.split(\"\").reverse().join(\"\");\n}\n",
       "language": "javascript",
-      "difficulty": "intermediate",
+      "difficulty": "beginner",
       "estimated_minutes": 10,
-      "xp_reward": 100,
+      "xp_reward": 30,
       "hints": [
         {
-          "content": "Normalize o texto antes de comparar: tudo minúsculo, sem acentos e só com letras e números.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Primeiro limpe o texto, depois compare."
         },
         {
-          "content": "Depois de limpar, compare limpo com [...limpo].reverse().join(\"\").",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`replace(/[^a-z0-9]/g, \"\")` remove tudo que não é letra ou número."
         },
         {
-          "content": "normalize(\"NFD\") → remover acentos → toLowerCase() → replace(/[^a-z0-9]/g, \"\") → comparar com o inverso.",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "`limpo === limpo.split(\"\").reverse().join(\"\")`"
         }
       ],
       "test_cases": [
         {
-          "expected": true,
-          "expression": "ehPalindromo(\"A base do teto desaba\")",
-          "id": "c1",
-          "label": "Frase clássica"
+          "id": "t1",
+          "label": "Ame a ema",
+          "expression": "ehPalindromo(\"Ame a ema\")",
+          "expected": true
         },
         {
-          "expected": true,
+          "id": "t2",
+          "label": "Com acento e pontuação",
           "expression": "ehPalindromo(\"Socorram-me, subi no ônibus em Marrocos\")",
-          "id": "c2",
-          "label": "Com acento e pontuação"
+          "expected": true
         },
         {
-          "expected": false,
-          "expression": "ehPalindromo(\"Codit\")",
-          "id": "c3",
-          "label": "Não é palíndromo"
+          "id": "t3",
+          "label": "Não é palíndromo",
+          "expression": "ehPalindromo(\"codit\")",
+          "expected": false
         }
       ],
       "concepts": [
-        "strings"
+        "strings",
+        "regex"
       ],
       "assertions_json": [],
       "is_published": true
     },
     {
       "slug": "js-contador-closure",
-      "title": "Closures: um contador privado",
-      "summary": "Crie uma função que devolve um contador com estado escondido.",
-      "content_md": "### Desafio\nImplemente `criarContador(inicio)` que retorna um objeto com dois métodos:\n- `incrementar()` soma 1 ao contador;\n- `valor()` retorna o valor atual.\n\nO número não pode ficar exposto como propriedade do objeto: ele vive só dentro da função (closure).\n\n### Regras\n- Se `inicio` não for informado, comece em `0`.\n- Cada contador criado tem seu próprio estado.",
-      "starter_code": "function criarContador(inicio = 0) {\n  // Guarde o estado numa variável local\n}\n",
-      "solution_code": "function criarContador(inicio = 0) {\n  let atual = inicio;\n  return {\n    incrementar() {\n      atual += 1;\n    },\n    valor() {\n      return atual;\n    },\n  };\n}\n",
+      "title": "Catraca do show",
+      "summary": "Guarde estado dentro de uma função (closure).",
+      "content_md": "### Desafio\nCada portão do show tem uma catraca com limite de pessoas. Escreva `criarCatraca(limite)`, que devolve um objeto com dois métodos.\n\n### Regras\n- `entrar()` deixa passar e devolve `true`; quando lotou, devolve `false`.\n- `pessoas()` diz quantas já entraram.\n- Cada catraca conta sozinha (não compartilham a contagem).\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"O show começa quando as catracas funcionarem.\",\n    \"success\": \"Portões controlados. O show começou!\",\n    \"fail\": \"A catraca deixou gente demais entrar.\"\n  }\n}\n```",
+      "starter_code": "function criarCatraca(limite) {\n  return {\n    entrar() {\n      return false;\n    },\n    pessoas() {\n      return 0;\n    },\n  };\n}\n",
+      "solution_code": "function criarCatraca(limite) {\n  let dentro = 0;\n  return {\n    entrar() {\n      if (dentro >= limite) return false;\n      dentro += 1;\n      return true;\n    },\n    pessoas() {\n      return dentro;\n    },\n  };\n}\n",
       "language": "javascript",
-      "difficulty": "advanced",
-      "estimated_minutes": 10,
-      "xp_reward": 120,
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
       "hints": [
         {
-          "content": "Uma função interna continua enxergando as variáveis da função onde foi criada, mesmo depois que ela terminou.",
           "level": 1,
-          "title": "Conceito"
+          "title": "Conceito",
+          "content": "Uma variável criada dentro de `criarCatraca` continua viva nos métodos."
         },
         {
-          "content": "Declare let atual = inicio e retorne um objeto cujos métodos leem e alteram atual.",
           "level": 2,
-          "title": "Pista prática"
+          "title": "Pista",
+          "content": "`let dentro = 0;` antes do `return`."
         },
         {
-          "content": "let atual = inicio; return { incrementar() { atual += 1; }, valor() { return atual; } };",
           "level": 3,
-          "title": "Solução guiada"
+          "title": "Quase lá",
+          "content": "Em `entrar`, confira o limite antes de somar."
         }
       ],
       "test_cases": [
         {
-          "expected": 7,
-          "expression": "(() => { const c = criarContador(5); c.incrementar(); c.incrementar(); return c.valor(); })()",
-          "id": "c1",
-          "label": "Conta a partir de 5"
+          "id": "t1",
+          "label": "Duas pessoas entraram",
+          "expression": "(() => { const c = criarCatraca(3); c.entrar(); c.entrar(); return c.pessoas(); })()",
+          "expected": 2
         },
         {
-          "expected": 0,
-          "expression": "criarContador().valor()",
-          "id": "c2",
-          "label": "Começa em zero"
+          "id": "t2",
+          "label": "Lotou no limite",
+          "expression": "(() => { const c = criarCatraca(2); c.entrar(); c.entrar(); return c.entrar(); })()",
+          "expected": false
         },
         {
-          "expected": [
-            1,
-            10
-          ],
-          "expression": "(() => { const a = criarContador(); const b = criarContador(10); a.incrementar(); return [a.valor(), b.valor()]; })()",
-          "id": "c3",
-          "label": "Contadores independentes"
-        },
-        {
-          "expected": [
-            "incrementar",
-            "valor"
-          ],
-          "expression": "Object.keys(criarContador(3)).sort()",
-          "id": "c4",
-          "label": "Estado não fica exposto"
+          "id": "t3",
+          "label": "Catracas independentes",
+          "expression": "(() => { const a = criarCatraca(1); const b = criarCatraca(1); a.entrar(); return b.entrar(); })()",
+          "expected": true
         }
       ],
       "concepts": [
-        "funcoes",
+        "closures",
         "objetos"
       ],
       "assertions_json": [],

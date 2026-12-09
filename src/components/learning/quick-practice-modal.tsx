@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { LessonBlocksEditor } from "@/components/learning/interactive/lesson-blocks-editor";
+import { LessonOrderEditor } from "@/components/learning/interactive/lesson-order-editor";
+import { LessonSceneStage } from "@/components/learning/scenes/lesson-scene-stage";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
@@ -14,6 +17,11 @@ import {
   runLessonForLanguage,
 } from "@/modules/learning/lesson-language-runner";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
+import {
+  hasEmptyBlocks,
+  parseLessonInteraction,
+  resolveInteractiveCode,
+} from "@/modules/learning/lesson-interaction";
 import type { NormalizedLesson } from "@/modules/learning/learning-service";
 import type { PyodideLoadProgress } from "@/modules/learning/pyodide-runner";
 import {
@@ -68,7 +76,15 @@ function QuickPracticeModalContent({
 }) {
   const { t } = useI18n();
   const modalRef = useRef<HTMLDivElement | null>(null);
-  const [code, setCode] = useState(target.lesson.starter_code);
+  const interaction = useMemo(
+    () => parseLessonInteraction(target.lesson.content_md),
+    [target.lesson.content_md],
+  );
+  const starterCode = resolveInteractiveCode(interaction, target.lesson.slug, target.lesson.starter_code);
+  const [code, setCode] = useState(starterCode);
+  const [editorKey, setEditorKey] = useState(0);
+  const [runSeq, setRunSeq] = useState(0);
+  const blocksIncomplete = hasEmptyBlocks(interaction, code);
   const [running, setRunning] = useState(false);
   const [saving, setSaving] = useState(false);
   const [runSummary, setRunSummary] = useState<AssertRunSummary | null>(null);
@@ -88,7 +104,7 @@ function QuickPracticeModalContent({
   const isDaily = target.mode === "daily_challenge";
 
   async function handleRun() {
-    if (!target || running || saving) {
+    if (!target || running || saving || blocksIncomplete) {
       return;
     }
 
@@ -102,6 +118,7 @@ function QuickPracticeModalContent({
       );
 
       setRunSummary(summary);
+      setRunSeq((current) => current + 1);
       if (isPython) {
         setPyodideProgress(null);
       }
@@ -297,9 +314,25 @@ function QuickPracticeModalContent({
             </p>
           ) : null}
 
+          {interaction?.scene ? (
+            <LessonSceneStage
+              scene={interaction.scene}
+              status={running ? "running" : runSummary ? (runSummary.passed ? "success" : "fail") : "idle"}
+              progress={runSummary && runSummary.totalCount > 0 ? runSummary.passedCount / runSummary.totalCount : 0}
+              passedCount={runSummary?.passedCount ?? 0}
+              totalCount={runSummary?.totalCount ?? target.lesson.test_cases.length}
+              runKey={runSeq}
+              language={target.lesson.language}
+            />
+          ) : null}
+
           <section
             aria-label="Editor rápido de código"
-            className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)]"
+            className={`overflow-hidden rounded-lg border border-[var(--border-subtle)] ${
+              interaction?.mode === "blocks" || interaction?.mode === "order"
+                ? "bg-[var(--bg-surface)]"
+                : "codit-code-surface bg-[var(--bg-code)]"
+            }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
               <span className="font-mono text-xs text-[var(--text-secondary)]">
@@ -309,7 +342,8 @@ function QuickPracticeModalContent({
                 <button
                   type="button"
                   onClick={() => {
-                    setCode(target.lesson.starter_code);
+                    setCode(starterCode);
+                    setEditorKey((current) => current + 1);
                     setRunSummary(null);
                   }}
                   disabled={running || saving}
@@ -320,7 +354,8 @@ function QuickPracticeModalContent({
                 <button
                   type="button"
                   onClick={() => void handleRun()}
-                  disabled={running || saving}
+                  disabled={running || saving || blocksIncomplete}
+                  title={blocksIncomplete ? t("lesson.blocks.fillFirst") : undefined}
                   className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
                 >
                   {running
@@ -332,14 +367,37 @@ function QuickPracticeModalContent({
               </div>
             </div>
 
-            <textarea
-              aria-label="Código da revisão rápida"
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              spellCheck={false}
-              rows={10}
-              className="block w-full resize-y bg-transparent p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)] focus:outline-none sm:text-sm"
-            />
+            {interaction?.mode === "blocks" && interaction.blocks ? (
+              <LessonBlocksEditor
+                key={editorKey}
+                template={interaction.blocks.template}
+                chips={interaction.blocks.chips}
+                language={target.lesson.language}
+                seed={target.lesson.slug}
+                initialCode={code}
+                disabled={running || saving}
+                onChange={(nextCode) => setCode(nextCode)}
+              />
+            ) : interaction?.mode === "order" && interaction.order ? (
+              <LessonOrderEditor
+                key={editorKey}
+                lines={interaction.order.lines}
+                language={target.lesson.language}
+                seed={target.lesson.slug}
+                initialCode={code}
+                disabled={running || saving}
+                onChange={setCode}
+              />
+            ) : (
+              <textarea
+                aria-label="Código da revisão rápida"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                spellCheck={false}
+                rows={10}
+                className="block w-full resize-y bg-transparent p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)] focus:outline-none sm:text-sm"
+              />
+            )}
           </section>
 
           {pyodideProgress && pyodideProgress.stage !== "ready" ? (
