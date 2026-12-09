@@ -1,5 +1,7 @@
 # Conteúdo das trilhas
 
+Para criar lições novas, leia primeiro o [guia de autoria](GUIA-DE-AUTORIA.md).
+
 As lições ficam aqui, em arquivos versionados, e não em migrações SQL. As migrações
 cuidam só do schema do banco.
 
