@@ -1076,11 +1076,8 @@ html[data-strong-focus="true"] :where(a, button, input, select, textarea, summar
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  /* Mola suave (~6% de overshoot), sem biblioteca. */
-  --ease-spring: linear(
-    0, 0.06 3.4%, 0.23 7.4%, 0.48 12.3%, 0.75 18.4%, 0.93 24.6%, 1.03 31%,
-    1.06 37%, 1.05 44%, 1.02 53%, 1 64%, 0.995 76%, 1
-  );
+  /* UX-18: sem quique. Entradas usam a mesma desaceleração exponencial. */
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-press: 90ms;
   --dur-fast: 160ms;
   --dur-base: 220ms;
