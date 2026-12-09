@@ -9,9 +9,9 @@ import {
 } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { TrackCertificateAction } from "@/components/learning/track-certificate-action";
+import { TrackPickerSheet } from "@/components/learning/track-picker-sheet";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import { getLessonLanguageMeta } from "@/modules/learning/lesson-language-meta";
 import type { TrackWithLessonsAndProgress } from "@/modules/learning/learning-service";
 
 const SELECTED_TRACK_KEY = "codit:learning-path:track";
@@ -133,6 +133,7 @@ export function LearningPath({
 }) {
   const { t } = useI18n();
   const [chosenId, setChosenId] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // A escolha do aluno fica salva no aparelho; sem escolha, abre onde ele parou.
   const storedId = useSyncExternalStore(subscribeToNothing, readStoredTrackId, () => "");
@@ -182,68 +183,45 @@ export function LearningPath({
 
   return (
     <div className="space-y-6">
-      {/* Seletor de trilhas: alterna o caminho exibido */}
-      <div
-        role="group"
-        aria-label={t("learning.path.switcherLabel")}
-        className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0"
-      >
-        {tracks.map((item) => {
-          const active = item.track.id === selected.track.id;
-          const language = getLessonLanguageMeta(item.track.language);
-          return (
-            <button
-              key={item.track.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => selectTrack(item.track.id)}
-              className={`flex min-h-12 shrink-0 snap-start items-center gap-2.5 rounded-xl border-2 px-3 py-1.5 text-left transition-colors ${
-                active
-                  ? "border-[var(--accent-primary)] bg-[var(--accent-soft)]"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
-              }`}
-            >
-              <span
-                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 font-mono text-[11px] font-bold ${
-                  active
-                    ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
-                    : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-                }`}
-              >
-                {language.short}
-              </span>
-              <span className="min-w-0">
-                <span className="block max-w-[14rem] text-sm font-semibold leading-snug text-[var(--text-primary)]">
-                  {item.track.title}
-                </span>
-                <span className="codit-num block text-xs text-[var(--text-secondary)]">
-                  {DIFFICULTY_KEYS[item.track.difficulty]
-                    ? `${t(DIFFICULTY_KEYS[item.track.difficulty]!)} · `
-                    : ""}
-                  {t("learning.path.lessonsCount", {
-                    done: item.completedCount,
-                    total: item.totalCount,
-                  })}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
       <div className="mx-auto w-full max-w-xl">
-        {/* Faixa da trilha atual */}
+        {/* Faixa da trilha atual: tocar no título abre a troca de trilha */}
         <section
           aria-labelledby="codit-path-track-title"
           className="flex items-stretch overflow-hidden rounded-2xl border-b-4 border-[var(--accent-primary-hover)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
         >
-          <div className="min-w-0 flex-1 space-y-2.5 px-5 py-4">
+          <div className="relative min-w-0 flex-1 space-y-2.5 px-5 py-4 transition-colors has-[button:hover]:bg-[var(--accent-primary-hover)]">
             <div className="space-y-0.5">
               <h2
                 id="codit-path-track-title"
                 className="font-display text-xl font-bold leading-tight tracking-[-0.02em] [text-wrap:balance]"
               >
-                {selected.track.title}
+                {tracks.length > 1 ? (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={t("learning.path.changeTrack", { title: selected.track.title })}
+                    onClick={() => setPickerOpen(true)}
+                    className="inline text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-l-2xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:outline-[var(--accent-primary-fg)]"
+                  >
+                    {selected.track.title}
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="ml-1.5 inline-block align-[-0.1em]"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                ) : (
+                  selected.track.title
+                )}
               </h2>
               <p className="text-xs font-medium opacity-80">
                 {difficultyKey ? `${t(difficultyKey)} · ` : ""}
@@ -271,7 +249,7 @@ export function LearningPath({
           {nextLesson ? (
             <Link
               href={lessonHref(nextLesson.lesson.slug)}
-              className="flex w-24 shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-[color-mix(in_srgb,var(--accent-primary-fg)_16%,transparent)] px-2 text-center text-xs font-bold transition-colors hover:bg-[var(--accent-primary-hover)] sm:w-28"
+              className="relative z-[1] flex w-24 shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-[color-mix(in_srgb,var(--accent-primary-fg)_16%,transparent)] px-2 text-center text-xs font-bold transition-colors hover:bg-[var(--accent-primary-hover)] sm:w-28"
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z" />
@@ -288,7 +266,7 @@ export function LearningPath({
         ) : null}
 
         {/* Caminho de lições em zigue-zague */}
-        <ol className="relative mt-8 pb-2" aria-label={t("learning.path.lessonsLabel")}>
+        <ol className="codit-path relative mt-8 pb-2" aria-label={t("learning.path.lessonsLabel")}>
           {selected.lessons.map((entry, index) => {
             const isLast = index === selected.lessons.length - 1;
             const state: NodeState =
@@ -299,16 +277,9 @@ export function LearningPath({
                   : entry.status === "in_progress"
                     ? "in_progress"
                     : "not_started";
+            // Zigue-zague só a partir de `sm` (globals.css); no celular a lista fica alinhada.
             const offset = PATH_OFFSETS[index % PATH_OFFSETS.length] ?? 0;
-            const labelOnLeft = offset > 0;
-            const nodeStyle = {
-              transform: `translateX(calc(-50% + ${offset}px))`,
-            } as CSSProperties;
-            const labelStyle = (
-              labelOnLeft
-                ? { right: `calc(50% - ${offset}px + 52px)`, textAlign: "right" }
-                : { left: `calc(50% + ${offset}px + 52px)` }
-            ) as CSSProperties;
+            const labelSide = offset > 0 ? "left" : "right";
             const statusLabel =
               state === "current"
                 ? t("learning.nextLesson")
@@ -319,10 +290,10 @@ export function LearningPath({
             return (
               <li
                 key={entry.lesson.id}
-                className="codit-path-row relative h-20"
-                style={{ "--i": index } as CSSProperties}
+                className="codit-path-row"
+                style={{ "--i": index, "--offset": `${offset}px` } as CSSProperties}
               >
-                <div className="absolute left-1/2 top-2" style={nodeStyle}>
+                <div className="codit-path-slot">
                   <Link
                     href={lessonHref(entry.lesson.slug)}
                     data-state={state}
@@ -333,10 +304,7 @@ export function LearningPath({
                     <NodeIcon state={state} isLast={isLast} position={index + 1} />
                   </Link>
                 </div>
-                <div
-                  className="absolute top-3 w-[min(42%,13rem)] space-y-0.5"
-                  style={labelStyle}
-                >
+                <div className="codit-path-label space-y-0.5" data-side={labelSide}>
                   <p
                     className={`line-clamp-2 text-sm font-semibold leading-snug ${
                       state === "not_started"
@@ -377,6 +345,19 @@ export function LearningPath({
           ) : null}
         </div>
       </div>
+
+      {pickerOpen ? (
+        <TrackPickerSheet
+          tracks={tracks}
+          selectedId={selected.track.id}
+          difficultyKeys={DIFFICULTY_KEYS}
+          onSelect={(trackId) => {
+            selectTrack(trackId);
+            setPickerOpen(false);
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

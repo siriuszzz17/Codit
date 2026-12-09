@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType } from "react";
 
 import {
   type SceneArtProps,
@@ -127,6 +127,8 @@ export function LessonSceneStage({
   const [probeError, setProbeError] = useState<string | null>(null);
   const [probing, setProbing] = useState(false);
   const [autoProbe, setAutoProbe] = useState(false);
+  const [labOpen, setLabOpen] = useState(false);
+  const labId = useId();
   const probeSeq = useRef(0);
 
   const activeProbe = probeState && probeState.runKey === runKey && status !== "running" ? probeState : null;
@@ -211,24 +213,34 @@ export function LessonSceneStage({
           <Art view={view} />
         </div>
       </div>
-      <p
-        role="status"
-        aria-live="polite"
-        className={`border-t border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium ${tone}`}
-      >
-        {message}
-      </p>
+      <div className="flex items-center gap-2 border-t border-[var(--border-subtle)] px-4 py-2">
+        <p role="status" aria-live="polite" className={`min-w-0 flex-1 py-0.5 text-sm font-medium ${tone}`}>
+          {message}
+        </p>
+        {playground ? (
+          <button
+            type="button"
+            aria-expanded={labOpen}
+            aria-controls={labId}
+            onClick={() => setLabOpen((open) => !open)}
+            className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-colors ${
+              labOpen
+                ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+            }`}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2" />
+              <path d="M8.5 2h7M7 15h10" />
+            </svg>
+            {t("lesson.lab.title")}
+          </button>
+        ) : null}
+      </div>
 
-      {playground ? (
-        <div className="space-y-3 border-t border-[var(--border-subtle)] px-4 py-3.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              {t("lesson.lab.title")}
-            </h3>
-            <p className="text-xs text-[var(--text-muted)]">
-              {playground.prompt ?? t("lesson.lab.hint")}
-            </p>
-          </div>
+      {playground && labOpen ? (
+        <div id={labId} className="space-y-3 border-t border-[var(--border-subtle)] px-4 py-3.5">
+          <p className="text-xs text-[var(--text-muted)]">{playground.prompt ?? t("lesson.lab.hint")}</p>
 
           <div className="flex flex-wrap items-end gap-3">
             {playground.controls.map((control) => {

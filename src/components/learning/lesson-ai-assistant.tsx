@@ -46,7 +46,7 @@ export function LessonAiAssistant({
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [replies, setReplies] = useState<AiReplyItem[]>([]);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   const usedCount = replies.length;
   const remaining = Math.max(0, LESSON_AI_MAX_INTERACTIONS - usedCount);

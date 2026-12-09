@@ -147,6 +147,8 @@
 - **Laboratório:** roda `runLessonForLanguage` com um caso `lab`. Depois do primeiro teste manual, repete sozinho a cada mudança (320 ms).
 - **Onde aparece:** `LessonWorkbench` e `QuickPracticeModal` (sem laboratório).
 - **Correção:** os testes continuam decidindo a aprovação.
+- **Layout da lição:** objetivo, cena e código aparecem direto. Ficam recolhidos: "Regras e detalhes" (`<details>`; assinatura só no modo código), "Casos de teste" (linha com placar), laboratório (botão na linha de status da cena), Octopy e histórico/corrida. Falhas aparecem abaixo do código; o console só com saída. No celular não há abas.
+- **Trilhas:** o título da trilha abre `TrackPickerSheet` (`useDialogA11y`); o caminho usa `.codit-path*` (coluna no celular, zigue-zague a partir de 640px).
 
 ## Turmas, chat e admin
 
@@ -156,6 +158,7 @@
 
 - `use-conversation-realtime.ts`: broadcast e `postgres_changes` disparam uma única ressincronização (200 ms), no modo `merge` de `loadSelectedMessages`, que preserva páginas antigas carregadas. A ressincronização também roda ao reentrar no canal, no evento `online` e quando a aba volta a ficar visível. O recibo de leitura só é gravado com a aba visível. Se a conversa some da lista (por exemplo, o usuário foi removido do grupo), o painel fecha e o canal privado é encerrado. Notificações (`use-notification-channels.ts`) recarregam nos mesmos eventos.
 - `src/modules/messaging/chat-outbox.ts`: texto enviado sem rede (ou com falha de rede) vai para `localStorage` (`codit:chat-outbox:<userId>`, máx. 50). O item aparece como bolha pendente com "Cancelar" e é enviado em ordem ao reconectar. Mensagem recusada pelo servidor sai da fila com aviso. Anexos, áudio e código não entram na fila.
+- Envio de texto otimista (`inFlightMessages`, em série por `sendChainRef`): o campo não é desabilitado e o botão Enviar não rouba o foco (`onMouseDown`/`onTouchEnd` com `preventDefault` + `requestSubmit`), então o teclado do celular continua aberto.
 - `VoiceCallSessionManager` é carregado sob demanda (`import()`), com pré-carga ociosa quando há sessão, fora do bundle do layout raiz.
 - Comunidade: o filtro de texto do feed busca no servidor (`listCommunityProjects({ textQuery })`: título, descrição e autor), com debounce de 350 ms. O feed seleciona colunas explícitas (`SANDBOX_PROJECT_CARD_COLUMNS`, sem `files`), e os cartões usam `content-visibility: auto`.
 

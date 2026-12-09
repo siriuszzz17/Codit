@@ -269,7 +269,7 @@ export function LessonBlocksEditor({
             );
           })}
         </div>
-        <p className="text-xs text-[var(--text-muted)]">{t("lesson.blocks.hint")}</p>
+        {announcement ? null : <p className="text-xs text-[var(--text-muted)]">{t("lesson.blocks.hint")}</p>}
       </div>
 
       <p className="sr-only" aria-live="polite">

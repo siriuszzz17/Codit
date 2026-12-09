@@ -1577,6 +1577,83 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
   border: 2px solid var(--border-strong);
 }
 
+/* Caminho de lições: no celular, coluna alinhada com linha de ligação;
+   a partir de 640px, zigue-zague com o texto do lado oposto ao desvio. */
+.codit-path {
+  padding-left: 0.75rem;
+}
+
+.codit-path::before {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  bottom: 2rem;
+  left: calc(0.75rem + 29px);
+  width: 2px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+}
+
+.codit-path-row {
+  position: relative;
+  display: flex;
+  min-height: 5rem;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.codit-path-slot {
+  position: relative;
+  flex: none;
+  padding-top: 0.5rem;
+}
+
+.codit-path-label {
+  min-width: 0;
+  flex: 1;
+  padding-top: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .codit-path {
+    padding-left: 0;
+  }
+
+  .codit-path::before {
+    display: none;
+  }
+
+  .codit-path-row {
+    display: block;
+    height: 5rem;
+    min-height: 0;
+  }
+
+  .codit-path-slot {
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    padding-top: 0;
+    transform: translateX(calc(-50% + var(--offset, 0px)));
+  }
+
+  .codit-path-label {
+    position: absolute;
+    top: 0.75rem;
+    width: min(42%, 13rem);
+    padding-top: 0;
+  }
+
+  .codit-path-label[data-side="right"] {
+    left: calc(50% + var(--offset, 0px) + 52px);
+  }
+
+  .codit-path-label[data-side="left"] {
+    right: calc(50% - var(--offset, 0px) + 52px);
+    text-align: right;
+  }
+}
+
 /* Anel de progresso em volta da lição atual */
 .codit-path-node[data-state="current"]::before {
   content: "";
