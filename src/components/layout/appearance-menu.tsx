@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AccentPicker } from "@/components/layout/accent-picker";
+import { ToggleRow } from "@/components/settings/settings-controls";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { useFeatureFlag } from "@/lib/use-feature-flag";
@@ -18,6 +19,10 @@ import {
   WALLPAPER_PRESETS,
 } from "@/modules/theme/appearance-catalog";
 import { useAppearance } from "@/modules/theme/appearance-provider";
+import {
+  setChristmasThemeEnabled,
+  useChristmasThemeActive,
+} from "@/modules/settings/seasonal-settings";
 
 function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
   const {
@@ -36,6 +41,7 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
     t,
   } = useI18n();
   const localeOptions = visibleLocaleOptions(useFeatureFlag("englishLocale"));
+  const christmasActive = useChristmasThemeActive();
   const usingDefault =
     isDefaultAppearance(prefs) && isDefaultEditorPrefs(editorPrefs);
 
@@ -121,6 +127,14 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
           })}
         </div>
       </div>
+
+      {/* Tema natalino (por dispositivo) */}
+      <ToggleRow
+        label={t("appearance.christmas")}
+        description={t("appearance.christmasHint")}
+        checked={christmasActive}
+        onChange={setChristmasThemeEnabled}
+      />
 
       {/* Temas globais */}
       <div className="space-y-2">

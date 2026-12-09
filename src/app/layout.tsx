@@ -4,6 +4,7 @@ import { AppChrome } from "@/components/layout/app-chrome";
 import { AuthProvider } from "@/modules/auth/auth-provider";
 import { I18nProvider } from "@/modules/i18n/i18n-provider";
 import { AccessibilityApplier } from "@/modules/settings/accessibility-applier";
+import { SeasonalApplier } from "@/modules/settings/seasonal-applier";
 import { AppearanceProvider } from "@/modules/theme/appearance-provider";
 import "./globals.css";
 
@@ -81,6 +82,7 @@ export default function RootLayout({
     >
       <body className="codit-app-shell bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
         <AccessibilityApplier />
+        <SeasonalApplier />
         <AuthProvider>
           <I18nProvider>
             <AppearanceProvider>

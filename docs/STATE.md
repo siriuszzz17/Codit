@@ -1,12 +1,12 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.48`)
+## 1. Status de Build, Release & Qualidade (`v0.1.49`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.48` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.48"` / `versionCode 49`).
+- **Versão sincronizada em todas as plataformas:** `0.1.49` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.49"` / `versionCode 50`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.48_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 49`).
+  - Desktop Windows: `Codit_0.1.49_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 50`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as migrações).
@@ -39,6 +39,7 @@
   - 6 temas (`data-ui-theme`), 8 papéis de parede procedurais CSS/SVG (`data-wallpaper`) e 3 intensidades (~52 bytes/usuário em `profiles`).
   - Shell responsivo único (`AppShell`: Sidebar fixa desktop `>= lg`, Top Bar + Bottom Tab Bar mobile `< lg` com safe-area), Paleta de Comandos `Ctrl+K` + atalhos `?`/`Ctrl+/` (`CommandPalette`) e fronteiras `error.tsx` / `global-error.tsx`.
   - Módulo `src/modules/i18n/` (`pt-BR` e `en`, persistido em `localStorage` + `profiles.preferred_locale`, sincronizando `html[lang]`) cobrindo navegação, paleta, aparência, auth e interface de trilhas/lições.
+  - **Tema natalino** (`seasonal-settings.ts` + `SeasonalApplier` + `SeasonalSnowfall`): `html[data-seasonal="christmas"]` liga neve discreta global (parada com movimento reduzido), gorro pixel-art no `OctopyBadge` (`::after`) e favicon com gorro. Padrão `auto` (1º dez–6 jan); toggle em Aparência grava `codit:seasonal-prefs:v1` por dispositivo. Ícones em `public/icons/seasonal/` (`scripts/generate-seasonal-icons.mjs`; originais intactos). Sem migração SQL.
 
 - **Configurações em categorias (`/conta`):** barra lateral estilo apps de chat (`SettingsShell`) com 8 seções. Novas preferências por dispositivo em `src/modules/settings/`: voz (microfone/saída, ganho do mic e volume das chamadas 0-200%, eco/ruído/AGC, entrar mudo, teste de nível; aplicadas em `webrtc-media.ts` e `RemoteAudioPlayer`), acessibilidade (tamanho do texto, alto contraste, reduzir animações, links sublinhados, foco reforçado via `data-*` em `<html>`) e privacidade (opt-out de telemetria de erros, ocultar prévia de mensagens em alertas locais, limpar dados locais preservando fila offline/push). Sem migração SQL.
 
@@ -156,3 +157,4 @@
   - Auth em produção: `minimum_password_length = 8` (igual ao cliente) e `secure_password_change = true`. `enable_confirmations` já era `true` em produção; o `false` do `config.toml` vale só para o ambiente local.
   - Pyodide hospedado no próprio domínio só na web (`scripts/copy-pyodide.mjs` no `prebuild`, em `public/pyodide/`, ligado por `VERCEL=1` ou `CODIT_SELF_HOST_PYODIDE=1`), com o CDN como reserva. Testado num navegador real com o jsdelivr bloqueado. Tradução completa e divisão dos componentes grandes ficaram para depois, por decisão do usuário.
 - 2026-12-09: release `v0.1.48` (`versionCode 49`). Auditoria v0.1.47 completa (PR #29): UX da lição no celular, privacidade/termos 2026-12, opt-in de telemetria, axe-core, CSP de fonte única, JS inicial menor e conteúdo em `content/`.
+- 2026-12-09: release `v0.1.49` (`versionCode 50`). Tema natalino: neve discreta global, gorro no Octopy e favicon com gorro, com toggle em Aparência (padrão automático 1º dez–6 jan).

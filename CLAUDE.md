@@ -1,6 +1,6 @@
 # CLAUDE.md — Protocolo de Precisão Cirúrgica & Economia de Tokens (`TCC-Codit`)
 
-Você está operando no repositório **Codit (`v0.1.48`)**: plataforma educacional client-first (Next.js `16.4.6` App Router `output: "export"` + React `19.3.1` + TypeScript `5.9.3` `strict` + Tailwind `4.3.5` + Zod `4.6.7` + Supabase PostgreSQL/RLS/Realtime/Storage/6 Edge Functions + Tauri v2 + Capacitor 8 Android).
+Você está operando no repositório **Codit (`v0.1.49`)**: plataforma educacional client-first (Next.js `16.4.6` App Router `output: "export"` + React `19.3.1` + TypeScript `5.9.3` `strict` + Tailwind `4.3.5` + Zod `4.6.7` + Supabase PostgreSQL/RLS/Realtime/Storage/6 Edge Functions + Tauri v2 + Capacitor 8 Android).
 
 > **Diretriz Central:** Cada token deve gerar código correto na primeira tentativa. É **proibido** explorar o repositório às cegas, ler arquivos gigantes inteiros ou despejar logs brutos na janela de contexto.
 
