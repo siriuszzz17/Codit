@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { setNativeLauncherIcon } from "@/lib/codit-native-bridge";
+import { setDesktopWindowIcon } from "@/lib/desktop-window-icon";
 import { useChristmasThemeActive } from "@/modules/settings/seasonal-settings";
 
 // Ícones com gorro: cópias em public/icons/seasonal/ (scripts/generate-seasonal-icons.mjs).
@@ -54,6 +56,8 @@ export function SeasonalApplier() {
       root.removeAttribute("data-seasonal");
     }
     applySeasonalIcons(active);
+    setNativeLauncherIcon(active ? "christmas" : "default");
+    void setDesktopWindowIcon(active);
     if (!active) return;
 
     // O metadata pode chegar depois (streaming): mantém as cópias por último.

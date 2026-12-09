@@ -19,7 +19,7 @@ describe("GET /api/v1/health", () => {
     expect(body.status).toBe("ok");
     expect(body.scope).toBe("static");
     expect(body.service).toBe("codit");
-    expect(body.version).toBe("0.1.49");
+    expect(body.version).toBe("0.1.50");
     expect(Number.isNaN(Date.parse(body.timestamp))).toBe(false);
   });
 });

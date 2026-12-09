@@ -631,7 +631,7 @@ export function MessageComposer({
 
             <form
               onSubmit={onSendMessage}
-              className="flex items-end gap-1.5 rounded-lg border border-border bg-surface-muted/65 px-2 py-1.5 focus-within:border-accent"
+              className="codit-snowcap relative flex items-end gap-1.5 rounded-lg border border-border bg-surface-muted/65 px-2 py-1.5 focus-within:border-accent"
             >
               <button
                 ref={attachmentTriggerRef}
