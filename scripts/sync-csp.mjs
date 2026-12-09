@@ -76,7 +76,10 @@ function main() {
   for (const [name, file] of Object.entries(CSP_FILES)) {
     const raw = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
     const next = renderers[name](raw, csps);
-    if (next !== raw) {
+    // A Vercel minifica o vercel.json antes do build: JSON se compara pelo
+    // conteúdo, não pela formatação.
+    const current = file.endsWith(".json") ? `${JSON.stringify(JSON.parse(raw), null, 2)}\n` : raw;
+    if (next !== current) {
       stale.push(name);
       if (!check) writeFileSync(file, next);
     }
