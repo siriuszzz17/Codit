@@ -11,7 +11,7 @@ import {
 } from "@/modules/sandbox/language-catalog";
 import { VISIBILITY_OPTIONS } from "@/components/account/project-studio/project-studio-types";
 
-interface ProjectStudioMetadataBarProps {
+export interface ProjectStudioMetadataBarProps {
   title: string;
   description: string;
   language: SandboxLanguage;

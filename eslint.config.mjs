@@ -35,6 +35,15 @@ const eslintConfig = defineConfig([
       "no-console": "error",
     },
   },
+  // ARQ-01: aviso para arquivos que passam de 400 linhas de código. Os que já
+  // passam são quebrados aos poucos (estúdio e mensagens primeiro).
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/supabase/database.types.ts", "src/modules/i18n/dictionaries/**"],
+    rules: {
+      "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
   globalIgnores([
     ".next/**",
     ".claude/**",
