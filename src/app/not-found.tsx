@@ -1,5 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
+
+export const metadata: Metadata = {
+  title: "Página não encontrada",
+};
+
+const USEFUL_DESTINATIONS: ReadonlyArray<{ href: string; label: string }> = [
+  { href: "/trilhas", label: "Ver as trilhas" },
+  { href: "/comunidade", label: "Ver a Comunidade" },
+  { href: "/certificado", label: "Verificar um certificado" },
+];
 
 export default function NotFoundPage() {
   return (
@@ -10,15 +21,15 @@ export default function NotFoundPage() {
         </div>
 
         <div className="space-y-2">
-          <p className="font-mono text-xs font-semibold text-accent-strong">
+          <p className="codit-num text-xs font-semibold text-accent-strong">
             404
           </p>
           <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             Página não encontrada
           </h1>
           <p className="text-sm leading-relaxed text-muted">
-            O endereço acessado não existe ou ainda não foi publicado nesta
-            etapa do Codit.
+            Este endereço não existe ou mudou de lugar. Confira o link ou siga
+            por um destes caminhos.
           </p>
         </div>
 
@@ -28,6 +39,21 @@ export default function NotFoundPage() {
         >
           Voltar para o início
         </Link>
+
+        <nav aria-label="Outros destinos" className="border-t border-[var(--border-subtle)] pt-4">
+          <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+            {USEFUL_DESTINATIONS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent-primary)] underline-offset-4 hover:underline"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
     </main>
   );

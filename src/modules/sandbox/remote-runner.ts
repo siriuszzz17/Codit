@@ -90,6 +90,35 @@ function normalizeRemoteErrorCode(
   return "unknown";
 }
 
+/**
+ * O cliente escreve a mensagem a partir do código de erro da Edge Function: o
+ * texto do servidor só é usado quando o código é desconhecido (I18N-01).
+ */
+export function describeRemoteRunnerError(
+  code: RemoteRunnerErrorCode,
+  retryAfterSeconds: number | null,
+  serverText: string,
+): string {
+  switch (code) {
+    case "rate_limited":
+      return retryAfterSeconds
+        ? `Limite de execuções remotas atingido. Tente de novo em ${retryAfterSeconds}s.`
+        : "Limite de execuções remotas atingido. Aguarde alguns segundos e tente novamente.";
+    case "service_not_configured":
+      return "A execução remota não está disponível neste ambiente.";
+    case "service_unavailable":
+      return "O serviço de execução remota está indisponível no momento. Tente de novo em instantes.";
+    case "timeout":
+      return "O código demorou demais para terminar e foi interrompido.";
+    case "unauthorized":
+      return "Entre na sua conta para executar código remotamente.";
+    case "validation_error":
+      return serverText || "O código enviado não pôde ser executado. Confira a linguagem e o tamanho.";
+    default:
+      return serverText || "Não foi possível executar o código remotamente agora.";
+  }
+}
+
 export class RemoteRunnerError extends Error {
   readonly status: number;
   readonly retryAfterSeconds: number | null;
@@ -143,7 +172,7 @@ async function extractInvokeError(error: unknown): Promise<RemoteRunnerError> {
         const code = normalizeRemoteErrorCode(body?.code, status);
         if (typeof body?.error === "string" && body.error.trim()) {
           return new RemoteRunnerError(
-            body.error.trim(),
+            describeRemoteRunnerError(code, retryAfter, body.error.trim()),
             status,
             retryAfter,
             code,
@@ -378,12 +407,12 @@ async function executeRemoteCode(
     typeof (data as { error?: unknown }).error === "string"
   ) {
     const errPayload = data as { error: string; code?: unknown };
+    const code = normalizeRemoteErrorCode(errPayload.code, 502);
     throw new RemoteRunnerError(
-      errPayload.error.trim() ||
-        "Não foi possível executar o código remotamente agora.",
+      describeRemoteRunnerError(code, null, errPayload.error.trim()),
       502,
       null,
-      normalizeRemoteErrorCode(errPayload.code, 502),
+      code,
     );
   }
 

@@ -9,6 +9,8 @@ import {
 
 const ICON_PATHS: Record<SettingsSectionId, string> = {
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
+  portfolio:
+    "M4 8h16v11H4V8Zm5 0V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8M4 13h16",
   security:
     "M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Zm-1 11 5-5m-5 5-2-2",
   privacy:

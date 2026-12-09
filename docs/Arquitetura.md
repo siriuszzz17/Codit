@@ -61,6 +61,10 @@ AuthProvider                        # Sessão PKCE, ensureProfile(), syncNativeA
 | **4. Desktop Windows (Tauri v2)** | `src-tauri/tauri.conf.json` (`security.csp` & `devCsp`) | **Exige** `"dangerousDisableAssetCspModification": ["script-src", "style-src"]` (caso contrário o Tauri injeta nonces que anulam `'unsafe-inline'` e quebram os `<iframe srcdoc>`), além de `ipc:`, `asset.localhost` e domínios do GitHub Releases (`github.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com`) em `connect-src`. |
 | **5. Android WebView (Capacitor)** | `android/app/src/main/java/com/codit/app/MainActivity.java` | CSP injetada nas respostas interceptadas pelo `BridgeWebViewClient`. Se adicionar novo host de avatar, atualizar também `NotificationAvatarLoader.java`, `src/modules/profiles/profile-service.ts` e constraints SQL em `public.profiles`. |
 
+- **Host Supabase fixo (v0.1.47):** as CSPs liberam só `yirtthdqdttxufoxvvml.supabase.co` (https/wss), não `*.supabase.co`. Trocar de projeto Supabase exige atualizar os 4 arquivos com valor literal e `tests/unit/avatar-csp-and-telemetry.test.ts`.
+- **`img-src` de GIF de status:** `*.giphy.com`, `media.tenor.com`, `c.tenor.com`, iguais ao CHECK `chk_profiles_octopy_status_gif` e a `src/modules/profiles/status-gif.ts`.
+- **Por que `script-src 'unsafe-inline'` fica:** o export estático do Next injeta scripts inline sem nonce, e os `iframe srcdoc` dos sandboxes herdam a CSP da página. Tirar exige hashes gerados no build para cada página e outro mecanismo para os sandboxes.
+
 ---
 
 ## 5. Desktop Tauri (`src-tauri/`) & Instalador Octopy (`installer/`)
@@ -103,7 +107,7 @@ AuthProvider                        # Sessão PKCE, ensureProfile(), syncNativeA
 - **Loopback OAuth Tauri Desktop:** `http://127.0.0.1:43823/auth/callback` → evento interno / deep link `codit://oauth-callback`
 - **Ponte OAuth Android:** `https://codit-omega.vercel.app/auth/native-callback` → `com.codit.app://auth/callback`
 - **Manifesto Auto-Update:** `https://github.com/siriuszzz17/Codit/releases/latest/download/latest.json`
-- **Runtime Pyodide WASM:** `https://cdn.jsdelivr.net/pyodide/v0.27.4/full/`
+- **Runtime Pyodide WASM:** na web (build da Vercel) sai do próprio domínio em `/pyodide/v0.27.4/full/`. O `postbuild` (`scripts/copy-pyodide.mjs`) copia o pacote npm `pyodide` para `out/`, e o `vercel.json` serve essa pasta com CORS para o iframe opaco. Se a cópia falhar, o worker usa o CDN. Desktop e Android continuam no CDN `https://cdn.jsdelivr.net/pyodide/v0.27.4/full/` para não aumentar o instalador. A versão é a mesma no `package.json`, em `PYODIDE_VERSION` e na lista de origens aceitas pelo worker (`tests/unit/pyodide-self-host.test.ts`).
 
 ---
 

@@ -103,7 +103,7 @@ export function UserAvatar({
           }}
           className={`h-full w-full ${
             isPixelAvatar
-              ? "bg-[#141124] object-contain p-0.5"
+              ? "bg-[var(--bg-elevated)] object-contain p-0.5"
               : "object-cover"
           }`}
           style={isPixelAvatar ? { imageRendering: "pixelated" } : undefined}

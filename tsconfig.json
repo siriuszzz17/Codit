@@ -33,5 +33,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "src-tauri", "android", "supabase/functions", "installer"]
+  "exclude": ["node_modules", "src-tauri", "android", "supabase/functions", "installer", "scripts/db-types"]
 }

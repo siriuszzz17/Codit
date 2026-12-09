@@ -142,17 +142,17 @@ describe("supabase error mappers", () => {
     expect(detectMissingMigrationName(tableGrantError)).toBe(
       "20261123000003_fix_grants_rls_and_username_cooldown.sql",
     );
-    expect(mapSupabaseDatabaseError(tableGrantError)).toContain(
-      "20261123000003_fix_grants_rls_and_username_cooldown.sql",
-    );
+    const grantMessage = mapSupabaseDatabaseError(tableGrantError);
+    expect(grantMessage).toContain("indisponível no momento");
+    expect(grantMessage).not.toMatch(/\.sql|SQL\s+Editor|migra/);
 
     const rlsError = {
       code: "42501",
       message: "new row violates row-level security policy",
     };
     expect(isTablePrivilegeError(rlsError)).toBe(false);
-    expect(mapSupabaseDatabaseError(rlsError)).toContain("não possui permissão");
-    expect(mapSupabaseDatabaseError(rlsError)).toContain("RLS");
+    expect(mapSupabaseDatabaseError(rlsError)).toContain("não tem permissão");
+    expect(mapSupabaseDatabaseError(rlsError)).not.toContain("RLS");
 
     const phase3ColumnError = {
       code: "42703",
@@ -162,7 +162,7 @@ describe("supabase error mappers", () => {
       "20261123000001_enhance_profiles_and_projects.sql",
     );
     expect(mapSupabaseDatabaseError(phase3ColumnError)).toContain(
-      "20261123000001_enhance_profiles_and_projects.sql",
+      "O perfil e os projetos estão indisponíveis",
     );
 
     const phase4TableError = {
@@ -174,7 +174,7 @@ describe("supabase error mappers", () => {
       "20261123000002_add_social_network.sql",
     );
     expect(mapSupabaseDatabaseError(phase4TableError)).toContain(
-      "20261123000002_add_social_network.sql",
+      "A Comunidade está indisponível",
     );
 
     const analyticsRpcError = {
@@ -184,9 +184,7 @@ describe("supabase error mappers", () => {
     expect(detectMissingMigrationName(analyticsRpcError)).toBe(
       "20261126000004_add_python_track_and_telemetry.sql",
     );
-    expect(mapSupabaseDatabaseError(analyticsRpcError)).toContain(
-      "20261126000004_add_python_track_and_telemetry.sql",
-    );
+    expect(mapSupabaseDatabaseError(analyticsRpcError)).not.toContain(".sql");
 
     const incomingCallRpcError = {
       code: "PGRST202",
@@ -242,14 +240,14 @@ describe("supabase error mappers", () => {
         code: "23514",
         message: 'violates check constraint "chk_sandbox_projects_language"',
       }),
-    ).toContain("20261123000001_enhance_profiles_and_projects.sql");
+    ).toContain("Esta linguagem ainda não está disponível");
 
     expect(
       mapSupabaseDatabaseError({
         code: "23514",
         message: 'violates check constraint "chk_sandbox_projects_visibility"',
       }),
-    ).toContain("20261123000002_add_social_network.sql");
+    ).toContain("Somente amigos ainda não está disponível");
 
     expect(
       mapSupabaseDatabaseError({

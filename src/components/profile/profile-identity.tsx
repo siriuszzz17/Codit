@@ -20,6 +20,8 @@ const ICON_PATHS = {
   pin: "M12 21s-6-5.350-6-10.500a6 6 0 1 1 12 0C18 15.650 12 21 12 21Zm0-8.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
   camera:
     "M4 8h3l2-3h6l2 3h3v11H4Zm8 8.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7Z",
+  link: "M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1",
+  star: "M12 3.500l2.600 5.300 5.900.9-4.250 4.150 1 5.850L12 16.950 6.750 19.700l1-5.850L3.500 9.700l5.900-.9Z",
   smile:
     "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.500 14s1.200 1.800 3.500 1.800 3.500-1.800 3.500-1.800M9 9.500h.01M15 9.500h.01",
 } as const;
@@ -96,10 +98,13 @@ export function ProfileSocialLinks({
   githubUsername,
   linkedinUrl,
   websiteUrl,
+  extraLinks = [],
 }: {
   githubUsername?: string | null;
   linkedinUrl?: string | null;
   websiteUrl?: string | null;
+  /** Redes do perfil profissional (já validadas em `portfolio-service`). */
+  extraLinks?: ReadonlyArray<{ id: string; label: string; href: string }>;
 }) {
   const links = [
     githubUsername
@@ -116,6 +121,13 @@ export function ProfileSocialLinks({
     websiteUrl
       ? { icon: "globe" as const, label: "Site / Portfólio", name: "Site / Portfólio", href: websiteUrl }
       : null,
+    ...extraLinks.map((link) => ({
+      icon: "link" as const,
+      key: link.id,
+      label: link.label,
+      name: link.label,
+      href: link.href,
+    })),
   ].filter((link) => link !== null);
 
   if (links.length === 0) {
@@ -125,7 +137,10 @@ export function ProfileSocialLinks({
   return (
     <ul className="flex flex-wrap gap-2">
       {links.map((link) => (
-        <li key={link.icon} className="min-w-0 max-w-full">
+        <li
+          key={"key" in link ? link.key : link.icon}
+          className="min-w-0 max-w-full"
+        >
           <a
             href={link.href}
             target="_blank"

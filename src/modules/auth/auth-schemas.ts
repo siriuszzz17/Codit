@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LEGAL_DOCS_VERSION } from "@/lib/legal";
 import {
   NATIVE_MOBILE_AUTH_BRIDGE_URL,
   type AuthPlatform,
@@ -26,7 +27,31 @@ export const loginSchema = z.object({
     .min(1, "Informe sua senha."),
 });
 
-export const CURRENT_PRIVACY_VERSION = "2026-11";
+export const CURRENT_PRIVACY_VERSION = LEGAL_DOCS_VERSION;
+
+/** Regras de senha nova (cadastro e redefinição). */
+export const newPasswordFieldSchema = z
+  .string({ error: "Crie uma senha." })
+  .min(8, "A senha deve ter pelo menos 8 caracteres.")
+  .max(72, "A senha pode ter no máximo 72 caracteres.")
+  .refine(
+    (value) => /[A-Za-z]/.test(value) && /\d/.test(value),
+    "Use pelo menos uma letra e um número na senha.",
+  );
+
+export const passwordResetSchema = z
+  .object({
+    password: newPasswordFieldSchema,
+    confirmPassword: z
+      .string({ error: "Confirme sua senha." })
+      .min(1, "Confirme sua senha."),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "As senhas informadas não coincidem.",
+  });
+
+export type PasswordResetInput = z.input<typeof passwordResetSchema>;
 
 export const signUpSchema = z
   .object({
@@ -40,14 +65,7 @@ export const signUpSchema = z
       coditUsernameSchema.optional(),
     ),
     email: emailFieldSchema,
-    password: z
-      .string({ error: "Crie uma senha." })
-      .min(8, "A senha deve ter pelo menos 8 caracteres.")
-      .max(72, "A senha pode ter no máximo 72 caracteres.")
-      .refine(
-        (value) => /[A-Za-z]/.test(value) && /\d/.test(value),
-        "Use pelo menos uma letra e um número na senha.",
-      ),
+    password: newPasswordFieldSchema,
     confirmPassword: z
       .string({ error: "Confirme sua senha." })
       .min(1, "Confirme sua senha."),

@@ -18,13 +18,19 @@ import {
   CURRENT_PRIVACY_VERSION,
   emailFieldSchema,
   loginSchema,
+  passwordResetSchema,
   resolveEmailConfirmationRedirectUrl,
   resolveNativeMobileRedirectUrl,
   resolveOAuthRedirectUrl,
   signUpSchema,
   type LoginInput,
+  type PasswordResetInput,
   type SignUpInput,
 } from "@/modules/auth/auth-schemas";
+import {
+  clearPasswordRecoveryRequest,
+  markPasswordRecoveryRequested,
+} from "@/modules/auth/password-recovery";
 import { recordPrivacyConsent } from "@/modules/privacy/privacy-consent-service";
 
 export const EMAIL_RESEND_COOLDOWN_SECONDS = 60;
@@ -309,6 +315,65 @@ export async function signUpWithEmail(
   };
 }
 
+/**
+ * Envia o e-mail de redefinição de senha (UX-02). O link volta por
+ * `/auth/callback`, que leva a pessoa para `/auth/nova-senha`.
+ * Não revela se o e-mail tem conta: a tela sempre mostra a mesma confirmação.
+ */
+export async function requestPasswordReset(
+  rawEmail: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<void> {
+  const parsedEmail = emailFieldSchema.safeParse(rawEmail);
+  if (!parsedEmail.success) {
+    const firstIssue = parsedEmail.error.issues[0];
+    throw new AuthValidationError(
+      firstIssue?.message ?? "Informe um endereço de e-mail válido.",
+    );
+  }
+
+  const runtimeConfig = getRuntimeSupabaseConfig();
+  const redirectTo = resolveEmailConfirmationRedirectUrl({
+    platform: getAuthPlatform(),
+    configuredRedirectUrl: runtimeConfig?.authRedirectUrl,
+    nativeRedirectUrl: runtimeConfig?.nativeRedirectUrl,
+  });
+
+  const { error } = await client.auth.resetPasswordForEmail(parsedEmail.data, {
+    ...(redirectTo ? { redirectTo } : {}),
+  });
+
+  if (error) {
+    throw toAuthServiceError(error, "requestPasswordReset");
+  }
+
+  markPasswordRecoveryRequested();
+}
+
+/** Define a nova senha da sessão aberta pelo link de recuperação. */
+export async function updatePasswordAfterRecovery(
+  input: PasswordResetInput,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<void> {
+  const parsed = passwordResetSchema.safeParse(input);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    throw new AuthValidationError(
+      firstIssue?.message ?? "Verifique a nova senha informada.",
+    );
+  }
+
+  const { error } = await client.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    throw toAuthServiceError(error, "updatePasswordAfterRecovery");
+  }
+
+  clearPasswordRecoveryRequest();
+}
+
 export async function resendSignUpConfirmationEmail(
   rawEmail: string,
   client: CoditSupabaseClient = requireSupabaseClient(),
@@ -373,9 +438,38 @@ export async function resendSignUpConfirmationEmail(
   };
 }
 
+export type OAuthLoginProvider = "google" | "github";
+
+const OAUTH_PROVIDER_LABELS: Record<OAuthLoginProvider, string> = {
+  google: "Google",
+  github: "GitHub",
+};
+
+function buildOAuthQueryParams(
+  provider: OAuthLoginProvider,
+): Record<string, string> | undefined {
+  // O GitHub não tem seletor de contas; o Google mostra o seletor sempre.
+  return provider === "google" ? { prompt: "select_account" } : undefined;
+}
+
 export async function signInWithGoogle(
   client: CoditSupabaseClient = requireSupabaseClient(),
 ): Promise<GoogleSignInResult> {
+  return signInWithOAuthProvider("google", client);
+}
+
+export async function signInWithGitHub(
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<GoogleSignInResult> {
+  return signInWithOAuthProvider("github", client);
+}
+
+export async function signInWithOAuthProvider(
+  provider: OAuthLoginProvider,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<GoogleSignInResult> {
+  const label = OAUTH_PROVIDER_LABELS[provider];
+  const queryParams = buildOAuthQueryParams(provider);
   const runtimeConfig = getRuntimeSupabaseConfig();
   const platform = getAuthPlatform();
 
@@ -383,23 +477,21 @@ export async function signInWithGoogle(
     const prepared = await prepareDesktopOAuth();
     try {
       const { data, error } = await client.auth.signInWithOAuth({
-        provider: "google",
+        provider,
         options: {
           redirectTo: prepared.redirectUrl,
           skipBrowserRedirect: true,
-          queryParams: {
-            prompt: "select_account",
-          },
+          queryParams,
         },
       });
 
       if (error) {
-        throw toAuthServiceError(error, "signInWithGoogle.tauri");
+        throw toAuthServiceError(error, `signIn.${provider}.tauri`);
       }
 
       if (!data.url) {
         throw new AuthServiceError(
-          "Não foi possível iniciar o login com o Google.",
+          `Não foi possível iniciar o login com o ${label}.`,
         );
       }
 
@@ -414,7 +506,7 @@ export async function signInWithGoogle(
       throw new AuthServiceError(
         error instanceof Error
           ? error.message
-          : "Não foi possível abrir o navegador para entrar com o Google.",
+          : `Não foi possível abrir o navegador para entrar com o ${label}.`,
       );
     }
   }
@@ -425,23 +517,21 @@ export async function signInWithGoogle(
     );
 
     const { data, error } = await client.auth.signInWithOAuth({
-      provider: "google",
+      provider,
       options: {
         redirectTo,
         skipBrowserRedirect: true,
-        queryParams: {
-          prompt: "select_account",
-        },
+        queryParams,
       },
     });
 
     if (error) {
-      throw toAuthServiceError(error, "signInWithGoogle.capacitor");
+      throw toAuthServiceError(error, `signIn.${provider}.capacitor`);
     }
 
     if (!data.url) {
       throw new AuthServiceError(
-        "Não foi possível iniciar o login com o Google.",
+        `Não foi possível iniciar o login com o ${label}.`,
       );
     }
 
@@ -450,7 +540,7 @@ export async function signInWithGoogle(
       await openCapacitorOAuthBrowser(data.url);
     } catch {
       throw new AuthServiceError(
-        "Não foi possível abrir o navegador seguro para login com o Google.",
+        `Não foi possível abrir o navegador seguro para login com o ${label}.`,
       );
     }
 
@@ -462,17 +552,15 @@ export async function signInWithGoogle(
   });
 
   const { data, error } = await client.auth.signInWithOAuth({
-    provider: "google",
+    provider,
     options: {
       redirectTo,
-      queryParams: {
-        prompt: "select_account",
-      },
+      queryParams,
     },
   });
 
   if (error) {
-    throw toAuthServiceError(error, "signInWithGoogle.web");
+    throw toAuthServiceError(error, `signIn.${provider}.web`);
   }
 
   return { mode: "redirect", url: data.url ?? null };

@@ -36,6 +36,7 @@ import {
   PROFILE_NAMEPLATE_PRESETS,
 } from "@/modules/profiles/profile-themes";
 import { WALLPAPER_PRESETS } from "@/modules/theme/appearance-catalog";
+import { useFeatureFlag } from "@/lib/use-feature-flag";
 
 type StyleSubSection =
   | "photo"
@@ -92,11 +93,14 @@ export function ProfileStyleSections({
   const backgroundInputRef = useRef<HTMLInputElement | null>(null);
   const nameplateInputRef = useRef<HTMLInputElement | null>(null);
 
+  const nameplatesEnabled = useFeatureFlag("nameplates");
   const sectionTabs: ReadonlyArray<{ id: StyleSubSection; label: string }> = [
     { id: "photo", label: t("profileCustom.section.photo") },
     { id: "banner", label: t("profileCustom.section.banner") },
     { id: "background", label: t("profileCustom.section.background") },
-    { id: "nameplate", label: "Nameplate" },
+    ...(nameplatesEnabled
+      ? [{ id: "nameplate" as const, label: "Nameplate" }]
+      : []),
     { id: "font", label: t("profileCustom.section.font") },
     { id: "theme", label: t("profileCustom.section.theme") },
   ];

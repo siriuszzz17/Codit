@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { LanguageBadge } from "@/components/sandbox/language-icon";
+import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
 import { ConsoleView } from "@/components/workspace/console-view";
 import { emitProblemToast } from "@/lib/app-toast";
 import { saveFile } from "@/modules/downloads/download-manager";
@@ -583,7 +584,7 @@ export function SandboxPreview({
   // 1. Python (Pyodide WASM Worker)
   if (!meta.supportsLivePreview && isPythonPyodide) {
     return (
-      <div className={`${containerClass} bg-[var(--bg-code)] text-[var(--text-primary)]`}>
+      <div className={`${containerClass} codit-code-surface bg-[var(--bg-code)] text-[var(--text-primary)]`}>
         <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <LanguageBadge language={language} size="xs" showFileName />
@@ -682,7 +683,7 @@ export function SandboxPreview({
             <div className="space-y-3">
               {pythonResult.stdout ? (
                 <div>
-                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
+                  <p className="mb-1 font-mono text-[11px] text-[var(--status-success)]">
                     stdout
                   </p>
                   <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
@@ -693,7 +694,7 @@ export function SandboxPreview({
 
               {pythonResult.stderr ? (
                 <div>
-                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-error)]">
+                  <p className="mb-1 font-mono text-[11px] text-[var(--status-error)]">
                     stderr
                   </p>
                   <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]">
@@ -719,7 +720,7 @@ export function SandboxPreview({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
           <span>
             {pythonResult
               ? `Última execução: ${pythonResult.executionMs}ms`
@@ -740,7 +741,7 @@ export function SandboxPreview({
   // 2. SQL (SQLite WASM em Web Worker isolado)
   if (!meta.supportsLivePreview && isSqlWasm) {
     return (
-      <div className={`${containerClass} bg-[var(--bg-code)] text-[var(--text-primary)]`}>
+      <div className={`${containerClass} codit-code-surface bg-[var(--bg-code)] text-[var(--text-primary)]`}>
         <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <LanguageBadge language={language} size="xs" showFileName />
@@ -947,7 +948,7 @@ export function SandboxPreview({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
           <span>
             {sqlResult
               ? `Última execução: ${sqlResult.executionMs}ms`
@@ -968,7 +969,7 @@ export function SandboxPreview({
   // 3. Execução Remota (Judge0 CE / Piston via Edge Function autenticada code-runner)
   if (!meta.supportsLivePreview && isRemoteCompiled) {
     return (
-      <div className={`${containerClass} bg-[var(--bg-code)] text-[var(--text-primary)]`}>
+      <div className={`${containerClass} codit-code-surface bg-[var(--bg-code)] text-[var(--text-primary)]`}>
         <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <LanguageBadge language={language} size="xs" showFileName />
@@ -1010,7 +1011,7 @@ export function SandboxPreview({
             value={remoteStdin}
             onChange={(ev) => setRemoteStdin(ev.target.value)}
             placeholder="Digite entradas lidas pelo programa (uma por linha)..."
-            className="w-full resize-y rounded-md border border-[var(--border-subtle)] bg-[var(--bg-code)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+            className="w-full resize-y rounded-md border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
           />
         </div>
 
@@ -1101,7 +1102,7 @@ export function SandboxPreview({
 
               {remoteResult.stdout ? (
                 <div>
-                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
+                  <p className="mb-1 font-mono text-[11px] text-[var(--status-success)]">
                     stdout
                   </p>
                   <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
@@ -1112,7 +1113,7 @@ export function SandboxPreview({
 
               {remoteResult.stderr ? (
                 <div>
-                  <p className="mb-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--status-error)]">
+                  <p className="mb-1 font-mono text-[11px] text-[var(--status-error)]">
                     stderr
                   </p>
                   <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]">
@@ -1136,7 +1137,7 @@ export function SandboxPreview({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
           <span>
             {remoteResult
               ? `Última execução: ${remoteResult.executionMs}ms`
@@ -1160,7 +1161,7 @@ export function SandboxPreview({
     const lines = sourceCode.split(/\r?\n/);
 
     return (
-      <div className={`${containerClass} bg-[var(--bg-code)] text-[var(--text-primary)]`}>
+      <div className={`${containerClass} codit-code-surface bg-[var(--bg-code)] text-[var(--text-primary)]`}>
         <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3">
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <LanguageBadge language={language} size="xs" showFileName />
@@ -1208,7 +1209,7 @@ export function SandboxPreview({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
           <span>
             {lineCount} {lineCount === 1 ? "linha" : "linhas"} ·{" "}
             {sourceCode.length.toLocaleString("pt-BR")} chars
@@ -1271,7 +1272,7 @@ export function SandboxPreview({
         {isTimedOut ? (
           <div
             role="alert"
-            className="flex h-full min-h-[220px] flex-col items-center justify-center gap-3 bg-[var(--bg-code)] p-5 text-center text-[var(--text-primary)]"
+            className="flex h-full min-h-[220px] flex-col items-center justify-center gap-3 codit-code-surface bg-[var(--bg-code)] p-5 text-center text-[var(--text-primary)]"
           >
             {timeoutReason === "handshake" ? (
               <>
@@ -1311,12 +1312,11 @@ export function SandboxPreview({
             )}
           </div>
         ) : (
-          <iframe
+          <SandboxFrame
             key={activeRunId}
             ref={iframeRef}
             title={`Pré-visualização isolada: ${projectTitle || meta.label}`}
-            sandbox="allow-scripts"
-            srcDoc={srcDoc}
+            html={srcDoc}
             onLoad={handleIframeLoad}
             className={`h-full w-full border-0 ${embedded ? "min-h-0" : "min-h-[220px]"}`}
           />

@@ -138,7 +138,7 @@ function ReplayPlayer({ detail }: { detail: AttemptTimelineDetail }) {
 
       <ol
         aria-label="Código neste momento da tentativa"
-        className="max-h-[22rem] overflow-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-code)] py-2 font-mono text-xs leading-6"
+        className="max-h-[22rem] overflow-auto rounded-md border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] py-2 font-mono text-xs leading-6"
       >
         {lines.map((text, lineIndex) => (
           <li key={lineIndex} className="grid grid-cols-[2.5rem_1fr] pr-3">

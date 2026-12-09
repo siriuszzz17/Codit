@@ -1,20 +1,24 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, ViewTransition } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { AppearanceNavbarControl } from "@/components/layout/appearance-menu";
-import { CommandPalette } from "@/components/layout/command-palette";
+import {
+  isCommandPaletteShortcut,
+  isShortcutsHelpShortcut,
+} from "@/components/layout/command-palette-shortcuts";
 import { NotificationsNavbarControl } from "@/components/notifications/notifications-bell-menu";
 import { SidebarUserPanel } from "@/components/layout/sidebar-user-panel";
-import { FriendshipsDrawer } from "@/components/social/friendships-drawer";
 import {
   ADMIN_NAV_ITEM,
   isNavItemActive,
   resolveRouteTitleKey,
   SHELL_NAV_ITEMS,
+  SIDEBAR_EXTRA_NAV_ITEMS,
   shouldShowTopNavbar,
   type NavIconKey,
 } from "@/lib/navigation";
@@ -34,9 +38,18 @@ import { shouldDeliverNotification } from "@/modules/notifications/notification-
 import { useNotificationsOptional } from "@/modules/notifications/notifications-provider";
 import {
   listUserFriendships,
-  SocialServiceError,
   type UserFriendshipsBundle,
 } from "@/modules/social/social-service";
+
+// PERF-01: paleta e amizades só carregam quando abertas.
+const CommandPalette = dynamic(
+  () => import("@/components/layout/command-palette").then((mod) => mod.CommandPalette),
+  { ssr: false },
+);
+const FriendshipsDrawer = dynamic(
+  () => import("@/components/social/friendships-drawer").then((mod) => mod.FriendshipsDrawer),
+  { ssr: false },
+);
 
 const EMPTY_FRIENDSHIPS: UserFriendshipsBundle = {
   raw: [],
@@ -155,6 +168,25 @@ function NavItemIcon({
           <path d="M20 21a8 8 0 0 0-16 0" />
         </svg>
       );
+    case "classroom":
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
     case "admin":
       return (
         <svg
@@ -189,13 +221,30 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [loadingFriendships, setLoadingFriendships] = useState(false);
   const [friendshipsError, setFriendshipsError] = useState<string | null>(null);
-  const [migrationMissing, setMigrationMissing] = useState(false);
-  const [permissionGrantMissing, setPermissionGrantMissing] = useState(false);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<FriendshipsDrawerTab>("friends");
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
+
+  // Atalhos globais: Ctrl+K abre a paleta e ? abre a ajuda de atalhos.
+  useEffect(() => {
+    function handleGlobalKeyDown(event: KeyboardEvent) {
+      if (isCommandPaletteShortcut(event)) {
+        event.preventDefault();
+        setShortcutsHelpOpen(false);
+        setCommandPaletteOpen((current) => !current);
+        return;
+      }
+      if (isShortcutsHelpShortcut(event)) {
+        event.preventDefault();
+        setCommandPaletteOpen(false);
+        setShortcutsHelpOpen((current) => !current);
+      }
+    }
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, []);
 
   const incomingCountRef = useRef(0);
   useEffect(() => {
@@ -215,8 +264,6 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         if (!cancelled) {
           setFriendshipsBundle(EMPTY_FRIENDSHIPS);
           setFriendshipsError(null);
-          setMigrationMissing(false);
-          setPermissionGrantMissing(false);
           setLoadingFriendships(false);
         }
         return;
@@ -240,17 +287,9 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         }
         setFriendshipsBundle(bundle);
         setFriendshipsError(null);
-        setMigrationMissing(false);
-        setPermissionGrantMissing(false);
       } catch (error) {
         if (cancelled) {
           return;
-        }
-        if (error instanceof SocialServiceError) {
-          setPermissionGrantMissing(error.isPermissionGrantMissing);
-          setMigrationMissing(
-            error.isMigrationMissing && !error.isPermissionGrantMissing,
-          );
         }
         setFriendshipsError(
           error instanceof Error
@@ -340,15 +379,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
     try {
       const bundle = await listUserFriendships(userId, client);
       setFriendshipsBundle(bundle);
-      setMigrationMissing(false);
-      setPermissionGrantMissing(false);
     } catch (error) {
-      if (error instanceof SocialServiceError) {
-        setPermissionGrantMissing(error.isPermissionGrantMissing);
-        setMigrationMissing(
-          error.isMigrationMissing && !error.isPermissionGrantMissing,
-        );
-      }
       setFriendshipsError(
         error instanceof Error
           ? error.message
@@ -426,8 +457,8 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
-            aria-label="Abrir paleta de comandos (Ctrl+K)"
-            className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong,var(--border-subtle))] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            aria-keyshortcuts="Control+K"
+            className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong,var(--border-subtle))] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <span className="flex min-w-0 items-center gap-2">
               <svg
@@ -445,9 +476,9 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
-              <span className="truncate">{t("nav.search")}...</span>
+              <span className="truncate">{t("nav.search")}…</span>
             </span>
-            <kbd className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[10px]">
+            <kbd className="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
               Ctrl+K
             </kbd>
           </button>
@@ -457,7 +488,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
           aria-label={t("nav.mainNavigation")}
           className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3"
         >
-          {SHELL_NAV_ITEMS.map((item) => {
+          {[...SHELL_NAV_ITEMS, ...SIDEBAR_EXTRA_NAV_ITEMS].map((item) => {
             const active = isNavItemActive(pathname, item.href);
             const isMessages = item.icon === "messages";
             const itemLabel = t(item.labelKey);
@@ -561,13 +592,14 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               </svg>
               <span>{t("nav.shortcuts")}</span>
             </span>
-            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
               ?
             </kbd>
           </button>
 
           <AppearanceNavbarControl variant="sidebar" />
 
+          {userId ? (
           <button
             type="button"
             onClick={handleOpenDrawer}
@@ -605,6 +637,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               </span>
             ) : null}
           </button>
+          ) : null}
 
           <div className="pt-1">
             <SidebarUserPanel />
@@ -710,10 +743,10 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[11px] font-medium transition-colors ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-xs font-medium transition-colors ${
                   active
                     ? "text-[var(--accent-primary)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {active ? (
@@ -748,25 +781,27 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         </div>
       </nav>
 
-      <FriendshipsDrawer
-        isOpen={drawerOpen}
-        activeTab={drawerTab}
-        friendshipsBundle={friendshipsBundle}
-        isLoading={loadingFriendships}
-        error={friendshipsError}
-        migrationMissing={migrationMissing}
-        permissionGrantMissing={permissionGrantMissing}
-        onSelectTab={setDrawerTab}
-        onClose={() => setDrawerOpen(false)}
-        onRefresh={refreshFriendshipsNow}
-      />
+      {drawerOpen ? (
+        <FriendshipsDrawer
+          isOpen={drawerOpen}
+          activeTab={drawerTab}
+          friendshipsBundle={friendshipsBundle}
+          isLoading={loadingFriendships}
+          error={friendshipsError}
+          onSelectTab={setDrawerTab}
+          onClose={() => setDrawerOpen(false)}
+          onRefresh={refreshFriendshipsNow}
+        />
+      ) : null}
 
-      <CommandPalette
-        open={commandPaletteOpen}
-        onOpenChange={setCommandPaletteOpen}
-        shortcutsOpen={shortcutsHelpOpen}
-        onShortcutsOpenChange={setShortcutsHelpOpen}
-      />
+      {commandPaletteOpen || shortcutsHelpOpen ? (
+        <CommandPalette
+          open={commandPaletteOpen}
+          onOpenChange={setCommandPaletteOpen}
+          shortcutsOpen={shortcutsHelpOpen}
+          onShortcutsOpenChange={setShortcutsHelpOpen}
+        />
+      ) : null}
     </>
   );
 }

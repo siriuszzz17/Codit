@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
-import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
@@ -13,185 +12,164 @@ import {
   type ContinueLearningTarget,
 } from "@/modules/learning/learning-service";
 
-type SandboxTabId = "html" | "python";
+interface HeroChallengeOption {
+  value: string;
+  correct: boolean;
+  feedback: string;
+}
 
-interface SandboxSnippet {
-  id: SandboxTabId;
+interface HeroChallengeItem {
+  id: string;
+  languageLabel: string;
   fileName: string;
-  language: "html_css_js" | "python";
-  runtimeLabel: string;
   code: string;
-  output: string;
-  octopyTip: string;
-  octopyCodeRef: string;
-  octopyHandleRef?: string;
-  octopyTipSuffix: string;
+  options: ReadonlyArray<HeroChallengeOption>;
 }
 
-const SANDBOX_SNIPPETS: Record<SandboxTabId, SandboxSnippet> = {
-  html: {
-    id: "html",
-    fileName: "index.html",
-    language: "html_css_js",
-    runtimeLabel: "sandbox ativo",
-    code: `function saudar(usuario) {
-  return \`\${usuario}, seu código roda isolado aqui.\`;
+// Desafios "qual é a saída?" que rodam sem sandbox: a resposta já é conhecida,
+// e o Octopy responde com uma pergunta em vez de entregar a solução.
+const HERO_CHALLENGES: ReadonlyArray<HeroChallengeItem> = [
+  {
+    id: "media",
+    languageLabel: "JavaScript",
+    fileName: "media.js",
+    code: `const notas = [7, 9, 8];
+let soma = 0;
+
+for (const nota of notas) {
+  soma += nota;
 }
 
-console.log(saudar("@voce"));`,
-    output: "@voce, seu código roda isolado aqui.",
-    octopyTip: "Antes de alterar o retorno, teste o que ",
-    octopyCodeRef: 'saudar("@voce")',
-    octopyHandleRef: "@usuário",
-    octopyTipSuffix: ".",
+console.log(soma / notas.length);`,
+    options: [
+      {
+        value: "24",
+        correct: false,
+        feedback: "24 é a soma das notas. O que a última linha faz com a soma antes de mostrar?",
+      },
+      {
+        value: "8",
+        correct: true,
+        feedback: "Isso: 24 dividido por 3 notas. Nas lições você escreve esse código e os testes conferem na hora.",
+      },
+      {
+        value: "7",
+        correct: false,
+        feedback: "7 é só a primeira nota. Quantas vezes o laço passa por notas?",
+      },
+    ],
   },
-  python: {
-    id: "python",
-    fileName: "main.py",
-    language: "python",
-    runtimeLabel: "pyodide wasm",
-    code: `def media(notas):
-    return round(sum(notas) / len(notas), 1)
+  {
+    id: "lista",
+    languageLabel: "Python",
+    fileName: "lista.py",
+    code: `nomes = ["Ana", "Bia", "Caio"]
+nomes.append("Duda")
 
-print("media:", media([8.5, 9.0, 9.5]))`,
-    output: "media: 9.0  ·  3/3 testes ok",
-    octopyTip: "O que acontece em ",
-    octopyCodeRef: "media([])",
-    octopyTipSuffix: " se a lista chegar vazia? Trate esse caso primeiro.",
+print(len(nomes))`,
+    options: [
+      {
+        value: "3",
+        correct: false,
+        feedback: "Eram 3 nomes no começo. O que muda na lista na segunda linha?",
+      },
+      {
+        value: "Duda",
+        correct: false,
+        feedback: "Duda entrou na lista, mas o print não mostra a lista. O que len devolve?",
+      },
+      {
+        value: "4",
+        correct: true,
+        feedback: "Isso: append coloca Duda no fim e len conta 4 nomes. Nas lições você escreve esse código e os testes conferem na hora.",
+      },
+    ],
   },
-};
+];
 
-const SANDBOX_TAB_ORDER: ReadonlyArray<SandboxTabId> = ["html", "python"];
+export function HeroChallenge() {
+  const [challengeIndex, setChallengeIndex] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const headingId = useId();
+  const challenge = HERO_CHALLENGES[challengeIndex] ?? HERO_CHALLENGES[0]!;
+  const pickedOption = challenge.options.find((option) => option.value === picked) ?? null;
+  const solved = pickedOption?.correct === true;
 
-export function HeroWorkbench() {
-  const [activeTab, setActiveTab] = useState<SandboxTabId>("html");
-  const tabRefs = useRef<Partial<Record<SandboxTabId, HTMLButtonElement | null>>>({});
-  const activeSnippet = SANDBOX_SNIPPETS[activeTab];
-
-  function handleTabKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    currentIndex: number,
-  ) {
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowRight") {
-      nextIndex = (currentIndex + 1) % SANDBOX_TAB_ORDER.length;
-    } else if (event.key === "ArrowLeft") {
-      nextIndex =
-        (currentIndex - 1 + SANDBOX_TAB_ORDER.length) % SANDBOX_TAB_ORDER.length;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = SANDBOX_TAB_ORDER.length - 1;
-    }
-    if (nextIndex === null) return;
-    event.preventDefault();
-    const nextTabId = SANDBOX_TAB_ORDER[nextIndex];
-    if (!nextTabId) return;
-    setActiveTab(nextTabId);
-    tabRefs.current[nextTabId]?.focus();
+  function nextChallenge() {
+    setChallengeIndex((current) => (current + 1) % HERO_CHALLENGES.length);
+    setPicked(null);
   }
 
   return (
-    <div className="min-w-0 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-      {/* Barra de arquivos do Sandbox */}
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1">
-        <div
-          role="tablist"
-          aria-label="Arquivos de demonstração do Sandbox"
-          className="flex min-w-0 items-center gap-1 overflow-x-auto"
-        >
-          {SANDBOX_TAB_ORDER.map((tabId, index) => {
-            const tab = SANDBOX_SNIPPETS[tabId];
-            const active = activeTab === tab.id;
+    <section
+      aria-labelledby={headingId}
+      className="min-w-0 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+    >
+      <div className="flex min-h-10 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2">
+        <h2 id={headingId} className="text-sm font-semibold text-[var(--text-primary)]">
+          Desafio rápido: o que aparece na tela?
+        </h2>
+        <span className="shrink-0 text-xs text-[var(--text-secondary)]">
+          {challenge.languageLabel}
+        </span>
+      </div>
+
+      <div className="codit-code-surface bg-[var(--bg-code)] px-4 py-3.5 text-[var(--text-primary)]">
+        <p className="mb-2 font-mono text-[11px] text-[var(--text-muted)]">{challenge.fileName}</p>
+        <pre className="overflow-x-auto font-mono text-xs leading-relaxed sm:text-[13px]">
+          <code>{challenge.code}</code>
+        </pre>
+      </div>
+
+      <div className="space-y-3 border-t border-[var(--border-subtle)] px-4 py-3.5">
+        <div role="group" aria-label="Escolha a saída" className="grid grid-cols-3 gap-2">
+          {challenge.options.map((option) => {
+            const isPicked = picked === option.value;
+            const tone = !isPicked
+              ? "border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
+              : option.correct
+                ? "border-[var(--status-success)] bg-[var(--status-success)]/10 text-[var(--text-primary)]"
+                : "border-[var(--status-error)] bg-[var(--status-error)]/10 text-[var(--text-primary)]";
             return (
               <button
-                key={tab.id}
-                ref={(el) => {
-                  tabRefs.current[tab.id] = el;
-                }}
-                id={`hero-sandbox-tab-${tab.id}`}
+                key={option.value}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                aria-controls="hero-sandbox-tabpanel"
-                tabIndex={active ? 0 : -1}
-                onClick={() => setActiveTab(tab.id)}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs tracking-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] ${
-                  active
-                    ? "bg-[var(--bg-surface)] font-medium text-[var(--text-primary)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
+                aria-pressed={isPicked}
+                disabled={solved && !isPicked}
+                onClick={() => setPicked(option.value)}
+                className={`min-h-11 rounded-md border px-3 py-2 font-mono text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] disabled:opacity-50 ${tone}`}
               >
-                <LanguageIcon language={tab.language} size={13} />
-                <span>{tab.fileName}</span>
+                {option.value}
               </button>
             );
           })}
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] tracking-tight text-[var(--text-secondary)]">
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-full bg-[var(--status-success)]"
-          />
-          {activeSnippet.runtimeLabel}
-        </span>
-      </div>
-
-      <div
-        id="hero-sandbox-tabpanel"
-        role="tabpanel"
-        aria-labelledby={`hero-sandbox-tab-${activeTab}`}
-      >
-        {/* Área de código em --bg-code */}
-        <div className="bg-[var(--bg-code)] px-4 py-3.5 text-[var(--text-primary)]">
-          <pre className="overflow-x-auto font-mono text-xs leading-relaxed tracking-tight">
-            <code>{activeSnippet.code}</code>
-          </pre>
-        </div>
-
-        {/* Output real do Sandbox */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-4 py-2.5 font-mono text-xs tracking-tight">
-          <span className="shrink-0 text-[11px] uppercase tracking-[0.06em] text-[var(--status-success)]">
-            stdout
-          </span>
-          <span className="min-w-0 break-words text-[var(--text-primary)]">
-            {activeSnippet.output}
-          </span>
-        </div>
-
-        {/* Dica curta do Octopy ancorada no rodapé do painel */}
-        <div className="flex items-start gap-3 border-t border-[var(--border-subtle)] border-l-2 border-l-[var(--octopy-accent)] bg-[var(--bg-surface)] px-4 py-3">
-          <OctopyBadge
-            size={28}
-            variant="coding"
-            className="mt-0.5 shrink-0 rounded-md"
-          />
-          <div className="min-w-0 space-y-0.5 text-xs leading-relaxed">
-            <p className="font-mono text-[11px] font-medium tracking-tight text-[var(--octopy-accent)]">
-              Octopy · dica socrática
-            </p>
+        <div
+          aria-live="polite"
+          className="flex min-h-[3.25rem] items-start gap-3 border-l-2 border-l-[var(--octopy-accent)] pl-3"
+        >
+          <OctopyBadge size={28} variant="coding" className="mt-0.5 shrink-0 rounded-md" />
+          <div className="min-w-0 space-y-1 text-xs leading-relaxed sm:text-sm">
+            <p className="font-medium text-[var(--octopy-accent)]">Octopy</p>
             <p className="text-[var(--text-secondary)]">
-              {activeSnippet.octopyTip}
-              <code className="font-mono text-[var(--text-primary)]">
-                {activeSnippet.octopyCodeRef}
-              </code>
-              {activeSnippet.octopyHandleRef ? (
-                <>
-                  {" "}
-                  produz com outro{" "}
-                  <code className="font-mono text-[var(--text-primary)]">
-                    {activeSnippet.octopyHandleRef}
-                  </code>
-                </>
-              ) : null}
-              {activeSnippet.octopyTipSuffix}
+              {pickedOption
+                ? pickedOption.feedback
+                : "Leia o código linha por linha antes de escolher. Eu não entrego a resposta, mas te ajudo a chegar nela."}
             </p>
+            {solved ? (
+              <button
+                type="button"
+                onClick={nextChallenge}
+                className="text-xs font-medium text-[var(--accent-primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+              >
+                Tentar outro desafio
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 

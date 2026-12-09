@@ -1351,6 +1351,7 @@ export type ExerciseSubmissionRow = {
   execution_ms: number;
   hint_level_used: number;
   xp_earned: number;
+  failed_case_ids: string[];
   created_at: string;
 };
 
@@ -2460,6 +2461,90 @@ export type Database = {
           },
         ];
       };
+      profile_portfolios: {
+        Row: {
+          user_id: string;
+          open_to_work: boolean;
+          social_links: Record<string, string>;
+          featured_repos: unknown[];
+          featured_repos_synced_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          open_to_work?: boolean;
+          social_links?: Record<string, string>;
+          featured_repos?: unknown[];
+          featured_repos_synced_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          open_to_work?: boolean;
+          social_links?: Record<string, string>;
+          featured_repos?: unknown[];
+          featured_repos_synced_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      sandbox_project_github_links: {
+        Row: {
+          project_id: string;
+          owner_id: string;
+          repo_full_name: string;
+          branch: string;
+          root_path: string;
+          base_commit_sha: string;
+          tracked_paths: string[];
+          imported_at: string;
+          last_pushed_at: string | null;
+        };
+        Insert: {
+          project_id: string;
+          owner_id: string;
+          repo_full_name: string;
+          branch: string;
+          root_path?: string;
+          base_commit_sha: string;
+          tracked_paths?: string[];
+          imported_at?: string;
+          last_pushed_at?: string | null;
+        };
+        Update: {
+          project_id?: string;
+          owner_id?: string;
+          repo_full_name?: string;
+          branch?: string;
+          root_path?: string;
+          base_commit_sha?: string;
+          tracked_paths?: string[];
+          imported_at?: string;
+          last_pushed_at?: string | null;
+        };
+        Relationships: [];
+      };
+      voice_call_push_rate_limits: {
+        Row: {
+          user_id: string;
+          conversation_id: string;
+          last_sent_at: string;
+        };
+        Insert: {
+          user_id: string;
+          conversation_id: string;
+          last_sent_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          conversation_id?: string;
+          last_sent_at?: string;
+        };
+        Relationships: [];
+      };
       lesson_reviews: {
         Row: LessonReviewRow;
         Insert: {
@@ -3204,6 +3289,15 @@ export type Database = {
           allowed: boolean;
           retry_after_seconds: number;
         };
+      };
+      consume_voice_call_push_slot: {
+        Args: {
+          p_user_id: string;
+          p_conversation_id: string;
+          p_cooldown_seconds?: number;
+          p_max_conversations_per_hour?: number;
+        };
+        Returns: boolean;
       };
       can_collaborate_on_project: {
         Args: {

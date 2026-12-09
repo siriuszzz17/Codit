@@ -10,7 +10,9 @@ export const TRACE_TIMEOUT_MS = 4000;
 export const JS_TRACE_SOURCE = "codit-js-trace";
 const MAX_NAMES_PER_SCOPE = 20;
 
-export type TraceLanguage = "javascript" | "typescript" | "python";
+import { isTraceSupported, type TraceLanguage } from "@/modules/learning/trace-support";
+
+export { isTraceSupported, type TraceLanguage };
 
 export interface TraceStep {
   line: number;
@@ -31,13 +33,6 @@ export interface ExecutionTrace {
   executionMs: number;
 }
 
-export function isTraceSupported(language: string): language is TraceLanguage {
-  return (
-    language === "javascript" ||
-    language === "typescript" ||
-    language === "python"
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Instrumentação JavaScript

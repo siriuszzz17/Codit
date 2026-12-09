@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-bridge-agent-modules-dir"
+description = "Enables the bridge_agent_modules_dir command without any pre-configured scope."
+commands.allow = ["bridge_agent_modules_dir"]
+
+[[permission]]
+identifier = "deny-bridge-agent-modules-dir"
+description = "Denies the bridge_agent_modules_dir command without any pre-configured scope."
+commands.deny = ["bridge_agent_modules_dir"]

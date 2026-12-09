@@ -1,0 +1,88 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { UiFeedbackBridge } from "@/components/feedback/ui-feedback-bridge";
+import { AnnouncementBanner } from "@/components/layout/announcement-banner";
+import { AppShell } from "@/components/layout/top-navbar";
+import { NativeInsetsSync } from "@/components/native/native-insets-sync";
+import { NotificationToastViewport } from "@/components/notifications/notification-toast-viewport";
+import { ObservabilityErrorObserver } from "@/components/observability/observability-error-observer";
+import { PresenceHeartbeat } from "@/components/profile/presence-heartbeat";
+import { OfflineBanner } from "@/components/pwa/offline-banner";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { TelemetryErrorObserver } from "@/components/telemetry/telemetry-error-observer";
+import { isIsolatedToolWindowPath } from "@/lib/navigation";
+import { VoiceCallProvider } from "@/modules/messaging/voice-call-provider";
+import { NotificationsProvider } from "@/modules/notifications/notifications-provider";
+import { useAuth } from "@/modules/auth/auth-provider";
+
+// PERF-01: diálogos e camadas que quase nunca aparecem saem do JS inicial.
+const MfaGate = dynamic(() => import("@/components/auth/mfa-gate").then((m) => m.MfaGate), { ssr: false });
+const DownloadTray = dynamic(
+  () => import("@/components/downloads/download-tray").then((m) => m.DownloadTray),
+  { ssr: false },
+);
+const WhatsNewDialog = dynamic(
+  () => import("@/components/layout/whats-new-dialog").then((m) => m.WhatsNewDialog),
+  { ssr: false },
+);
+const GlobalCallOverlay = dynamic(
+  () => import("@/components/messaging/global-call-overlay").then((m) => m.GlobalCallOverlay),
+  { ssr: false },
+);
+const AppUpdateModal = dynamic(
+  () => import("@/components/native/app-update-modal").then((m) => m.AppUpdateModal),
+  { ssr: false },
+);
+const PrivacyConsentGate = dynamic(
+  () => import("@/components/privacy/privacy-consent-gate").then((m) => m.PrivacyConsentGate),
+  { ssr: false },
+);
+
+/**
+ * Camadas globais do app. A janela de ferramentas locais do desktop (SEC-01)
+ * recebe só a página: sem notificações, chamadas, chat ou presença, para nunca
+ * exibir conteúdo de outras pessoas onde há acesso a terminal e agentes.
+ */
+export function AppChrome({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const signedIn = Boolean(user);
+
+  if (isIsolatedToolWindowPath(pathname)) {
+    return (
+      <div className="codit-app-content flex min-h-dvh flex-col">
+        <TelemetryErrorObserver />
+        <ObservabilityErrorObserver />
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <NotificationsProvider>
+      <VoiceCallProvider>
+        <div className="codit-app-content flex min-h-dvh flex-col">
+          <PresenceHeartbeat />
+          <DownloadTray />
+          <TelemetryErrorObserver />
+          <ObservabilityErrorObserver />
+          <NativeInsetsSync />
+          <ServiceWorkerRegister />
+          <OfflineBanner />
+          <AnnouncementBanner />
+          <AppUpdateModal />
+          <WhatsNewDialog />
+          {signedIn ? <PrivacyConsentGate /> : null}
+          {signedIn ? <MfaGate /> : null}
+          <NotificationToastViewport />
+          <UiFeedbackBridge />
+          {signedIn ? <GlobalCallOverlay /> : null}
+          <AppShell>{children}</AppShell>
+        </div>
+      </VoiceCallProvider>
+    </NotificationsProvider>
+  );
+}

@@ -14,6 +14,7 @@ import {
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { isTauriDesktop } from "@/lib/desktop-updater";
+import { useFeatureFlag } from "@/lib/use-feature-flag";
 import type { WorkspaceWindowKind } from "@/modules/workspace/window-manager";
 import {
   clampBottomHeight,
@@ -208,6 +209,7 @@ export function ProjectStudioEditorPane({
   onSaveNow,
   onToggleOctopyDock,
 }: ProjectStudioEditorPaneProps) {
+  const localToolsEnabled = useFeatureFlag("localTools");
   const editorRef = useRef<SandboxCodeEditorHandle | null>(null);
   const [cursorPos, setCursorPos] = useState<EditorCursorPosition>({
     line: 1,
@@ -401,8 +403,6 @@ export function ProjectStudioEditorPane({
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-canvas)]">
       {/* Barra de abas fixa Mobile (< lg): Arquivos | arquivo atual | Saída | Executar */}
       <div
-        role="tablist"
-        aria-label="Navegação móvel do editor"
         className="flex h-11 shrink-0 items-center justify-between gap-1 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 lg:hidden"
       >
         <button
@@ -417,7 +417,11 @@ export function ProjectStudioEditorPane({
           </span>
         </button>
 
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
+        <div
+          role="tablist"
+          aria-label="Navegação móvel do editor"
+          className="flex min-w-0 flex-1 items-center justify-center gap-1"
+        >
           <button
             type="button"
             role="tab"
@@ -560,14 +564,14 @@ export function ProjectStudioEditorPane({
         >
           {/* Coluna Editor */}
           <div
-            className={`min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg-code)] ${
+            className={`min-h-0 min-w-0 flex-1 flex-col codit-code-surface bg-[var(--bg-code)] ${
               mobilePane === "editor" ? "flex" : "hidden lg:flex"
             }`}
           >
             {/* Barra de abas de arquivos abertos (Desktop) */}
             <div className="hidden h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 lg:flex">
               <div
-                role="tablist"
+                role="group"
                 aria-label="Arquivos abertos"
                 className="codit-no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
               >
@@ -600,14 +604,13 @@ export function ProjectStudioEditorPane({
                       onDrop={(e) => handleTabDrop(e, tabPath)}
                       className={`group inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 font-mono text-xs transition-colors ${
                         selected
-                          ? "border-[var(--border-strong)] bg-[var(--bg-code)] font-medium text-[var(--text-primary)]"
+                          ? "border-[var(--border-strong)] codit-code-surface bg-[var(--bg-code)] font-medium text-[var(--text-primary)]"
                           : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       <button
                         type="button"
-                        role="tab"
-                        aria-selected={selected}
+                        aria-current={selected ? "true" : undefined}
                         title={tabPath}
                         onClick={() => onSelectFile(tabPath)}
                         className="inline-flex items-center gap-1.5"
@@ -636,7 +639,7 @@ export function ProjectStudioEditorPane({
                             e.stopPropagation();
                             onCloseTab(tabPath);
                           }}
-                          className="ml-0.5 rounded px-0.5 text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                          className="ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                         >
                           ×
                         </button>
@@ -696,7 +699,7 @@ export function ProjectStudioEditorPane({
                           },
                         ]
                       : []),
-                    ...(isTauriDesktop()
+                    ...(isTauriDesktop() && localToolsEnabled
                       ? [
                           {
                             label: "Terminal",
@@ -729,7 +732,7 @@ export function ProjectStudioEditorPane({
             </div>
 
             {/* Editor CodeMirror 6 montado sob demanda apenas para o arquivo ativo */}
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-code)] font-mono">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden codit-code-surface bg-[var(--bg-code)] font-mono">
               <SandboxCodeEditor
                 ref={editorRef}
                 key={activeFile}
@@ -885,7 +888,7 @@ export function ProjectStudioEditorPane({
                 type="button"
                 onClick={onToggleOctopyDock}
                 aria-label="Recolher painel do Octopy"
-                className="rounded px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                className="rounded px-1.5 py-0.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
                 ✕
               </button>

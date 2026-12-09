@@ -92,3 +92,4 @@ release-out/
 # Configuração local de agentes (Codex/Impeccable)
 .agents/
 .codex/
+scripts/db-types/database.generated.ts

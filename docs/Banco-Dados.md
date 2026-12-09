@@ -235,3 +235,22 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - `list_orphan_profile_media(p_min_age_hours, p_limit)` (SECURITY DEFINER, só `service_role`): arquivos de `profile-media` sem referência em `profiles` (avatar, banner, fundo, nameplate) e com 24 h ou mais.
 - `invoke_profile_media_cleanup()` (sem GRANT a clientes): lê URL e segredo do Vault e chama a Edge Function `storage-cleanup` com `pg_net`. Sem os segredos, não faz nada.
 - pg_cron `codit-profile-media-cleanup` às 07:15 UTC. Aplicada em produção em 2026-12-08 e testada ponta a ponta (`200 {"removed":0}`).
+
+## Auditoria v0.1.47 (`20261213000001`–`20261213000003`)
+- `guard_exercise_submission_integrity()` (trigger `BEFORE INSERT` em `exercise_submissions`): quando `passed` e a lição tem casos de teste, recusa código igual ao `starter_code` (ignora espaços) e recusa a 9ª conclusão com XP em 10 min (`P0001`).
+- `chk_profiles_octopy_status_gif` / `chk_public_profiles_octopy_status_gif`: só `*.giphy.com`, `media.tenor.com` e `c.tenor.com`; valores antigos fora da lista viram `NULL`.
+- Tabela `voice_call_push_rate_limits` (RLS sem políticas) + `consume_voice_call_push_slot(p_user_id, p_conversation_id, p_cooldown_seconds = 10, p_max_conversations_per_hour = 20)`, só `service_role`.
+
+## Integração GitHub & perfil profissional (`20261214000001`)
+- `profile_portfolios` (PK `user_id`): `open_to_work`, `social_links` (x, youtube, instagram, devto, medium, behance; https ≤ 200), `featured_repos` (≤ 6). Leitura pública (autenticado respeita `are_users_blocked`); o dono grava, mas o trigger `guard_profile_portfolio_write` só deixa o service role mudar `featured_repos`.
+- `github_connections` (token cifrado) e `github_oauth_states` (state SHA-256, 10 min, `purge_expired_github_oauth_states()`): RLS sem políticas, só service role.
+- `sandbox_project_github_links` (PK `project_id`): repo, branch, `root_path`, `base_commit_sha`, `tracked_paths` (≤ 20). O dono lê; só a Edge Function `github-bridge` grava.
+- `export_my_account_data()` encadeia `export_my_account_data_before_github()` e acrescenta `profile_portfolio`, `github_connection` (sem token) e `sandbox_project_github_links`.
+- `20261214000002`: `GRANT` explícito ao `service_role` nas 4 tabelas acima (este projeto não concede privilégios padrão a tabelas novas; sem isso a `github-bridge` recebia `42501`).
+
+## Nomes das trilhas Python (`20261215000001`)
+- `fundamentos-python` vira "Python: primeiros passos" e `python-fundamentos` vira "Python na prática", com descrições que dizem para quem é cada uma (CONT-01).
+
+## Conteúdo fora das migrações e tipos checados (auditoria v0.1.47)
+- **DB-02:** lições novas ficam em `content/tracks/<slug>.json` (formato em `content/schema.mjs`). `npm run content:check` valida (CI); `content:seed` faz upsert por slug com a service role; `content:export` traz as trilhas já publicadas para arquivos. Migrações ficam só para schema.
+- **DB-01:** `npm run db:types:check` gera os tipos com o Supabase CLI (`scripts/db-types/database.generated.ts`, fora do git) e falha se `database.types.ts` declarar tabela, coluna ou RPC inexistente ou omitir coluna de tabela declarada. Roda no job `rls-integration` do CI.

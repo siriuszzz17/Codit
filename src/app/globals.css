@@ -13,7 +13,7 @@
 
   --text-primary: #ECEEF2;
   --text-secondary: #9AA0AE;
-  --text-muted: #666C7A;
+  --text-muted: #858B9A;
 
   /* Cor de Destaque Única (Ação Primária / Marca) */
   --accent-primary: #F59E0B;
@@ -95,10 +95,10 @@
 
   --text-primary: #141518;
   --text-secondary: #525660;
-  --text-muted: #828794;
+  --text-muted: #646976;
 
-  --accent-primary: #D97706;
-  --accent-primary-hover: #B45309;
+  --accent-primary: #A84A06;
+  --accent-primary-hover: #8A3C05;
   --accent-primary-fg: #FFFFFF;
   --accent-soft: rgba(217, 119, 6, 0.10);
 
@@ -125,10 +125,10 @@
 
     --text-primary: #141518;
     --text-secondary: #525660;
-    --text-muted: #828794;
+    --text-muted: #646976;
 
-    --accent-primary: #D97706;
-    --accent-primary-hover: #B45309;
+    --accent-primary: #A84A06;
+    --accent-primary-hover: #8A3C05;
     --accent-primary-fg: #FFFFFF;
     --accent-soft: rgba(217, 119, 6, 0.10);
 
@@ -192,8 +192,8 @@
   --border-subtle: #cddce9;
   --border-strong: #b1c8dc;
   --text-secondary: #476077;
-  --accent-primary: #0284c7;
-  --accent-primary-hover: #0369a1;
+  --accent-primary: #0369a1;
+  --accent-primary-hover: #075985;
   --accent-soft: rgba(2, 132, 199, 0.12);
   --accent-primary-fg: #ffffff;
   --wp-stroke-strong: rgba(2, 132, 199, 0.16);
@@ -207,8 +207,8 @@
     --border-subtle: #cddce9;
     --border-strong: #b1c8dc;
     --text-secondary: #476077;
-    --accent-primary: #0284c7;
-    --accent-primary-hover: #0369a1;
+    --accent-primary: #0369a1;
+    --accent-primary-hover: #075985;
     --accent-soft: rgba(2, 132, 199, 0.12);
     --accent-primary-fg: #ffffff;
     --wp-stroke-strong: rgba(2, 132, 199, 0.16);
@@ -237,8 +237,8 @@
   --border-subtle: #e1d7c6;
   --border-strong: #cbbda6;
   --text-secondary: #685e4d;
-  --accent-primary: #d97706;
-  --accent-primary-hover: #b45309;
+  --accent-primary: #a84a06;
+  --accent-primary-hover: #8a3c05;
   --accent-soft: rgba(217, 119, 6, 0.12);
   --accent-primary-fg: #ffffff;
   --wp-stroke-strong: rgba(217, 119, 6, 0.16);
@@ -252,8 +252,8 @@
     --border-subtle: #e1d7c6;
     --border-strong: #cbbda6;
     --text-secondary: #685e4d;
-    --accent-primary: #d97706;
-    --accent-primary-hover: #b45309;
+    --accent-primary: #a84a06;
+    --accent-primary-hover: #8a3c05;
     --accent-soft: rgba(217, 119, 6, 0.12);
     --accent-primary-fg: #ffffff;
     --wp-stroke-strong: rgba(217, 119, 6, 0.16);
@@ -282,8 +282,8 @@
   --border-subtle: #cde0d5;
   --border-strong: #b0cebd;
   --text-secondary: #4b6356;
-  --accent-primary: #059669;
-  --accent-primary-hover: #047857;
+  --accent-primary: #047857;
+  --accent-primary-hover: #065f46;
   --accent-soft: rgba(5, 150, 105, 0.12);
   --accent-primary-fg: #ffffff;
   --wp-stroke-strong: rgba(5, 150, 105, 0.16);
@@ -297,8 +297,8 @@
     --border-subtle: #cde0d5;
     --border-strong: #b0cebd;
     --text-secondary: #4b6356;
-    --accent-primary: #059669;
-    --accent-primary-hover: #047857;
+    --accent-primary: #047857;
+    --accent-primary-hover: #065f46;
     --accent-soft: rgba(5, 150, 105, 0.12);
     --accent-primary-fg: #ffffff;
     --wp-stroke-strong: rgba(5, 150, 105, 0.16);
@@ -327,8 +327,8 @@
   --border-subtle: #d2dcef;
   --border-strong: #b5c6e4;
   --text-secondary: #525f7a;
-  --accent-primary: #2563eb;
-  --accent-primary-hover: #1d4ed8;
+  --accent-primary: #1d4ed8;
+  --accent-primary-hover: #1e40af;
   --accent-soft: rgba(37, 99, 235, 0.12);
   --accent-primary-fg: #ffffff;
   --wp-stroke-strong: rgba(37, 99, 235, 0.16);
@@ -342,8 +342,8 @@
     --border-subtle: #d2dcef;
     --border-strong: #b5c6e4;
     --text-secondary: #525f7a;
-    --accent-primary: #2563eb;
-    --accent-primary-hover: #1d4ed8;
+    --accent-primary: #1d4ed8;
+    --accent-primary-hover: #1e40af;
     --accent-soft: rgba(37, 99, 235, 0.12);
     --accent-primary-fg: #ffffff;
     --wp-stroke-strong: rgba(37, 99, 235, 0.16);
@@ -685,6 +685,10 @@ textarea {
   --text-secondary: #9aa0ae;
   --text-muted: #818897;
   --border-subtle: #23262f;
+  /* Chips e botões dentro do código também ficam escuros no tema claro. */
+  --bg-surface: #13151a;
+  --bg-elevated: #1a1d24;
+  --border-strong: #323744;
   background-color: var(--bg-code);
   color: var(--text-primary);
 }
@@ -1072,11 +1076,8 @@ html[data-strong-focus="true"] :where(a, button, input, select, textarea, summar
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  /* Mola suave (~6% de overshoot), sem biblioteca. */
-  --ease-spring: linear(
-    0, 0.06 3.4%, 0.23 7.4%, 0.48 12.3%, 0.75 18.4%, 0.93 24.6%, 1.03 31%,
-    1.06 37%, 1.05 44%, 1.02 53%, 1 64%, 0.995 76%, 1
-  );
+  /* UX-18: sem quique. Entradas usam a mesma desaceleração exponencial. */
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-press: 90ms;
   --dur-fast: 160ms;
   --dur-base: 220ms;
@@ -1421,4 +1422,195 @@ html[data-reduce-motion="true"]::view-transition-new(*) {
 
 html[data-reduce-motion="true"] .codit-celebrate-layer {
   display: none;
+}
+
+/* Plano de fundo das conversas (salvo por aparelho; src/modules/messaging/chat-wallpaper.ts) */
+.codit-chat-wallpaper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--bg-canvas);
+}
+
+.codit-chat-wallpaper::before,
+.codit-chat-wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Escurecimento: funde o fundo no canvas para manter as bolhas legíveis */
+.codit-chat-wallpaper::after {
+  background-color: var(--bg-canvas);
+  opacity: var(--chat-wp-dim, 0);
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="doodle"]::before {
+  background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 14c-6 0-6 4-6 8s-3 6-6 6c3 0 6 2 6 6s0 8 6 8'/%3E%3Cpath d='M70 20l-10 10 10 10M84 20l10 10-10 10'/%3E%3Cpath d='M126 16l-8 26'/%3E%3Ccircle cx='132' cy='92' r='6'/%3E%3Ccircle cx='40' cy='84' r='1.5'/%3E%3Cpath d='M40 94l-3 6'/%3E%3Cpath d='M84 76v22M94 76v22M78 82h22M78 92h22'/%3E%3Cpath d='M26 120h-8v26h8'/%3E%3Cpath d='M100 134c6-6 10 6 16 0s10 6 16 0'/%3E%3Cpath d='M66 118c-6 7-6 19 0 26'/%3E%3Cpath d='M146 42v8M142 46h8'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 14c-6 0-6 4-6 8s-3 6-6 6c3 0 6 2 6 6s0 8 6 8'/%3E%3Cpath d='M70 20l-10 10 10 10M84 20l10 10-10 10'/%3E%3Cpath d='M126 16l-8 26'/%3E%3Ccircle cx='132' cy='92' r='6'/%3E%3Ccircle cx='40' cy='84' r='1.5'/%3E%3Cpath d='M40 94l-3 6'/%3E%3Cpath d='M84 76v22M94 76v22M78 82h22M78 92h22'/%3E%3Cpath d='M26 120h-8v26h8'/%3E%3Cpath d='M100 134c6-6 10 6 16 0s10 6 16 0'/%3E%3Cpath d='M66 118c-6 7-6 19 0 26'/%3E%3Cpath d='M146 42v8M142 46h8'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-size: 180px 180px;
+  mask-size: 180px 180px;
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="dots"]::before {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--text-primary) 16%, transparent) 1.2px,
+    transparent 1.7px
+  );
+  background-size: 18px 18px;
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="grid"]::before {
+  background-image:
+    radial-gradient(
+      90% 60% at 100% 0%,
+      color-mix(in srgb, var(--accent-primary) 12%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+  background-repeat: no-repeat, repeat, repeat;
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="ember"]::before {
+  background-image:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--accent-primary) 30%, transparent), transparent 62%),
+    radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--status-error) 18%, transparent), transparent 65%);
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="ocean"]::before {
+  background-image:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--status-voice) 28%, transparent), transparent 62%),
+    radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, var(--status-success) 14%, transparent), transparent 65%);
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="forest"]::before {
+  background-image:
+    radial-gradient(110% 80% at 100% 100%, color-mix(in srgb, var(--status-success) 26%, transparent), transparent 62%),
+    radial-gradient(80% 60% at 0% 0%, color-mix(in srgb, var(--status-warning) 12%, transparent), transparent 65%);
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="dusk"]::before {
+  background-image:
+    radial-gradient(110% 80% at 0% 100%, color-mix(in srgb, var(--status-voice) 22%, transparent), transparent 62%),
+    radial-gradient(100% 80% at 100% 0%, color-mix(in srgb, var(--status-error) 22%, transparent), transparent 62%);
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="image"]::before {
+  background-image: var(--chat-wp-image);
+  background-size: cover;
+  background-position: center;
+}
+
+/* Caminho de lições estilo Duolingo (src/components/learning/learning-path.tsx) */
+.codit-path-node {
+  --node: var(--bg-elevated);
+  --node-lip: color-mix(in srgb, var(--bg-elevated) 55%, black);
+  --node-fg: var(--text-muted);
+  position: relative;
+  display: inline-flex;
+  width: 60px;
+  height: 54px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--node);
+  color: var(--node-fg);
+  box-shadow: 0 5px 0 var(--node-lip);
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out,
+    filter 160ms ease-out;
+}
+
+.codit-path-node:hover {
+  filter: brightness(1.08);
+}
+
+.codit-path-node:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--node-lip);
+}
+
+.codit-path-node:focus-visible {
+  outline: 3px solid var(--accent-primary);
+  outline-offset: 6px;
+}
+
+.codit-path-node[data-state="completed"] {
+  --node: var(--status-success);
+  --node-lip: color-mix(in srgb, var(--status-success) 62%, black);
+  --node-fg: color-mix(in srgb, white 94%, var(--status-success));
+}
+
+.codit-path-node[data-state="current"],
+.codit-path-node[data-state="in_progress"] {
+  --node: var(--accent-primary);
+  --node-lip: color-mix(in srgb, var(--accent-primary) 62%, black);
+  --node-fg: var(--accent-primary-fg);
+}
+
+.codit-path-node[data-state="not_started"] {
+  border: 2px solid var(--border-strong);
+}
+
+/* Anel de progresso em volta da lição atual */
+.codit-path-node[data-state="current"]::before {
+  content: "";
+  position: absolute;
+  inset: -9px -9px -16px;
+  border-radius: 50%;
+  border: 4px solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
+}
+
+.codit-path-callout::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: var(--bg-surface);
+  border-right: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  transform: translate(-50%, -5px) rotate(45deg);
+}
+
+.codit-path-callout {
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .codit-path-callout {
+    animation: codit-path-bob 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  .codit-path-row {
+    animation: codit-path-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(min(var(--i, 0), 12) * 35ms);
+  }
+}
+
+@keyframes codit-path-bob {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, -5px);
+  }
+}
+
+@keyframes codit-path-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

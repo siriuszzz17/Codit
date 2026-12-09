@@ -27,7 +27,7 @@ Orquestra push Android (**FCM HTTP v1 `data-only`**, OAuth2 JWT RS256 com cache 
   - Valida o segredo com comparação SHA-256 em tempo constante (`timingSafeEqualStrings`).
   - Filtra bloqueios bilaterais (`user_blocks`), verifica `profiles.notification_prefs` (incluindo redação `hidePushPreview`), despacha para `push_devices` (`platform = 'android'` e `'web'`) e remove registros inválidos (`UNREGISTERED`/`INVALID_ARGUMENT` no FCM; HTTP `404`/`410` no Web Push).
 - **Modo B — Chamada Autenticada (`Authorization: Bearer <jwt>`):**
-  - `kind: "voice_call"`: rate limit de `10s` por chamador, valida participação ativa + amizade em DM + ausência de bloqueio, cria/atualiza `public.call_sessions` (`status = 'ringing'`, `60s`), envia push `HIGH` de chamada e agenda `CallRingingRegistry` (`EdgeRuntime.waitUntil`) para expirar em `60s` (`status = 'missed'`, broadcast `call:timeout` e push `voice_call_cancel`).
+  - `kind: "voice_call"`: rate limit de `10s` por chamador e conversa (Map em memória + RPC persistente `consume_voice_call_push_slot`, máx. 20 conversas/hora), valida participação ativa + amizade em DM + ausência de bloqueio, cria/atualiza `public.call_sessions` (`status = 'ringing'`, `60s`), envia push `HIGH` de chamada e agenda `CallRingingRegistry` (`EdgeRuntime.waitUntil`) para expirar em `60s` (`status = 'missed'`, broadcast `call:timeout` e push `voice_call_cancel`).
   - `kind: "voice_call_answer"` | `"voice_call_cancel"`: transiciona `call_sessions` para `active` ou `cancelled`, cancela o timer pendente e notifica os demais membros para dispensar o toque.
   - `kind: "reply"` | `"notification_reply"`: usado inclusive pelo `NotificationActionReceiver` Android em background (sem WebView aberta). Valida `1..2000` chars, membro ativo, amizade em DM e ausência de bloqueio, inserindo em `public.chat_messages` (disparando `on_chat_message_inserted` para atualizar preview, `last_read_at` e fan-out Realtime).
 
@@ -115,6 +115,11 @@ Todos os canais exigem `private: true` no cliente e são autorizados em `realtim
 - RPCs: `upsert_ai_credential`, `revoke_ai_credential`, `record_ai_patch_decision`, `export_my_ai_data`, `review_ai_provider_assessment` (founder), `admin_ai_usage_summary` (staff), `get_ai_credential_secret`, `consume_ai_gateway_quota`, `acquire_ai_gateway_slot` e `release_ai_gateway_slot` (somente `service_role`).
 
 ---
+
+## Edge Function `github-bridge` (integração GitHub)
+- Publicada com `--no-verify-jwt`: o `GET` recebe o callback OAuth do GitHub (`?code&state`) e o atalho `?action=authorize&state`; o `POST { action }` valida o JWT em `/auth/v1/user`.
+- Ações: `status`, `connect_start { returnTo? }`, `disconnect` (revoga o grant), `list_repos`, `list_branches`, `get_tree`, `get_files` (até 20, 256 KB, só texto UTF-8), `link_project`, `push { projectId, message, newBranch? }` (Git Data API a partir de `sandbox_projects.files` salvo; `409 remote_changed` se a branch andou) e `set_featured_repos` (só públicos, até 6).
+- Token OAuth (escopo `public_repo read:user`; `repo read:user` só quando o connect pede `?acesso=privado`, opt-in "Incluir repositórios privados") cifrado AES-GCM em `github_connections`. Secrets: `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET` (OAuth App com callback `${SUPABASE_URL}/functions/v1/github-bridge`) e `GITHUB_TOKEN_ENCRYPTION_KEY` (32 bytes base64). O login com GitHub usa outro OAuth App, configurado no provider do Supabase Auth.
 
 ## Edge Function `storage-cleanup` (limpeza de mídia de perfil)
 - Apaga do bucket `profile-media` os arquivos sem referência em `profiles` e com mais de 24 h (lotes de 100, até 1.000 por execução), via RPC `list_orphan_profile_media` + API do Storage com a service role.

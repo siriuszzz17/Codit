@@ -1,6 +1,7 @@
 import fs from "node:fs";
+import { buildCsp } from "../../csp.config.mjs";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   extractSafeAvatarOrigin,
   reportAvatarLoadFailure,
@@ -11,6 +12,14 @@ import {
   type SanitizedErrorPayload,
 } from "@/lib/telemetry/error-reporter";
 import { updateProfileSchema } from "@/modules/profiles/profile-service";
+
+// PRIV-02: relatórios só saem com opt-in; estes testes cobrem o envio já autorizado.
+const telemetryConsent = vi.hoisted(() => ({ allowed: true }));
+vi.mock("@/modules/settings/privacy-settings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/settings/privacy-settings")>()),
+  isErrorTelemetryAllowed: () => telemetryConsent.allowed,
+}));
+
 
 function readRepoFile(relativePath: string): string {
   return fs.readFileSync(path.resolve(process.cwd(), relativePath), "utf8");
@@ -26,7 +35,7 @@ afterEach(() => {
 });
 
 describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => {
-  it("libera https://*.googleusercontent.com em img-src no vercel.json, next.config.ts, tauri.conf.json (csp/devCsp) e MainActivity.java", () => {
+  it("libera https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com em img-src no vercel.json, next.config.ts, tauri.conf.json (csp/devCsp) e MainActivity.java", () => {
     const vercel = JSON.parse(readRepoFile("vercel.json")) as {
       headers: Array<{
         source: string;
@@ -37,12 +46,13 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
     const vercelCsp =
       rootRule?.headers.find((h) => h.key === "Content-Security-Policy")
         ?.value ?? "";
-    expect(extractImgSrc(vercelCsp)).toContain("https://*.googleusercontent.com");
+    expect(extractImgSrc(vercelCsp)).toContain("https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com");
     expect(extractImgSrc(vercelCsp)).not.toContain("lh3.googleusercontent.com");
 
-    const nextConfigSource = readRepoFile("next.config.ts");
-    expect(nextConfigSource).toContain("https://*.googleusercontent.com");
-    expect(nextConfigSource).not.toContain("lh3.googleusercontent.com");
+    // next.config.ts gera a CSP a partir de csp.config.mjs (PLAT-01).
+    const nextDevCsp = buildCsp({ target: "web", dev: true });
+    expect(extractImgSrc(nextDevCsp)).toContain("https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com");
+    expect(nextDevCsp).not.toContain("lh3.googleusercontent.com");
 
     const tauriConf = JSON.parse(
       readRepoFile("src-tauri/tauri.conf.json"),
@@ -50,13 +60,13 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
       app: { security: { csp: string; devCsp: string } };
     };
     expect(extractImgSrc(tauriConf.app.security.csp)).toContain(
-      "https://*.googleusercontent.com",
+      "https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com",
     );
     expect(extractImgSrc(tauriConf.app.security.csp)).not.toContain(
       "lh3.googleusercontent.com",
     );
     expect(extractImgSrc(tauriConf.app.security.devCsp)).toContain(
-      "https://*.googleusercontent.com",
+      "https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com",
     );
     expect(extractImgSrc(tauriConf.app.security.devCsp)).not.toContain(
       "lh3.googleusercontent.com",
@@ -65,7 +75,7 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
     const mainActivitySource = readRepoFile(
       "android/app/src/main/java/com/codit/app/MainActivity.java",
     );
-    expect(mainActivitySource).toContain("https://*.googleusercontent.com");
+    expect(mainActivitySource).toContain("https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com");
     expect(mainActivitySource).not.toContain("lh3.googleusercontent.com");
 
     const notifAvatarSource = readRepoFile(
@@ -75,25 +85,25 @@ describe("C1: CSP de fotos de perfil do Google e telemetria de fallback", () => 
     expect(notifAvatarSource).not.toContain("lh3.googleusercontent.com");
   });
 
-  it("libera https://*.supabase.co em media-src no vercel.json, tauri.conf.json e MainActivity.java (notas de voz)", () => {
+  it("libera https://yirtthdqdttxufoxvvml.supabase.co em media-src no vercel.json, tauri.conf.json e MainActivity.java (notas de voz)", () => {
     const extractMediaSrc = (csp: string) =>
       csp.match(/media-src\s+([^;"]+)/i)?.[1] ?? "";
 
     const vercelSource = readRepoFile("vercel.json");
-    expect(extractMediaSrc(vercelSource)).toContain("https://*.supabase.co");
+    expect(extractMediaSrc(vercelSource)).toContain("https://yirtthdqdttxufoxvvml.supabase.co");
 
     const tauriConf = JSON.parse(
       readRepoFile("src-tauri/tauri.conf.json"),
     ) as { app: { security: { csp: string } } };
     expect(extractMediaSrc(tauriConf.app.security.csp)).toContain(
-      "https://*.supabase.co",
+      "https://yirtthdqdttxufoxvvml.supabase.co",
     );
 
     const mainActivitySource = readRepoFile(
       "android/app/src/main/java/com/codit/app/MainActivity.java",
     );
     expect(extractMediaSrc(mainActivitySource)).toContain(
-      "https://*.supabase.co",
+      "https://yirtthdqdttxufoxvvml.supabase.co",
     );
   });
 

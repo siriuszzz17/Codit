@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { AccentPicker } from "@/components/layout/accent-picker";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import { LOCALE_PREFERENCE_OPTIONS } from "@/modules/i18n/locale-catalog";
+import { useFeatureFlag } from "@/lib/use-feature-flag";
+import { visibleLocaleOptions } from "@/modules/i18n/locale-catalog";
 import {
   APP_COLOR_MODES,
   APP_THEMES,
@@ -34,6 +35,7 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
     setLocalePreference,
     t,
   } = useI18n();
+  const localeOptions = visibleLocaleOptions(useFeatureFlag("englishLocale"));
   const usingDefault =
     isDefaultAppearance(prefs) && isDefaultEditorPrefs(editorPrefs);
 
@@ -52,9 +54,11 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
         <div
           role="radiogroup"
           aria-label={t("common.language")}
-          className="grid grid-cols-3 gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
+          className={`grid gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 ${
+            localeOptions.length === 3 ? "grid-cols-3" : "grid-cols-2"
+          }`}
         >
-          {LOCALE_PREFERENCE_OPTIONS.map((option) => {
+          {localeOptions.map((option) => {
             const active = localePreference === option.id;
             const label =
               option.id === "system"

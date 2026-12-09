@@ -1,10 +1,13 @@
 {
   "name": "codit",
-  "version": "0.1.47",
+  "version": "0.1.48",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "prebuild": "node scripts/sync-csp.mjs --check",
+    "postbuild": "node scripts/copy-pyodide.mjs && node scripts/csp-hash-inline.mjs",
+    "csp:sync": "node scripts/sync-csp.mjs",
     "analyze": "next analyze",
     "start": "next start",
     "lint": "eslint",
@@ -24,7 +27,13 @@
     "installer:build": "npm --prefix installer run tauri:build",
     "release:windows": "node scripts/build-windows-release.mjs",
     "android:sync": "npm run build && cap sync android",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "db:types": "supabase gen types typescript --local --schema public > scripts/db-types/database.generated.ts",
+    "db:types:check": "npm run db:types && tsc -p scripts/db-types/tsconfig.json",
+    "content:check": "node scripts/seed-content.mjs --dry-run",
+    "content:seed": "node scripts/seed-content.mjs",
+    "content:export": "node scripts/seed-content.mjs --export",
+    "docs:stats": "node scripts/docs-stats.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
@@ -71,8 +80,10 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.1",
+    "axe-core": "^4.14.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
+    "pyodide": "0.27.4",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vitest": "^5.1.1"

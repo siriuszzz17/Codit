@@ -659,7 +659,7 @@ export function ProjectFileExplorer({
               aria-label="Novo arquivo"
               className="inline-flex min-h-8 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-50"
             >
-              + Arq
+              + Arquivo
             </button>
             <button
               type="button"

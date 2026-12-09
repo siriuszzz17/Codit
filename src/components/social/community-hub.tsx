@@ -17,6 +17,7 @@ import {
   SANDBOX_VISIBILITY_LABELS,
 } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { SignInGate, SignInGateListPreview } from "@/components/ui/sign-in-gate";
 import { UserNameplateCard } from "@/components/social/user-nameplate-card";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
@@ -41,7 +42,6 @@ import {
   listUserFriendships,
   resolveRelationStatus,
   searchCommunityUsers,
-  SocialServiceError,
   type CommunityFeedCursor,
   type CommunityFeedSort,
   type CommunityProjectCard,
@@ -92,8 +92,6 @@ export function CommunityHub() {
   const [selectedProject, setSelectedProject] =
     useState<CommunityProjectCard | null>(null);
   const [socialError, setSocialError] = useState<string | null>(null);
-  const [migrationMissing, setMigrationMissing] = useState(false);
-  const [permissionGrantMissing, setPermissionGrantMissing] = useState(false);
   const [copiedOwnHandle, setCopiedOwnHandle] = useState(false);
 
   const searchInputRef = useRef(searchInput);
@@ -133,7 +131,8 @@ export function CommunityHub() {
   }, []);
 
   useEffect(() => {
-    if (!isConfigured || isAuthLoading) {
+    // Visitante não consulta tabelas sociais: vê o SignInGate (UX-03).
+    if (!isConfigured || isAuthLoading || !userId) {
       return;
     }
 
@@ -176,17 +175,9 @@ export function CommunityHub() {
         setPeopleResults(usersData);
         setFriendshipsBundle(friendshipsData);
         setSocialError(null);
-        setMigrationMissing(false);
-        setPermissionGrantMissing(false);
       } catch (error) {
         if (cancelled) {
           return;
-        }
-        if (error instanceof SocialServiceError) {
-          setPermissionGrantMissing(error.isPermissionGrantMissing);
-          setMigrationMissing(
-            error.isMigrationMissing && !error.isPermissionGrantMissing,
-          );
         }
         setSocialError(
           error instanceof Error
@@ -290,15 +281,7 @@ export function CommunityHub() {
       setFeedProjects(projectsPage.items);
       setFeedCursor(projectsPage.nextCursor);
       setHasMoreFeed(projectsPage.hasMore);
-      setMigrationMissing(false);
-      setPermissionGrantMissing(false);
     } catch (error) {
-      if (error instanceof SocialServiceError) {
-        setPermissionGrantMissing(error.isPermissionGrantMissing);
-        setMigrationMissing(
-          error.isMigrationMissing && !error.isPermissionGrantMissing,
-        );
-      }
       setSocialError(
         error instanceof Error
           ? error.message
@@ -363,15 +346,7 @@ export function CommunityHub() {
     try {
       const usersData = await searchCommunityUsers(query, { limit: 24 }, client);
       setPeopleResults(usersData);
-      setMigrationMissing(false);
-      setPermissionGrantMissing(false);
     } catch (error) {
-      if (error instanceof SocialServiceError) {
-        setPermissionGrantMissing(error.isPermissionGrantMissing);
-        setMigrationMissing(
-          error.isMigrationMissing && !error.isPermissionGrantMissing,
-        );
-      }
       setSocialError(
         error instanceof Error
           ? error.message
@@ -408,15 +383,7 @@ export function CommunityHub() {
       setFeedProjects(projectsPage.items);
       setFeedCursor(projectsPage.nextCursor);
       setHasMoreFeed(projectsPage.hasMore);
-      setMigrationMissing(false);
-      setPermissionGrantMissing(false);
     } catch (error) {
-      if (error instanceof SocialServiceError) {
-        setPermissionGrantMissing(error.isPermissionGrantMissing);
-        setMigrationMissing(
-          error.isMigrationMissing && !error.isPermissionGrantMissing,
-        );
-      }
       setSocialError(
         error instanceof Error
           ? error.message
@@ -523,6 +490,27 @@ export function CommunityHub() {
   const ownHandle = formatHandle(profile?.username);
   const incomingCount = friendshipsBundle.incomingRequests.length;
 
+  if (isConfigured && !isAuthLoading && !userId) {
+    return (
+      <main className="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <header className="space-y-1 border-b border-[var(--border-subtle)] pb-5">
+          <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
+            Comunidade
+          </h1>
+          <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+            Veja projetos de outras pessoas que estudam com o Codit, comente,
+            clone para estudar e encontre colegas.
+          </p>
+        </header>
+        <SignInGate
+          title="Entre para ver a Comunidade"
+          description="Os projetos e perfis são de pessoas reais, por isso a Comunidade é só para quem tem conta. Criar conta é grátis."
+          preview={<SignInGateListPreview rows={4} />}
+        />
+      </main>
+    );
+  }
+
   return (
     <main className="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Cabeçalho aberto e direto */}
@@ -578,7 +566,7 @@ export function CommunityHub() {
                     incomingCount > 0 ? "requests" : "friends",
                   )
                 }
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
               >
                 <span>Amigos ({friendshipsBundle.friends.length})</span>
                 {incomingCount > 0 ? (
@@ -609,7 +597,7 @@ export function CommunityHub() {
             <button
               type="button"
               onClick={() => setActiveTab("feed")}
-              className={`min-h-8 flex-1 rounded-md px-3 py-1 font-mono text-xs font-medium transition-colors sm:flex-initial ${
+              className={`min-h-8 flex-1 rounded-md px-3 py-1 text-xs font-medium transition-colors sm:flex-initial ${
                 activeTab === "feed"
                   ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -620,7 +608,7 @@ export function CommunityHub() {
             <button
               type="button"
               onClick={() => setActiveTab("people")}
-              className={`min-h-8 flex-1 rounded-md px-3 py-1 font-mono text-xs font-medium transition-colors sm:flex-initial ${
+              className={`min-h-8 flex-1 rounded-md px-3 py-1 text-xs font-medium transition-colors sm:flex-initial ${
                 activeTab === "people"
                   ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -648,9 +636,9 @@ export function CommunityHub() {
             <button
               type="submit"
               disabled={!isConfigured || !isOnline}
-              className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Buscar @
+              Buscar
             </button>
             {searchInput ? (
               <button
@@ -659,7 +647,7 @@ export function CommunityHub() {
                   setSearchInput("");
                   void runPeopleSearch("");
                 }}
-                className="inline-flex min-h-9 items-center justify-center rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                className="inline-flex min-h-9 items-center justify-center rounded-md px-2.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
                 Limpar
               </button>
@@ -691,54 +679,7 @@ export function CommunityHub() {
           </div>
         ) : null}
 
-        {permissionGrantMissing ? (
-          <div
-            role="alert"
-            className="space-y-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
-          >
-            <p className="font-semibold">
-              Permissão de acesso às tabelas pendente no Supabase (código 42501)
-            </p>
-            <p className="text-[var(--text-secondary)]">
-              Execute o arquivo{" "}
-              <code className="font-mono text-xs text-[var(--text-primary)]">
-                supabase/migrations/20261123000003_fix_grants_rls_and_username_cooldown.sql
-              </code>{" "}
-              no <strong>SQL Editor</strong> do painel Supabase e recarregue.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                void reloadFriendshipsAndFeed();
-                void runPeopleSearch(searchInput);
-              }}
-              disabled={!isConfigured || !isOnline}
-              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
-            >
-              Tentar novamente
-            </button>
-          </div>
-        ) : null}
-
-        {migrationMissing ? (
-          <div
-            role="alert"
-            className="space-y-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
-          >
-            <p className="font-semibold">
-              Migração da rede social pendente no Supabase
-            </p>
-            <p className="text-[var(--text-secondary)]">
-              Execute{" "}
-              <code className="font-mono text-xs text-[var(--text-primary)]">
-                supabase/migrations/20261123000002_add_social_network.sql
-              </code>{" "}
-              no <strong>SQL Editor</strong> do painel Supabase.
-            </p>
-          </div>
-        ) : null}
-
-        {socialError && !migrationMissing && !permissionGrantMissing ? (
+        {socialError ? (
           <div
             role="alert"
             className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-3 text-xs font-medium text-[var(--text-primary)] sm:text-sm"
@@ -751,7 +692,7 @@ export function CommunityHub() {
                 void runPeopleSearch(searchInput);
               }}
               disabled={!isConfigured || !isOnline}
-              className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
+              className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
             >
               Tentar novamente
             </button>
@@ -876,10 +817,25 @@ export function CommunityHub() {
               }
               description={
                 feedScope === "friends"
-                  ? "Adicione colegas na aba Pessoas ou pelo botão Amigos no topo."
-                  : "Publique um projeto com visibilidade Portfólio público ou Somente amigos."
+                  ? "Quando seus amigos publicarem projetos, eles aparecem aqui. Encontre colegas na aba Pessoas."
+                  : "Nenhum projeto combina com a busca e os filtros. Limpe os filtros ou publique o seu."
               }
-              action={{ label: "Abrir meus projetos", href: "/projetos" }}
+              action={
+                feedScope === "friends"
+                  ? { label: "Encontrar pessoas", onClick: () => setActiveTab("people") }
+                  : {
+                      label: "Limpar filtros",
+                      onClick: () => {
+                        setFeedTextFilter("");
+                        setFeedLanguage("all");
+                      },
+                    }
+              }
+              secondaryAction={
+                feedScope === "friends"
+                  ? { label: "Ver todos os projetos", onClick: () => setFeedScope("all") }
+                  : { label: "Publicar um projeto", href: "/projetos" }
+              }
             />
           ) : (
             <div className="border-t border-[var(--border-subtle)]">
@@ -945,7 +901,7 @@ export function CommunityHub() {
                     </div>
 
                     {/* Único destaque visual: bloco de preview/código clonável */}
-                    <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)]">
+                    <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)]">
                       <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)]">
                         <span className="truncate text-[var(--text-primary)]">
                           {meta.fileName}
@@ -1031,18 +987,10 @@ export function CommunityHub() {
           </div>
 
           {peopleResults.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
-                Nenhuma pessoa encontrada.
-              </p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Tente buscar por outro{" "}
-                <code className="font-mono text-xs text-[var(--text-primary)]">
-                  @usuário
-                </code>{" "}
-                ou nome completo.
-              </p>
-            </div>
+            <EmptyStateCard
+              title="Nenhuma pessoa encontrada"
+              description="Tente outro nome de usuário ou o nome completo."
+            />
           ) : (
             <div className="border-t border-[var(--border-subtle)]">
               {peopleResults.map((person) => {
@@ -1126,7 +1074,7 @@ export function CommunityHub() {
                     <div className="flex shrink-0 flex-wrap items-center gap-2 pl-12 sm:pl-0">
                       <Link
                         href={profileHref}
-                        className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                        className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
                       >
                         Ver perfil
                       </Link>
@@ -1158,7 +1106,6 @@ export function CommunityHub() {
           isOnline={isOnline}
           onClose={() => setSelectedProject(null)}
           onProjectMetaChange={handleProjectMetaChange}
-          onMigrationMissing={() => setMigrationMissing(true)}
         />
       ) : null}
     </main>

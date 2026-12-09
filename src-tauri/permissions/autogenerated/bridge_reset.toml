@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-bridge-reset"
+description = "Enables the bridge_reset command without any pre-configured scope."
+commands.allow = ["bridge_reset"]
+
+[[permission]]
+identifier = "deny-bridge-reset"
+description = "Denies the bridge_reset command without any pre-configured scope."
+commands.deny = ["bridge_reset"]

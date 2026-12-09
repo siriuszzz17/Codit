@@ -4,6 +4,16 @@
     "ignoreFiles": [
       "android/app/src/main/assets/public/**"
     ],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/components/learning/learning-path.tsx"
+        ],
+        "createdAt": "2026-12-08T22:41:37.299Z",
+        "reason": "Claude: intentional 3D bottom lip on track banner, matching the Duolingo-style path the user requested"
+      }
+    ]
   }
 }

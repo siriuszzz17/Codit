@@ -1,407 +1,188 @@
 import Link from "next/link";
 import {
-  HeroWorkbench,
+  HeroChallenge,
   HomeLearningProgressSlot,
 } from "@/components/home/hero-workbench";
 
-const LEARNING_PILLARS: ReadonlyArray<{
+// Primeira lição da trilha de JavaScript: abre sem conta (UX-04).
+const FIRST_LESSON_HREF = "/trilhas/licao?slug=variaveis-e-saudacao";
+
+const HOW_IT_WORKS: ReadonlyArray<{ title: string; description: string }> = [
+  {
+    title: "Escolha uma trilha",
+    description:
+      "JavaScript, Python, HTML e CSS ou lógica. Cada lição é curta e cabe num intervalo.",
+  },
+  {
+    title: "Escreva o código e teste na hora",
+    description:
+      "O código roda no navegador, sem instalar nada. Os testes mostram o que era esperado e o que saiu.",
+  },
+  {
+    title: "Travou? Peça uma pista",
+    description:
+      "O Octopy, o tutor do Codit, responde com perguntas que te levam à resposta, em vez de entregar a solução.",
+  },
+];
+
+const BEYOND_LESSONS: ReadonlyArray<{
   title: string;
   description: string;
+  href: string;
+  linkLabel: string;
 }> = [
   {
-    title: "Programação do básico ao avançado",
+    title: "Projetos",
     description:
-      "Fundamentos de lógica, estruturas de dados, desenvolvimento web e Python com exercícios práticos.",
+      "Monte páginas e programas com vários arquivos e veja o resultado ao lado do código.",
+    href: "/projetos",
+    linkLabel: "Ver projetos",
   },
   {
-    title: "Inteligência Artificial aplicada",
+    title: "Comunidade",
     description:
-      "Uso consciente de modelos de linguagem, engenharia de prompts e integração com projetos reais.",
+      "Publique o que você criou, veja o que outras pessoas estão fazendo e estude junto.",
+    href: "/comunidade",
+    linkLabel: "Ver a Comunidade",
   },
   {
-    title: "Git, GitHub e boas práticas",
+    title: "Certificados",
     description:
-      "Versionamento limpo, pull requests e organização de código alinhada a times de engenharia.",
-  },
-  {
-    title: "Carreira tech e portfólio",
-    description:
-      "Mini-projetos compartilháveis, checklist de currículo e preparação estruturada para entrevistas.",
+      "Ao concluir uma trilha, você recebe um certificado com código de verificação.",
+    href: "/certificado",
+    linkLabel: "Verificar um certificado",
   },
 ];
-
-const ROADMAP_STEPS: ReadonlyArray<{
-  code: string;
-  status: string;
-  tone: "success" | "accent" | "muted";
-  title: string;
-}> = [
-  {
-    code: "01",
-    status: "Disponível",
-    tone: "success",
-    title: "Estúdio multi-arquivo com Sandbox isolado (Web, TypeScript, SQL e Python WASM)",
-  },
-  {
-    code: "02",
-    status: "Disponível",
-    tone: "success",
-    title: "Trilhas práticas em JS e Python, revisão espaçada, desafio diário e tutor Octopy",
-  },
-  {
-    code: "03",
-    status: "Disponível",
-    tone: "success",
-    title: "Comunidade por @usuário, projetos compartilháveis, mensagens e chamadas WebRTC",
-  },
-];
-
-function roadmapDotClass(tone: "success" | "accent" | "muted"): string {
-  if (tone === "success") return "bg-[var(--status-success)]";
-  if (tone === "accent") return "bg-[var(--accent-primary)]";
-  return "bg-[var(--text-muted)]";
-}
 
 export default function HomePage() {
   return (
-    <div className="flex w-full flex-col gap-12 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-      <main className="space-y-12">
-        {/* Hero assimétrico (2 colunas no desktop) */}
+    <div className="flex w-full flex-col gap-14 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <main className="space-y-16">
         <section
           aria-labelledby="hero-title"
-          className="grid items-center gap-8 lg:grid-cols-[1.04fr_0.96fr] lg:gap-10"
+          className="grid items-center gap-8 lg:grid-cols-[1.04fr_0.96fr] lg:gap-12"
         >
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-5">
             <h1
               id="hero-title"
-              className="font-display max-w-[17ch] text-3xl font-semibold tracking-[-0.025em] leading-[1.1] text-[var(--text-primary)] md:text-5xl"
+              className="font-display max-w-[18ch] text-3xl font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--text-primary)] md:text-5xl"
             >
-              Aprenda código criando projetos reais.
+              Aprenda a programar resolvendo desafios, com um tutor que te faz pensar.
             </h1>
 
-            <p className="max-w-[52ch] text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              Estúdio multi-arquivo com Sandbox isolado, trilhas práticas em JS e
-              Python, comunidade por{" "}
-              <code className="font-mono text-[var(--text-primary)]">
-                @usuário
-              </code>{" "}
-              e salas de voz em grupo.
+            <p className="max-w-[52ch] text-base leading-relaxed text-[var(--text-secondary)]">
+              Para quem está começando: lições curtas no navegador, correção na
+              hora e um tutor que faz perguntas em vez de dar a resposta pronta.
+              Grátis e sem instalar nada.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
-                href="/projetos"
+                href={FIRST_LESSON_HREF}
                 className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
               >
-                Abrir estúdio
+                Começar a primeira lição
               </Link>
               <Link
-                href="/trilhas"
+                href="/auth?mode=signup"
                 className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
               >
-                Explorar trilhas
+                Criar conta grátis
               </Link>
             </div>
+            <p className="text-sm text-[var(--text-secondary)]">
+              A primeira lição não pede cadastro. A conta guarda seu progresso.
+            </p>
           </div>
 
-          <HeroWorkbench />
+          <HeroChallenge />
         </section>
 
         <HomeLearningProgressSlot />
 
-        {/* Bento assimétrico com miniaturas funcionais de cada módulo */}
-        <section aria-labelledby="areas-title" className="space-y-4">
-          <div className="space-y-1">
-            <h2
-              id="areas-title"
-              className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl"
-            >
-              Tudo no lugar certo
-            </h2>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Fluxos dedicados para escrever código, concluir trilhas, publicar
-              com{" "}
-              <code className="font-mono text-[var(--text-primary)]">
-                @usuário
-              </code>{" "}
-              e estudar por voz.
-            </p>
-          </div>
-
-          <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            {/* Linha 1: 7 / 5 */}
-            <div className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-              <Link
-                href="/projetos"
-                className="group flex min-w-0 flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--bg-elevated)]/60 sm:p-6 lg:col-span-7"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-base font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-primary)]">
-                      Estúdio & Sandbox
-                    </h3>
-                    <span className="font-mono text-[11px] tracking-tight text-[var(--text-secondary)]">
-                      15 linguagens · Pyodide WASM
-                    </span>
-                  </div>
-                  <p className="max-w-[58ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-                    Editor multi-arquivo com histórico de versões, formatação e
-                    execução isolada direto no navegador.
-                  </p>
-                </div>
-
-                {/* Miniatura funcional do Estúdio */}
-                <div className="overflow-hidden rounded-md bg-[var(--bg-code)] text-[var(--text-primary)]">
-                  <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 font-mono text-[11px]">
-                    <div className="flex items-center gap-3 overflow-x-auto">
-                      <span className="text-[var(--text-primary)]">index.html</span>
-                      <span className="text-[var(--text-secondary)]">styles.css</span>
-                      <span className="text-[var(--text-secondary)]">script.js</span>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-[var(--status-success)]">
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-[var(--status-success)]"
-                      />
-                      pronto
-                    </span>
-                  </div>
-                  <pre className="overflow-x-auto px-3 py-2.5 font-mono text-xs leading-relaxed">
-                    <code>{`<button id="run">Calcular</button>
-<script>
-  run.onclick = () => console.log("ok");
-</script>`}</code>
-                  </pre>
-                </div>
-              </Link>
-
-              <Link
-                href="/trilhas"
-                className="group flex min-w-0 flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--bg-elevated)]/60 sm:p-6 lg:col-span-5"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-base font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-primary)]">
-                      Trilhas práticas
-                    </h3>
-                    <span className="font-mono text-[11px] tracking-tight text-[var(--text-secondary)]">
-                      JS · Python
-                    </span>
-                  </div>
-                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                    Lições guiadas com validação automática de casos de teste, XP
-                    e dicas do Octopy.
-                  </p>
-                </div>
-
-                {/* Miniatura funcional das Trilhas */}
-                <div className="space-y-2.5 rounded-md bg-[var(--bg-elevated)] p-3">
-                  <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                    <span className="truncate text-[var(--text-primary)]">
-                      funcoes-puras.js
-                    </span>
-                    <span className="shrink-0 text-[var(--status-success)]">
-                      3/3 testes · +50 XP
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[var(--bg-canvas)]">
-                    <div className="h-full w-3/4 bg-[var(--accent-primary)]" />
-                  </div>
-                  <p className="border-l-2 border-l-[var(--octopy-accent)] pl-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    <span className="font-mono text-[var(--octopy-accent)]">
-                      Octopy:
-                    </span>{" "}
-                    valide entradas vazias antes de otimizar o laço.
-                  </p>
-                </div>
-              </Link>
-            </div>
-
-            {/* Linha 2: 5 / 7 */}
-            <div className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-              <Link
-                href="/comunidade"
-                className="group flex min-w-0 flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--bg-elevated)]/60 sm:p-6 lg:col-span-5"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-base font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-primary)]">
-                      Comunidade Codit
-                    </h3>
-                    <span className="font-mono text-[11px] tracking-tight text-[var(--text-secondary)]">
-                      feed · clones
-                    </span>
-                  </div>
-                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                    Descubra projetos públicos, busque colegas por{" "}
-                    <code className="font-mono text-[var(--text-primary)]">
-                      @usuário
-                    </code>{" "}
-                    e clone soluções para estudar.
-                  </p>
-                </div>
-
-                {/* Miniatura funcional da Comunidade */}
-                <div className="space-y-2 rounded-md bg-[var(--bg-elevated)] p-3">
-                  <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                    <span className="text-[var(--text-primary)]">
-                      @marina.py
-                    </span>
-                    <span className="text-[var(--text-secondary)]">
-                      pomodoro.js
-                    </span>
-                  </div>
-                  <p className="text-xs font-medium text-[var(--text-primary)]">
-                    Simulador de Pomodoros com histórico local
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-2 font-mono text-[11px] text-[var(--text-secondary)]">
-                    <span>18 curtidas</span>
-                    <span>6 comentários</span>
-                    <span className="text-[var(--text-primary)]">clonar</span>
-                  </div>
-                </div>
-              </Link>
-
-              <Link
-                href="/mensagens"
-                className="group flex min-w-0 flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--bg-elevated)]/60 sm:p-6 lg:col-span-7"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-base font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-primary)]">
-                      Mensagens & Voz
-                    </h3>
-                    <span className="font-mono text-[11px] tracking-tight text-[var(--text-secondary)]">
-                      grupos · até 10 pessoas
-                    </span>
-                  </div>
-                  <p className="max-w-[58ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-                    Converse em tempo real com trechos de código, anexos e salas
-                    de voz com compartilhamento de tela.
-                  </p>
-                </div>
-
-                {/* Miniatura funcional de Mensagens & Sala de Voz */}
-                <div className="overflow-hidden rounded-md bg-[var(--bg-elevated)]">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] border-l-2 border-l-[var(--status-voice)] px-3 py-2 font-mono text-xs">
-                    <span className="inline-flex items-center gap-2 text-[var(--text-primary)]">
-                      <span
-                        aria-hidden="true"
-                        className="h-2 w-2 rounded-full bg-[var(--status-voice)]"
-                      />
-                      sala-voz · #frontend
-                    </span>
-                    <span className="text-[var(--text-secondary)]">08:24</span>
-                  </div>
-                  <div className="space-y-1.5 px-3 py-2.5 text-xs">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--text-secondary)]">
-                      <span>
-                        <span className="text-[var(--text-primary)]">
-                          @lucas.dev
-                        </span>{" "}
-                        compartilhando tela
-                      </span>
-                      <span>
-                        <span className="text-[var(--text-primary)]">
-                          @ana.sql
-                        </span>{" "}
-                        ouvindo
-                      </span>
-                    </div>
-                    <p className="text-[var(--text-secondary)]">
-                      <code className="font-mono text-[var(--text-primary)]">
-                        @lucas.dev
-                      </code>{" "}
-                      Confere o retorno na linha 14 antes de dar push.
-                    </p>
-                  </div>
-                </div>
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Pilares editoriais separados por hairlines */}
-        <section
-          aria-labelledby="pillars-title"
-          className="space-y-4 border-t border-[var(--border-subtle)] pt-8"
-        >
-          <div className="space-y-1">
-            <h2
-              id="pillars-title"
-              className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl"
-            >
-              O que você constrói no Codit
-            </h2>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Base pensada para celular e computador, pronta para instalar como
-              PWA ou aplicativo nativo.
-            </p>
-          </div>
-
-          <dl className="grid grid-cols-1 gap-x-10 border-t border-[var(--border-subtle)] sm:grid-cols-2">
-            {LEARNING_PILLARS.map((pillar) => (
-              <div
-                key={pillar.title}
-                className="border-b border-[var(--border-subtle)] py-4"
-              >
-                <dt className="text-base font-medium text-[var(--text-primary)]">
-                  {pillar.title}
-                </dt>
-                <dd className="mt-1 max-w-[58ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-                  {pillar.description}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        {/* Roadmap em timeline/tabela horizontal compacta em font-mono */}
-        <section aria-labelledby="roadmap-title" className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2
-              id="roadmap-title"
-              className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl"
-            >
-              Evolução da plataforma
-            </h2>
-            <p className="font-mono text-xs tracking-tight text-[var(--text-secondary)]">
-              Web · PWA · Windows · Android
-            </p>
-          </div>
-
-          <ol className="grid grid-cols-1 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] md:grid-cols-3 md:divide-x md:divide-y-0">
-            {ROADMAP_STEPS.map((item) => (
-              <li key={item.code} className="flex flex-col gap-2 p-4">
-                <div className="flex items-center gap-2 font-mono text-xs tracking-tight">
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${roadmapDotClass(item.tone)}`}
-                  />
-                  <span className="font-semibold text-[var(--text-primary)]">
-                    {item.code}
-                  </span>
-                  <span aria-hidden="true" className="text-[var(--text-muted)]">
-                    ·
-                  </span>
-                  <span className="text-[var(--text-secondary)]">
-                    {item.status}
-                  </span>
-                </div>
-                <p className="font-mono text-xs leading-relaxed tracking-tight text-[var(--text-primary)]">
-                  {item.title}
+        <section aria-labelledby="how-title" className="space-y-6">
+          <h2
+            id="how-title"
+            className="font-display text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] md:text-2xl"
+          >
+            Como funciona
+          </h2>
+          <ol className="grid gap-6 md:grid-cols-3 md:gap-8">
+            {HOW_IT_WORKS.map((step, index) => (
+              <li key={step.title} className="space-y-2">
+                <span
+                  aria-hidden="true"
+                  className="font-display text-3xl font-semibold text-[var(--accent-primary)]"
+                >
+                  {index + 1}
+                </span>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  {step.title}
+                </h3>
+                <p className="max-w-[40ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {step.description}
                 </p>
               </li>
             ))}
           </ol>
         </section>
+
+        <section
+          aria-labelledby="teachers-title"
+          className="grid gap-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center"
+        >
+          <div className="space-y-3">
+            <h2
+              id="teachers-title"
+              className="font-display text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] md:text-2xl"
+            >
+              Para professores: acompanhe a turma em tempo real
+            </h2>
+            <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              Crie uma turma, passe o código de entrada para os alunos e defina
+              as lições com prazo. Durante a aula, o quadro ao vivo mostra quem
+              passou nos testes, quem ainda está errando e quem pediu ajuda.
+            </p>
+          </div>
+          <Link
+            href="/turmas"
+            className="inline-flex min-h-11 items-center justify-center self-start rounded-md border border-[var(--border-strong)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] lg:self-center"
+          >
+            Conhecer as Turmas
+          </Link>
+        </section>
+
+        <section aria-labelledby="beyond-title" className="space-y-6">
+          <h2
+            id="beyond-title"
+            className="font-display text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] md:text-2xl"
+          >
+            Depois das lições
+          </h2>
+          <ul className="grid gap-6 divide-y divide-[var(--border-subtle)] md:grid-cols-3 md:gap-8 md:divide-y-0">
+            {BEYOND_LESSONS.map((item) => (
+              <li key={item.title} className="space-y-2 pt-6 first:pt-0 md:pt-0">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  {item.title}
+                </h3>
+                <p className="max-w-[40ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {item.description}
+                </p>
+                <Link
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent-primary)] underline-offset-4 hover:underline"
+                >
+                  {item.linkLabel}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
 
-      <footer className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-5 text-xs text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
-        <p>Codit · Estúdio de código, rede de estudos e mensagens em grupo.</p>
-        <p className="font-mono tracking-tight">
-          Web · PWA · Windows · Android
-        </p>
+      <footer className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-5 text-sm text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
+        <p>Codit · Aprenda a programar resolvendo desafios.</p>
+        <p>No navegador, no Windows e no Android.</p>
       </footer>
     </div>
   );

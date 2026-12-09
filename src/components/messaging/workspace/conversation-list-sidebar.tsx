@@ -1,5 +1,6 @@
 "use client";
 
+import { PresenceDot } from "@/components/profile/presence-indicators";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { UserNameplateCard } from "@/components/social/user-nameplate-card";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
@@ -109,7 +110,6 @@ export function ConversationListSidebar({
             type="button"
             onClick={() => emitOpenFriendshipsDrawer("friends")}
             title={t("chat.sidebar.manageFriends")}
-            aria-label={t("chat.sidebar.friendsCount", { count: friends.length })}
             className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full border border-border bg-surface-muted/70 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
           >
             {/* Tela estreita: ícone + número, para o @usuário não sumir. */}
@@ -129,10 +129,10 @@ export function ConversationListSidebar({
               <circle cx="9" cy="7" r="4" />
               <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
-            <span aria-hidden="true" className="hidden min-[420px]:inline">
+            <span className="sr-only min-[420px]:not-sr-only">
               {t("chat.sidebar.friends")}
-            </span>
-            <span aria-hidden="true" className="codit-num">
+            </span>{" "}
+            <span className="codit-num">
               {friends.length}
             </span>
           </button>
@@ -227,7 +227,7 @@ export function ConversationListSidebar({
               onClick={() => emitOpenFriendshipsDrawer("find")}
               className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground hover:opacity-90"
             >
-              Buscar @
+              Buscar
             </button>
           </div>
         ) : (
@@ -253,16 +253,18 @@ export function ConversationListSidebar({
                 onClick={() => onStartDirectConversation(friend.id)}
                 className="flex w-14 shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60"
               >
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full p-0.5 ring-2 ring-accent/40 transition-transform hover:scale-105">
+                <span className="relative block h-14 w-14 shrink-0 rounded-full border-2 border-accent/50 p-0.5 transition-transform hover:scale-105">
                   <UserAvatar
-                    userId={friend.id}
                     name={friend.full_name}
                     username={friend.username}
                     avatarUrl={friend.avatar_url}
                     avatarPath={friend.avatar_path}
                     size="md"
-                    className="rounded-full"
+                    className="h-full! w-full! rounded-full! border-0!"
                   />
+                  <span className="absolute bottom-0 right-0 leading-none">
+                    <PresenceDot userId={friend.id} size={12} />
+                  </span>
                 </span>
                 <span className="w-full truncate text-[11px] font-medium text-foreground">
                   {getFirstName(friend.full_name, friend.username)}

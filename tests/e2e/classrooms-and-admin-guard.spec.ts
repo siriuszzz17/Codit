@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNoSeriousA11yViolations } from "./helpers/axe";
 import {
   cleanupUsersByIds,
   createServiceRoleClient,
@@ -33,6 +34,7 @@ test.describe("Turmas e proteção da área administrativa", () => {
       await page.getByLabel("Nova turma").fill("Turma E2E");
       await page.getByRole("button", { name: "Criar" }).click();
       await expect(page.getByText(/Código: [A-Z0-9]{8}/)).toBeVisible();
+      await expectNoSeriousA11yViolations(page);
 
       await page.goto("/admin");
       await expect(page.getByText("Denúncias", { exact: true })).toHaveCount(0);

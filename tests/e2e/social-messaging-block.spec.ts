@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNoSeriousA11yViolations } from "./helpers/axe";
 import {
   acceptFriendshipBetween,
   cleanupUsersByIds,
@@ -66,6 +67,7 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
       await expect(pageA.getByText(messageText).first()).toBeVisible({
         timeout: 15_000,
       });
+      await expectNoSeriousA11yViolations(pageA);
 
       // 4. Usuário B abre /mensagens e confirma recebimento da mensagem
       await pageB.goto("/mensagens");

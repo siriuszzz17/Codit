@@ -6,6 +6,8 @@ import {
 import {
   clearLocalDeviceData,
   normalizePrivacyControls,
+  isErrorTelemetryAllowed,
+  recordErrorTelemetryDecision,
   privacyControlsStore,
 } from "@/modules/settings/privacy-settings";
 import {
@@ -114,12 +116,29 @@ describe("privacy controls", () => {
     stubBrowserStorage();
   });
 
-  it("keeps telemetry on and previews visible by default", () => {
+  it("keeps telemetry off until an explicit decision (PRIV-02)", () => {
     expect(normalizePrivacyControls({})).toEqual({
-      errorTelemetry: true,
+      errorTelemetry: false,
+      errorTelemetryDecidedAt: null,
+      errorTelemetryPolicyVersion: null,
       hideMessagePreview: false,
     });
-    expect(privacyControlsStore.read().errorTelemetry).toBe(true);
+    // Valor antigo salvo como ligado, mas sem decisão registrada, não vale como aceite.
+    expect(normalizePrivacyControls({ errorTelemetry: true }).errorTelemetry).toBe(false);
+    expect(privacyControlsStore.read().errorTelemetry).toBe(false);
+    expect(isErrorTelemetryAllowed()).toBe(false);
+  });
+
+  it("records the telemetry decision with date and policy version", () => {
+    recordErrorTelemetryDecision(true, "2026-12", new Date("2026-12-08T12:00:00Z"));
+    expect(privacyControlsStore.read()).toMatchObject({
+      errorTelemetry: true,
+      errorTelemetryDecidedAt: "2026-12-08T12:00:00.000Z",
+      errorTelemetryPolicyVersion: "2026-12",
+    });
+    expect(isErrorTelemetryAllowed()).toBe(true);
+    recordErrorTelemetryDecision(false, "2026-12");
+    expect(isErrorTelemetryAllowed()).toBe(false);
   });
 
   it("clears local prefs but preserves pending offline data and push tokens", () => {

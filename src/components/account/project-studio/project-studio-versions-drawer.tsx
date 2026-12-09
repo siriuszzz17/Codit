@@ -67,7 +67,7 @@ export function ProjectStudioVersionsDrawer({
             <button
               type="button"
               onClick={onCancelCompare}
-              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
               Voltar à lista
             </button>
@@ -84,7 +84,7 @@ export function ProjectStudioVersionsDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             Ocultar
           </button>
@@ -136,7 +136,7 @@ export function ProjectStudioVersionsDrawer({
           ) : null}
 
           {activeDiff ? (
-            <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)]">
+            <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-[11px]">
                 <span className="text-[var(--text-primary)]">
                   {activeDiff.fileName}
@@ -163,7 +163,7 @@ export function ProjectStudioVersionsDrawer({
                         ? "bg-[var(--status-success)]/15 text-[var(--status-success)]"
                         : line.type === "removed"
                           ? "bg-[var(--status-error)]/15 text-[var(--status-error)]"
-                          : "text-[#C5CAD6]";
+                          : "text-[var(--text-secondary)]";
                     const marker =
                       line.type === "added"
                         ? "+"
@@ -175,10 +175,10 @@ export function ProjectStudioVersionsDrawer({
                         key={`${idx}-${line.type}`}
                         className={`flex whitespace-pre px-2 ${rowClass}`}
                       >
-                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[#666C7A]">
+                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[var(--text-muted)]">
                           {line.oldLineNumber ?? ""}
                         </span>
-                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[#666C7A]">
+                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[var(--text-muted)]">
                           {line.newLineNumber ?? ""}
                         </span>
                         <span className="w-4 shrink-0 select-none font-bold">
@@ -203,7 +203,7 @@ export function ProjectStudioVersionsDrawer({
               <button
                 type="button"
                 onClick={onCancelCompare}
-                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
               >
                 Cancelar
               </button>

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { EmptyStateCard } from "@/components/ui/empty-state-card";
+import { SkeletonList } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { ClassroomLessonsPanel } from "@/components/classroom/classroom-lessons-panel";
 import { ClassroomLiveBoard } from "@/components/classroom/classroom-live-board";
@@ -119,7 +121,7 @@ export function ClassroomsWorkspace() {
   }, [toastTitle]);
 
   const loadDetail = useCallback(
-    async (classroom: ClassroomSummary) => {
+    async (classroom: Pick<ClassroomSummary, "id" | "role">) => {
       const client = getSupabaseClient();
       if (!client) return;
       try {
@@ -156,13 +158,17 @@ export function ClassroomsWorkspace() {
     return () => window.clearTimeout(timer);
   }, [userId, loadClassrooms]);
 
+  // Recarrega ao trocar de turma, não a cada atualização da lista.
+  const detailId = selected?.id ?? null;
+  const selectedRole = selected?.role ?? null;
   useEffect(() => {
-    if (!selected) return;
-    const timer = window.setTimeout(() => void loadDetail(selected), 0);
+    if (!detailId || !selectedRole) return;
+    const timer = window.setTimeout(
+      () => void loadDetail({ id: detailId, role: selectedRole }),
+      0,
+    );
     return () => window.clearTimeout(timer);
-    // Recarrega ao trocar de turma, não a cada atualização da lista.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected?.id, loadDetail]);
+  }, [detailId, selectedRole, loadDetail]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -392,11 +398,12 @@ export function ClassroomsWorkspace() {
       </div>
 
       {loading ? (
-        <div className="h-24 animate-pulse rounded-lg bg-[var(--bg-elevated)]" />
+        <SkeletonList count={2} compact label={t("classroom.loading")} />
       ) : classrooms.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-[var(--border-subtle)] p-6 text-center text-sm text-[var(--text-muted)]">
-          {t("classroom.empty")}
-        </p>
+        <EmptyStateCard
+          title={t("classroom.empty")}
+          description={t("classroom.emptyDetail")}
+        />
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {classrooms.map((item) => (

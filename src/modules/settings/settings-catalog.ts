@@ -2,6 +2,7 @@
 
 export type SettingsSectionId =
   | "profile"
+  | "portfolio"
   | "security"
   | "privacy"
   | "notifications"
@@ -31,6 +32,11 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
         id: "profile",
         label: "Meu perfil",
         description: "Identidade, estilo do perfil e habilidades.",
+      },
+      {
+        id: "portfolio",
+        label: "Perfil profissional",
+        description: "GitHub, repositórios em destaque e redes sociais.",
       },
       {
         id: "security",

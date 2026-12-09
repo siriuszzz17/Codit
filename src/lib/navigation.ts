@@ -6,6 +6,7 @@ export type NavIconKey =
   | "projects"
   | "community"
   | "messages"
+  | "classroom"
   | "profile"
   | "admin";
 
@@ -64,12 +65,22 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     href: "/mensagens",
     label: "Mensagens",
-    shortLabel: "Chat",
+    shortLabel: "Mensagens",
     description: "Mensagens entre amigos, grupos e voz",
     labelKey: "nav.messages",
     shortLabelKey: "nav.messagesShort",
     descriptionKey: "nav.messagesDesc",
     icon: "messages",
+  },
+  {
+    href: "/turmas",
+    label: "Turmas",
+    shortLabel: "Turmas",
+    description: "Turmas com professor, lições com prazo e aula ao vivo",
+    labelKey: "nav.classrooms",
+    shortLabelKey: "nav.classrooms",
+    descriptionKey: "nav.classroomsDesc",
+    icon: "classroom",
   },
   {
     href: "/conta#security",
@@ -80,6 +91,20 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     shortLabelKey: "nav.profileShort",
     descriptionKey: "nav.profileDesc",
     icon: "profile",
+  },
+];
+
+/** Só na barra lateral (desktop): a barra inferior do celular tem 5 lugares. */
+export const SIDEBAR_EXTRA_NAV_ITEMS: readonly PrimaryNavItem[] = [
+  {
+    href: "/turmas",
+    label: "Turmas",
+    shortLabel: "Turmas",
+    description: "Turmas com professor, lições com prazo e aula ao vivo",
+    labelKey: "nav.classrooms",
+    shortLabelKey: "nav.classrooms",
+    descriptionKey: "nav.classroomsDesc",
+    icon: "classroom",
   },
 ];
 
@@ -107,7 +132,7 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     href: "/projetos",
     label: "Projetos",
-    shortLabel: "Estúdio",
+    shortLabel: "Projetos",
     description: "Estúdio e Sandbox de código",
     labelKey: "nav.projects",
     shortLabelKey: "nav.projectsShort",
@@ -117,7 +142,7 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     href: "/comunidade",
     label: "Comunidade",
-    shortLabel: "Feed",
+    shortLabel: "Comunidade",
     description: "Feed de projetos e busca por @",
     labelKey: "nav.community",
     shortLabelKey: "nav.communityShort",
@@ -127,7 +152,7 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     href: "/mensagens",
     label: "Mensagens",
-    shortLabel: "Chat",
+    shortLabel: "Mensagens",
     description: "Mensagens entre amigos, grupos e voz",
     labelKey: "nav.messages",
     shortLabelKey: "nav.messagesShort",
@@ -160,6 +185,7 @@ export function resolveRouteTitleKey(
   if (normalizedPath.startsWith("/mensagens")) return "nav.route.messages";
   if (normalizedPath.startsWith("/conta")) return "nav.route.account";
   if (normalizedPath.startsWith("/privacidade")) return "nav.route.privacy";
+  if (normalizedPath.startsWith("/termos")) return "nav.route.terms";
   if (normalizedPath.startsWith("/certificado")) return "nav.route.certificate";
   if (normalizedPath.startsWith("/admin")) return "nav.route.admin";
   if (normalizedPath.startsWith("/auth")) return "nav.route.auth";
@@ -178,6 +204,7 @@ export function resolveRouteTitle(pathname: string | null | undefined): string {
   if (normalizedPath.startsWith("/mensagens")) return "Mensagens";
   if (normalizedPath.startsWith("/conta")) return "Minha conta";
   if (normalizedPath.startsWith("/privacidade")) return "Privacidade";
+  if (normalizedPath.startsWith("/termos")) return "Termos de Uso";
   if (normalizedPath.startsWith("/certificado")) return "Certificado";
   if (normalizedPath.startsWith("/admin")) return "Painel Admin";
   if (normalizedPath.startsWith("/auth")) return "Entrar";
@@ -217,6 +244,13 @@ export function isNavItemActive(
   );
 }
 
+/** Janela de ferramentas locais do desktop: sem camadas sociais (SEC-01). */
+export function isIsolatedToolWindowPath(
+  pathname: string | null | undefined,
+): boolean {
+  return normalizePathname(pathname) === "/projetos/ferramentas";
+}
+
 export function shouldShowTopNavbar(
   pathname: string | null | undefined,
 ): boolean {
@@ -224,6 +258,7 @@ export function shouldShowTopNavbar(
   return (
     normalizedPath !== "/auth/callback" &&
     normalizedPath !== "/auth/native-callback" &&
-    normalizedPath !== "/projetos/janela"
+    normalizedPath !== "/projetos/janela" &&
+    normalizedPath !== "/projetos/ferramentas"
   );
 }

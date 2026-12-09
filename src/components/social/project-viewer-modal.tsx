@@ -9,6 +9,7 @@ import {
   SANDBOX_VISIBILITY_LABELS,
 } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -391,7 +392,7 @@ export function ProjectViewerModal({
             type="button"
             onClick={onClose}
             aria-label="Fechar visualização do projeto"
-            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
           >
             Fechar
           </button>
@@ -478,7 +479,7 @@ export function ProjectViewerModal({
               <Link
                 href="/projetos"
                 onClick={onClose}
-                className="font-mono text-xs font-medium text-[var(--accent-primary)] underline"
+                className="text-xs font-medium text-[var(--accent-primary)] underline"
               >
                 Abrir em Meus Projetos
               </Link>
@@ -524,22 +525,18 @@ export function ProjectViewerModal({
 
             {canPreviewHtml && viewMode === "preview" ? (
               <div className="space-y-2">
-                <iframe
+                <SandboxFrame
                   title={`Prévia isolada de ${project.title}`}
-                  sandbox="allow-scripts"
                   referrerPolicy="no-referrer"
-                  srcDoc={buildSafeHtmlPreviewDoc(project.source_code)}
+                  html={buildSafeHtmlPreviewDoc(project.source_code)}
                   className="h-80 w-full rounded-lg border border-[var(--border-subtle)] bg-white"
                 />
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Prévia executada exclusivamente no seu navegador em{" "}
-                  <code className="font-mono text-xs">iframe</code> sandboxed sem
-                  acesso à sua sessão (
-                  <code className="font-mono text-xs">RN-201</code>).
+                  A prévia roda isolada no seu navegador, sem acesso à sua conta.
                 </p>
               </div>
             ) : (
-              <pre className="max-h-80 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+              <pre className="max-h-80 overflow-auto rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
                 <code>{project.source_code || "// Sem código-fonte cadastrado."}</code>
               </pre>
             )}
@@ -552,7 +549,7 @@ export function ProjectViewerModal({
           >
             <h3
               id="codit-project-comments-title"
-              className="font-mono text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]"
+              className="font-mono text-xs font-medium text-[var(--text-muted)]"
             >
               Comentários ({loadingComments ? "..." : comments.length})
             </h3>
@@ -597,7 +594,7 @@ export function ProjectViewerModal({
                       !isOnline ||
                       commentInput.trim().length === 0
                     }
-                    className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submittingComment ? "Publicando..." : "Comentar"}
                   </button>

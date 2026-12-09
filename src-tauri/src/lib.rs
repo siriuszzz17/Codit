@@ -1,6 +1,4 @@
 #[cfg(desktop)]
-mod activity;
-#[cfg(desktop)]
 mod bridge;
 #[cfg(desktop)]
 mod downloads;
@@ -48,7 +46,11 @@ pub fn run() {
         .manage(bridge::BridgeState::default())
         .manage(downloads::DownloadState::default())
         .on_window_event(|window, event| {
-            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+            // Fechar a janela de ferramentas locais (ou a principal) encerra
+            // terminais e agentes: nenhum processo fica órfão.
+            if (window.label() == "main" || window.label() == bridge::BRIDGE_WINDOW)
+                && matches!(event, tauri::WindowEvent::Destroyed)
+            {
                 bridge::shutdown(&window.state::<bridge::BridgeState>());
             }
         })
@@ -65,7 +67,6 @@ pub fn run() {
             bridge::bridge_reset,
             bridge::bridge_agent_modules_dir,
             bridge::bridge_agent_send,
-            activity::detect_running_game,
             downloads::save_download,
             downloads::reveal_download
         ]);

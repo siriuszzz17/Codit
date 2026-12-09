@@ -1,3 +1,4 @@
+import { loadSandboxDocument } from "@/modules/sandbox/sandbox-origin";
 import { SANDBOX_EXECUTION_TIMEOUT_MS } from "@/modules/sandbox/sandbox-runner";
 import type { LessonTestCase } from "@/modules/learning/learning-schemas";
 
@@ -501,11 +502,9 @@ function runWithSandboxedIframe(
     }, timeoutMs);
 
     window.addEventListener("message", handleMessage);
-    iframe.srcdoc = buildAssertIframeDocument(
-      userCode,
-      testCases,
-      runId,
-      bodyHtml,
+    loadSandboxDocument(
+      iframe,
+      buildAssertIframeDocument(userCode, testCases, runId, bodyHtml),
     );
     document.body.appendChild(iframe);
   });

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Codit Sandbox</title>
+  </head>
+  <body>
+    <script>
+      // Host do sandbox do Codit (SEC-02). Roda em outro domínio, dentro de um
+      // iframe sandbox="allow-scripts" (origem opaca). Recebe do app um único
+      // documento HTML e o escreve aqui; o código do aluno nunca roda na
+      // origem do app, então o app pode usar CSP sem 'unsafe-inline'.
+      (function () {
+        var received = false;
+        function onMessage(event) {
+          if (received || event.source !== window.parent) return;
+          var data = event.data;
+          if (!data || typeof data !== "object") return;
+          var html = data.__coditSandboxDocument;
+          if (typeof html !== "string") return;
+          received = true;
+          window.removeEventListener("message", onMessage);
+          document.open();
+          document.write(html);
+          document.close();
+        }
+        window.addEventListener("message", onMessage);
+      })();
+    </script>
+  </body>
+</html>

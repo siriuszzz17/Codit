@@ -31,8 +31,6 @@ export interface FriendshipsDrawerProps {
   friendshipsBundle: UserFriendshipsBundle;
   isLoading: boolean;
   error: string | null;
-  migrationMissing: boolean;
-  permissionGrantMissing: boolean;
   onSelectTab: (tab: FriendshipsDrawerTab) => void;
   onClose: () => void;
   onRefresh: () => Promise<void>;
@@ -44,8 +42,6 @@ export function FriendshipsDrawer({
   friendshipsBundle,
   isLoading,
   error,
-  migrationMissing,
-  permissionGrantMissing,
   onSelectTab,
   onClose,
   onRefresh,
@@ -430,45 +426,7 @@ export function FriendshipsDrawer({
                 </div>
               ) : null}
 
-              {permissionGrantMissing ? (
-                <div
-                  role="alert"
-                  className="space-y-2 rounded-xl border border-[var(--status-warning)]/45 bg-[var(--status-warning)]/10 p-3.5 text-xs leading-relaxed text-foreground"
-                >
-                  <p className="font-bold">
-                    Permissão SQL pendente no Supabase (42501)
-                  </p>
-                  <p className="text-muted">
-                    Execute{" "}
-                    <code className="font-mono text-foreground">
-                      supabase/migrations/20261123000003_fix_grants_rls_and_username_cooldown.sql
-                    </code>{" "}
-                    no SQL Editor do Supabase e clique em atualizar.
-                  </p>
-                </div>
-              ) : null}
-
-              {migrationMissing ? (
-                <div
-                  role="alert"
-                  className="space-y-1.5 rounded-xl border border-[var(--status-warning)]/45 bg-[var(--status-warning)]/10 p-3.5 text-xs leading-relaxed text-foreground"
-                >
-                  <p className="font-bold">
-                    Migração social pendente no Supabase
-                  </p>
-                  <p className="text-muted">
-                    Execute{" "}
-                    <code className="font-mono text-foreground">
-                      supabase/migrations/20261123000002_add_social_network.sql
-                    </code>{" "}
-                    no SQL Editor do Supabase.
-                  </p>
-                </div>
-              ) : null}
-
-              {(error || actionError) &&
-              !permissionGrantMissing &&
-              !migrationMissing ? (
+              {error || actionError ? (
                 <p
                   role="alert"
                   className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"

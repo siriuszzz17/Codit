@@ -473,12 +473,22 @@ export function MessageComposer({
                       : "text-foreground hover:bg-surface-muted"
                   }`}
                 >
-                  <span
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     aria-hidden="true"
-                    className="inline-flex w-[17px] shrink-0 items-center justify-center font-mono text-[11px] font-bold text-muted"
+                    className="shrink-0 text-muted"
                   >
-                    {"</>"}
-                  </span>
+                    <path d="m18 16 4-4-4-4" />
+                    <path d="m6 8-4 4 4 4" />
+                    <path d="m14.5 4-5 16" />
+                  </svg>
                   <span>Bloco de código</span>
                 </button>
 
@@ -547,43 +557,6 @@ export function MessageComposer({
                   )}
                   <span>
                     {uploadingFile ? "Enviando arquivo..." : "Arquivo"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={!isOnline || uploadingAudio}
-                  onClick={() => {
-                    setAttachmentMenuOpen(false);
-                    onToggleVoiceRecorder();
-                  }}
-                  className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors disabled:opacity-50 ${
-                    voiceRecorderOpen
-                      ? "bg-accent-soft text-accent-strong"
-                      : "text-foreground hover:bg-surface-muted"
-                  }`}
-                >
-                  <svg
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="shrink-0 text-muted"
-                  >
-                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                    <line x1="12" x2="12" y1="19" y2="22" />
-                  </svg>
-                  <span>
-                    {voiceRecorderOpen
-                      ? "Fechar gravador de voz"
-                      : "Mensagem de voz"}
                   </span>
                 </button>
 
@@ -668,7 +641,7 @@ export function MessageComposer({
                 aria-haspopup="menu"
                 aria-expanded={attachmentMenuOpen}
                 aria-controls="codit-composer-attachments-menu"
-                title="Anexar código, imagem, arquivo, voz ou projeto"
+                title="Anexar código, imagem, arquivo ou projeto"
                 className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
                   attachmentMenuOpen
                     ? "bg-accent-soft text-accent-strong"

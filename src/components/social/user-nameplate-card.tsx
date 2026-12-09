@@ -10,6 +10,7 @@ import type {
   PublicDiscordBadge,
 } from "@/lib/supabase/database.types";
 import { resolveProfileMediaUrl } from "@/modules/profiles/profile-media-service";
+import { useFeatureFlag } from "@/lib/use-feature-flag";
 import {
   getNameplatePresetMeta,
   isAllowedNameplatePreset,
@@ -110,9 +111,11 @@ export function UserNameplateCard({
   className = "",
 }: UserNameplateCardProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const nameplatesEnabled = useFeatureFlag("nameplates");
 
   const visual = resolveNameplateVisual({
-    nameplateType,
+    // PROD-01: sem a flag, a linha aparece sem faixa decorativa.
+    nameplateType: nameplatesEnabled ? nameplateType : "none",
     nameplatePreset,
     nameplatePath,
     nameplateImageUrl,

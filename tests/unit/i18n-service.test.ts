@@ -10,6 +10,8 @@ import {
   readLocalLocalePreference,
   translate,
   writeLocalLocalePreference,
+  isDictionaryLoaded,
+  loadDictionary,
 } from "@/modules/i18n/i18n-service";
 import {
   detectDeviceLocale,
@@ -64,7 +66,17 @@ describe("i18n locale catalog & dictionaries", () => {
     }
   });
 
-  it("interpolates variables safely without executing markup", () => {
+  it("falls back to Portuguese until the English dictionary loads (PERF-01)", async () => {
+    expect(isDictionaryLoaded("en")).toBe(false);
+    expect(translate("en", "nav.friendsWithRequests", { count: 3 })).toBe(
+      "Amigos (3 pendentes)",
+    );
+    await loadDictionary("en");
+    expect(isDictionaryLoaded("en")).toBe(true);
+  });
+
+  it("interpolates variables safely without executing markup", async () => {
+    await loadDictionary("en");
     expect(
       translate("pt-BR", "nav.friendsWithRequests", { count: 3 }),
     ).toBe("Amigos (3 pendentes)");
@@ -180,5 +192,13 @@ describe("i18n service persistence & document sync", () => {
     expect(result).toEqual({ preference: "en", syncedToDb: true });
     expect(update).toHaveBeenCalledWith({ preferred_locale: "en" });
     expect(eq).toHaveBeenCalledWith("id", "user-1");
+  });
+});
+
+describe("idioma inglês atrás de flag (I18N-01)", () => {
+  it("só oferece English quando a flag englishLocale está ligada", async () => {
+    const { visibleLocaleOptions } = await import("@/modules/i18n/locale-catalog");
+    expect(visibleLocaleOptions(false).map((option) => option.id)).toEqual(["system", "pt-BR"]);
+    expect(visibleLocaleOptions(true).map((option) => option.id)).toContain("en");
   });
 });

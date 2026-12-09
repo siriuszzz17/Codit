@@ -15,6 +15,7 @@ import {
   LanguageIcon,
 } from "@/components/sandbox/language-icon";
 import { BadgeList } from "@/components/social/badge-list";
+import { SignInGate } from "@/components/ui/sign-in-gate";
 import { FriendshipActionButton } from "@/components/social/friendship-action-button";
 import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
@@ -50,6 +51,15 @@ import {
 } from "@/modules/profiles/profile-themes";
 import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
 import {
+  PORTFOLIO_SOCIAL_NETWORKS,
+  getProfilePortfolio,
+  type ProfilePortfolio,
+} from "@/modules/profiles/portfolio-service";
+import {
+  FeaturedRepos,
+  OpenToWorkBadge,
+} from "@/components/profile/featured-repos";
+import {
   computeLanguageBreakdown,
   getLanguageMeta,
 } from "@/modules/sandbox/language-catalog";
@@ -57,7 +67,6 @@ import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import {
   getPublicProfileBundle,
   mergeSelfPublicProfileFallback,
-  SocialServiceError,
   type CommunityProjectCard,
   type PublicProfileBundle,
 } from "@/modules/social/social-service";
@@ -107,8 +116,6 @@ export function PublicProfileView() {
   const [bundle, setBundle] = useState<PublicProfileBundle | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
-  const [migrationMissing, setMigrationMissing] = useState(false);
-  const [permissionGrantMissing, setPermissionGrantMissing] = useState(false);
   const [copiedHandle, setCopiedHandle] = useState(false);
   const [failedBannerUrl, setFailedBannerUrl] = useState<string | null>(null);
   const [failedBackgroundUrl, setFailedBackgroundUrl] = useState<string | null>(
@@ -153,18 +160,10 @@ export function PublicProfileView() {
 
         setBundle(result);
         setProfileError(null);
-        setMigrationMissing(false);
-        setPermissionGrantMissing(false);
         setLoadedKey(targetKey);
       } catch (error) {
         if (cancelled) {
           return;
-        }
-        if (error instanceof SocialServiceError) {
-          setPermissionGrantMissing(error.isPermissionGrantMissing);
-          setMigrationMissing(
-            error.isMigrationMissing && !error.isPermissionGrantMissing,
-          );
         }
         setBundle(null);
         setProfileError(
@@ -195,6 +194,36 @@ export function PublicProfileView() {
     viewerId,
   ]);
 
+  const portfolioUserId = bundle?.profile.id ?? null;
+  const [portfolioState, setPortfolioState] = useState<{
+    userId: string;
+    data: ProfilePortfolio;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!portfolioUserId) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    let cancelled = false;
+    void getProfilePortfolio(portfolioUserId, client).then((data) => {
+      if (!cancelled) setPortfolioState({ userId: portfolioUserId, data });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [portfolioUserId]);
+
+  const portfolio =
+    portfolioState && portfolioState.userId === portfolioUserId
+      ? portfolioState.data
+      : null;
+  const portfolioLinks = portfolio
+    ? PORTFOLIO_SOCIAL_NETWORKS.flatMap((network) => {
+        const href = portfolio.socialLinks[network.id];
+        return href ? [{ id: network.id, label: network.label, href }] : [];
+      })
+    : [];
+
   async function reloadBundle() {
     if (missingParams) {
       return;
@@ -212,15 +241,7 @@ export function PublicProfileView() {
       );
       setBundle(result);
       setProfileError(null);
-      setMigrationMissing(false);
-      setPermissionGrantMissing(false);
     } catch (error) {
-      if (error instanceof SocialServiceError) {
-        setPermissionGrantMissing(error.isPermissionGrantMissing);
-        setMigrationMissing(
-          error.isMigrationMissing && !error.isPermissionGrantMissing,
-        );
-      }
       setProfileError(
         error instanceof Error
           ? error.message
@@ -326,11 +347,11 @@ export function PublicProfileView() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
         <Link
           href="/comunidade"
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
         >
           Voltar para comunidade
         </Link>
-        <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+        <span className="font-mono text-[11px] text-[var(--text-muted)]">
           Perfil público
         </span>
       </div>
@@ -369,62 +390,12 @@ export function PublicProfileView() {
             Carregando perfil...
           </p>
         </div>
-      ) : permissionGrantMissing ? (
-        <div
-          role="alert"
-          className="space-y-3 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
-        >
-          <p className="font-semibold">
-            Permissão de acesso às tabelas pendente no Supabase (código 42501)
-          </p>
-          <p className="text-[var(--text-secondary)]">
-            As políticas RLS estão habilitadas, mas faltam os privilégios SQL (
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              GRANT
-            </code>
-            ) nas tabelas públicas para os papéis{" "}
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              anon
-            </code>{" "}
-            e{" "}
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              authenticated
-            </code>
-            .
-          </p>
-          <p className="text-[var(--text-secondary)]">
-            Execute o arquivo{" "}
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              supabase/migrations/20261123000003_fix_grants_rls_and_username_cooldown.sql
-            </code>{" "}
-            no <strong>SQL Editor</strong> do Supabase e tente novamente.
-          </p>
-          <button
-            type="button"
-            onClick={() => void reloadBundle()}
-            disabled={!isOnline}
-            className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
-          >
-            Tentar novamente
-          </button>
-        </div>
-      ) : migrationMissing ? (
-        <div
-          role="alert"
-          className="space-y-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
-        >
-          <p className="font-semibold">
-            Migração da rede social pendente no Supabase
-          </p>
-          <p className="text-[var(--text-secondary)]">
-            Execute{" "}
-            <code className="font-mono text-xs text-[var(--text-primary)]">
-              supabase/migrations/20261123000002_add_social_network.sql
-            </code>{" "}
-            no SQL Editor do Supabase para habilitar os perfis públicos e
-            amizades.
-          </p>
-        </div>
+      ) : profileError && !viewerId ? (
+        <SignInGate
+          headingLevel="h1"
+          title="Entre para ver este perfil"
+          description="Perfis mostram projetos e conversas de pessoas reais, por isso ficam visíveis só para quem tem conta. Criar conta é grátis."
+        />
       ) : profileError ? (
         <div className="space-y-4 rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 p-6 text-center">
           <p className="text-sm font-semibold text-[var(--text-primary)]">
@@ -468,36 +439,6 @@ export function PublicProfileView() {
         </div>
       ) : (
         <>
-          {bundle.relation.status === "self" &&
-          !bundle.hasPublicCustomizationColumns ? (
-            <div
-              role="status"
-              className="space-y-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
-            >
-              <p className="font-semibold">
-                Sincronização de personalizações no perfil público pendente
-              </p>
-              <p className="text-[var(--text-secondary)]">
-                Você está vendo suas personalizações locais aqui porque é o dono
-                do perfil. Para que <strong>outros usuários</strong> também
-                vejam seu banner, cor, moldura, habilidades e links, execute o
-                arquivo{" "}
-                <code className="font-mono text-xs text-[var(--text-primary)]">
-                  supabase/migrations/20261124000001_sync_public_profile_customization.sql
-                </code>{" "}
-                no <strong>SQL Editor</strong> do Supabase e clique em{" "}
-                <strong>Salvar personalizações</strong> na aba{" "}
-                <Link
-                  href="/conta"
-                  className="font-semibold text-[var(--accent-primary)] underline"
-                >
-                  Perfil
-                </Link>
-                .
-              </p>
-            </div>
-          ) : null}
-
           {bundle.isBlocked ? (
             <div
               role="status"
@@ -623,10 +564,15 @@ export function PublicProfileView() {
                       </div>
                     ) : null}
 
-                    {displayProfile.headline ? (
-                      <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-                        {displayProfile.headline}
-                      </p>
+                    {displayProfile.headline || portfolio?.openToWork ? (
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                        {displayProfile.headline ? (
+                          <p className="text-sm text-[var(--text-secondary)]">
+                            {displayProfile.headline}
+                          </p>
+                        ) : null}
+                        {portfolio?.openToWork ? <OpenToWorkBadge /> : null}
+                      </div>
                     ) : null}
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                       <OctopyProfileStatus
@@ -654,7 +600,7 @@ export function PublicProfileView() {
                   {bundle.relation.status === "self" ? (
                     <Link
                       href="/conta#profile"
-                      className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                      className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                     >
                       Editar perfil
                     </Link>
@@ -663,7 +609,7 @@ export function PublicProfileView() {
                       {bundle.relation.status === "friends" ? (
                         <Link
                           href={`/mensagens?dm=${encodeURIComponent(displayProfile.id)}`}
-                          className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+                          className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                         >
                           Enviar mensagem
                         </Link>
@@ -734,6 +680,7 @@ export function PublicProfileView() {
                   githubUsername={displayProfile.github_username}
                   linkedinUrl={linkedinUrl}
                   websiteUrl={websiteUrl}
+                  extraLinks={portfolioLinks}
                 />
                 <ProfileSkillChips skills={displayProfile.skills} />
               </div>
@@ -850,6 +797,8 @@ export function PublicProfileView() {
             </div>
           </section>
 
+          <FeaturedRepos repos={portfolio?.featuredRepos ?? []} />
+
           <ProfileCertificates userId={displayProfile.id} />
 
           {/* Projetos visíveis do usuário em lista contínua */}
@@ -919,7 +868,7 @@ export function PublicProfileView() {
                         ) : null}
                       </div>
 
-                      <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)]">
+                      <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)]">
                         <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)]">
                           <span className="truncate text-[var(--text-primary)]">
                             {meta.fileName}
@@ -988,7 +937,6 @@ export function PublicProfileView() {
           isOnline={isOnline}
           onClose={() => setSelectedProject(null)}
           onProjectMetaChange={handleProjectMetaChange}
-          onMigrationMissing={() => setMigrationMissing(true)}
         />
       ) : null}
 

@@ -256,7 +256,7 @@ export const PROFILE_AVATAR_FRAMES: Record<ProfileAvatarFrame, AvatarFrameMeta> 
     id: "gradient",
     label: "Gradiente Codit",
     wrapperClass:
-      "bg-gradient-to-tr from-violet-500 via-cyan-400 to-fuchsia-500 p-1 shadow-md",
+      "bg-gradient-to-tr from-[var(--accent-primary-hover)] to-[var(--accent-primary)] p-1 shadow-md",
   },
   pixel: {
     id: "pixel",

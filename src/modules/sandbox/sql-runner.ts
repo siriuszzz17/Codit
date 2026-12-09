@@ -1,3 +1,4 @@
+import { loadSandboxDocument } from "@/modules/sandbox/sandbox-origin";
 export const SQL_WORKER_URL = "/workers/sql-runner.worker.js";
 export const SQL_WASM_JS_URL = "/wasm/sql-wasm.js";
 export const SQL_WASM_BINARY_URL = "/wasm/sql-wasm.wasm";
@@ -142,7 +143,7 @@ function createSandboxedIframeSqlWorker(): SqlWorkerLike {
   const bridgeCsp =
     "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none';";
 
-  iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="${bridgeCsp}" /></head><body><script>
+  loadSandboxDocument(iframe, `<!doctype html><html><head><meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="${bridgeCsp}" /></head><body><script>
 (function(){
   var worker = null;
   var queue = [];
@@ -175,7 +176,7 @@ function createSandboxedIframeSqlWorker(): SqlWorkerLike {
   });
   window.parent.postMessage({ __coditSqlBridge: "ready" }, "*");
 })();
-</script></body></html>`;
+</script></body></html>`);
 
   const postEnriched = (message: unknown) => {
     if (!iframe.contentWindow) return;

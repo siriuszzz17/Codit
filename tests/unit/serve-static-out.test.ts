@@ -35,6 +35,18 @@ describe("serve-static-out", () => {
     }
   });
 
+  it("mapeia prefetch RSC __next.<a>.<b>.__PAGE__.txt para a pasta do export (UX-19)", () => {
+    const nested = path.join(tempDir, "trilhas", "licao", "__next.trilhas", "licao");
+    mkdirSync(nested, { recursive: true });
+    writeFileSync(path.join(nested, "__PAGE__.txt"), "rsc");
+    expect(
+      resolveStaticFilePath(tempDir, "/trilhas/licao/__next.trilhas.licao.__PAGE__.txt"),
+    ).toEqual({ status: 200, filePath: path.join(nested, "__PAGE__.txt") });
+    expect(
+      resolveStaticFilePath(tempDir, "/trilhas/__next.trilhas.__PAGE__.txt").status,
+    ).toBe(404);
+  });
+
   it("resolve a raiz, rotas limpas .html e subdiretórios index.html", () => {
     expect(resolveStaticFilePath(tempDir, "/")).toEqual({
       status: 200,

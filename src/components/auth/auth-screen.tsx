@@ -18,7 +18,6 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import { LOCALE_PREFERENCE_OPTIONS } from "@/modules/i18n/locale-catalog";
 import {
   getFieldErrors,
   loginSchema,
@@ -32,9 +31,13 @@ import {
   getEmailResendStatus,
   resendSignUpConfirmationEmail,
   signInWithEmail,
-  signInWithGoogle,
+  signInWithOAuthProvider,
+  type OAuthLoginProvider,
   signUpWithEmail,
 } from "@/modules/auth/auth-service";
+import { PASSWORD_RESET_REQUEST_PATH } from "@/modules/auth/password-recovery";
+import { CURRENT_PRIVACY_VERSION } from "@/modules/auth/auth-schemas";
+import { recordErrorTelemetryDecision } from "@/modules/settings/privacy-settings";
 
 type AuthMode = "login" | "signup";
 
@@ -63,6 +66,21 @@ function getModeQuerySnapshot(): AuthMode | null {
 
 function getServerModeQuerySnapshot(): AuthMode | null {
   return null;
+}
+
+function GitHubIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="shrink-0"
+      fill="currentColor"
+    >
+      <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
+    </svg>
+  );
 }
 
 function GoogleIcon() {
@@ -99,7 +117,7 @@ export function AuthScreen() {
   const isOnline = useIsOnline();
   const { user, profile, isLoading, isConfigured, authError, signOut } =
     useAuth();
-  const { preference: localePreference, setLocalePreference, t } = useI18n();
+  const { t } = useI18n();
 
   const urlMode = useSyncExternalStore(
     subscribeModeQuery,
@@ -115,6 +133,7 @@ export function AuthScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [shareErrorReports, setShareErrorReports] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState<
@@ -134,8 +153,10 @@ export function AuthScreen() {
   const [resendError, setResendError] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState<string | null>(null);
   const [submittingAction, setSubmittingAction] = useState<
-    "email" | "google" | "signout" | null
+    "email" | OAuthLoginProvider | "signout" | null
   >(null);
+  const [oauthProvider, setOAuthProvider] =
+    useState<OAuthLoginProvider>("google");
   const [externalAuthPlatform, setExternalAuthPlatform] = useState<
     "desktop" | "mobile" | null
   >(null);
@@ -152,7 +173,8 @@ export function AuthScreen() {
   const isWaitingExternalOAuth =
     externalAuthPlatform !== null && !user && !hasActiveAuthError;
   const effectiveAction =
-    submittingAction === "google" && hasActiveAuthError
+    (submittingAction === "google" || submittingAction === "github") &&
+    hasActiveAuthError
       ? null
       : submittingAction;
   const isBusy = effectiveAction !== null || isWaitingExternalOAuth;
@@ -191,7 +213,7 @@ export function AuthScreen() {
         if (!cancelled) {
           setExternalAuthPlatform(null);
           setSubmittingAction((current) =>
-            current === "google" ? null : current,
+            current === "google" || current === "github" ? null : current,
           );
         }
       }, 1500);
@@ -359,6 +381,7 @@ export function AuthScreen() {
     }
 
     setSubmittingAction("email");
+    recordErrorTelemetryDecision(shareErrorReports, CURRENT_PRIVACY_VERSION);
     try {
       const result = await signUpWithEmail(parsed.data, client);
       if (result.alreadyRegistered) {
@@ -387,7 +410,8 @@ export function AuthScreen() {
     }
   }
 
-  async function handleGoogleLogin() {
+  async function handleOAuthLogin(provider: OAuthLoginProvider) {
+    const providerLabel = provider === "github" ? "GitHub" : "Google";
     setFieldErrors({});
     setFormError(null);
     setSuccessMessage(null);
@@ -395,7 +419,7 @@ export function AuthScreen() {
 
     if (!isOnline) {
       setFormError(
-        "Você está offline. Conecte-se à internet para continuar com o Google.",
+        `Você está offline. Conecte-se à internet para continuar com o ${providerLabel}.`,
       );
       return;
     }
@@ -408,9 +432,10 @@ export function AuthScreen() {
       return;
     }
 
-    setSubmittingAction("google");
+    setOAuthProvider(provider);
+    setSubmittingAction(provider);
     try {
-      const result = await signInWithGoogle(client);
+      const result = await signInWithOAuthProvider(provider, client);
       if (result.mode === "external_desktop") {
         setExternalAuthPlatform("desktop");
         setSubmittingAction(null);
@@ -422,7 +447,7 @@ export function AuthScreen() {
       setFormError(
         error instanceof Error
           ? error.message
-          : "Não foi possível iniciar o login com o Google.",
+          : `Não foi possível iniciar o login com o ${providerLabel}.`,
       );
       setExternalAuthPlatform(null);
       setSubmittingAction(null);
@@ -467,19 +492,19 @@ export function AuthScreen() {
                 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
               >
                 {mode === "login"
-                  ? "Que bom ter você de volta."
-                  : "Crie sua conta gratuita."}
+                  ? "Entre para continuar de onde parou."
+                  : "Crie sua conta e salve seu progresso."}
               </h1>
               <p className="mt-1 text-sm text-muted">
-                Estúdio prático, comunidade e conversas no mesmo espaço.
+                Aprenda a programar resolvendo desafios, com um tutor que te faz pensar.
               </p>
             </div>
           </div>
 
           <p className="max-w-[54ch] border-l-2 border-accent/50 pl-4 text-sm leading-relaxed text-foreground/90">
             {mode === "login"
-              ? "Entre para continuar seus mini-projetos no Sandbox, responder amigos na Comunidade e personalizar seu perfil."
-              : "Com uma conta no Codit, seus códigos, temas e conexões com colegas ficam sincronizados entre navegador, desktop e celular."}
+              ? "Suas lições, XP e sequência de estudo continuam exatamente onde você deixou, no navegador, no Windows ou no Android."
+              : "A conta é grátis. Com ela, cada lição concluída fica salva, você ganha XP e recebe um certificado ao terminar uma trilha."}
           </p>
 
           <ul className="space-y-2.5 text-sm text-muted">
@@ -488,10 +513,7 @@ export function AuthScreen() {
                 aria-hidden="true"
                 className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
               />
-              <span>
-                Estúdio com 15 linguagens e execução HTML/CSS/JS isolada no
-                cliente
-              </span>
+              <span>Lições curtas no navegador, com correção na hora</span>
             </li>
             <li className="flex items-start gap-2.5">
               <span
@@ -499,9 +521,7 @@ export function AuthScreen() {
                 className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
               />
               <span>
-                Perfil público personalizável com{" "}
-                <code className="font-mono text-foreground">@usuário</code> e
-                amizades bilaterais
+                O Octopy dá pistas em forma de pergunta, sem entregar a resposta
               </span>
             </li>
             <li className="flex items-start gap-2.5">
@@ -509,9 +529,7 @@ export function AuthScreen() {
                 aria-hidden="true"
                 className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
               />
-              <span>
-                Mensagens privadas, grupos de estudo e chamadas de voz com tela
-              </span>
+              <span>Turmas com professor e projetos para mostrar o que você aprendeu</span>
             </li>
           </ul>
         </section>
@@ -521,38 +539,6 @@ export function AuthScreen() {
           aria-label={t("auth.titleSignIn")}
           className="codit-panel order-1 p-5 shadow-xs sm:p-7 lg:order-2"
         >
-          <div className="mb-4 flex items-center justify-end gap-1">
-            <div
-              role="radiogroup"
-              aria-label={t("common.language")}
-              className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-0.5"
-            >
-              {LOCALE_PREFERENCE_OPTIONS.map((option) => {
-                const active = localePreference === option.id;
-                const label =
-                  option.id === "system"
-                    ? t("common.languageSystem")
-                    : option.nativeLabel;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setLocalePreference(option.id)}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                      active
-                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {!isConfigured ? (
             <div
               role="status"
@@ -696,7 +682,8 @@ export function AuthScreen() {
                     Aguardando conclusão no navegador...
                   </p>
                   <p className="text-muted">
-                    Conclua o acesso com Google na janela aberta. Assim que
+                    Conclua o acesso com{" "}
+                    {oauthProvider === "github" ? "GitHub" : "Google"} na janela aberta. Assim que
                     finalizar, o retorno para o Codit acontece automaticamente.
                   </p>
                   <button
@@ -711,7 +698,7 @@ export function AuthScreen() {
 
               <button
                 type="button"
-                onClick={() => void handleGoogleLogin()}
+                onClick={() => void handleOAuthLogin("google")}
                 disabled={actionsDisabled}
                 className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-surface-muted/70 px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -722,6 +709,20 @@ export function AuthScreen() {
                     : isWaitingExternalOAuth
                       ? t("auth.submitting")
                       : t("auth.continueWithGoogle")}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleOAuthLogin("github")}
+                disabled={actionsDisabled}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-surface-muted/70 px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <GitHubIcon />
+                <span>
+                  {effectiveAction === "github"
+                    ? t("auth.submitting")
+                    : t("auth.continueWithGitHub")}
                 </span>
               </button>
 
@@ -896,6 +897,18 @@ export function AuthScreen() {
                     }
                     className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-foreground placeholder:text-muted focus:border-accent focus:outline-none sm:text-sm"
                   />
+                  {mode === "login" ? (
+                    <Link
+                      href={
+                        email.trim()
+                          ? `${PASSWORD_RESET_REQUEST_PATH}?email=${encodeURIComponent(email.trim())}`
+                          : PASSWORD_RESET_REQUEST_PATH
+                      }
+                      className="inline-flex min-h-6 items-center text-xs font-medium text-accent-strong underline-offset-4 hover:underline"
+                    >
+                      {t("auth.forgotPassword")}
+                    </Link>
+                  ) : null}
                   {mode === "signup" && !fieldErrors.password ? (
                     <p
                       id="codit-auth-password-hint"
@@ -969,6 +982,13 @@ export function AuthScreen() {
                             className="font-semibold text-accent-strong underline"
                           >
                             {t("auth.termsLink")}
+                          </Link>{" "}
+                          {t("auth.termsAnd")}{" "}
+                          <Link
+                            href="/termos"
+                            className="font-semibold text-accent-strong underline"
+                          >
+                            {t("auth.termsOfUseLink")}
                           </Link>
                           .
                         </span>
@@ -978,6 +998,18 @@ export function AuthScreen() {
                           {fieldErrors.acceptedTerms}
                         </p>
                       ) : null}
+                      <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-muted">
+                        <input
+                          name="shareErrorReports"
+                          type="checkbox"
+                          checked={shareErrorReports}
+                          onChange={(event) =>
+                            setShareErrorReports(event.target.checked)
+                          }
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-accent"
+                        />
+                        <span>{t("auth.shareErrors")}</span>
+                      </label>
                     </div>
                   </div>
                 ) : null}
@@ -1127,25 +1159,6 @@ export function AuthScreen() {
                 </button>
               </form>
 
-              <p className="text-center text-xs text-muted">
-                {mode === "login" ? (
-                  <button
-                    type="button"
-                    onClick={() => switchMode("signup")}
-                    className="font-semibold text-accent-strong hover:underline"
-                  >
-                    {t("auth.switchToSignUp")}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => switchMode("login")}
-                    className="font-semibold text-accent-strong hover:underline"
-                  >
-                    {t("auth.switchToSignIn")}
-                  </button>
-                )}
-              </p>
             </div>
           )}
         </section>

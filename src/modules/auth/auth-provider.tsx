@@ -41,6 +41,11 @@ import {
 import { unregisterCurrentAndroidPushDevice } from "@/modules/notifications/push-notification-service";
 import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
 import { ensureProfile, ProfileServiceError } from "@/modules/profiles/profile-service";
+import {
+  consumePasswordRecoveryRequest,
+  hasPendingPasswordRecoveryRequest,
+  resolvePostAuthDestination,
+} from "@/modules/auth/password-recovery";
 
 export interface AuthContextValue {
   user: User | null;
@@ -132,9 +137,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const parsed = parseOAuthCallbackUrl(rawUrl);
-      if (parsed.kind === "code" && !hasActiveNativeOAuthFlow()) {
+      if (
+        parsed.kind === "code" &&
+        !hasActiveNativeOAuthFlow() &&
+        !hasPendingPasswordRecoveryRequest()
+      ) {
         return;
       }
+      const destination = resolvePostAuthDestination({
+        otpType: parsed.kind === "token_hash" ? parsed.type : null,
+        recoveryRequested: consumePasswordRecoveryRequest(),
+      });
 
       if (isCapacitorNative()) {
         await closeCapacitorOAuthBrowser();
@@ -157,8 +170,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (result.user) {
             await syncUserProfile(result.user);
           }
-          if (!cancelled && pathnameRef.current !== "/conta") {
-            router.replace("/conta");
+          if (!cancelled && pathnameRef.current !== destination) {
+            router.replace(destination);
           }
         }
       } catch (error) {
@@ -322,9 +335,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       session,
       profile,
-      isFounder: checkIsFounder(profile, user),
-      isAdmin: checkIsAdmin(profile, user),
-      canManageAdmins: checkCanManageAdmins(profile, user),
+      isFounder: checkIsFounder(profile),
+      isAdmin: checkIsAdmin(profile),
+      canManageAdmins: checkCanManageAdmins(profile),
       isLoading,
       isConfigured: configured,
       authError,

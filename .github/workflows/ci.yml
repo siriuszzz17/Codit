@@ -38,6 +38,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Validate lesson content files
+        run: npm run content:check
+
       - name: Unit tests with coverage
         run: npm run test:coverage
 
@@ -98,6 +101,9 @@ jobs:
 
       - name: Start local Supabase and apply migrations
         run: supabase start
+
+      - name: Check database.types.ts against generated schema types
+        run: npm run db:types:check
 
       - name: Run RLS integration suite
         run: npm run test:rls

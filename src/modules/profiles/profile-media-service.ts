@@ -33,6 +33,10 @@ import {
   ProfileServiceError,
   ProfileValidationError,
 } from "@/modules/profiles/profile-service";
+import {
+  STATUS_GIF_HOSTS_LABEL,
+  isAllowedStatusGifUrl,
+} from "@/modules/profiles/status-gif";
 
 export const PROFILE_MEDIA_BUCKET = "profile-media";
 
@@ -303,12 +307,9 @@ export async function saveProfileCustomization(
   }
 
   const gifUrl = input.octopyStatusGifUrl?.trim() ?? "";
-  if (
-    gifUrl &&
-    (!/^https:\/\//i.test(gifUrl) || !/\.gif(?:$|[?#])/i.test(gifUrl))
-  ) {
+  if (gifUrl && !isAllowedStatusGifUrl(gifUrl)) {
     throw new ProfileValidationError(
-      "O GIF do status deve usar URL HTTPS terminada em .gif.",
+      `O GIF do status precisa ser um link .gif do ${STATUS_GIF_HOSTS_LABEL}.`,
     );
   }
 

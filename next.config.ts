@@ -1,29 +1,25 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import packageJson from "./package.json";
+import {
+  buildCsp,
+  resolveSandboxOriginForCsp,
+  SERVICE_WORKER_CSP,
+} from "./csp.config.mjs";
 
-function buildGlobalCsp(isDev: boolean): string {
-  const directives = [
-    "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/pyodide/v0.27.4/full/${isDev ? " 'unsafe-eval'" : ""}`,
-    "worker-src 'self' blob:",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data: https://*.supabase.co https://*.googleusercontent.com https://avatars.githubusercontent.com",
-    "font-src 'self' data:",
-    "media-src 'self' blob: https://*.supabase.co",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net/pyodide/v0.27.4/full/${isDev ? " ws: wss:" : ""}`,
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
-  ];
-
-  return directives.join("; ");
+function buildGlobalCsp(isDev: boolean, selfHostPyodide: boolean): string {
+  // Fonte única: csp.config.mjs (PLAT-01).
+  return buildCsp({
+    target: "web",
+    dev: isDev,
+    pyodideCdn: !selfHostPyodide,
+    sandboxOrigin: resolveSandboxOriginForCsp(),
+  });
 }
 
 function createSecurityHeaders(
   isDev: boolean,
+  selfHostPyodide: boolean,
 ): NonNullable<NextConfig["headers"]> {
   const globalHeaders = [
     {
@@ -44,7 +40,7 @@ function createSecurityHeaders(
     },
     {
       key: "Content-Security-Policy",
-      value: buildGlobalCsp(isDev),
+      value: buildGlobalCsp(isDev, selfHostPyodide),
     },
     ...(isDev
       ? []
@@ -78,7 +74,7 @@ function createSecurityHeaders(
         },
         {
           key: "Content-Security-Policy",
-          value: "default-src 'self'; script-src 'self'",
+          value: SERVICE_WORKER_CSP,
         },
       ],
     },
@@ -102,17 +98,24 @@ export default function createNextConfig(phase: string): NextConfig {
   const isDev = phase === PHASE_DEVELOPMENT_SERVER;
   const isServerBuild = process.env.CODIT_BUILD_TARGET === "server";
   const useStaticExport = !isDev && !isServerBuild;
+  // Mesma regra de scripts/copy-pyodide.mjs: só o build web (Vercel) serve o Pyodide localmente.
+  const selfHostPyodideFlag = process.env.CODIT_SELF_HOST_PYODIDE;
+  const selfHostPyodide =
+    useStaticExport &&
+    (selfHostPyodideFlag === "1" ||
+      (selfHostPyodideFlag !== "0" && process.env.VERCEL === "1"));
 
   return {
     reactStrictMode: true,
     poweredByHeader: false,
     env: {
       NEXT_PUBLIC_APP_VERSION: packageJson.version,
+      NEXT_PUBLIC_PYODIDE_SELF_HOSTED: selfHostPyodide ? "1" : "",
     },
     images: {
       unoptimized: true,
     },
     ...(useStaticExport ? { output: "export" as const } : {}),
-    ...(useStaticExport ? {} : { headers: createSecurityHeaders(isDev) }),
+    ...(useStaticExport ? {} : { headers: createSecurityHeaders(isDev, selfHostPyodide) }),
   };
 }

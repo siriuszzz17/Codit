@@ -24,7 +24,7 @@ export function OctopyBadge({
 }: OctopyBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center justify-center overflow-hidden rounded-md bg-[var(--bg-code)] p-1 ${className}`.trim()}
+      className={`inline-flex items-center justify-center overflow-hidden rounded-md codit-code-surface bg-[var(--bg-code)] p-1 ${className}`.trim()}
       style={{ width: size, height: size }}
     >
       <Image
@@ -33,6 +33,7 @@ export function OctopyBadge({
         width={size}
         height={size}
         unoptimized
+        loading="eager"
         aria-hidden={decorative ? true : undefined}
         className="h-full w-full object-contain"
         style={{ imageRendering: "pixelated" }}

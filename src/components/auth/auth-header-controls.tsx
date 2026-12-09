@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
@@ -78,6 +79,8 @@ export function AuthHeaderControls({
   const { t } = useI18n();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  // Na própria tela de login, "Entrar" e "Criar conta" repetiriam o formulário (UX-12).
+  const onAuthRoute = usePathname()?.startsWith("/auth") ?? false;
 
   async function handleSignOut() {
     setIsSigningOut(true);
@@ -86,6 +89,10 @@ export function AuthHeaderControls({
     } finally {
       setIsSigningOut(false);
     }
+  }
+
+  if (!user && onAuthRoute) {
+    return null;
   }
 
   if (isLoading) {
@@ -137,7 +144,7 @@ export function AuthHeaderControls({
               onError={() => setFailedAvatarUrl(avatarUrl)}
               className={`h-[22px] w-[22px] rounded-full border border-[var(--border-subtle)] ${
                 isPixelAvatar
-                  ? "bg-[var(--bg-code)] object-contain p-0.5"
+                  ? "codit-code-surface bg-[var(--bg-code)] object-contain p-0.5"
                   : "object-cover"
               }`}
               style={isPixelAvatar ? { imageRendering: "pixelated" } : undefined}
@@ -180,7 +187,7 @@ export function AuthHeaderControls({
               onError={() => setFailedAvatarUrl(avatarUrl)}
               className={`h-5 w-5 shrink-0 rounded-full border border-[var(--border-subtle)] ${
                 isPixelAvatar
-                  ? "bg-[var(--bg-code)] object-contain p-0.5"
+                  ? "codit-code-surface bg-[var(--bg-code)] object-contain p-0.5"
                   : "object-cover"
               }`}
               style={isPixelAvatar ? { imageRendering: "pixelated" } : undefined}

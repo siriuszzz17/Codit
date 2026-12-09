@@ -1,16 +1,16 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.47`)
+## 1. Status de Build, Release & Qualidade (`v0.1.48`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.47` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.45"` / `versionCode 45`).
+- **Versão sincronizada em todas as plataformas:** `0.1.48` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.48"` / `versionCode 49`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.47_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 48`).
+  - Desktop Windows: `Codit_0.1.48_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 49`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
-  - **108 suítes unitárias Vitest** (`tests/unit/*.test.ts`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
-  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as 70 migrações).
-  - **6 especificações E2E Playwright** (`tests/e2e/*.spec.ts`) servindo o export estático `out/` via `scripts/serve-static-out.mjs` com cabeçalhos/CSP idênticos ao `vercel.json`.
+  - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
+  - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as migrações).
+  - **Especificações E2E Playwright** (`tests/e2e/*.spec.ts`, com axe-core em todas e `a11y-public-pages` cobrindo as páginas públicas em computador e celular) servindo o export estático `out/` via `scripts/serve-static-out.mjs` com cabeçalhos/CSP idênticos ao `vercel.json`.
   - **Checks nativos automatizados:** `android-check` (`npm run android:sync` + `./gradlew assembleDebug`) e `tauri-check` (`cargo check` em `src-tauri/`) + testes Rust/Vitest de `installer/`.
 
 ---
@@ -20,11 +20,14 @@
 ### 2.1 Autenticação, Governança Staff & Conformidade LGPD
 - **Auth Multiplataforma PKCE:** E-mail/senha + confirmação `token_hash` (`verifyOtp`) e Google OAuth PKCE na Web (`/auth/callback`), Desktop Tauri (`127.0.0.1:43823` → `codit://oauth-callback`) e Android (`/auth/native-callback` → `intent://` / App Links `autoVerify`), bloqueando `#access_token` implícito.
 - **Hierarquia `founder` / `admin` & Emblemas (`20261204000006`, `20261204000007`):**
-  - Papel `founder` único e imutável travado exclusivamente para `gustavo.mnf12@gmail.com` (`CHECK` + índice parcial `uq_profiles_single_founder` + triggers + `is_founder()`).
+  - Papel `founder` único e imutável travado exclusivamente para o e-mail do fundador (`CHECK` + índice parcial `uq_profiles_single_founder` + triggers + `is_founder()`).
   - Rota `/admin` (`AdminWorkspace`) restrita a staff (`is_staff()`): CRUD de emblemas (`badges` + bucket `badge-media` + atribuição em `user_badges` sincronizada no cache `discord_badges`) e promoção/rebaixamento de `admin` exclusiva do `founder` (`set_user_admin_role`, `admin_list_users`).
 - **Consentimento & Direitos LGPD (`20261204000001`, `/privacidade`, `/conta`):**
   - Tabela imutável `public.privacy_consents` + RPC `record_privacy_consent` acionada no cadastro por e-mail e no `PrivacyConsentGate` (modal único para contas OAuth ou atualização de política, sem bloquear `/privacidade` nem exclusão de conta).
   - Portabilidade completa em JSON (`export_my_account_data`) e exclusão irreversível confirmada por `@username` (`delete_my_account` + limpeza prévia via Storage API em `profile-media` e `chat-attachments` + revogação de push e `NativeSessionStore`).
+
+- **GitHub (`20261214000001`, `github-bridge`):** login com GitHub (`signInWithOAuthProvider`), conexão de repositórios em `/conta#portfolio`, importação para o Estúdio (`GitHubImportModal`) e `Enviar ao GitHub` com commit pela Git Data API (`GitHubPushDialog`).
+- **Perfil profissional:** `profile_portfolios` (aberto a oportunidades, 6 redes extras, até 6 repositórios em destaque) exibido em `/comunidade/perfil`.
 
 ### 2.2 Personalização de Perfil, Aparência, Shell & i18n
 - **Perfil Rico & Mídia (`20261204000002`, `20261204000003`, `20261204000006`):**
@@ -40,7 +43,8 @@
 - **Configurações em categorias (`/conta`):** barra lateral estilo apps de chat (`SettingsShell`) com 8 seções. Novas preferências por dispositivo em `src/modules/settings/`: voz (microfone/saída, ganho do mic e volume das chamadas 0-200%, eco/ruído/AGC, entrar mudo, teste de nível; aplicadas em `webrtc-media.ts` e `RemoteAudioPlayer`), acessibilidade (tamanho do texto, alto contraste, reduzir animações, links sublinhados, foco reforçado via `data-*` em `<html>`) e privacidade (opt-out de telemetria de erros, ocultar prévia de mensagens em alertas locais, limpar dados locais preservando fila offline/push). Sem migração SQL.
 
 ### 2.3 Núcleo Educacional (`/trilhas`, `/trilhas/licao`)
-- **Currículo & Execução (`20261203000003`):** 16 lições práticas publicadas (JavaScript e Python, níveis `beginner`/`intermediate`), enunciados em Markdown sanitizado (`lesson-markdown.ts`), precisão numérica IEEE 754 e correção isolada em `iframe` (`4s` JS) ou Pyodide WASM `v0.27.4` (`45s` bootstrap / `5s` exec Python).
+- **`/trilhas` em 4 abas (`?aba=`):** Caminho (`LearningPath`: seletor de trilhas + caminho em zigue-zague estilo Duolingo), Praticar (desafio diário, revisões, lições travadas), Competir (duelos + ranking semanal; `?duelo=` abre aqui) e Progresso (XP, sequência, badges, domínio, analytics).
+- **Currículo & Execução (`20261203000003`):** começou com 16 lições práticas (hoje 61 visíveis em `/trilhas`; novas lições entram por `content/tracks`, veja [[Banco-Dados]]) (JavaScript e Python, níveis `beginner`/`intermediate`), enunciados em Markdown sanitizado (`lesson-markdown.ts`), precisão numérica IEEE 754 e correção isolada em `iframe` (`4s` JS) ou Pyodide WASM `v0.27.4` (`45s` bootstrap / `5s` exec Python).
 - **Tutor IA Socrático Octopy:** `LessonAiAssistant` integrado à Edge Function `lesson-ai-tutor` (`Gemini`/`OpenAI`, failover multi-chave, máx. 3 interações/lição, rate limit persistente `6 req/min` + fallback degradado `2 req/min`).
 - **Revisão Espaçada SM-2, Desafio Diário & Analytics (`20261203000007`):**
   - Agendamento automático SM-2 em `lesson_reviews` (`record_lesson_attempt` + `schedule_lesson_review`), fila *"Revisar hoje"* e `QuickPracticeModal`.
@@ -91,6 +95,12 @@
 
 ---
 
+### 2.7 Auditoria `v0.1.47` (branch `fix/audit-v0.1.47`, `docs/AUDITORIA-v0.1.47.md`)
+- **UX:** landing com desafio interativo; lição no celular em abas (enunciado / código e testes) com resumo de resultados; gates de visitante com prévia nas abas Praticar, Competir e Progresso; Turmas no menu; caminho numerado; login sem seletor de idioma; 404 com destinos; verificação de certificado com exemplo; vazios que orientam; animações sem quique; mono só para código.
+- **Privacidade:** `/privacidade` reescrita (controlador e encarregado por `NEXT_PUBLIC_LEGAL_*`, bases legais, art. 14, operadores, retenção, direitos) e nova `/termos`; versão `2026-12` pede novo aceite. Relatórios de erro só com opt-in registrado (data + versão).
+- **Segurança/plataforma:** CSP de fonte única (`csp.config.mjs` + `npm run csp:sync`, checada no `prebuild`); CSP estrita opcional com `NEXT_PUBLIC_SANDBOX_ORIGIN`; GitHub pede `public_repo` e só pede `repo` com opt-in; recursos fora do foco atrás de flags (`src/lib/feature-flags.ts`), inglês incluso.
+- **Qualidade:** axe-core no Playwright; `db:types:check` e `content:check` no CI; `max-lines` como aviso; nenhum `exhaustive-deps` desligado; JS inicial menor (lição 617 para 432 KB gzip).
+
 ## 3. Pendências Operacionais Externas & Próximos Passos
 
 > **Nota para a IA:** Os itens abaixo dependem de configuração de infraestrutura externa ou coleta de telemetria em produção — **o código-fonte correspondente já está implementado e testado na `master`**.
@@ -99,7 +109,9 @@
 2. **[Infra Supabase + Vercel — Web Push VAPID]:** Definir `NEXT_PUBLIC_VAPID_PUBLIC_KEY` no ambiente de build Web e os secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` na Edge Function `send-push`.
 3. **[Infra Supabase — Cloudflare TURN (se ainda não ativo no ambiente alvo)]:** Verificar `CLOUDFLARE_TURN_KEY_ID` e `CLOUDFLARE_TURN_KEY_API_TOKEN` para `turn-credentials`.
 4. **[Decisão Baseada em Dados — WebRTC Etapa 2 (SFU LiveKit)]:** Após acumular `>= 20` sessões totais / `>= 10` sessões de grupo em `public.error_events` (`webrtc:call_summary`), rodar as queries de [[call-diagnostics-report]] para decidir entre manter mesh (`keep_mesh`) ou iniciar a Etapa 2 (`evaluate_sfu` para grupos).
-5. **[Higiene Local Git]:** Arquivar/remover worktrees locais antigos já mergeados na `master` quando conveniente.
+5. **[GitHub — validação manual]:** Infra aplicada em produção (OAuth App único com 2 redirect URIs, provider GitHub ativo, 3 secrets, `20261214000001`–`20261214000002`, `github-bridge` publicada). Falta testar com conta real: login, conexão, importação e push.
+6. **[Auditoria v0.1.47 — ações manuais]:** publicar `sandbox-host/` e definir `NEXT_PUBLIC_SANDBOX_ORIGIN` (liga a CSP estrita); definir `NEXT_PUBLIC_LEGAL_CONTROLLER_NAME` e `NEXT_PUBLIC_LEGAL_CONTACT_EMAIL`; revisão jurídica de `/privacidade` e `/termos`; aplicar `20261215000001`; rodar `npm run content:export` e commitar as trilhas; passada logada da seção 7 da auditoria.
+7. **[Higiene Local Git]:** Arquivar/remover worktrees locais antigos já mergeados na `master` quando conveniente.
 
 ---
 
@@ -133,3 +145,14 @@
 - 2026-12-08: release `v0.1.45` (`versionCode 46`). Movimento, sons e vibração; trilha Algoritmos + 25 lições; QoL do chat (rascunhos, arrastar/colar, mensagens salvas, desfazer); moderação com silenciar e auditoria; avisos globais; discussão por lição; congelamento de sequência. Migrações `20261211000001`/`20261211000002` aplicadas.
 - 2026-12-08: release `v0.1.46` (`versionCode 47`). Correções da auditoria B1–B10 (erro na primeira abertura, barra piscando, admin e chat no celular, i18n parcial) e +7 lições de HTML/CSS e TypeScript avançado.
 - 2026-12-08: release `v0.1.47` (`versionCode 48`). Mídia de perfil até 3 MB; GIF reduzido e regravado no aparelho; limpeza diária de arquivos sem dono (`storage-cleanup`); badges com cache de 1 ano.
+- 2026-12-08 (branch `fix/audit-v0.1.47`): auditoria v0.1.47.
+  - Antifraude das lições (`20261213000001`): trigger em `exercise_submissions` recusa conclusão com o código inicial e limita 8 conclusões com XP a cada 10 min. A correção segue no cliente; prova real exige rodar os testes no servidor (`code-runner`).
+  - Fundador decidido só por `profiles.role`; o e-mail saiu do bundle e da documentação (continua nas migrações antigas e no histórico do Git).
+  - CSP nos 4 arquivos com valores literais (`next.config.ts`, `vercel.json`, `tauri.conf.json`, `MainActivity.java`): `*.supabase.co` virou `yirtthdqdttxufoxvvml.supabase.co`; `img-src` aceita Giphy e Tenor.
+  - GIF do status só do Giphy ou Tenor (`20261213000002`, `status-gif.ts`); URLs fora da lista são apagadas.
+  - Toques de chamada com limite no banco (`20261213000003`, `consume_voice_call_push_slot`).
+  - Home com trilhas reais, inglês marcado como beta, `robots.txt` e `sitemap.xml`, health com `scope: "static"`, cores e `uppercase` trocados por tokens.
+  - Aplicado em produção em 2026-12-08: as 3 migrações via `scripts/apply-migrations.mjs` (73/73), `send-push` v33 (`--no-verify-jwt`). Trigger e RPC testados numa transação desfeita. O trigger ignora lições sem testes (2 lições Python têm código inicial igual à solução).
+  - Auth em produção: `minimum_password_length = 8` (igual ao cliente) e `secure_password_change = true`. `enable_confirmations` já era `true` em produção; o `false` do `config.toml` vale só para o ambiente local.
+  - Pyodide hospedado no próprio domínio só na web (`scripts/copy-pyodide.mjs` como `postbuild`, ligado por `VERCEL=1` ou `CODIT_SELF_HOST_PYODIDE=1`), com o CDN como reserva. Testado num navegador real com o jsdelivr bloqueado. Tradução completa e divisão dos componentes grandes ficaram para depois, por decisão do usuário.
+- 2026-12-09: release `v0.1.48` (`versionCode 49`). Auditoria v0.1.47 completa (PR #29): UX da lição no celular, privacidade/termos 2026-12, opt-in de telemetria, axe-core, CSP de fonte única, JS inicial menor e conteúdo em `content/`.

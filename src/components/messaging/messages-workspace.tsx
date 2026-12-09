@@ -88,7 +88,6 @@ import {
   listConversationMessages,
   listUserConversations,
   markConversationRead,
-  MessagingServiceError,
   renameGroupConversation,
   sendConversationMessage,
   type ChatMessageItem,
@@ -182,8 +181,6 @@ export function MessagesWorkspace() {
   const seenConversationIdsRef = useRef<Set<string>>(new Set());
 
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
-  const [migrationMissing, setMigrationMissing] = useState(false);
-  const [permissionGrantMissing, setPermissionGrantMissing] = useState(false);
 
   useEffect(() => {
     conversationsRef.current = conversations;
@@ -227,15 +224,7 @@ export function MessagesWorkspace() {
       setConversations(conversationsData);
       setFriends(friendshipsBundle.friends);
       setWorkspaceError(null);
-      setMigrationMissing(false);
-      setPermissionGrantMissing(false);
     } catch (error) {
-      if (error instanceof MessagingServiceError) {
-        setPermissionGrantMissing(error.isPermissionGrantMissing);
-        setMigrationMissing(
-          error.isMigrationMissing && !error.isPermissionGrantMissing,
-        );
-      }
       setWorkspaceError(
         error instanceof Error
           ? error.message
@@ -1082,27 +1071,7 @@ export function MessagesWorkspace() {
 
   return (
     <main className="codit-messages-viewport flex w-full flex-col overflow-hidden px-0 py-0">
-      {(permissionGrantMissing || migrationMissing) && (
-        <div
-          role="alert"
-          className="mx-3 my-2 space-y-1 rounded-lg border border-[var(--accent-primary)]/45 bg-[var(--accent-soft)] p-3.5 text-xs text-foreground sm:mx-0"
-        >
-          <p className="font-bold">
-            {permissionGrantMissing
-              ? "Permissões SQL pendentes no Supabase (código 42501)"
-              : "Migração do sistema de mensagens pendente no Supabase"}
-          </p>
-          <p className="text-muted">
-            Execute{" "}
-            <code className="font-mono text-foreground">
-              supabase/migrations/20261124000002_add_embedded_messaging.sql
-            </code>{" "}
-            no SQL Editor do Supabase e atualize a página.
-          </p>
-        </div>
-      )}
-
-      {workspaceError && !migrationMissing && !permissionGrantMissing ? (
+      {workspaceError ? (
         <div
           role="alert"
           className="mx-3 my-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2.5 text-xs font-medium text-foreground sm:mx-0"

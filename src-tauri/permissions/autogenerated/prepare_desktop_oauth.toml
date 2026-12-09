@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-prepare-desktop-oauth"
+description = "Enables the prepare_desktop_oauth command without any pre-configured scope."
+commands.allow = ["prepare_desktop_oauth"]
+
+[[permission]]
+identifier = "deny-prepare-desktop-oauth"
+description = "Denies the prepare_desktop_oauth command without any pre-configured scope."
+commands.deny = ["prepare_desktop_oauth"]

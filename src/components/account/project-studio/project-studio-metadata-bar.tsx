@@ -11,7 +11,7 @@ import {
 } from "@/modules/sandbox/language-catalog";
 import { VISIBILITY_OPTIONS } from "@/components/account/project-studio/project-studio-types";
 
-interface ProjectStudioMetadataBarProps {
+export interface ProjectStudioMetadataBarProps {
   title: string;
   description: string;
   language: SandboxLanguage;
@@ -134,7 +134,7 @@ export function ProjectStudioMetadataBar({
             type="button"
             onClick={onToggleOptionalDetails}
             aria-expanded={showOptionalDetails}
-            className={`inline-flex min-h-9 items-center justify-center rounded-md border px-3 py-1.5 font-mono text-xs transition-colors ${
+            className={`inline-flex min-h-9 items-center justify-center rounded-md border px-3 py-1.5 text-xs transition-colors ${
               showOptionalDetails
                 ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
@@ -155,7 +155,7 @@ export function ProjectStudioMetadataBar({
             <div className="space-y-1">
               <label
                 htmlFor="codit-studio-description"
-                className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
                 Descrição curta
               </label>
@@ -173,7 +173,7 @@ export function ProjectStudioMetadataBar({
             <div className="space-y-1">
               <label
                 htmlFor="codit-studio-tag-input"
-                className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
                 Tags ({tags.length}/6)
               </label>
@@ -224,7 +224,7 @@ export function ProjectStudioMetadataBar({
             <div className="space-y-1">
               <label
                 htmlFor="codit-studio-repo"
-                className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
                 Repositório GitHub
               </label>
@@ -241,7 +241,7 @@ export function ProjectStudioMetadataBar({
             <div className="space-y-1">
               <label
                 htmlFor="codit-studio-live"
-                className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
+                className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
                 Demo / deploy
               </label>
@@ -292,7 +292,7 @@ export function ProjectStudioMetadataBar({
               <button
                 type="button"
                 onClick={onRequestTemplate}
-                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
                 Restaurar modelo ({metaFileName})
               </button>
