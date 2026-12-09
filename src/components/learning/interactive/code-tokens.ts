@@ -67,7 +67,7 @@ export function tokenizeCodeLine(line: string, language: string): CodeToken[] {
 function tokenizeHtml(line: string): CodeToken[] {
   const tokens: CodeToken[] = [];
   let last = 0;
-  for (const match of line.matchAll(/(<!--.*?-->)|(<\/?[a-zA-Z][^>]*>?)|("[^"]*")/g)) {
+  for (const match of line.matchAll(/(<!--.*?--!?>)|(<\/?[a-zA-Z][^>]*>?)|("[^"]*")/g)) {
     const start = match.index ?? 0;
     if (start > last) tokens.push({ text: line.slice(last, start), kind: "plain" });
     tokens.push({
