@@ -93,3 +93,4 @@ release-out/
 .agents/
 .codex/
 scripts/db-types/database.generated.ts
+public/pyodide/
