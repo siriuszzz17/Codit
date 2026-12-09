@@ -111,7 +111,7 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
         />
         <div className="relative space-y-8 text-center">
           <div className="space-y-2">
-            <p className="font-mono text-xs tracking-[0.04em] text-[var(--text-secondary)]">
+            <p className="text-xs text-[var(--text-secondary)]">
               Codit · Certificado de conclusão
             </p>
             <p className="text-sm text-[var(--text-secondary)]">Certificamos que</p>
@@ -190,6 +190,39 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
   );
 }
 
+/** Exemplo ilustrativo do resultado, para quem chega sem código (UX-16). */
+function CertificatePreview() {
+  return (
+    <section aria-labelledby="certificate-preview-title" className="space-y-3">
+      <h2
+        id="certificate-preview-title"
+        className="text-sm font-semibold text-[var(--text-primary)]"
+      >
+        Como aparece um certificado verificado
+      </h2>
+      <div
+        aria-hidden="true"
+        className="select-none rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-8 text-center opacity-80"
+      >
+        <p className="text-xs text-[var(--text-secondary)]">Codit · Certificado de conclusão</p>
+        <p className="mt-3 font-display text-2xl font-semibold text-[var(--text-primary)]">
+          Nome de quem concluiu
+        </p>
+        <p className="mx-auto mt-3 max-w-[40ch] text-sm text-[var(--text-secondary)]">
+          concluiu a trilha Fundamentos de JavaScript, resolvendo 12 desafios práticos com
+          correção automática.
+        </p>
+        <p className="mt-4 font-mono text-xs tracking-[0.06em] text-[var(--text-secondary)]">
+          CDT-1A2B-3C4D-5E6F
+        </p>
+        <p className="mt-3 inline-flex rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2.5 py-1 text-xs font-medium text-[var(--status-success)]">
+          Autêntico: registrado no Codit
+        </p>
+      </div>
+    </section>
+  );
+}
+
 /** Página pública de verificação de certificados (`/certificado?codigo=`). */
 export function CertificateVerifier() {
   const searchParams = useSearchParams();
@@ -258,8 +291,14 @@ export function CertificateVerifier() {
             </p>
           ) : null}
           <CodeLookup key={rawCode} initial={rawCode} />
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+            Quem concluiu a trilha encontra o código no fim do caminho da trilha, no botão do
+            certificado. O link compartilhado já abre esta página com o código preenchido.
+          </p>
         </section>
       )}
+
+      {state.phase !== "found" ? <CertificatePreview /> : null}
     </main>
   );
 }
