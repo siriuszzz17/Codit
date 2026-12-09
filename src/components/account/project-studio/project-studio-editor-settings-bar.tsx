@@ -115,7 +115,7 @@ export function ProjectStudioEditorSettingsBar({
       <button
         type="button"
         onClick={onClose}
-        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
       >
         Ocultar
       </button>

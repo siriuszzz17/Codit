@@ -134,7 +134,7 @@ export function ProjectStudioMetadataBar({
             type="button"
             onClick={onToggleOptionalDetails}
             aria-expanded={showOptionalDetails}
-            className={`inline-flex min-h-9 items-center justify-center rounded-md border px-3 py-1.5 font-mono text-xs transition-colors ${
+            className={`inline-flex min-h-9 items-center justify-center rounded-md border px-3 py-1.5 text-xs transition-colors ${
               showOptionalDetails
                 ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
@@ -292,7 +292,7 @@ export function ProjectStudioMetadataBar({
               <button
                 type="button"
                 onClick={onRequestTemplate}
-                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
                 Restaurar modelo ({metaFileName})
               </button>

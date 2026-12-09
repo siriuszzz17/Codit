@@ -168,7 +168,7 @@ export function FirstStepsCard({
 
             <Link
               href={step.href}
-              className="inline-flex min-h-8 w-fit items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+              className="inline-flex min-h-8 w-fit items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
             >
               {step.cta}
             </Link>

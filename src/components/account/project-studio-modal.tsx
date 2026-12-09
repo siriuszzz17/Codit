@@ -1448,7 +1448,7 @@ export function ProjectStudioModal({
                 type="button"
                 onClick={handleToggleHistory}
                 aria-expanded={historyOpen}
-                className={`inline-flex min-h-8 items-center justify-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                className={`inline-flex min-h-8 items-center justify-center rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   historyOpen
                     ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"

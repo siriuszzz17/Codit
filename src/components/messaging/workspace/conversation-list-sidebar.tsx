@@ -228,7 +228,7 @@ export function ConversationListSidebar({
               onClick={() => emitOpenFriendshipsDrawer("find")}
               className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground hover:opacity-90"
             >
-              Buscar @
+              Buscar
             </button>
           </div>
         ) : (

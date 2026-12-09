@@ -665,7 +665,7 @@ export function TracksOverview() {
                     </div>
                     <Link
                       href="/comunidade"
-                      className="font-mono text-xs text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
+                      className="text-xs text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
                     >
                       Gerenciar amigos
                     </Link>

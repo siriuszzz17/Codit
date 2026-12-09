@@ -67,7 +67,7 @@ export function ProjectStudioVersionsDrawer({
             <button
               type="button"
               onClick={onCancelCompare}
-              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
               Voltar à lista
             </button>
@@ -84,7 +84,7 @@ export function ProjectStudioVersionsDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             Ocultar
           </button>
@@ -203,7 +203,7 @@ export function ProjectStudioVersionsDrawer({
               <button
                 type="button"
                 onClick={onCancelCompare}
-                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
               >
                 Cancelar
               </button>

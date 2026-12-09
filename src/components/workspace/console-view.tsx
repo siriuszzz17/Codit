@@ -54,7 +54,7 @@ export function ConsoleList({
           <button
             type="button"
             onClick={onClear}
-            className="font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+            className="text-[11px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
           >
             Limpar
           </button>

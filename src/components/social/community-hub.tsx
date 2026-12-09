@@ -566,7 +566,7 @@ export function CommunityHub() {
                     incomingCount > 0 ? "requests" : "friends",
                   )
                 }
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
               >
                 <span>Amigos ({friendshipsBundle.friends.length})</span>
                 {incomingCount > 0 ? (
@@ -597,7 +597,7 @@ export function CommunityHub() {
             <button
               type="button"
               onClick={() => setActiveTab("feed")}
-              className={`min-h-8 flex-1 rounded-md px-3 py-1 font-mono text-xs font-medium transition-colors sm:flex-initial ${
+              className={`min-h-8 flex-1 rounded-md px-3 py-1 text-xs font-medium transition-colors sm:flex-initial ${
                 activeTab === "feed"
                   ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -608,7 +608,7 @@ export function CommunityHub() {
             <button
               type="button"
               onClick={() => setActiveTab("people")}
-              className={`min-h-8 flex-1 rounded-md px-3 py-1 font-mono text-xs font-medium transition-colors sm:flex-initial ${
+              className={`min-h-8 flex-1 rounded-md px-3 py-1 text-xs font-medium transition-colors sm:flex-initial ${
                 activeTab === "people"
                   ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -636,9 +636,9 @@ export function CommunityHub() {
             <button
               type="submit"
               disabled={!isConfigured || !isOnline}
-              className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Buscar @
+              Buscar
             </button>
             {searchInput ? (
               <button
@@ -647,7 +647,7 @@ export function CommunityHub() {
                   setSearchInput("");
                   void runPeopleSearch("");
                 }}
-                className="inline-flex min-h-9 items-center justify-center rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                className="inline-flex min-h-9 items-center justify-center rounded-md px-2.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
                 Limpar
               </button>
@@ -692,7 +692,7 @@ export function CommunityHub() {
                 void runPeopleSearch(searchInput);
               }}
               disabled={!isConfigured || !isOnline}
-              className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
+              className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
             >
               Tentar novamente
             </button>
@@ -1067,7 +1067,7 @@ export function CommunityHub() {
                     <div className="flex shrink-0 flex-wrap items-center gap-2 pl-12 sm:pl-0">
                       <Link
                         href={profileHref}
-                        className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                        className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
                       >
                         Ver perfil
                       </Link>

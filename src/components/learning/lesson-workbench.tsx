@@ -494,7 +494,7 @@ export function LessonWorkbench() {
       {/* Navegação superior da lição */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
         <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-secondary)]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
             <Link
               href="/trilhas"
               className="font-medium text-[var(--accent-primary)] hover:underline"
@@ -515,7 +515,7 @@ export function LessonWorkbench() {
           {bundle.previousLessonSlug ? (
             <Link
               href={`/trilhas/licao?slug=${encodeURIComponent(bundle.previousLessonSlug)}`}
-              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
             >
               {t("lesson.previous")}
             </Link>
@@ -523,7 +523,7 @@ export function LessonWorkbench() {
           {bundle.nextLessonSlug ? (
             <Link
               href={`/trilhas/licao?slug=${encodeURIComponent(bundle.nextLessonSlug)}`}
-              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
             >
               {t("lesson.nextLesson")}
             </Link>
@@ -583,7 +583,7 @@ export function LessonWorkbench() {
                 >
                   {t("lesson.section.goal")}
                 </h2>
-                <div className="flex items-center gap-2 font-mono text-[11px]">
+                <div className="flex items-center gap-2 text-[11px]">
                   <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-medium text-[var(--text-primary)]">
                     {languageMeta.label}
                   </span>
@@ -661,13 +661,13 @@ export function LessonWorkbench() {
                   >
                     {t("lesson.section.cases")}
                   </h2>
-                  <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                  <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
                     {totalCases}
                   </span>
                 </div>
                 {runSummary ? (
                   <span
-                    className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                       runSummary.passed
                         ? "border-[var(--status-success)]/35 bg-[var(--status-success)]/10 text-[var(--status-success)]"
                         : "border-[var(--status-error)]/35 bg-[var(--status-error)]/10 text-[var(--status-error)]"
@@ -680,7 +680,7 @@ export function LessonWorkbench() {
                     {runSummary.executionMs}ms
                   </span>
                 ) : (
-                  <span className="font-mono text-xs text-[var(--text-muted)]">
+                  <span className="text-xs text-[var(--text-muted)]">
                     {t("lesson.section.awaiting")}
                   </span>
                 )}
@@ -704,7 +704,7 @@ export function LessonWorkbench() {
                   role="status"
                   className="space-y-1.5 rounded-lg border border-[var(--accent-primary)]/35 bg-[var(--accent-soft)] p-3 text-xs"
                 >
-                  <div className="flex items-center justify-between gap-2 font-mono text-xs text-[var(--text-primary)]">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-primary)]">
                     <span>{pyodideProgress.label}</span>
                     <span className="text-[var(--accent-primary)]">
                       {pyodideProgress.percent}%
@@ -759,7 +759,7 @@ export function LessonWorkbench() {
                       </span>
                       <span
                         style={res ? { animationDelay: revealDelay } : undefined}
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${res ? "codit-pop" : ""} ${
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${res ? "codit-pop" : ""} ${
                           !res
                             ? "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
                             : res.passed

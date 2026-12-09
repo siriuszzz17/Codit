@@ -392,7 +392,7 @@ export function ProjectViewerModal({
             type="button"
             onClick={onClose}
             aria-label="Fechar visualização do projeto"
-            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
           >
             Fechar
           </button>
@@ -479,7 +479,7 @@ export function ProjectViewerModal({
               <Link
                 href="/projetos"
                 onClick={onClose}
-                className="font-mono text-xs font-medium text-[var(--accent-primary)] underline"
+                className="text-xs font-medium text-[var(--accent-primary)] underline"
               >
                 Abrir em Meus Projetos
               </Link>
@@ -594,7 +594,7 @@ export function ProjectViewerModal({
                       !isOnline ||
                       commentInput.trim().length === 0
                     }
-                    className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submittingComment ? "Publicando..." : "Comentar"}
                   </button>

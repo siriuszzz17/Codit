@@ -887,7 +887,7 @@ export function ProjectStudioEditorPane({
                 type="button"
                 onClick={onToggleOctopyDock}
                 aria-label="Recolher painel do Octopy"
-                className="rounded px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                className="rounded px-1.5 py-0.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
                 ✕
               </button>
