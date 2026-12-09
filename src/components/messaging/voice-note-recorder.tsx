@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { emitProblemToast } from "@/lib/app-toast";
 import { createProblemDetails } from "@/lib/problem-details";
 import {
@@ -142,15 +142,19 @@ export function VoiceNoteRecorder({
     await launchRecording();
   };
 
+  // Grava ao abrir; o efeito roda só na montagem.
+  const startRecordingOnMount = useEffectEvent((isCancelled: () => boolean) =>
+    launchRecording(isCancelled),
+  );
+
   useEffect(() => {
     let unmounted = false;
-    void Promise.resolve().then(() => launchRecording(() => unmounted));
+    void Promise.resolve().then(() => startRecordingOnMount(() => unmounted));
     return () => {
       unmounted = true;
       activeRef.current?.cancel();
       activeRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

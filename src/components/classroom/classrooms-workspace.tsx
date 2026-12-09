@@ -121,7 +121,7 @@ export function ClassroomsWorkspace() {
   }, [toastTitle]);
 
   const loadDetail = useCallback(
-    async (classroom: ClassroomSummary) => {
+    async (classroom: Pick<ClassroomSummary, "id" | "role">) => {
       const client = getSupabaseClient();
       if (!client) return;
       try {
@@ -158,13 +158,17 @@ export function ClassroomsWorkspace() {
     return () => window.clearTimeout(timer);
   }, [userId, loadClassrooms]);
 
+  // Recarrega ao trocar de turma, não a cada atualização da lista.
+  const detailId = selected?.id ?? null;
+  const selectedRole = selected?.role ?? null;
   useEffect(() => {
-    if (!selected) return;
-    const timer = window.setTimeout(() => void loadDetail(selected), 0);
+    if (!detailId || !selectedRole) return;
+    const timer = window.setTimeout(
+      () => void loadDetail({ id: detailId, role: selectedRole }),
+      0,
+    );
     return () => window.clearTimeout(timer);
-    // Recarrega ao trocar de turma, não a cada atualização da lista.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected?.id, loadDetail]);
+  }, [detailId, selectedRole, loadDetail]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);

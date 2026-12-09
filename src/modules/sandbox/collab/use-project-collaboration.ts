@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
 import { Awareness } from "y-protocols/awareness";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -110,6 +110,10 @@ export function useProjectCollaboration({
       : ["file:main"];
   }, [fileKeysSignature, isMultiFile]);
 
+  // A aba ativa entra só na conexão; depois o efeito dedicado abaixo a sincroniza
+  // sem reconectar o canal.
+  const readActiveTab = useEffectEvent(() => activeTab);
+
   useEffect(() => {
     if (!enabled || !projectId || !userId) {
       return;
@@ -165,7 +169,7 @@ export function useProjectCollaboration({
         username: username || "colega",
         displayName: displayName || username || "Estudante",
         color: pickCollabUserColor(userId),
-        activeTab,
+        activeTab: readActiveTab(),
         isOwner,
       },
       initialSeedValues: seedMap,
@@ -208,8 +212,6 @@ export function useProjectCollaboration({
       setPeers([]);
       setStatus("idle");
     };
-    // activeTab é sincronizado via efeito dedicado abaixo para não reconectar o canal
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayName, enabled, fileKeys, isOwner, projectId, userId, username]);
 
   useEffect(() => {

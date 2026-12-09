@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   CallButton,
   callButtonClass,
@@ -60,6 +60,11 @@ function RemoteAudioPlayer({
     }
   }, [prefs.outputDeviceId]);
 
+  // deafened e volume mudam pelo efeito acima via boostGainRef; aqui só o valor inicial.
+  const readInitialGain = useEffectEvent(() =>
+    deafened ? 0 : voicePrefsStore.read().outputVolume / 100,
+  );
+
   useEffect(() => {
     if (!boosted || typeof AudioContext === "undefined") {
       return;
@@ -71,7 +76,7 @@ function RemoteAudioPlayer({
       void context.setSinkId(prefs.outputDeviceId).catch(() => undefined);
     }
     const gain = context.createGain();
-    gain.gain.value = deafened ? 0 : voicePrefsStore.read().outputVolume / 100;
+    gain.gain.value = readInitialGain();
     context.createMediaStreamSource(stream).connect(gain);
     gain.connect(context.destination);
     void context.resume().catch(() => undefined);
@@ -81,8 +86,6 @@ function RemoteAudioPlayer({
       boostGainRef.current = null;
       void context.close().catch(() => undefined);
     };
-    // deafened e volume são atualizados pelo efeito acima via boostGainRef.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stream, boosted, prefs.outputDeviceId]);
 
   return (
