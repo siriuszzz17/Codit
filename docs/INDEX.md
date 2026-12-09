@@ -52,7 +52,7 @@ TCC-Codit/
 │   └── lib/                                     # Utilitários transversais, RFC 9457, ponte Android, updaters, telemetria e supabase/*
 ├── supabase/
 │   ├── config.toml
-│   ├── migrations/                              # migrações SQL sequenciais (só schema; conteúdo em content/)
+│   ├── migrations/                              # migrações SQL sequenciais (só schema; conteúdo em content/, guia em content/GUIA-DE-AUTORIA.md)
 │   └── functions/                               # Edge Functions Deno: send-push, lesson-ai-tutor, code-runner, turn-credentials, ai-gateway, storage-cleanup, github-bridge (+ sidecar/ na raiz)
 ├── android/app/src/main/                        # AndroidManifest.xml + java/com/codit/app/* (9 classes Java) + res/xml/network_security_config.xml
 ├── src-tauri/                                   # Desktop Tauri v2 (`com.codit.app`): tauri.conf.json, src/{main,lib,oauth}.rs
