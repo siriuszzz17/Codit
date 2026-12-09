@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { expectNoSeriousA11yViolations } from "./helpers/axe";
 import {
   cleanupUsersByIds,
   createServiceRoleClient,
@@ -157,6 +158,7 @@ test.describe("Autenticação, exportação LGPD e exclusão de conta", () => {
       await page.reload();
       await expect(page.getByTestId("privacy-consent-dialog")).toHaveCount(0);
       await expect(page.getByTestId("privacy-consent-history")).toBeVisible();
+      await expectNoSeriousA11yViolations(page);
 
       const { data: rowsAfterFirst } = await admin
         .from("privacy_consents")

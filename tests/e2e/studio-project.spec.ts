@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNoSeriousA11yViolations } from "./helpers/axe";
 import {
   cleanupUsersByIds,
   createServiceRoleClient,
@@ -35,6 +36,7 @@ test.describe("Estúdio de Projetos", () => {
       await expect(page.getByText(projectTitle).first()).toBeVisible({
         timeout: 20_000,
       });
+      await expectNoSeriousA11yViolations(page);
 
       // Recarrega para confirmar persistência no PostgreSQL local
       await page.reload();

@@ -425,7 +425,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
-            aria-label="Abrir paleta de comandos (Ctrl+K)"
+            aria-keyshortcuts="Control+K"
             className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong,var(--border-subtle))] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <span className="flex min-w-0 items-center gap-2">

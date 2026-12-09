@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNoSeriousA11yViolations } from "./helpers/axe";
 import {
   cleanupUsersByIds,
   createServiceRoleClient,
@@ -48,6 +49,7 @@ test.describe("Trilhas práticas: execução de lições JS e Python", () => {
       await expect(
         page.getByText("Desafio concluído com sucesso!"),
       ).toBeVisible({ timeout: 25_000 });
+      await expectNoSeriousA11yViolations(page);
 
       // 2. Lição Python (Pyodide WebAssembly Worker)
       await page.goto("/trilhas/licao?slug=python-listas-e-medias");

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNoSeriousA11yViolations } from "./helpers/axe";
 import {
   cleanupUsersByIds,
   createServiceRoleClient,
@@ -101,6 +102,7 @@ test.describe("Personalização completa do perfil (Épico 2)", () => {
         () => document.documentElement.scrollWidth > window.innerWidth + 1,
       );
       expect(hasOverflow).toBe(false);
+      await expectNoSeriousA11yViolations(page);
     } finally {
       await context.close();
       await cleanupUsersByIds(admin, createdIds);

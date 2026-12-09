@@ -98,7 +98,12 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection id="finalidades" number={3} title="Para que usamos e com qual base legal">
-        <div className="overflow-x-auto">
+        <div
+          className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+          tabIndex={0}
+          role="region"
+          aria-label="Tabela de finalidades e bases legais"
+        >
           <table className="w-full min-w-[32rem] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border-strong)] text-[var(--text-primary)]">
