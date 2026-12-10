@@ -189,7 +189,11 @@ export function parseLessonInteraction(contentMd: string | null | undefined): Le
 /** Remove o bloco de configuração do texto mostrado ao aluno (e enviado ao tutor). */
 export function stripLessonInteraction(contentMd: string): string {
   const normalized = contentMd.replace(/\r\n/g, "\n");
-  return normalized.replace(new RegExp(FENCE_PATTERN.source, "gm"), "").replace(/\n{3,}/g, "\n\n").trim();
+  return normalized
+    .replace(new RegExp(FENCE_PATTERN.source, "gm"), "")
+    .replace(/```codit-explainer[^\n]*\n[\s\S]*?\n?```/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 // ---------- Blocos ----------

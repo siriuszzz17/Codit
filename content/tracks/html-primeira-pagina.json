@@ -819,5 +819,62 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Qual elemento marca o título principal do conteúdo da página?",
+      "options": [
+        "<title>",
+        "<strong>",
+        "<head>",
+        "<h1>"
+      ],
+      "answer": 3,
+      "explanation": "`<h1>` é o título que aparece na página. `<title>` é o nome que aparece na aba do navegador."
+    },
+    {
+      "prompt": "Para que serve o atributo `alt` de uma imagem?",
+      "options": [
+        "Descrever a imagem para quem usa leitor de tela ou quando ela não carrega",
+        "Abrir a imagem em outra aba",
+        "Mudar o tamanho da imagem",
+        "Fazer a imagem carregar mais rápido"
+      ],
+      "answer": 0,
+      "explanation": "O `alt` é o texto que substitui a imagem. Em imagens só decorativas, use `alt=\"\"`."
+    },
+    {
+      "prompt": "Como ligar um rótulo ao campo `<input id=\"email\">`?",
+      "options": [
+        "<label id=\"email\">E-mail</label>",
+        "<label for=\"email\">E-mail</label>",
+        "<span for=\"email\">E-mail</span>",
+        "<label name=\"email\">E-mail</label>"
+      ],
+      "answer": 1,
+      "explanation": "O `for` do label aponta para o `id` do campo. Assim, clicar no texto foca o campo e o leitor de tela lê o rótulo."
+    },
+    {
+      "prompt": "Numa tabela, qual atributo faz uma célula ocupar duas colunas?",
+      "options": [
+        "rowspan=\"2\"",
+        "width=\"2\"",
+        "colspan=\"2\"",
+        "span=\"2\""
+      ],
+      "answer": 2,
+      "explanation": "`colspan` junta colunas e `rowspan` junta linhas."
+    },
+    {
+      "prompt": "Qual dupla de elementos cria uma área que abre e fecha sem nenhum JavaScript?",
+      "options": [
+        "<dl> e <dt>",
+        "<section> e <h2>",
+        "<div> e <span>",
+        "<details> e <summary>"
+      ],
+      "answer": 3,
+      "explanation": "O `<summary>` vira o botão e o resto do `<details>` aparece quando ele é aberto."
+    }
   ]
 }

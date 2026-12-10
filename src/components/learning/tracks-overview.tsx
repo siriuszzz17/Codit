@@ -56,6 +56,12 @@ import {
   type DailyChallengeBundle,
 } from "@/modules/learning/review-service";
 import { formatNextReviewLabel } from "@/modules/learning/spaced-repetition";
+import {
+  buildGuestUnlockMap,
+  fetchTrackUnlockMap,
+  sortTutorialFirst,
+  type TrackUnlockMap,
+} from "@/modules/learning/track-unlock";
 
 type LearningTab = "path" | "practice" | "compete" | "progress";
 
@@ -154,6 +160,7 @@ export function TracksOverview() {
   } = useAuth();
   const { locale, t } = useI18n();
   const [tracks, setTracks] = useState<TrackWithLessonsAndProgress[]>([]);
+  const [unlockMap, setUnlockMap] = useState<TrackUnlockMap | null>(null);
   const [friendsRanking, setFriendsRanking] = useState<
     FriendsWeeklyXpRankingRow[]
   >([]);
@@ -210,15 +217,20 @@ export function TracksOverview() {
           rankingData,
           reviewsData,
           dailyChallengeData,
+          unlockData,
         ] = await Promise.all([
           listPublishedTracksWithProgress(userId, client),
           userId ? getLearningAnalyticsSummary(client) : Promise.resolve(null),
           userId ? getFriendsWeeklyXpRanking(client) : Promise.resolve([]),
           userId ? listUserLessonReviews(userId, client) : Promise.resolve([]),
           userId ? getDailyChallenge(client) : Promise.resolve(null),
+          userId ? fetchTrackUnlockMap(client) : Promise.resolve(null),
         ]);
         if (cancelled) return;
-        setTracks(result);
+        setTracks(sortTutorialFirst(result));
+        setUnlockMap(
+          userId ? unlockData : buildGuestUnlockMap(result.map((item) => item.track)),
+        );
         setAnalytics(analyticsData);
         setFriendsRanking(rankingData);
         setReviews(reviewsData);
@@ -462,6 +474,7 @@ export function TracksOverview() {
               <LearningPath
                 tracks={tracks}
                 isSignedIn={Boolean(user)}
+                unlockMap={unlockMap}
                 preferredTrackId={continueTarget?.track.id ?? null}
               />
             )}

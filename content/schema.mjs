@@ -87,6 +87,102 @@ export const contentInteractionSchema = z
     }
   });
 
+// Explicação animada (trilha tutorial): bloco ```codit-explainer dentro de content_md.
+// Espelha src/modules/learning/lesson-explainer.ts.
+const EXPLAINER_PATTERN = /```codit-explainer[^\n]*\n([\s\S]*?)\n?```/m;
+
+const explainerValueSchema = z.lazy(() =>
+  z.union([
+    z.object({ t: z.enum(["int", "float"]), v: z.number() }),
+    z.object({ t: z.literal("str"), v: z.string().max(400) }),
+    z.object({ t: z.literal("bool"), v: z.boolean() }),
+    z.object({ t: z.literal("none") }),
+    z.object({ t: z.enum(["fn", "cls"]), v: z.string().max(60) }),
+    z.object({ t: z.literal("list"), v: z.array(explainerValueSchema).max(24) }),
+    z.object({ t: z.literal("dict"), v: z.array(z.tuple([z.string().max(60), explainerValueSchema])).max(16) }),
+    z.object({ t: z.literal("obj"), cls: z.string().max(60), v: z.array(z.tuple([z.string().max(60), explainerValueSchema])).max(16) }),
+  ]),
+);
+
+const explainerScenarioSchema = z
+  .object({
+    label: z.string().min(1).max(40),
+    code: z.string().min(1).max(2000),
+    steps: z
+      .array(
+        z.object({
+          l: z.number().int().min(1),
+          f: z.array(z.object({
+            name: z.string().min(1).max(60),
+            vars: z.array(z.tuple([z.string().min(1).max(60), explainerValueSchema])).max(16),
+          })).min(1).max(6),
+          o: z.string().max(400).optional(),
+          k: z.enum(["line", "call", "return"]).default("line"),
+          r: explainerValueSchema.optional(),
+          n: z.string().min(1).max(320),
+        }),
+      )
+      .min(1)
+      .max(80),
+    checkpoint: z
+      .object({
+        step: z.number().int().min(0),
+        question: z.string().min(1).max(200),
+        options: z.array(z.string().min(1).max(80)).min(2).max(4),
+        answer: z.number().int().min(0),
+        explain: z.string().min(1).max(320),
+      })
+      .optional(),
+  })
+  .superRefine((scenario, ctx) => {
+    const lineCount = scenario.code.split("\n").length;
+    scenario.steps.forEach((step, index) => {
+      if (step.l > lineCount) ctx.addIssue({ code: "custom", path: ["steps", index, "l"], message: "linha fora do código" });
+    });
+    const checkpoint = scenario.checkpoint;
+    if (checkpoint && checkpoint.step >= scenario.steps.length) {
+      ctx.addIssue({ code: "custom", path: ["checkpoint", "step"], message: "checkpoint depois do último passo" });
+    }
+    if (checkpoint && checkpoint.answer >= checkpoint.options.length) {
+      ctx.addIssue({ code: "custom", path: ["checkpoint", "answer"], message: "answer fora das opções" });
+    }
+  });
+
+export const contentExplainerSchema = z.object({
+  version: z.literal(1).default(1),
+  intro: z.string().min(1).max(3000),
+  scenarios: z.array(explainerScenarioSchema).min(1).max(4),
+  recap: z.array(z.string().min(1).max(200)).min(1).max(5),
+});
+
+/** Lê o bloco codit-explainer (null se a lição não tiver). Lança se for inválido. */
+export function readExplainer(contentMd) {
+  const match = EXPLAINER_PATTERN.exec(contentMd ?? "");
+  if (!match) return null;
+  return contentExplainerSchema.parse(JSON.parse(match[1]));
+}
+
+// Mini prova do fim da trilha: 5 questões de múltipla escolha (tabela track_exam_questions).
+export const EXAM_SIZE = 5;
+
+export const contentExamQuestionSchema = z
+  .object({
+    prompt: z.string().min(1).max(600),
+    code: z.string().max(1500).optional(),
+    code_language: z.string().min(1).max(20).optional(),
+    options: z.array(z.string().min(1).max(200)).min(2).max(5),
+    answer: z.number().int().min(0),
+    explanation: z.string().min(1).max(800),
+  })
+  .refine((question) => question.answer < question.options.length, {
+    message: "answer fora das opções",
+    path: ["answer"],
+  })
+  .refine((question) => new Set(question.options).size === question.options.length, {
+    message: "opções repetidas",
+    path: ["options"],
+  });
+
 /** Lê o JSON do bloco codit-interaction (null se a lição não tiver). Lança se o JSON for inválido. */
 export function readInteraction(contentMd) {
   const match = FENCE_PATTERN.exec(contentMd ?? "");
@@ -149,6 +245,15 @@ export const contentLessonSchema = z
       });
       return;
     }
+    try {
+      readExplainer(lesson.content_md);
+    } catch (error) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["content_md"],
+        message: `codit-explainer inválido: ${error instanceof Error ? error.message.slice(0, 300) : error}`,
+      });
+    }
     if (!interaction || !lesson.solution_code) return;
     if (interaction.mode === "blocks" && interaction.blocks &&
       !blocksMatchSolution(interaction.blocks.template, interaction.blocks.chips, lesson.solution_code)) {
@@ -173,8 +278,12 @@ export const contentTrackSchema = z
     order_index: z.number().int().min(0).default(0),
     is_published: z.boolean().default(true),
     lessons: z.array(contentLessonSchema),
+    exam: z.array(contentExamQuestionSchema).max(10).default([]),
   })
   .superRefine((track, ctx) => {
+    if (track.exam.length > 0 && track.exam.length !== EXAM_SIZE) {
+      ctx.addIssue({ code: "custom", path: ["exam"], message: `a mini prova tem ${EXAM_SIZE} questões` });
+    }
     const seen = new Set();
     track.lessons.forEach((lesson, index) => {
       if (seen.has(lesson.slug)) {
@@ -188,17 +297,27 @@ export const contentTrackSchema = z
     });
   });
 
-/** Converte uma trilha validada nas linhas de tracks e lessons (order_index pela posição). */
+/** Converte uma trilha validada nas linhas de tracks, lessons e track_exam_questions (ordem pela posição). */
 export function toDatabaseRows(track) {
-  const { lessons, ...trackRow } = track;
+  const { lessons, exam = [], ...trackRow } = track;
   return {
     track: trackRow,
     lessons: lessons.map((lesson, index) => ({ ...lesson, order_index: index + 1 })),
+    exam: exam.map((question, index) => ({
+      position: index + 1,
+      prompt: question.prompt,
+      code: question.code ?? null,
+      code_language: question.code_language ?? null,
+      options: question.options,
+      correct_index: question.answer,
+      explanation: question.explanation,
+      is_published: true,
+    })),
   };
 }
 
 /** Converte linhas do banco no formato de arquivo (para o modo --export). */
-export function fromDatabaseRows(trackRow, lessonRows) {
+export function fromDatabaseRows(trackRow, lessonRows, examRows = []) {
   const pick = (row, keys) => Object.fromEntries(keys.map((key) => [key, row[key]]));
   const trackKeys = ["slug", "title", "description", "category", "level", "difficulty", "language", "estimated_minutes", "order_index", "is_published"];
   const lessonKeys = ["slug", "title", "summary", "content_md", "starter_code", "solution_code", "language", "difficulty", "estimated_minutes", "xp_reward", "hints", "test_cases", "concepts", "assertions_json", "is_published"];
@@ -208,5 +327,15 @@ export function fromDatabaseRows(trackRow, lessonRows) {
     lessons: [...lessonRows]
       .sort((a, b) => a.order_index - b.order_index)
       .map((row) => pick(row, lessonKeys)),
+    exam: [...examRows]
+      .sort((a, b) => a.position - b.position)
+      .map((row) => ({
+        prompt: row.prompt,
+        ...(row.code ? { code: row.code } : {}),
+        ...(row.code_language ? { code_language: row.code_language } : {}),
+        options: row.options,
+        answer: row.correct_index,
+        explanation: row.explanation,
+      })),
   };
 }

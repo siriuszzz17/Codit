@@ -757,5 +757,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "interruptor = True\nfio_inteiro = False\nprint(interruptor and fio_inteiro, interruptor or fio_inteiro)",
+      "options": [
+        "True True",
+        "False True",
+        "False False",
+        "True False"
+      ],
+      "answer": 1,
+      "explanation": "`and` precisa dos dois verdadeiros; `or` precisa de pelo menos um.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "umidade = 30\nprint(umidade < 40 and not umidade < 10)",
+      "options": [
+        "30",
+        "False",
+        "True",
+        "Dá erro"
+      ],
+      "answer": 2,
+      "explanation": "30 < 40 é verdadeiro e `not (30 < 10)` também. True and True dá True.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "pago = 50\ncompra = 37\ntroco = pago - compra\nprint(troco // 10, troco % 10)",
+      "options": [
+        "3 1",
+        "13 0",
+        "1.3 3",
+        "1 3"
+      ],
+      "answer": 3,
+      "explanation": "`//` é a divisão inteira (quantas notas de 10 cabem em 13) e `%` é o resto.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "print(list(range(5, 0, -1)))",
+      "options": [
+        "[5, 4, 3, 2, 1]",
+        "[5, 4, 3, 2, 1, 0]",
+        "[0, 1, 2, 3, 4, 5]",
+        "[]"
+      ],
+      "answer": 0,
+      "explanation": "Com passo -1, o range desce de 5 e para antes do 0.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "senha = 1234\nprint(senha == \"1234\")",
+      "options": [
+        "True",
+        "False",
+        "1234",
+        "Dá erro"
+      ],
+      "answer": 1,
+      "explanation": "Um número nunca é igual a um texto em Python, mesmo com os mesmos dígitos. Converta antes de comparar.",
+      "code_language": "python"
+    }
   ]
 }

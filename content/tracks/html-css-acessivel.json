@@ -844,5 +844,65 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Qual elemento envolve o conteúdo principal e único da página?",
+      "options": [
+        "<section>",
+        "<div id=\"main\">",
+        "<main>",
+        "<body>"
+      ],
+      "answer": 2,
+      "explanation": "`<main>` aparece uma vez por página e permite que o leitor de tela pule direto para o conteúdo."
+    },
+    {
+      "prompt": "Para agrupar botões de rádio sob uma pergunta, de forma acessível, o que usar?",
+      "options": [
+        "<div> com um <h3>",
+        "<ul> com <li>",
+        "<form> dentro de outro <form>",
+        "<fieldset> com <legend>"
+      ],
+      "answer": 3,
+      "explanation": "O `<legend>` vira o nome do grupo e o leitor de tela anuncia a pergunta junto com cada opção."
+    },
+    {
+      "prompt": "Qual regra vence para o link: `#menu a` ou `.menu .link a`?",
+      "options": [
+        "#menu a, porque um id pesa mais que qualquer quantidade de classes",
+        "A que vier por último no arquivo",
+        ".menu .link a, porque tem mais partes",
+        "Nenhuma, dá empate"
+      ],
+      "answer": 0,
+      "explanation": "Na especificidade, ids vêm antes de classes, que vêm antes de elementos. A ordem no arquivo só desempata.",
+      "code_language": "css"
+    },
+    {
+      "prompt": "Qual cor de fundo fica num elemento com a classe `escuro`?",
+      "code": ":root {\n  --fundo: white;\n}\n.escuro {\n  --fundo: black;\n}\n.cartao {\n  background: var(--fundo);\n}\n/* <div class=\"escuro\"><div class=\"cartao\"></div></div> */",
+      "options": [
+        "white",
+        "black",
+        "transparent",
+        "Dá erro"
+      ],
+      "answer": 1,
+      "explanation": "Variáveis CSS são herdadas: o cartão dentro de `.escuro` lê o valor mais próximo, black.",
+      "code_language": "css"
+    },
+    {
+      "prompt": "Num botão que abre e fecha a resposta de uma pergunta frequente, qual atributo informa ao leitor de tela se ela está aberta?",
+      "options": [
+        "aria-label",
+        "aria-hidden",
+        "aria-expanded",
+        "role=\"open\""
+      ],
+      "answer": 2,
+      "explanation": "`aria-expanded=\"true\"` ou `\"false\"` diz o estado; o script atualiza o valor a cada clique."
+    }
   ]
 }

@@ -796,5 +796,69 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Com `box-sizing: content-box`, quantos pixels de largura ocupa este elemento?",
+      "code": ".cartao {\n  width: 200px;\n  padding: 10px;\n  border: 1px solid;\n}",
+      "options": [
+        "200px",
+        "222px",
+        "210px",
+        "220px"
+      ],
+      "answer": 1,
+      "explanation": "No content-box, padding e borda somam por fora da largura: 200 + 10 + 10 + 1 + 1. Com `border-box`, ficaria 200px.",
+      "code_language": "css"
+    },
+    {
+      "prompt": "Qual é a diferença entre `padding` e `margin`?",
+      "options": [
+        "São a mesma coisa",
+        "margin fica dentro da borda",
+        "padding é o espaço de dentro, entre o conteúdo e a borda; margin é o espaço de fora, entre a borda e os vizinhos",
+        "padding só funciona em flexbox"
+      ],
+      "answer": 2,
+      "explanation": "No modelo de caixa: conteúdo, padding, borda e, por fora de tudo, a margin.",
+      "code_language": "css"
+    },
+    {
+      "prompt": "Qual seletor pinta os itens pares de uma lista?",
+      "options": [
+        "li:even",
+        "li:nth(2)",
+        "li:first-child",
+        "li:nth-child(even)"
+      ],
+      "answer": 3,
+      "explanation": "`:nth-child(even)` pega o 2º, 4º, 6º... Também dá para escrever `:nth-child(2n)`.",
+      "code_language": "css"
+    },
+    {
+      "prompt": "Dois elementos posicionados se sobrepõem. Qual propriedade decide quem fica por cima?",
+      "options": [
+        "z-index",
+        "order",
+        "float",
+        "top"
+      ],
+      "answer": 0,
+      "explanation": "Quanto maior o `z-index`, mais na frente o elemento fica (ele vale para elementos posicionados).",
+      "code_language": "css"
+    },
+    {
+      "prompt": "Com o grid abaixo, como colocar um elemento na área `conteudo`?",
+      "code": ".pagina {\n  display: grid;\n  grid-template-areas:\n    \"topo topo\"\n    \"menu conteudo\";\n}",
+      "options": [
+        "area: conteudo",
+        "grid-area: conteudo",
+        "grid-column: conteudo",
+        "place: conteudo"
+      ],
+      "answer": 1,
+      "explanation": "Cada filho entra numa área nomeada com `grid-area`.",
+      "code_language": "css"
+    }
   ]
 }

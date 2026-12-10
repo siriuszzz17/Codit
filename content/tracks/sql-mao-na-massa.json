@@ -824,5 +824,68 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que acontece com `UPDATE bebidas SET preco = preco * 1.1;`, sem WHERE?",
+      "options": [
+        "Só a primeira bebida muda",
+        "Todas as bebidas ficam 10% mais caras",
+        "Dá erro",
+        "Nada muda"
+      ],
+      "answer": 1,
+      "explanation": "Sem WHERE, o UPDATE vale para todas as linhas. Confira o filtro antes de rodar UPDATE e DELETE."
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE reservas (id INTEGER, status TEXT);\nINSERT INTO reservas VALUES (1, 'cancelada'), (2, 'ok'), (3, 'expirada'), (4, 'ok');\nDELETE FROM reservas WHERE status = 'cancelada' OR status = 'expirada';\nSELECT COUNT(*) FROM reservas;",
+      "options": [
+        "4",
+        "0",
+        "2",
+        "1"
+      ],
+      "answer": 2,
+      "explanation": "O DELETE apagou as duas linhas que bateram com o filtro; sobraram as duas reservas ok.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE tarefas (titulo TEXT, feita INTEGER DEFAULT 0);\nINSERT INTO tarefas (titulo) VALUES ('lavar louça');\nSELECT titulo, feita FROM tarefas;",
+      "options": [
+        "lavar louça, NULL",
+        "lavar louça, 1",
+        "Dá erro",
+        "lavar louça, 0"
+      ],
+      "answer": 3,
+      "explanation": "A coluna que não aparece no INSERT recebe o valor DEFAULT.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE inscricoes (email TEXT UNIQUE);\nINSERT OR IGNORE INTO inscricoes VALUES ('a@x.com');\nINSERT OR IGNORE INTO inscricoes VALUES ('a@x.com');\nINSERT OR IGNORE INTO inscricoes VALUES ('b@x.com');\nSELECT COUNT(*) FROM inscricoes;",
+      "options": [
+        "2",
+        "3",
+        "1",
+        "Dá erro"
+      ],
+      "answer": 0,
+      "explanation": "O UNIQUE impede o e-mail repetido, e o OR IGNORE pula essa linha em vez de dar erro.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "A tabela `pedidos` tem `FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE CASCADE`. O que acontece ao apagar um cliente?",
+      "options": [
+        "O DELETE é recusado",
+        "Os pedidos dele também são apagados",
+        "Nada acontece com os pedidos",
+        "Os pedidos ficam com cliente_id NULL"
+      ],
+      "answer": 1,
+      "explanation": "CASCADE propaga a exclusão para as linhas que dependem do cliente. Para virar NULL, seria ON DELETE SET NULL."
+    }
   ]
 }

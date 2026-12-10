@@ -1177,5 +1177,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "def dobrar_resultado(funcao):\n    def nova(*args):\n        return funcao(*args) * 2\n    return nova\n\n@dobrar_resultado\ndef somar(a, b):\n    return a + b\n\nprint(somar(2, 3))",
+      "options": [
+        "5",
+        "Dá erro",
+        "7",
+        "10"
+      ],
+      "answer": 3,
+      "explanation": "O decorador troca `somar` por `nova`, que chama a função original e dobra o resultado.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "def numeros():\n    yield 1\n    yield 2\n\ng = numeros()\nprint(next(g), next(g))",
+      "options": [
+        "1 2",
+        "1 1",
+        "[1, 2]",
+        "2 2"
+      ],
+      "answer": 0,
+      "explanation": "Cada `next` continua o gerador de onde ele parou, até o próximo `yield`.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "class Dinheiro:\n    def __init__(self, centavos):\n        self.centavos = centavos\n\n    def __add__(self, outro):\n        return Dinheiro(self.centavos + outro.centavos)\n\nprint((Dinheiro(150) + Dinheiro(75)).centavos)",
+      "options": [
+        "15075",
+        "225",
+        "Dá erro",
+        "150"
+      ],
+      "answer": 1,
+      "explanation": "O método especial `__add__` define o que o `+` faz entre dois objetos da classe.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "import heapq\nfila = [5, 1, 3]\nheapq.heapify(fila)\nheapq.heappush(fila, 0)\nprint(heapq.heappop(fila), heapq.heappop(fila))",
+      "options": [
+        "5 3",
+        "1 3",
+        "0 1",
+        "0 5"
+      ],
+      "answer": 2,
+      "explanation": "O heap sempre devolve o menor item primeiro, em tempo logarítmico.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "import bisect\nnotas = [3, 5, 8, 9]\nprint(bisect.bisect_left(notas, 7))",
+      "options": [
+        "1",
+        "7",
+        "3",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "`bisect_left` faz uma busca binária e diz em que posição o 7 entraria mantendo a lista ordenada.",
+      "code_language": "python"
+    }
   ]
 }

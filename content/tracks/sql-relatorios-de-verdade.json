@@ -1135,5 +1135,70 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE compras (cliente TEXT, valor INTEGER);\nINSERT INTO compras VALUES ('Ana', 10), ('Ana', 15), ('Rui', 40), ('Lia', 5), ('Lia', 5), ('Lia', 5);\nSELECT cliente FROM compras GROUP BY cliente HAVING COUNT(*) >= 2 ORDER BY cliente;",
+      "options": [
+        "Lia",
+        "Rui",
+        "Ana; Lia; Rui",
+        "Ana; Lia"
+      ],
+      "answer": 3,
+      "explanation": "O HAVING filtra os grupos já formados: só ficam os clientes com 2 compras ou mais.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual é a diferença entre WHERE e HAVING?",
+      "options": [
+        "WHERE filtra as linhas antes de agrupar; HAVING filtra os grupos depois do GROUP BY",
+        "HAVING filtra as linhas antes de agrupar",
+        "São a mesma coisa com nomes diferentes",
+        "WHERE só funciona com JOIN"
+      ],
+      "answer": 0,
+      "explanation": "Por isso uma condição com COUNT ou SUM vai no HAVING: o total só existe depois do agrupamento."
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE vendas (loja TEXT, vendedor TEXT, total INTEGER);\nINSERT INTO vendas VALUES ('A', 'Bia', 50), ('A', 'Leo', 80), ('B', 'Rui', 30), ('B', 'Lia', 60);\nSELECT loja, vendedor FROM (\n  SELECT loja, vendedor,\n         ROW_NUMBER() OVER (PARTITION BY loja ORDER BY total DESC) AS pos\n  FROM vendas\n) WHERE pos = 1 ORDER BY loja;",
+      "options": [
+        "A, Bia; B, Rui",
+        "A, Leo; B, Lia",
+        "A, Leo",
+        "B, Lia"
+      ],
+      "answer": 1,
+      "explanation": "PARTITION BY recomeça a numeração em cada loja; com a ordem decrescente, a posição 1 é o melhor de cada uma.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Ana e Rui fizeram 10 pontos, e Lia fez 8. O que a consulta mostra para a Lia (RANK e DENSE_RANK)?",
+      "code": "CREATE TABLE xadrez (nome TEXT, pontos INTEGER);\nINSERT INTO xadrez VALUES ('Ana', 10), ('Rui', 10), ('Lia', 8);\nSELECT nome,\n       RANK() OVER (ORDER BY pontos DESC),\n       DENSE_RANK() OVER (ORDER BY pontos DESC)\nFROM xadrez ORDER BY pontos, nome LIMIT 1;",
+      "options": [
+        "Lia, 2, 2",
+        "Lia, 3, 3",
+        "Lia, 3, 2",
+        "Lia, 2, 3"
+      ],
+      "answer": 2,
+      "explanation": "Com empate no primeiro lugar, o RANK pula uma posição (1, 1, 3). O DENSE_RANK não pula (1, 1, 2).",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE mesada (dia INTEGER, valor INTEGER);\nINSERT INTO mesada VALUES (1, 20), (2, -5), (3, 10);\nSELECT SUM(valor) OVER (ORDER BY dia) FROM mesada;",
+      "options": [
+        "25; 25; 25",
+        "20; 25; 15",
+        "20; -5; 10",
+        "20; 15; 25"
+      ],
+      "answer": 3,
+      "explanation": "Com ORDER BY dentro do OVER, a soma vai acumulando dia a dia: 20, 20 - 5 e 15 + 10.",
+      "code_language": "sql"
+    }
   ]
 }

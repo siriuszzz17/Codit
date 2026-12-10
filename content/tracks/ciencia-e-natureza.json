@@ -580,5 +580,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "tempo = 3\nvelocidade_som = 340\nprint(tempo * velocidade_som / 1000)",
+      "options": [
+        "1020",
+        "1.02",
+        "102.0",
+        "0.34"
+      ],
+      "answer": 1,
+      "explanation": "3 segundos a 340 m/s dão 1020 metros, divididos por 1000: 1.02 km.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "ano = 1900\nprint(ano % 4 == 0 and (ano % 100 != 0 or ano % 400 == 0))",
+      "options": [
+        "1900",
+        "True",
+        "False",
+        "Dá erro"
+      ],
+      "answer": 2,
+      "explanation": "1900 é múltiplo de 4 e de 100, mas não de 400. Pela regra, não é bissexto.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "bacterias = 10\nhoras = 3\nprint(bacterias * 2 ** horas)",
+      "options": [
+        "60",
+        "16",
+        "1000",
+        "80"
+      ],
+      "answer": 3,
+      "explanation": "A potência vem antes da multiplicação: 2 ** 3 = 8, e 10 * 8 = 80.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "dna = \"ATTG\"\npares = {\"A\": \"T\", \"T\": \"A\", \"C\": \"G\", \"G\": \"C\"}\nprint(\"\".join(pares[base] for base in dna))",
+      "options": [
+        "TAAC",
+        "GTTA",
+        "CAAT",
+        "ATTG"
+      ],
+      "answer": 0,
+      "explanation": "Cada base é trocada pelo par do dicionário, e `join` junta tudo num texto.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "temperaturas = [20, 22, 24, 26]\nprint(sum(temperaturas[-3:]) / 3)",
+      "options": [
+        "23.0",
+        "24.0",
+        "22.0",
+        "26.0"
+      ],
+      "answer": 1,
+      "explanation": "`[-3:]` pega os 3 últimos (22, 24 e 26); a média deles é 24.",
+      "code_language": "python"
+    }
   ]
 }

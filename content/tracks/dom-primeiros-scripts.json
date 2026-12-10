@@ -911,5 +911,68 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Para mostrar na página um texto digitado pelo usuário, por que usar `textContent` e não `innerHTML`?",
+      "options": [
+        "Porque innerHTML não existe nos navegadores novos",
+        "Porque innerHTML só aceita números",
+        "Porque textContent deixa o texto em negrito",
+        "Porque textContent trata tudo como texto e não executa HTML nem scripts colados pelo usuário"
+      ],
+      "answer": 3,
+      "explanation": "Com `innerHTML`, um texto como `<img onerror=...>` vira HTML de verdade e pode rodar código. `textContent` mostra exatamente o que foi digitado.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que `botao.classList.toggle(\"escuro\")` faz?",
+      "options": [
+        "Adiciona a classe se ela não existe e remove se já existe",
+        "Sempre remove a classe",
+        "Sempre adiciona a classe",
+        "Troca todas as classes do botão por escuro"
+      ],
+      "answer": 0,
+      "explanation": "`toggle` alterna. Ele também devolve true ou false, dizendo se a classe ficou.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "Qual evento dispara a cada letra digitada num `<textarea>`?",
+      "options": [
+        "change",
+        "input",
+        "submit",
+        "load"
+      ],
+      "answer": 1,
+      "explanation": "`input` dispara a cada mudança. `change` só dispara quando o campo perde o foco.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "Com `<button data-categoria=\"frutas\">`, como ler o valor no JavaScript?",
+      "options": [
+        "botao.categoria",
+        "botao.getAttribute(\"categoria\")",
+        "botao.dataset.categoria",
+        "botao.data-categoria"
+      ],
+      "answer": 2,
+      "explanation": "Atributos `data-*` ficam em `dataset`, com o nome sem o prefixo `data-`.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const conta = Number(\"10\");\nconst taxa = Number(\"5,5\".replace(\",\", \".\"));\nconsole.log((conta + taxa).toFixed(2));",
+      "options": [
+        "NaN",
+        "105,5",
+        "15.5",
+        "15.50"
+      ],
+      "answer": 3,
+      "explanation": "Trocar a vírgula por ponto deixa o `Number` entender o decimal; `toFixed(2)` devolve um texto com duas casas.",
+      "code_language": "javascript"
+    }
   ]
 }

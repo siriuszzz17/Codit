@@ -836,5 +836,68 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Qual é a ordem certa das cláusulas numa consulta?",
+      "options": [
+        "SELECT, WHERE, FROM, LIMIT, ORDER BY",
+        "FROM, SELECT, ORDER BY, WHERE, LIMIT",
+        "SELECT, FROM, WHERE, ORDER BY, LIMIT",
+        "SELECT, FROM, LIMIT, WHERE, ORDER BY"
+      ],
+      "answer": 2,
+      "explanation": "Primeiro o que buscar e de onde, depois o filtro, a ordem e por fim o limite."
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE livros (titulo TEXT, genero TEXT, disponivel INTEGER);\nINSERT INTO livros VALUES ('Duna', 'ficção', 0), ('Coraline', 'terror', 1), ('Matilda', 'infantil', 1);\nSELECT titulo FROM livros WHERE (genero = 'ficção' OR genero = 'terror') AND disponivel = 1;",
+      "options": [
+        "Duna; Coraline",
+        "Duna",
+        "Coraline; Matilda",
+        "Coraline"
+      ],
+      "answer": 3,
+      "explanation": "Os parênteses resolvem o OR primeiro (ficção ou terror) e só depois exigem o livro disponível.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual filtro encontra os nomes que começam com \"Ana\"?",
+      "options": [
+        "nome LIKE 'Ana%'",
+        "nome LIKE '%Ana'",
+        "nome = 'Ana%'",
+        "nome LIKE '%Ana%'"
+      ],
+      "answer": 0,
+      "explanation": "No LIKE, `%` quer dizer qualquer coisa. 'Ana%' é \"Ana seguido de qualquer coisa\". Com `=`, o % não tem esse efeito."
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "SELECT 7 / 2, ROUND(7 / 2.0, 1);",
+      "options": [
+        "3.5, 3.5",
+        "3, 3.5",
+        "4, 3.5",
+        "3, 4"
+      ],
+      "answer": 1,
+      "explanation": "Inteiro dividido por inteiro descarta a parte decimal. Com 2.0, a conta passa a ser decimal.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE inscritos (nome TEXT, email TEXT);\nINSERT INTO inscritos VALUES ('Ana', 'ana@x.com'), ('Rui', NULL), ('Lia', NULL);\nSELECT COUNT(*), COUNT(email) FROM inscritos;",
+      "options": [
+        "3, 3",
+        "1, 1",
+        "3, 1",
+        "3, 0"
+      ],
+      "answer": 2,
+      "explanation": "COUNT(*) conta as linhas; COUNT(coluna) ignora os NULL.",
+      "code_language": "sql"
+    }
   ]
 }

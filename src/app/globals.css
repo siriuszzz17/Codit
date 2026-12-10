@@ -1851,6 +1851,96 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
   }
 }
 
+/* Explicação animada da lição (lesson-explainer-stage.tsx): o valor que muda
+   pisca no tom de destaque, a saída nova desliza e a linha ativa acompanha. */
+.codit-explainer-value {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  padding: 1px 6px;
+  color: var(--text-primary);
+}
+
+.codit-explainer-var[data-changed] {
+  background: var(--accent-soft);
+}
+
+.codit-explainer-var[data-changed] .codit-explainer-value {
+  border-color: var(--accent-primary);
+}
+
+.codit-explainer-line {
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.codit-locked-node {
+  --node: var(--bg-elevated);
+  --node-fg: var(--text-muted);
+  cursor: not-allowed;
+  border: 2px dashed var(--border-strong);
+  box-shadow: none;
+}
+
+.codit-locked-node:hover {
+  filter: none;
+}
+
+.codit-locked-node:active {
+  transform: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .codit-explainer-var[data-changed] .codit-explainer-value {
+    animation: codit-explainer-pop 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .codit-explainer-out-new {
+    animation: codit-explainer-slide 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .codit-explainer-frame {
+    animation: codit-explainer-slide 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .codit-explainer-recap {
+    animation: codit-path-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .codit-exam-question {
+    animation: codit-explainer-slide 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes codit-explainer-pop {
+  0% {
+    transform: scale(0.82);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-primary) 45%, transparent);
+  }
+  60% {
+    transform: scale(1.06);
+    box-shadow: 0 2px 10px -2px color-mix(in srgb, var(--accent-primary) 40%, transparent);
+  }
+  100% {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+@keyframes codit-explainer-slide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Tema natalino (Aparência > Tema natalino; src/modules/settings/seasonal-settings.ts).
    Ativo com <html data-seasonal="christmas">: neve discreta e gorro no Octopy. */
 :root {

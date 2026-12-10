@@ -12,10 +12,11 @@ do básico.
   - O aluno não vê esse bloco, e o Octopy (o tutor de IA) também não o recebe.
 - Não se escreve SQL nem migração para conteúdo novo: tudo é JSON versionado.
 
-## Conteúdo atual (33 trilhas, 345 lições, todas interativas)
+## Conteúdo atual (34 trilhas, 361 lições, todas interativas)
 
 | Trilha | Linguagem | Nível | Lições |
 |---|---|---|---|
+| `primeiros-passos-programacao` (tutorial) | python | iniciante | 16 |
 | `logica-do-dia-a-dia` | python | iniciante | 12 |
 | `fundamentos-python` | python | iniciante | 4 |
 | `python-textos` | python | iniciante | 10 |
@@ -172,6 +173,28 @@ Roda a função do aluno com os valores dos controles, e a cena reage ao resulta
   - `number`: preenche a cena até `max`.
   - `text`: só liga a cena para os valores em `onValues`.
 - Use só em JS/TS/Python com função pura. Em SQL e HTML não faz sentido.
+
+## Ordem das trilhas e mini prova
+
+- **Tutorial:** uma única trilha com `"category": "tutorial"` (o check recusa duas). Ela abre as trilhas iniciantes.
+- **Níveis:** a intermediária de uma linguagem abre quando o aluno conclui uma iniciante **da mesma linguagem**; a avançada, quando conclui uma intermediária. Concluir = todas as lições + mini prova aprovada.
+- **`exam`:** toda trilha publicada termina com exatamente 5 questões (`npm run content:check` falha sem elas):
+
+```json
+{ "prompt": "O que este código mostra?", "code": "print(2 + 3)", "code_language": "python",
+  "options": ["5", "23", "Dá erro", "2 + 3"], "answer": 0, "explanation": "Soma de números." }
+```
+
+  - 2 a 5 opções sem repetir; `answer` é o índice da certa. Varie a posição da resposta entre as questões.
+  - Questão com código: confira a saída rodando o código de verdade antes de publicar.
+  - O aluno aprova com 4 de 5. Reprovado, espera 1 minuto e só vê quais errou; aprovado vê o gabarito e a `explanation`.
+
+## Explicação animada (`codit-explainer`, trilha tutorial)
+
+- Bloco ` ```codit-explainer ` no `content_md` (schema em `src/modules/learning/lesson-explainer.ts`, espelhado em `content/schema.mjs`): `intro` (markdown curto), `scenarios` (código + passos) e `recap`.
+- Os passos não se escrevem à mão: `scripts/explainer-trace.py` roda o código Python com `sys.settrace` e gera linha, memória (por chamada de função), saída e retorno de cada passo.
+- O tutorial é gerado a partir de `content/src/tutorial.mjs` com `node scripts/build-tutorial-track.mjs` (usa `py` no Windows ou `PYTHON`). Cada passo precisa de uma fala (`notes` por linha, `linha:kind` ou função); o script falha se faltar alguma.
+- `checkpoint.step` é o índice do passo escondido até o aluno responder a pergunta de previsão.
 
 ## Comandos e fluxo para publicar
 

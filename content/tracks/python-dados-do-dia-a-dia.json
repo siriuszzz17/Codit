@@ -809,5 +809,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "prato = {\"leite\", \"ovo\", \"trigo\"}\nalergias = {\"amendoim\", \"ovo\"}\nprint(prato & alergias)",
+      "options": [
+        "{'ovo'}",
+        "{'leite', 'trigo'}",
+        "set()",
+        "True"
+      ],
+      "answer": 0,
+      "explanation": "`&` é a interseção: os itens que estão nos dois conjuntos.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "from datetime import date, timedelta\nvencimento = date(2026, 2, 27) + timedelta(days=2)\nprint(vencimento)",
+      "options": [
+        "2026-02-29",
+        "2026-03-01",
+        "2026-02-28",
+        "2026-03-02"
+      ],
+      "answer": 1,
+      "explanation": "2026 não é bissexto, então depois de 28 de fevereiro vem 1º de março. O `timedelta` cuida disso.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "import json\ndados = json.loads('{\"item\": \"lápis\", \"qtd\": 3}')\nprint(dados[\"qtd\"] * 2)",
+      "options": [
+        "33",
+        "qtdqtd",
+        "6",
+        "Dá erro"
+      ],
+      "answer": 2,
+      "explanation": "`json.loads` transforma o texto JSON num dicionário, e o 3 chega como número.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "minutos, segundos = divmod(200, 60)\nprint(minutos, segundos)",
+      "options": [
+        "200 60",
+        "3.33 0",
+        "20 3",
+        "3 20"
+      ],
+      "answer": 3,
+      "explanation": "`divmod` devolve a divisão inteira e o resto de uma vez: 200 segundos são 3 minutos e 20 segundos.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "pneus = [32, 30, 33, 31]\nprint(all(p >= 30 for p in pneus), any(p > 32 for p in pneus))",
+      "options": [
+        "True True",
+        "False True",
+        "True False",
+        "False False"
+      ],
+      "answer": 0,
+      "explanation": "`all` exige que todos passem; `any` basta um. Todos estão em 30 ou mais, e o 33 passa de 32.",
+      "code_language": "python"
+    }
   ]
 }

@@ -767,5 +767,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "notas = [7, 10, 5, 8]\nprint(sorted(notas, reverse=True)[:2])",
+      "options": [
+        "[10, 5]",
+        "[5, 7]",
+        "[7, 10]",
+        "[10, 8]"
+      ],
+      "answer": 3,
+      "explanation": "`sorted(..., reverse=True)` ordena do maior para o menor, e `[:2]` pega os dois primeiros.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "receita = {\"ovo\": 2, \"leite\": 1}\nprint(receita.get(\"farinha\", 0))",
+      "options": [
+        "0",
+        "Dá erro",
+        "None",
+        "farinha"
+      ],
+      "answer": 0,
+      "explanation": "A chave não existe, então `get` devolve o padrão informado.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "alunos = [\"Bia\", \"Leo\"]\nfor numero, nome in enumerate(alunos, start=1):\n    print(numero, nome)",
+      "options": [
+        "0 Bia\n1 Leo",
+        "1 Bia\n2 Leo",
+        "Bia 1\nLeo 2",
+        "1 Leo\n2 Bia"
+      ],
+      "answer": 1,
+      "explanation": "`enumerate` entrega o par posição e item; com `start=1`, a contagem começa em 1.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "nomes = [\"Ana\", \"Rui\"]\nnotas = [4, 9]\nprint(dict(zip(nomes, notas)))",
+      "options": [
+        "{'Ana': 9, 'Rui': 4}",
+        "[('Ana', 4), ('Rui', 9)]",
+        "{'Ana': 4, 'Rui': 9}",
+        "{4: 'Ana', 9: 'Rui'}"
+      ],
+      "answer": 2,
+      "explanation": "`zip` junta as listas em pares, e `dict` transforma cada par em chave e valor.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "filmes = [{\"nome\": \"Up\", \"idade\": 0}, {\"nome\": \"Alien\", \"idade\": 14}]\nfilmes.sort(key=lambda f: f[\"idade\"], reverse=True)\nprint(filmes[0][\"nome\"])",
+      "options": [
+        "Up",
+        "Dá erro",
+        "14",
+        "Alien"
+      ],
+      "answer": 3,
+      "explanation": "O `key` diz por qual campo ordenar; com `reverse=True`, a maior idade vem primeiro.",
+      "code_language": "python"
+    }
   ]
 }

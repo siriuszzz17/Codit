@@ -830,5 +830,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "console.log(0.1 + 0.2 === 0.3);",
+      "options": [
+        "false",
+        "true",
+        "0.3",
+        "Dá erro"
+      ],
+      "answer": 0,
+      "explanation": "Decimais binários não representam 0,1 exatamente: a soma dá 0.30000000000000004. Para dinheiro, conte em centavos.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "console.log(String(7).padStart(2, \"0\") + \":\" + String(125 % 60).padStart(2, \"0\"));",
+      "options": [
+        "7:5",
+        "07:05",
+        "07:125",
+        "7:05"
+      ],
+      "answer": 1,
+      "explanation": "125 % 60 é 5 (o resto dos segundos). `padStart(2, \"0\")` completa com zero à esquerda.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "console.log((10).toString(2), parseInt(\"101\", 2));",
+      "options": [
+        "2 5",
+        "10 101",
+        "1010 5",
+        "1010 101"
+      ],
+      "answer": 2,
+      "explanation": "`toString(2)` escreve 10 em binário (1010). `parseInt(texto, 2)` lê o binário 101, que vale 5.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const cep = /^\\d{5}-\\d{3}$/;\nconsole.log(cep.test(\"12345-678\"), cep.test(\"1234-5678\"));",
+      "options": [
+        "true true",
+        "false true",
+        "false false",
+        "true false"
+      ],
+      "answer": 3,
+      "explanation": "O padrão exige exatamente 5 dígitos, hífen e 3 dígitos, do começo (^) ao fim ($).",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const titulo = \"Olá, Mundo!\";\nconsole.log(\n  titulo\n    .normalize(\"NFD\")\n    .replace(/[\\u0300-\\u036f]/g, \"\")\n    .toLowerCase()\n    .replace(/[^a-z0-9]+/g, \"-\")\n    .replace(/^-|-$/g, \"\"),\n);",
+      "options": [
+        "ola-mundo",
+        "olá-mundo",
+        "Ola-Mundo",
+        "ola--mundo-"
+      ],
+      "answer": 0,
+      "explanation": "`normalize(\"NFD\")` separa os acentos, que são removidos. Depois tudo que não é letra ou número vira hífen, e as pontas são limpas.",
+      "code_language": "javascript"
+    }
   ]
 }

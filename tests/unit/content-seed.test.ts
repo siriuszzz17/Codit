@@ -59,6 +59,30 @@ describe("conteúdo versionado (DB-02)", () => {
     expect(result.errors.join("\n")).toMatch(/lição ola-mundo aparece em copia e js-basico/);
   });
 
+  it("mini prova: 5 questões com resposta válida, viram linhas numeradas", () => {
+    const question = { prompt: "Quanto é 1 + 1?", options: ["1", "2"], answer: 1, explanation: "Soma." };
+    const exam = Array.from({ length: 5 }, (_, index) => ({ ...question, prompt: `${question.prompt} ${index}` }));
+    const rows = toDatabaseRows(contentTrackSchema.parse({ ...track, exam }));
+    expect(rows.exam).toHaveLength(5);
+    expect(rows.exam[0]).toMatchObject({ position: 1, correct_index: 1, options: ["1", "2"], is_published: true });
+    expect(contentTrackSchema.safeParse({ ...track, exam: exam.slice(0, 4) }).success).toBe(false);
+    expect(contentTrackSchema.safeParse({ ...track, exam: [{ ...question, answer: 2 }, ...exam.slice(1)] }).success).toBe(false);
+    expect(contentTrackSchema.safeParse({ ...track, exam: [{ ...question, options: ["1", "1"] }, ...exam.slice(1)] }).success).toBe(false);
+  });
+
+  it("exige a mini prova nas trilhas publicadas e um tutorial só", () => {
+    const result = loadContentTracks(
+      writeTracks({
+        "js-basico.json": track,
+        "tutorial-a.json": { ...track, slug: "tutorial-a", category: "tutorial", lessons: [{ ...lesson, slug: "a" }] },
+        "tutorial-b.json": { ...track, slug: "tutorial-b", category: "tutorial", lessons: [{ ...lesson, slug: "b" }] },
+      }),
+    );
+    const errors = result.errors.join("\n");
+    expect(errors).toMatch(/js-basico: falta a mini prova/);
+    expect(errors).toMatch(/só pode haver uma trilha tutorial: tutorial-a, tutorial-b/);
+  });
+
   it("exporta linhas do banco no formato de arquivo, em ordem", () => {
     const file = fromDatabaseRows(
       { ...contentTrackSchema.parse(track), id: "uuid", description: null, created_at: "x" },

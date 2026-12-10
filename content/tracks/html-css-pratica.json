@@ -398,5 +398,64 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Qual elemento cria uma lista com marcadores, sem números?",
+      "options": [
+        "<ul>",
+        "<ol>",
+        "<li>",
+        "<dl>"
+      ],
+      "answer": 0,
+      "explanation": "`<ul>` é lista sem ordem (marcadores) e `<ol>` é lista numerada. Cada item é um `<li>`."
+    },
+    {
+      "prompt": "Qual seletor pinta só os elementos com `class=\"destaque\"`?",
+      "options": [
+        "#destaque",
+        ".destaque",
+        "destaque",
+        "[destaque]"
+      ],
+      "answer": 1,
+      "explanation": "O ponto seleciona por classe; a cerquilha seleciona por id.",
+      "code_language": "css"
+    },
+    {
+      "prompt": "Num contêiner com `display: flex`, qual propriedade espalha os filhos com espaço igual entre eles?",
+      "options": [
+        "align-items: center",
+        "flex-direction: column",
+        "justify-content: space-between",
+        "text-align: justify"
+      ],
+      "answer": 2,
+      "explanation": "`justify-content` distribui os itens no eixo principal; `space-between` põe o espaço entre eles.",
+      "code_language": "css"
+    },
+    {
+      "prompt": "Qual elemento marca uma célula de cabeçalho numa tabela?",
+      "options": [
+        "<td>",
+        "<tr>",
+        "<caption>",
+        "<th>"
+      ],
+      "answer": 3,
+      "explanation": "`<th>` é a célula de cabeçalho; `<td>` é a célula comum; `<tr>` é a linha."
+    },
+    {
+      "prompt": "Qual tipo de campo faz o navegador conferir se o texto parece um e-mail?",
+      "options": [
+        "type=\"email\"",
+        "type=\"mail\"",
+        "type=\"string\"",
+        "type=\"text\""
+      ],
+      "answer": 0,
+      "explanation": "`type=\"email\"` valida o formato e, no celular, abre o teclado com @."
+    }
   ]
 }

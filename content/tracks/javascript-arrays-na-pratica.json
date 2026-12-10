@@ -881,5 +881,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const c = [\"ana\", \"bia\"];\nconsole.log(c.includes(\"Bia\"), c.indexOf(\"bia\"));",
+      "options": [
+        "true 1",
+        "false 1",
+        "true 2",
+        "false -1"
+      ],
+      "answer": 1,
+      "explanation": "`includes` diferencia maiúsculas: \"Bia\" não está na lista. `indexOf` conta a partir do 0.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const itens = [true, true, false];\nconsole.log(itens.every((x) => x), itens.some((x) => x));",
+      "options": [
+        "true true",
+        "false false",
+        "false true",
+        "true false"
+      ],
+      "answer": 2,
+      "explanation": "`every` exige que todos passem (um é false); `some` basta um passar.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const p = [30, 5, 12];\nconst ord = [...p].sort((a, b) => a - b);\nconsole.log(p[0], ord[0]);",
+      "options": [
+        "30 30",
+        "5 5",
+        "5 30",
+        "30 5"
+      ],
+      "answer": 3,
+      "explanation": "O `sort` foi feito numa cópia (`[...p]`), então o array original continua na ordem de antes.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "console.log(\" 7,5 ; 8 \".split(\";\").map((s) => Number(s.trim())).join(\"|\"));",
+      "options": [
+        "NaN|8",
+        "7,5|8",
+        "7.5|8",
+        "7|8"
+      ],
+      "answer": 0,
+      "explanation": "`Number` não entende vírgula decimal: \"7,5\" vira NaN. Troque a vírgula por ponto antes de converter.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "console.log(Array.from({ length: 3 }, (_, i) => i * 2).join(\",\"));",
+      "options": [
+        "2,4,6",
+        "0,2,4",
+        "0,1,2",
+        "3,3,3"
+      ],
+      "answer": 1,
+      "explanation": "`Array.from` cria 3 posições e chama a função com o índice 0, 1 e 2.",
+      "code_language": "javascript"
+    }
   ]
 }

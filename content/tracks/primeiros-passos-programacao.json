@@ -1,0 +1,990 @@
+{
+  "slug": "primeiros-passos-programacao",
+  "title": "Primeiros passos na programação",
+  "description": "Comece aqui, mesmo sem nunca ter programado. Cada lição explica uma ideia, mostra o código rodando passo a passo e termina com uma atividade curta. Ao terminar as lições e a mini prova, as trilhas iniciantes são liberadas.",
+  "category": "tutorial",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "python",
+  "estimated_minutes": 140,
+  "order_index": 0,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "pp-o-que-e-programar",
+      "title": "O que é programar",
+      "summary": "Um programa é uma lista de instruções que o computador segue, uma linha de cada vez.",
+      "starter_code": "def saudacao():\n    return ___\n",
+      "solution_code": "def saudacao():\n    return \"Olá, mundo!\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Texto em Python fica entre aspas: uma no começo e outra no fim."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Dos blocos com a frase, só um abre e fecha as aspas."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Use o bloco `\"Olá, mundo!\"`, com as duas aspas."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "O robô diz Olá, mundo!",
+          "expression": "saudacao()",
+          "expected": "Olá, mundo!"
+        },
+        {
+          "id": "t2",
+          "label": "A resposta é um texto",
+          "expression": "type(saudacao()).__name__",
+          "expected": "str"
+        }
+      ],
+      "concepts": [
+        "sequência",
+        "strings"
+      ],
+      "content_md": "### Desafio\nO robô da Bia responde o que o programa mandar. Faça ele dizer a frase **Olá, mundo!**.\n\nArraste o bloco certo para a lacuna. Não se preocupe com a linha `def saudacao():`: ela só dá um nome ao programa, e você vai entender isso na lição de funções. O `return` entrega a resposta.\n\n### Regras\n- A resposta precisa ser exatamente o texto `Olá, mundo!`.\n- Lembre: texto vai entre aspas, abrindo e fechando.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Programar é escrever instruções para o computador seguir. Ele não adivinha nada: faz exatamente o que está escrito, **uma linha de cada vez, de cima para baixo**.\\n\\nPense numa receita de bolo. Se você assar antes de misturar a massa, o bolo sai errado. Com programas é igual: a ordem das linhas muda o resultado.\\n\\nA instrução `print(...)` mostra uma mensagem na tela. O texto vai entre aspas, assim: `\\\"Olá\\\"`. As aspas avisam ao computador que aquilo é um texto pronto, e não um comando.\\n\\nAperte **Próximo** para ver o programa rodando. A linha destacada é a que acabou de rodar, e o que ela mostra aparece na saída.\",\"scenarios\":[{\"label\":\"Receita certa\",\"code\":\"print(\\\"1. Misturar a massa\\\")\\nprint(\\\"2. Colocar na forma\\\")\\nprint(\\\"3. Assar por 40 minutos\\\")\\nprint(\\\"Bolo pronto!\\\")\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[]}],\"n\":\"O computador começa pela primeira linha. O `print` mostra na saída o texto que está entre aspas.\",\"o\":\"1. Misturar a massa\\n\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[]}],\"n\":\"Terminou a linha 1, então ele desce para a linha 2. Ele nunca pula linhas por conta própria.\",\"o\":\"2. Colocar na forma\\n\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[]}],\"n\":\"Mais uma linha, mais uma mensagem na saída, sempre na ordem em que foram escritas.\",\"o\":\"3. Assar por 40 minutos\\n\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[]}],\"n\":\"Última linha. Depois dela não há mais instruções, então o programa termina.\",\"o\":\"Bolo pronto!\\n\"}],\"checkpoint\":{\"step\":2,\"question\":\"Qual mensagem aparece agora?\",\"options\":[\"3. Assar por 40 minutos\",\"Bolo pronto!\",\"1. Misturar a massa\"],\"answer\":0,\"explain\":\"O programa segue a ordem: depois da linha 2 vem a linha 3.\"}},{\"label\":\"Ordem trocada\",\"code\":\"print(\\\"1. Colocar na forma\\\")\\nprint(\\\"2. Assar por 40 minutos\\\")\\nprint(\\\"3. Misturar a massa\\\")\\nprint(\\\"Bolo pronto?\\\")\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[]}],\"n\":\"Mesmas instruções, ordem diferente. O computador não sabe que isso está errado: ele só obedece.\",\"o\":\"1. Colocar na forma\\n\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[]}],\"n\":\"Assou a forma vazia! O computador faz o que está escrito, mesmo que não faça sentido.\",\"o\":\"2. Assar por 40 minutos\\n\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[]}],\"n\":\"Só agora a massa é misturada. Tarde demais.\",\"o\":\"3. Misturar a massa\\n\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[]}],\"n\":\"A ordem das linhas é parte do programa. Trocar a ordem muda o resultado.\",\"o\":\"Bolo pronto?\\n\"}]}],\"recap\":[\"Um programa é uma lista de instruções.\",\"O computador roda uma linha por vez, de cima para baixo.\",\"`print(\\\"...\\\")` mostra um texto na tela, e o texto vai entre aspas.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"robot\",\"caption\":\"O robô repete a frase que o seu programa devolver.\",\"success\":\"O robô disse: Olá, mundo!\",\"fail\":\"O robô travou. Será que faltaram as aspas?\"},\"blocks\":{\"template\":\"def saudacao():\\n    return {{0}}\\n\",\"chips\":[\"\\\"Olá, mundo!\\\"\",\"Olá, mundo!\",\"\\\"Olá, mundo!\",\"print\"]}}\n```"
+    },
+    {
+      "slug": "pp-variaveis",
+      "title": "Variáveis: caixas com nome",
+      "summary": "Guarde valores com um nome para usar e mudar depois.",
+      "starter_code": "def total_figurinhas():\n    figurinhas = ___\n    figurinhas = figurinhas + ___\n    return ___\n",
+      "solution_code": "def total_figurinhas():\n    figurinhas = 3\n    figurinhas = figurinhas + 4\n    return figurinhas\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma variável guarda um valor, e `figurinhas = figurinhas + 4` atualiza o que está guardado."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Primeiro o valor inicial (3), depois o que ela ganhou (4)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "As lacunas ficam: `3`, `4` e `figurinhas` sem aspas."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "A Bia fica com 7 figurinhas",
+          "expression": "total_figurinhas()",
+          "expected": 7
+        },
+        {
+          "id": "t2",
+          "label": "O total é um número, não um texto",
+          "expression": "type(total_figurinhas()).__name__",
+          "expected": "int"
+        }
+      ],
+      "concepts": [
+        "variáveis"
+      ],
+      "content_md": "### Desafio\nA Bia tinha **3** figurinhas e ganhou mais **4** do irmão. Monte o programa que guarda as figurinhas, soma as novas e devolve o total.\n\n### Regras\n- Comece guardando 3 na variável `figurinhas`.\n- Some 4 a ela.\n- Devolva a variável (sem aspas: com aspas seria o texto \"figurinhas\", e não o valor da caixa).\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Uma **variável** é como uma caixa com etiqueta: o programa guarda um valor nela para usar depois.\\n\\n`pontos = 10` se lê assim: \\\"guarde 10 na caixa chamada `pontos`\\\". O sinal `=` não é o \\\"igual\\\" da matemática. Ele quer dizer **guardar**.\\n\\nSe você guardar outro valor na mesma caixa, o valor antigo é jogado fora. E dá para calcular o novo valor a partir do antigo: `pontos = pontos + 5` pega o que está na caixa, soma 5 e guarda o resultado de volta.\\n\\nAcompanhe a coluna **Memória**: cada caixa aparece com o nome e o valor guardado.\",\"scenarios\":[{\"label\":\"Placar do jogo\",\"code\":\"pontos = 0\\npontos = pontos + 10\\npontos = pontos + 5\\njogador = \\\"Bia\\\"\\nprint(jogador, \\\"fez\\\", pontos, \\\"pontos\\\")\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"pontos\",{\"t\":\"int\",\"v\":0}]]}],\"n\":\"Criamos a caixa `pontos` e guardamos 0 nela. Olhe a memória: a caixa apareceu.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"pontos\",{\"t\":\"int\",\"v\":10}]]}],\"n\":\"O Python resolve o lado direito primeiro: `pontos + 10` é 0 + 10, que dá 10. Depois guarda o 10 na própria caixa `pontos`.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"pontos\",{\"t\":\"int\",\"v\":15}]]}],\"n\":\"De novo: 10 + 5 dá 15. O valor antigo, 10, foi trocado pelo novo.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"pontos\",{\"t\":\"int\",\"v\":15}],[\"jogador\",{\"t\":\"str\",\"v\":\"Bia\"}]]}],\"n\":\"Uma caixa nova, `jogador`, agora com um texto: \\\"Bia\\\".\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"pontos\",{\"t\":\"int\",\"v\":15}],[\"jogador\",{\"t\":\"str\",\"v\":\"Bia\"}]]}],\"n\":\"O `print` mostra várias coisas separadas por vírgula. Onde está o nome de uma caixa, ele usa o valor guardado.\",\"o\":\"Bia fez 15 pontos\\n\"}],\"checkpoint\":{\"step\":2,\"question\":\"Depois de `pontos = pontos + 5`, quanto vale `pontos`?\",\"options\":[\"5\",\"15\",\"10\"],\"answer\":1,\"explain\":\"A caixa tinha 10. O Python calcula 10 + 5 e guarda 15 no lugar do valor antigo.\"}}],\"recap\":[\"Variável é um nome que guarda um valor.\",\"O `=` quer dizer guardar: o lado direito é calculado primeiro e o resultado vai para a caixa da esquerda.\",\"Guardar de novo na mesma variável troca o valor antigo.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"aquarium\",\"caption\":\"Cada figurinha vira um peixinho no aquário.\",\"success\":\"Sete peixinhos nadando: a conta fechou!\",\"fail\":\"O aquário não encheu do jeito certo.\"},\"blocks\":{\"template\":\"def total_figurinhas():\\n    figurinhas = {{0}}\\n    figurinhas = figurinhas + {{1}}\\n    return {{2}}\\n\",\"chips\":[\"3\",\"4\",\"figurinhas\",\"\\\"figurinhas\\\"\",\"10\"]}}\n```"
+    },
+    {
+      "slug": "pp-tipos-de-dados",
+      "title": "Tipos de dados: número, texto e lógico",
+      "summary": "Cada valor tem um tipo, e o tipo decide o que dá para fazer com ele.",
+      "starter_code": "def idade_no_ano_que_vem():\n    idade_texto = \"15\"\n    idade = ___(idade_texto)\n    return idade ___ 1\n",
+      "solution_code": "def idade_no_ano_que_vem():\n    idade_texto = \"15\"\n    idade = int(idade_texto)\n    return idade + 1\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Não dá para somar texto com número. Primeiro converta o texto."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`int(...)` transforma texto em número inteiro."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Use `int` na primeira lacuna e `+` na segunda."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "No ano que vem o Leo terá 16",
+          "expression": "idade_no_ano_que_vem()",
+          "expected": 16
+        },
+        {
+          "id": "t2",
+          "label": "A resposta é um número inteiro",
+          "expression": "type(idade_no_ano_que_vem()).__name__",
+          "expected": "int"
+        }
+      ],
+      "concepts": [
+        "tipos de dados",
+        "variáveis"
+      ],
+      "content_md": "### Desafio\nO Leo digitou a idade num formulário e ela chegou como texto: `\"15\"`. Transforme o texto em número e devolva a idade que ele vai ter no ano que vem.\n\n### Regras\n- `idade_texto` é um texto. Converta antes de fazer a conta.\n- A resposta é um número: 16.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Todo valor tem um **tipo**. Os três mais usados:\\n\\n- **números**: inteiros como `7` e `-3`, ou decimais como `2.5` (com ponto, não vírgula);\\n- **textos**: qualquer coisa entre aspas, como `\\\"Bia\\\"` ou `\\\"42\\\"`;\\n- **lógicos**: só dois valores, `True` (verdadeiro) e `False` (falso).\\n\\nO tipo muda o resultado. `7 + 3` soma e dá `10`. Já `\\\"7\\\" + \\\"3\\\"` junta os dois textos e dá `\\\"73\\\"`.\\n\\nPara transformar um texto em número, use `int(\\\"7\\\")`. Para o contrário, `str(7)`. Na memória, o tipo de cada valor aparece embaixo dele.\",\"scenarios\":[{\"label\":\"Somando idades\",\"code\":\"idade = 15\\nnome = \\\"Leo\\\"\\nano_que_vem = idade + 1\\ntexto = \\\"15\\\" + \\\"1\\\"\\nconvertido = int(\\\"15\\\") + 1\\nmaior_de_idade = False\\nprint(nome, ano_que_vem, texto, convertido)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":15}]]}],\"n\":\"`15` sem aspas é um número inteiro.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":15}],[\"nome\",{\"t\":\"str\",\"v\":\"Leo\"}]]}],\"n\":\"Com aspas, \\\"Leo\\\" é um texto.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":15}],[\"nome\",{\"t\":\"str\",\"v\":\"Leo\"}],[\"ano_que_vem\",{\"t\":\"int\",\"v\":16}]]}],\"n\":\"Número mais número é uma conta: 15 + 1 dá 16.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":15}],[\"nome\",{\"t\":\"str\",\"v\":\"Leo\"}],[\"ano_que_vem\",{\"t\":\"int\",\"v\":16}],[\"texto\",{\"t\":\"str\",\"v\":\"151\"}]]}],\"n\":\"Texto mais texto junta os pedaços: \\\"15\\\" + \\\"1\\\" vira \\\"151\\\". Não é conta!\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":15}],[\"nome\",{\"t\":\"str\",\"v\":\"Leo\"}],[\"ano_que_vem\",{\"t\":\"int\",\"v\":16}],[\"texto\",{\"t\":\"str\",\"v\":\"151\"}],[\"convertido\",{\"t\":\"int\",\"v\":16}]]}],\"n\":\"`int(\\\"15\\\")` transforma o texto em número. Agora sim, 15 + 1 dá 16.\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":15}],[\"nome\",{\"t\":\"str\",\"v\":\"Leo\"}],[\"ano_que_vem\",{\"t\":\"int\",\"v\":16}],[\"texto\",{\"t\":\"str\",\"v\":\"151\"}],[\"convertido\",{\"t\":\"int\",\"v\":16}],[\"maior_de_idade\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"`False` é um valor lógico: quer dizer não, falso. Repare que não leva aspas.\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":15}],[\"nome\",{\"t\":\"str\",\"v\":\"Leo\"}],[\"ano_que_vem\",{\"t\":\"int\",\"v\":16}],[\"texto\",{\"t\":\"str\",\"v\":\"151\"}],[\"convertido\",{\"t\":\"int\",\"v\":16}],[\"maior_de_idade\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"O `print` mostra os valores. Na saída, o texto aparece sem as aspas.\",\"o\":\"Leo 16 151 16\\n\"}],\"checkpoint\":{\"step\":3,\"question\":\"Quanto vale `\\\"15\\\" + \\\"1\\\"`?\",\"options\":[\"16\",\"\\\"151\\\"\",\"Dá erro\"],\"answer\":1,\"explain\":\"Os dois são textos, então o + junta os pedaços em vez de somar.\"}}],\"recap\":[\"Números fazem contas; textos ficam entre aspas e o + junta os pedaços.\",\"`True` e `False` são os valores lógicos, sem aspas.\",\"`int(\\\"7\\\")` vira número e `str(7)` vira texto.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"cake\",\"caption\":\"O bolo de aniversário ganha as velinhas da idade nova.\",\"success\":\"Parabéns, Leo! 16 velinhas no bolo.\",\"fail\":\"As velinhas não bateram. A idade ainda é texto?\"},\"blocks\":{\"template\":\"def idade_no_ano_que_vem():\\n    idade_texto = \\\"15\\\"\\n    idade = {{0}}(idade_texto)\\n    return idade {{1}} 1\\n\",\"chips\":[\"int\",\"str\",\"+\",\"-\",\"print\"]}}\n```"
+    },
+    {
+      "slug": "pp-contas",
+      "title": "Contas e expressões",
+      "summary": "Some, subtraia, multiplique e divida, respeitando a ordem das operações.",
+      "starter_code": "def preco_dos_combos():\n    lanche = 8\n    suco = 5\n    return ___lanche + suco___ * ___\n",
+      "solution_code": "def preco_dos_combos():\n    lanche = 8\n    suco = 5\n    return (lanche + suco) * 3\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Sem parênteses, o Python multiplica antes de somar."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Coloque `lanche + suco` dentro de parênteses e multiplique pela quantidade de combos."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "As lacunas ficam: `(`, `)` e `3`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três combos custam 39 reais",
+          "expression": "preco_dos_combos()",
+          "expected": 39
+        }
+      ],
+      "concepts": [
+        "aritmética"
+      ],
+      "content_md": "### Desafio\nNa cantina, um combo é **um lanche (8 reais) mais um suco (5 reais)**. A Bia vai comprar **3 combos**. Complete a conta para dar o preço certo.\n\n### Regras\n- Some o lanche e o suco antes de multiplicar pela quantidade.\n- O preço certo de 3 combos é 39 reais.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"O Python faz contas com estes sinais:\\n\\n- `+` soma e `-` subtrai;\\n- `*` multiplica e `/` divide (a divisão sempre dá um número decimal, como `7.5`).\\n\\nComo na matemática da escola, **multiplicação e divisão vêm antes de soma e subtração**. Em `8 + 5 * 2`, o Python faz `5 * 2` primeiro.\\n\\nQuer outra ordem? Use **parênteses**: o que está dentro deles é calculado antes. `(8 + 5) * 2` dá `26`.\",\"scenarios\":[{\"label\":\"Cantina\",\"code\":\"preco_lanche = 8\\npreco_suco = 5\\nquantidade = 2\\ntotal = preco_lanche + preco_suco * quantidade\\ntotal_certo = (preco_lanche + preco_suco) * quantidade\\nmetade = total_certo / 2\\nprint(total, total_certo, metade)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"preco_lanche\",{\"t\":\"int\",\"v\":8}]]}],\"n\":\"Um lanche custa 8 reais.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"preco_lanche\",{\"t\":\"int\",\"v\":8}],[\"preco_suco\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"Um suco custa 5 reais.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"preco_lanche\",{\"t\":\"int\",\"v\":8}],[\"preco_suco\",{\"t\":\"int\",\"v\":5}],[\"quantidade\",{\"t\":\"int\",\"v\":2}]]}],\"n\":\"A Bia quer 2 lanches com suco.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"preco_lanche\",{\"t\":\"int\",\"v\":8}],[\"preco_suco\",{\"t\":\"int\",\"v\":5}],[\"quantidade\",{\"t\":\"int\",\"v\":2}],[\"total\",{\"t\":\"int\",\"v\":18}]]}],\"n\":\"Cuidado: a multiplicação vem antes. O Python faz 5 * 2 = 10 e depois 8 + 10 = 18. Não é o que a Bia queria!\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"preco_lanche\",{\"t\":\"int\",\"v\":8}],[\"preco_suco\",{\"t\":\"int\",\"v\":5}],[\"quantidade\",{\"t\":\"int\",\"v\":2}],[\"total\",{\"t\":\"int\",\"v\":18}],[\"total_certo\",{\"t\":\"int\",\"v\":26}]]}],\"n\":\"Com parênteses, primeiro 8 + 5 = 13, depois 13 * 2 = 26. Esse é o preço de verdade.\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"preco_lanche\",{\"t\":\"int\",\"v\":8}],[\"preco_suco\",{\"t\":\"int\",\"v\":5}],[\"quantidade\",{\"t\":\"int\",\"v\":2}],[\"total\",{\"t\":\"int\",\"v\":18}],[\"total_certo\",{\"t\":\"int\",\"v\":26}],[\"metade\",{\"t\":\"float\",\"v\":13}]]}],\"n\":\"A divisão com `/` sempre dá decimal: 26 / 2 = 13.0.\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"preco_lanche\",{\"t\":\"int\",\"v\":8}],[\"preco_suco\",{\"t\":\"int\",\"v\":5}],[\"quantidade\",{\"t\":\"int\",\"v\":2}],[\"total\",{\"t\":\"int\",\"v\":18}],[\"total_certo\",{\"t\":\"int\",\"v\":26}],[\"metade\",{\"t\":\"float\",\"v\":13}]]}],\"n\":\"Compare os resultados: os parênteses mudaram a conta.\",\"o\":\"18 26 13.0\\n\"}],\"checkpoint\":{\"step\":3,\"question\":\"Quanto vale `8 + 5 * 2`?\",\"options\":[\"26\",\"18\",\"15\"],\"answer\":1,\"explain\":\"A multiplicação vem antes: 5 * 2 = 10, e 8 + 10 = 18.\"}}],\"recap\":[\"`+`, `-`, `*` e `/` fazem as contas básicas.\",\"Multiplicação e divisão vêm antes de soma e subtração.\",\"Parênteses mudam a ordem: o que está dentro é calculado primeiro.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"register\",\"caption\":\"O caixa da cantina cobra o que a sua conta calcular.\",\"success\":\"39 reais certinhos. Bom lanche!\",\"fail\":\"O caixa cobrou errado. Confira a ordem da conta.\"},\"blocks\":{\"template\":\"def preco_dos_combos():\\n    lanche = 8\\n    suco = 5\\n    return {{0}}lanche + suco{{1}} * {{2}}\\n\",\"chips\":[\"(\",\")\",\"3\",\"2\",\"[\",\"]\"]}}\n```"
+    },
+    {
+      "slug": "pp-funcoes",
+      "title": "Funções: máquinas que recebem e devolvem",
+      "summary": "Dê nome a um pedaço de código, passe valores para ele e receba o resultado.",
+      "starter_code": "def valor_da_venda(quantidade):\n    return ___ ___ ___\n",
+      "solution_code": "def valor_da_venda(quantidade):\n    return quantidade * 4\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O parâmetro `quantidade` muda a cada chamada. Use o nome dele na conta."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Cada pulseira custa 4: multiplique."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return quantidade * 4`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "3 pulseiras dão 12 reais",
+          "expression": "valor_da_venda(3)",
+          "expected": 12
+        },
+        {
+          "id": "t2",
+          "label": "Nenhuma pulseira dá 0",
+          "expression": "valor_da_venda(0)",
+          "expected": 0
+        },
+        {
+          "id": "t3",
+          "label": "10 pulseiras dão 40 reais",
+          "expression": "valor_da_venda(10)",
+          "expected": 40
+        }
+      ],
+      "concepts": [
+        "funções",
+        "parâmetros"
+      ],
+      "content_md": "### Desafio\nA Bia vende pulseiras por **4 reais** cada. Faça a função `valor_da_venda` receber a quantidade vendida e devolver quanto ela recebe.\n\n### Regras\n- `valor_da_venda(quantidade)` recebe um número inteiro (pode ser 0).\n- Devolva `quantidade` vezes 4.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Uma **função** é uma máquina com nome: entra um valor, ela faz um trabalho e devolve um resultado.\\n\\n- `def dobro(n):` cria a máquina `dobro`. Quem usar a máquina entrega um valor, que lá dentro se chama `n` (o **parâmetro**).\\n- As linhas de dentro ficam com 4 espaços na frente. Elas **só rodam quando alguém chama a função**, assim: `dobro(5)`.\\n- O `return` devolve o resultado para quem chamou.\\n\\nA mesma função pode ser usada muitas vezes, com valores diferentes. Repare que, quando a função é chamada, aparece uma caixa de memória só dela, que some quando ela termina.\",\"scenarios\":[{\"label\":\"Dobro\",\"code\":\"def dobro(n):\\n    resultado = n * 2\\n    return resultado\\n\\na = dobro(5)\\nb = dobro(a)\\nprint(a, b)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}]]}],\"n\":\"O `def` só cria a função. Nada de dentro rodou ainda! A memória ganhou a máquina `dobro`.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}]]},{\"name\":\"dobro\",\"vars\":[[\"n\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"Chamando `dobro(5)`: o Python entra na função, e o parâmetro `n` recebe 5. A função ganhou uma memória só dela.\",\"k\":\"call\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}]]},{\"name\":\"dobro\",\"vars\":[[\"n\",{\"t\":\"int\",\"v\":5}],[\"resultado\",{\"t\":\"int\",\"v\":10}]]}],\"n\":\"Dentro da função: `resultado` = 5 * 2 = 10.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}]]},{\"name\":\"dobro\",\"vars\":[[\"n\",{\"t\":\"int\",\"v\":5}],[\"resultado\",{\"t\":\"int\",\"v\":10}]]}],\"n\":\"`return` devolve 10 para quem chamou. A função termina e a memória dela some.\",\"k\":\"return\",\"r\":{\"t\":\"int\",\"v\":10}},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}],[\"a\",{\"t\":\"int\",\"v\":10}]]}],\"n\":\"O valor devolvido, 10, foi guardado em `a`.\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}],[\"a\",{\"t\":\"int\",\"v\":10}]]},{\"name\":\"dobro\",\"vars\":[[\"n\",{\"t\":\"int\",\"v\":10}]]}],\"n\":\"Agora `dobro(a)`: o `n` recebe o valor de `a`, que é 10.\",\"k\":\"call\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}],[\"a\",{\"t\":\"int\",\"v\":10}]]},{\"name\":\"dobro\",\"vars\":[[\"n\",{\"t\":\"int\",\"v\":10}],[\"resultado\",{\"t\":\"int\",\"v\":20}]]}],\"n\":\"Dentro da função: `resultado` = 10 * 2 = 20.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}],[\"a\",{\"t\":\"int\",\"v\":10}]]},{\"name\":\"dobro\",\"vars\":[[\"n\",{\"t\":\"int\",\"v\":10}],[\"resultado\",{\"t\":\"int\",\"v\":20}]]}],\"n\":\"`return` devolve 20 para quem chamou. A função termina e a memória dela some.\",\"k\":\"return\",\"r\":{\"t\":\"int\",\"v\":20}},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}],[\"a\",{\"t\":\"int\",\"v\":10}],[\"b\",{\"t\":\"int\",\"v\":20}]]}],\"n\":\"A função devolveu 20, que foi para `b`.\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"dobro\",{\"t\":\"fn\",\"v\":\"dobro\"}],[\"a\",{\"t\":\"int\",\"v\":10}],[\"b\",{\"t\":\"int\",\"v\":20}]]}],\"n\":\"A mesma máquina foi usada duas vezes, com valores diferentes.\",\"o\":\"10 20\\n\"}],\"checkpoint\":{\"step\":8,\"question\":\"Quanto vai valer `b`?\",\"options\":[\"10\",\"20\",\"5\"],\"answer\":1,\"explain\":\"`b = dobro(a)`, e `a` vale 10. O dobro de 10 é 20.\"}}],\"recap\":[\"`def nome(parametro):` cria uma função; o código de dentro fica recuado.\",\"A função só roda quando é chamada: `nome(valor)`.\",\"`return` devolve o resultado para quem chamou.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"register\",\"caption\":\"A caixinha da Bia guarda o valor de cada venda.\",\"success\":\"A conta das pulseiras fechou!\",\"fail\":\"O valor não bateu com as vendas.\"},\"blocks\":{\"template\":\"def valor_da_venda(quantidade):\\n    return {{0}} {{1}} {{2}}\\n\",\"chips\":[\"quantidade\",\"*\",\"4\",\"+\",\"\\\"quantidade\\\"\",\"3\"]},\"playground\":{\"prompt\":\"Mude a quantidade de pulseiras e veja o valor que sua função devolve.\",\"expression\":\"valor_da_venda({{quantidade}})\",\"output\":\"number\",\"max\":80,\"controls\":[{\"type\":\"number\",\"id\":\"quantidade\",\"label\":\"Pulseiras vendidas\",\"min\":0,\"max\":20,\"step\":1,\"default\":3}]}}\n```"
+    },
+    {
+      "slug": "pp-comparacoes",
+      "title": "Comparações: perguntas de sim ou não",
+      "summary": "Compare valores e receba True ou False como resposta.",
+      "starter_code": "def pode_votar(idade):\n    return idade ___ ___\n",
+      "solution_code": "def pode_votar(idade):\n    return idade >= 16\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A pergunta é: a idade é maior ou igual a 16?"
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`>` deixaria quem tem 16 de fora. Precisa incluir o 16."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return idade >= 16`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Com 16 anos pode votar",
+          "expression": "pode_votar(16)",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Com 15 anos não pode",
+          "expression": "pode_votar(15)",
+          "expected": false
+        },
+        {
+          "id": "t3",
+          "label": "Com 40 anos pode",
+          "expression": "pode_votar(40)",
+          "expected": true
+        },
+        {
+          "id": "t4",
+          "label": "Com 0 anos não pode",
+          "expression": "pode_votar(0)",
+          "expected": false
+        }
+      ],
+      "concepts": [
+        "comparação",
+        "booleanos"
+      ],
+      "content_md": "### Desafio\nNo Brasil, dá para votar a partir dos **16 anos**. Complete `pode_votar` para responder `True` ou `False`.\n\n### Regras\n- Com exatamente 16 anos, já pode votar.\n- Menos de 16, não pode.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Programas fazem perguntas o tempo todo: \\\"a idade é 16 ou mais?\\\", \\\"a senha está certa?\\\". A resposta é sempre um valor lógico: `True` ou `False`.\\n\\n- `>` maior que, `<` menor que;\\n- `>=` maior ou igual, `<=` menor ou igual;\\n- `==` igual, `!=` diferente.\\n\\nAtenção: `=` **guarda** um valor numa variável, e `==` **pergunta** se dois valores são iguais.\\n\\nTroque o cenário lá em cima para ver as respostas mudarem com outra idade.\",\"scenarios\":[{\"label\":\"Idade 16\",\"code\":\"idade = 16\\npode_votar = idade >= 16\\npode_dirigir = idade >= 18\\nmesmo_nome = \\\"Ana\\\" == \\\"ana\\\"\\nprint(pode_votar, pode_dirigir, mesmo_nome)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":16}]]}],\"n\":\"Guardamos a idade: 16.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":16}],[\"pode_votar\",{\"t\":\"bool\",\"v\":true}]]}],\"n\":\"A pergunta `idade >= 16` vira True: 16 é maior ou igual a 16.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":16}],[\"pode_votar\",{\"t\":\"bool\",\"v\":true}],[\"pode_dirigir\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"`idade >= 18` vira False.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":16}],[\"pode_votar\",{\"t\":\"bool\",\"v\":true}],[\"pode_dirigir\",{\"t\":\"bool\",\"v\":false}],[\"mesmo_nome\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"`==` pergunta se é igual. \\\"Ana\\\" e \\\"ana\\\" são diferentes para o Python: maiúscula conta! Por isso dá False.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":16}],[\"pode_votar\",{\"t\":\"bool\",\"v\":true}],[\"pode_dirigir\",{\"t\":\"bool\",\"v\":false}],[\"mesmo_nome\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"Comparações sempre respondem com `True` ou `False`.\",\"o\":\"True False False\\n\"}],\"checkpoint\":{\"step\":2,\"question\":\"Com 16 anos, quanto vale `idade >= 18`?\",\"options\":[\"True\",\"False\"],\"answer\":1,\"explain\":\"16 não é maior nem igual a 18, então a resposta é False.\"}},{\"label\":\"Idade 20\",\"code\":\"idade = 20\\npode_votar = idade >= 16\\npode_dirigir = idade >= 18\\nmesmo_nome = \\\"Ana\\\" == \\\"ana\\\"\\nprint(pode_votar, pode_dirigir, mesmo_nome)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":20}]]}],\"n\":\"Guardamos a idade: 20.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":20}],[\"pode_votar\",{\"t\":\"bool\",\"v\":true}]]}],\"n\":\"A pergunta `idade >= 16` vira True: 20 é maior ou igual a 16.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":20}],[\"pode_votar\",{\"t\":\"bool\",\"v\":true}],[\"pode_dirigir\",{\"t\":\"bool\",\"v\":true}]]}],\"n\":\"`idade >= 18` vira True.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":20}],[\"pode_votar\",{\"t\":\"bool\",\"v\":true}],[\"pode_dirigir\",{\"t\":\"bool\",\"v\":true}],[\"mesmo_nome\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"`==` pergunta se é igual. \\\"Ana\\\" e \\\"ana\\\" são diferentes para o Python: maiúscula conta! Por isso dá False.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"idade\",{\"t\":\"int\",\"v\":20}],[\"pode_votar\",{\"t\":\"bool\",\"v\":true}],[\"pode_dirigir\",{\"t\":\"bool\",\"v\":true}],[\"mesmo_nome\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"Comparações sempre respondem com `True` ou `False`.\",\"o\":\"True True False\\n\"}]}],\"recap\":[\"Comparações respondem `True` ou `False`.\",\"`>=` é maior ou igual; `<=` é menor ou igual; `!=` é diferente.\",\"`=` guarda; `==` compara.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"traffic\",\"caption\":\"O sinal fica verde para quem pode votar.\",\"success\":\"Sinal verde: a regra está certa para todas as idades.\",\"fail\":\"O sinal deixou passar quem não podia, ou barrou quem podia.\"},\"blocks\":{\"template\":\"def pode_votar(idade):\\n    return idade {{0}} {{1}}\\n\",\"chips\":[\">=\",\">\",\"==\",\"16\",\"18\"]},\"playground\":{\"prompt\":\"Escolha uma idade e veja a resposta da sua função.\",\"expression\":\"pode_votar({{idade}})\",\"output\":\"boolean\",\"controls\":[{\"type\":\"number\",\"id\":\"idade\",\"label\":\"Idade\",\"min\":0,\"max\":100,\"step\":1,\"default\":16}]}}\n```"
+    },
+    {
+      "slug": "pp-if-else",
+      "title": "Decisões com if e else",
+      "summary": "Faça o programa escolher um caminho conforme uma condição.",
+      "starter_code": "def roupa_do_dia(temperatura):\n    if temperatura ___ 25:\n        return ___\n    else:\n        return ___\n",
+      "solution_code": "def roupa_do_dia(temperatura):\n    if temperatura >= 25:\n        return \"camiseta\"\n    else:\n        return \"casaco\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `if` testa a condição; o `else` cobre todo o resto."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A condição precisa incluir o 25. As respostas são textos, então vão com aspas."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Use `>=`, depois `\"camiseta\"` e por fim `\"casaco\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "30 graus pede camiseta",
+          "expression": "roupa_do_dia(30)",
+          "expected": "camiseta"
+        },
+        {
+          "id": "t2",
+          "label": "Exatamente 25 graus pede camiseta",
+          "expression": "roupa_do_dia(25)",
+          "expected": "camiseta"
+        },
+        {
+          "id": "t3",
+          "label": "24 graus pede casaco",
+          "expression": "roupa_do_dia(24)",
+          "expected": "casaco"
+        },
+        {
+          "id": "t4",
+          "label": "Frio de 5 graus pede casaco",
+          "expression": "roupa_do_dia(5)",
+          "expected": "casaco"
+        }
+      ],
+      "concepts": [
+        "condicionais"
+      ],
+      "content_md": "### Desafio\nO app de clima da Bia sugere a roupa do dia. Com **25 graus ou mais**, sugere `\"camiseta\"`; abaixo disso, `\"casaco\"`.\n\n### Regras\n- `roupa_do_dia(temperatura)` recebe um número.\n- 25 graus em ponto já é dia de camiseta.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Até aqui, toda linha rodava. Com `if` (se) e `else` (senão), o programa **escolhe** o que fazer.\\n\\n- `if condição:` roda o bloco de baixo só quando a condição é `True`.\\n- `else:` roda quando ela é `False`.\\n- O **bloco** é o conjunto de linhas com 4 espaços a mais. É o recuo que diz o que está dentro do if.\\n\\nSó um dos dois caminhos roda, nunca os dois. Troque entre **Dia quente** e **Dia frio** e veja o destaque pular de um bloco para o outro.\",\"scenarios\":[{\"label\":\"Dia quente\",\"code\":\"temperatura = 30\\nif temperatura >= 25:\\n    roupa = \\\"camiseta\\\"\\nelse:\\n    roupa = \\\"casaco\\\"\\nprint(\\\"Hoje é dia de\\\", roupa)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"temperatura\",{\"t\":\"int\",\"v\":30}]]}],\"n\":\"A temperatura de hoje é 30 graus.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"temperatura\",{\"t\":\"int\",\"v\":30}]]}],\"n\":\"A pergunta é `30 >= 25`: verdadeira! O Python entra no bloco do `if`.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"temperatura\",{\"t\":\"int\",\"v\":30}],[\"roupa\",{\"t\":\"str\",\"v\":\"camiseta\"}]]}],\"n\":\"Dia quente: `roupa` recebe \\\"camiseta\\\". O bloco do `else` vai ser pulado.\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"temperatura\",{\"t\":\"int\",\"v\":30}],[\"roupa\",{\"t\":\"str\",\"v\":\"camiseta\"}]]}],\"n\":\"Só um dos dois caminhos rodou. O programa continua normalmente depois do if/else.\",\"o\":\"Hoje é dia de camiseta\\n\"}],\"checkpoint\":{\"step\":2,\"question\":\"Qual linha roda agora?\",\"options\":[\"roupa = \\\"camiseta\\\"\",\"roupa = \\\"casaco\\\"\",\"As duas\"],\"answer\":0,\"explain\":\"30 >= 25 é verdadeiro, então só o bloco do if roda.\"}},{\"label\":\"Dia frio\",\"code\":\"temperatura = 15\\nif temperatura >= 25:\\n    roupa = \\\"camiseta\\\"\\nelse:\\n    roupa = \\\"casaco\\\"\\nprint(\\\"Hoje é dia de\\\", roupa)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"temperatura\",{\"t\":\"int\",\"v\":15}]]}],\"n\":\"A temperatura de hoje é 15 graus.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"temperatura\",{\"t\":\"int\",\"v\":15}]]}],\"n\":\"A pergunta é `15 >= 25`: falsa. O Python pula o bloco do `if` e vai para o `else`.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"temperatura\",{\"t\":\"int\",\"v\":15}],[\"roupa\",{\"t\":\"str\",\"v\":\"casaco\"}]]}],\"n\":\"Dia frio: `roupa` recebe \\\"casaco\\\". O bloco do `if` não rodou.\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"temperatura\",{\"t\":\"int\",\"v\":15}],[\"roupa\",{\"t\":\"str\",\"v\":\"casaco\"}]]}],\"n\":\"Só um dos dois caminhos rodou. O programa continua normalmente depois do if/else.\",\"o\":\"Hoje é dia de casaco\\n\"}]}],\"recap\":[\"`if` roda um bloco só quando a condição é verdadeira.\",\"`else` é o caminho de quando ela é falsa.\",\"O recuo (4 espaços) mostra quais linhas estão dentro de cada caminho.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"thermostat\",\"caption\":\"O termômetro sobe e desce; a sua função escolhe a roupa.\",\"success\":\"Roupa certa para qualquer temperatura!\",\"fail\":\"Alguém saiu de casaco no calor, ou de camiseta no frio.\"},\"blocks\":{\"template\":\"def roupa_do_dia(temperatura):\\n    if temperatura {{0}} 25:\\n        return {{1}}\\n    else:\\n        return {{2}}\\n\",\"chips\":[\">=\",\"<\",\"\\\"camiseta\\\"\",\"\\\"casaco\\\"\",\"camiseta\"]},\"playground\":{\"prompt\":\"Mexa na temperatura e veja a roupa que a sua função escolhe.\",\"expression\":\"roupa_do_dia({{temperatura}})\",\"output\":\"text\",\"onValues\":[\"camiseta\"],\"controls\":[{\"type\":\"number\",\"id\":\"temperatura\",\"label\":\"Temperatura (°C)\",\"min\":-5,\"max\":40,\"step\":1,\"default\":28}]}}\n```"
+    },
+    {
+      "slug": "pp-elif",
+      "title": "Várias opções com elif",
+      "summary": "Teste uma condição depois da outra até achar a certa.",
+      "starter_code": "def acao_no_semaforo(cor):\n    else:\n        return \"siga\"\n    elif cor == \"amarelo\":\n        return \"pare\"\n    if cor == \"verde\":\n        return \"atenção\"\n",
+      "solution_code": "def acao_no_semaforo(cor):\n    if cor == \"verde\":\n        return \"siga\"\n    elif cor == \"amarelo\":\n        return \"atenção\"\n    else:\n        return \"pare\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Primeiro vem o `def`, depois o `if`, o `elif` e por último o `else`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Cada `return` fica logo abaixo da pergunta que ele responde."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ordem: def, if verde, return siga, elif amarelo, return atenção, else, return pare."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Verde: siga",
+          "expression": "acao_no_semaforo(\"verde\")",
+          "expected": "siga"
+        },
+        {
+          "id": "t2",
+          "label": "Amarelo: atenção",
+          "expression": "acao_no_semaforo(\"amarelo\")",
+          "expected": "atenção"
+        },
+        {
+          "id": "t3",
+          "label": "Vermelho: pare",
+          "expression": "acao_no_semaforo(\"vermelho\")",
+          "expected": "pare"
+        },
+        {
+          "id": "t4",
+          "label": "Cor desconhecida: pare",
+          "expression": "acao_no_semaforo(\"azul\")",
+          "expected": "pare"
+        }
+      ],
+      "concepts": [
+        "condicionais"
+      ],
+      "content_md": "### Desafio\nMonte o semáforo do cruzamento: **verde** responde `\"siga\"`, **amarelo** responde `\"atenção\"`, e qualquer outra cor responde `\"pare\"`.\n\nColoque as linhas na ordem certa. O recuo de cada linha já está pronto e mostra o que fica dentro de quê.\n\n### Regras\n- `acao_no_semaforo(cor)` recebe um texto.\n- Uma cor desconhecida também é `\"pare\"`: na dúvida, segurança.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"E quando há mais de dois caminhos? Use `elif` (abreviação de \\\"senão, se\\\").\\n\\nO Python testa as condições **de cima para baixo** e para na **primeira verdadeira**. As outras nem são olhadas. Se nenhuma for verdadeira, roda o `else`.\\n\\nA ordem importa: em `if nota >= 6` seguido de `elif nota >= 9`, uma nota 10 cairia no primeiro bloco e nunca chegaria ao segundo. Por isso a condição mais exigente vem primeiro.\",\"scenarios\":[{\"label\":\"Nota 9\",\"code\":\"nota = 9\\nif nota >= 9:\\n    conceito = \\\"A\\\"\\nelif nota >= 6:\\n    conceito = \\\"B\\\"\\nelse:\\n    conceito = \\\"C\\\"\\nprint(\\\"Conceito\\\", conceito)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":9}]]}],\"n\":\"A nota da prova é 9.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":9}]]}],\"n\":\"`9 >= 9`? Sim! Entra no primeiro bloco.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":9}],[\"conceito\",{\"t\":\"str\",\"v\":\"A\"}]]}],\"n\":\"Conceito \\\"A\\\". As outras perguntas nem são feitas.\"},{\"l\":8,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":9}],[\"conceito\",{\"t\":\"str\",\"v\":\"A\"}]]}],\"n\":\"Só um bloco rodou: o da primeira pergunta verdadeira.\",\"o\":\"Conceito A\\n\"}]},{\"label\":\"Nota 6\",\"code\":\"nota = 6\\nif nota >= 9:\\n    conceito = \\\"A\\\"\\nelif nota >= 6:\\n    conceito = \\\"B\\\"\\nelse:\\n    conceito = \\\"C\\\"\\nprint(\\\"Conceito\\\", conceito)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":6}]]}],\"n\":\"A nota da prova é 6.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":6}]]}],\"n\":\"`6 >= 9`? Não. Vai para a próxima pergunta, o `elif`.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":6}]]}],\"n\":\"`6 >= 6`? Sim! Entra no bloco do `elif`.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":6}],[\"conceito\",{\"t\":\"str\",\"v\":\"B\"}]]}],\"n\":\"Conceito \\\"B\\\". O `else` é pulado.\"},{\"l\":8,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":6}],[\"conceito\",{\"t\":\"str\",\"v\":\"B\"}]]}],\"n\":\"Só um bloco rodou: o da primeira pergunta verdadeira.\",\"o\":\"Conceito B\\n\"}],\"checkpoint\":{\"step\":2,\"question\":\"Com nota 6, o que acontece agora?\",\"options\":[\"Entra no elif e o conceito vira B\",\"Vai direto para o else\",\"Volta para o primeiro if\"],\"answer\":0,\"explain\":\"6 >= 9 deu falso, mas 6 >= 6 é verdadeiro. O elif é o primeiro caminho verdadeiro.\"}},{\"label\":\"Nota 3\",\"code\":\"nota = 3\\nif nota >= 9:\\n    conceito = \\\"A\\\"\\nelif nota >= 6:\\n    conceito = \\\"B\\\"\\nelse:\\n    conceito = \\\"C\\\"\\nprint(\\\"Conceito\\\", conceito)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"A nota da prova é 3.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"`3 >= 9`? Não. Vai para a próxima pergunta, o `elif`.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"`3 >= 6`? Também não. Sobrou o `else`.\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":3}],[\"conceito\",{\"t\":\"str\",\"v\":\"C\"}]]}],\"n\":\"Nenhuma pergunta deu certo, então o `else` roda: conceito \\\"C\\\".\"},{\"l\":8,\"f\":[{\"name\":\"programa\",\"vars\":[[\"nota\",{\"t\":\"int\",\"v\":3}],[\"conceito\",{\"t\":\"str\",\"v\":\"C\"}]]}],\"n\":\"Só um bloco rodou: o da primeira pergunta verdadeira.\",\"o\":\"Conceito C\\n\"}]}],\"recap\":[\"`elif` testa outra condição quando as de cima deram falso.\",\"O Python para na primeira condição verdadeira.\",\"`else` pega todos os casos que sobraram.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"order\",\"scene\":{\"kind\":\"traffic\",\"caption\":\"Os carros obedecem ao que a sua função responder.\",\"success\":\"Trânsito fluindo e ninguém furou o sinal!\",\"fail\":\"Confusão no cruzamento. Confira a ordem das linhas.\"},\"order\":{\"lines\":[\"def acao_no_semaforo(cor):\",\"    if cor == \\\"verde\\\":\",\"        return \\\"siga\\\"\",\"    elif cor == \\\"amarelo\\\":\",\"        return \\\"atenção\\\"\",\"    else:\",\"        return \\\"pare\\\"\"]}}\n```"
+    },
+    {
+      "slug": "pp-and-or-not",
+      "title": "Combinando condições: and, or e not",
+      "summary": "Junte várias perguntas numa só decisão.",
+      "starter_code": "def pode_emprestar(tem_carteirinha, tem_atraso):\n    return tem_carteirinha ___ ___ tem_atraso\n",
+      "solution_code": "def pode_emprestar(tem_carteirinha, tem_atraso):\n    return tem_carteirinha and not tem_atraso\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "As duas coisas precisam valer ao mesmo tempo: isso é `and`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A segunda condição é NÃO ter atraso. Qual bloco inverte um valor?"
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return tem_carteirinha and not tem_atraso`"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Carteirinha e sem atraso: pode",
+          "expression": "pode_emprestar(True, False)",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Carteirinha com atraso: não pode",
+          "expression": "pode_emprestar(True, True)",
+          "expected": false
+        },
+        {
+          "id": "t3",
+          "label": "Sem carteirinha: não pode",
+          "expression": "pode_emprestar(False, False)",
+          "expected": false
+        },
+        {
+          "id": "t4",
+          "label": "Sem carteirinha e com atraso: não pode",
+          "expression": "pode_emprestar(False, True)",
+          "expected": false
+        }
+      ],
+      "concepts": [
+        "operadores lógicos",
+        "booleanos"
+      ],
+      "content_md": "### Desafio\nA biblioteca da escola só empresta livro para quem **tem carteirinha** e **não tem** livro atrasado. Complete a regra.\n\n### Regras\n- `pode_emprestar(tem_carteirinha, tem_atraso)` recebe `True` ou `False` em cada parâmetro.\n- Responda `True` só quando tiver carteirinha e não tiver atraso.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Às vezes uma decisão depende de mais de uma condição. Para juntá-las:\\n\\n- `and` (e): verdadeiro só quando **os dois lados** são verdadeiros;\\n- `or` (ou): verdadeiro quando **pelo menos um** lado é verdadeiro;\\n- `not` (não): inverte o valor; `not True` é `False`.\\n\\nNa montanha-russa do parque, a regra é: ter pelo menos 1,40 m **e** (ter 12 anos **ou** estar com um adulto). Os parênteses dizem o que é resolvido primeiro.\",\"scenarios\":[{\"label\":\"Sozinho\",\"code\":\"altura = 1.45\\nidade = 11\\nacompanhado = False\\nalto_o_bastante = altura >= 1.40\\nvelho_o_bastante = idade >= 12\\npode_ir = alto_o_bastante and (velho_o_bastante or acompanhado)\\nprint(\\\"Pode ir no brinquedo?\\\", pode_ir)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}]]}],\"n\":\"A altura é 1.45 metro.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}]]}],\"n\":\"A idade é 11 anos.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"Está com um adulto? False.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":false}],[\"alto_o_bastante\",{\"t\":\"bool\",\"v\":true}]]}],\"n\":\"`1.45 >= 1.40` dá True.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":false}],[\"alto_o_bastante\",{\"t\":\"bool\",\"v\":true}],[\"velho_o_bastante\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"`11 >= 12` dá False.\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":false}],[\"alto_o_bastante\",{\"t\":\"bool\",\"v\":true}],[\"velho_o_bastante\",{\"t\":\"bool\",\"v\":false}],[\"pode_ir\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"Primeiro os parênteses: `False or False` dá False (o or precisa de pelo menos um True). Depois o and com a altura: False.\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":false}],[\"alto_o_bastante\",{\"t\":\"bool\",\"v\":true}],[\"velho_o_bastante\",{\"t\":\"bool\",\"v\":false}],[\"pode_ir\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"Ainda não dá: falta cumprir uma das regras.\",\"o\":\"Pode ir no brinquedo? False\\n\"}]},{\"label\":\"Com um adulto\",\"code\":\"altura = 1.45\\nidade = 11\\nacompanhado = True\\nalto_o_bastante = altura >= 1.40\\nvelho_o_bastante = idade >= 12\\npode_ir = alto_o_bastante and (velho_o_bastante or acompanhado)\\nprint(\\\"Pode ir no brinquedo?\\\", pode_ir)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}]]}],\"n\":\"A altura é 1.45 metro.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}]]}],\"n\":\"A idade é 11 anos.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":true}]]}],\"n\":\"Está com um adulto? True.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":true}],[\"alto_o_bastante\",{\"t\":\"bool\",\"v\":true}]]}],\"n\":\"`1.45 >= 1.40` dá True.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":true}],[\"alto_o_bastante\",{\"t\":\"bool\",\"v\":true}],[\"velho_o_bastante\",{\"t\":\"bool\",\"v\":false}]]}],\"n\":\"`11 >= 12` dá False.\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":true}],[\"alto_o_bastante\",{\"t\":\"bool\",\"v\":true}],[\"velho_o_bastante\",{\"t\":\"bool\",\"v\":false}],[\"pode_ir\",{\"t\":\"bool\",\"v\":true}]]}],\"n\":\"Primeiro os parênteses: `False or True` dá True (o or precisa de pelo menos um True). Depois o and com a altura: True.\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"altura\",{\"t\":\"float\",\"v\":1.45}],[\"idade\",{\"t\":\"int\",\"v\":11}],[\"acompanhado\",{\"t\":\"bool\",\"v\":true}],[\"alto_o_bastante\",{\"t\":\"bool\",\"v\":true}],[\"velho_o_bastante\",{\"t\":\"bool\",\"v\":false}],[\"pode_ir\",{\"t\":\"bool\",\"v\":true}]]}],\"n\":\"Liberado para o brinquedo!\",\"o\":\"Pode ir no brinquedo? True\\n\"}],\"checkpoint\":{\"step\":5,\"question\":\"Com um adulto, `pode_ir` vai ser...\",\"options\":[\"True\",\"False\"],\"answer\":0,\"explain\":\"`False or True` dá True, e `True and True` também dá True.\"}}],\"recap\":[\"`and` exige que tudo seja verdadeiro.\",\"`or` aceita se pelo menos uma parte for verdadeira.\",\"`not` inverte: verdadeiro vira falso e falso vira verdadeiro.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"vault\",\"caption\":\"O armário de livros só abre quando a regra deixa.\",\"success\":\"A regra da biblioteca está perfeita!\",\"fail\":\"O armário abriu para quem não podia, ou ficou fechado para quem podia.\"},\"blocks\":{\"template\":\"def pode_emprestar(tem_carteirinha, tem_atraso):\\n    return tem_carteirinha {{0}} {{1}} tem_atraso\\n\",\"chips\":[\"and\",\"or\",\"not\",\"==\"]},\"playground\":{\"prompt\":\"Ligue e desligue as opções para testar a sua regra.\",\"expression\":\"pode_emprestar({{carteirinha}}, {{atraso}})\",\"output\":\"boolean\",\"controls\":[{\"type\":\"toggle\",\"id\":\"carteirinha\",\"label\":\"Tem carteirinha\",\"default\":true},{\"type\":\"toggle\",\"id\":\"atraso\",\"label\":\"Tem livro atrasado\",\"default\":false}]}}\n```"
+    },
+    {
+      "slug": "pp-while",
+      "title": "Repetindo com while",
+      "summary": "Repita um bloco enquanto uma condição for verdadeira.",
+      "starter_code": "def soma_ate(n):\n    while contador <= n:\n    return total\n    contador = 1\n        contador = contador + 1\n    total = 0\n        total = total + contador\n",
+      "solution_code": "def soma_ate(n):\n    total = 0\n    contador = 1\n    while contador <= n:\n        total = total + contador\n        contador = contador + 1\n    return total\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 9,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Antes do laço, prepare as variáveis. Dentro, some e avance o contador. Depois, devolva."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Some o contador ao total antes de aumentar o contador, senão o 1 fica de fora."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "def, total = 0, contador = 1, while, total = total + contador, contador = contador + 1, return total."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "De 1 até 4 dá 10",
+          "expression": "soma_ate(4)",
+          "expected": 10
+        },
+        {
+          "id": "t2",
+          "label": "De 1 até 1 dá 1",
+          "expression": "soma_ate(1)",
+          "expected": 1
+        },
+        {
+          "id": "t3",
+          "label": "Com n = 0 a soma é 0",
+          "expression": "soma_ate(0)",
+          "expected": 0
+        },
+        {
+          "id": "t4",
+          "label": "De 1 até 10 dá 55",
+          "expression": "soma_ate(10)",
+          "expected": 55
+        }
+      ],
+      "concepts": [
+        "laços"
+      ],
+      "content_md": "### Desafio\nO professor pediu a soma de todos os números de 1 até `n`. Para `n = 4`, é 1 + 2 + 3 + 4 = 10. Coloque as linhas na ordem certa.\n\n### Regras\n- `soma_ate(n)` recebe um inteiro maior ou igual a 0.\n- Para `n = 0`, a soma é 0.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Imagine escrever `print` cem vezes. Com uma **repetição** (também chamada de laço), você escreve uma vez e o computador repete.\\n\\n`while condição:` quer dizer \\\"enquanto a condição for verdadeira, repita o bloco\\\". A cada volta, o Python testa a condição de novo. Quando ela fica falsa, o laço acaba e o programa segue para depois dele.\\n\\nCuidado: alguma coisa dentro do bloco precisa mudar, senão a condição nunca fica falsa e o programa repete para sempre.\",\"scenarios\":[{\"label\":\"Meta de água\",\"code\":\"copos = 0\\nwhile copos < 3:\\n    copos = copos + 1\\n    print(\\\"Bebi o copo\\\", copos)\\nprint(\\\"Meta de água cumprida!\\\")\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":0}]]}],\"n\":\"Começamos com 0 copos.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":0}]]}],\"n\":\"`0 < 3`? Sim: entra no laço para a volta 1.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":1}]]}],\"n\":\"Mais um copo: `copos` agora vale 1. É isso que faz o laço chegar ao fim.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":1}]]}],\"n\":\"Mostrou a mensagem. Fim do bloco: o Python volta para a linha do `while` e pergunta de novo.\",\"o\":\"Bebi o copo 1\\n\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":1}]]}],\"n\":\"`1 < 3`? Sim: entra no laço para a volta 2.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":2}]]}],\"n\":\"Mais um copo: `copos` agora vale 2. É isso que faz o laço chegar ao fim.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":2}]]}],\"n\":\"Mostrou a mensagem. Fim do bloco: o Python volta para a linha do `while` e pergunta de novo.\",\"o\":\"Bebi o copo 2\\n\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":2}]]}],\"n\":\"`2 < 3`? Sim: entra no laço para a volta 3.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"Mais um copo: `copos` agora vale 3. É isso que faz o laço chegar ao fim.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"Mostrou a mensagem. Fim do bloco: o Python volta para a linha do `while` e pergunta de novo.\",\"o\":\"Bebi o copo 3\\n\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"`3 < 3`? Não! A condição ficou falsa e o laço termina.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"copos\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"Saímos do laço. Esta linha roda uma vez só, depois de todas as voltas.\",\"o\":\"Meta de água cumprida!\\n\"}],\"checkpoint\":{\"step\":4,\"question\":\"Quantas vezes \\\"Bebi o copo\\\" vai aparecer no total?\",\"options\":[\"2\",\"3\",\"4\"],\"answer\":1,\"explain\":\"O laço roda com copos valendo 0, 1 e 2. Quando copos chega a 3, `3 < 3` é falso.\"}}],\"recap\":[\"`while` repete o bloco enquanto a condição for verdadeira.\",\"A condição é testada de novo no começo de cada volta.\",\"Algo no bloco precisa mudar para o laço terminar.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"order\",\"scene\":{\"kind\":\"rocket\",\"caption\":\"Cada volta do laço abastece um pouco o foguete.\",\"success\":\"Tanque cheio, contas certas. Decolagem!\",\"fail\":\"O combustível não bateu. Confira a ordem das linhas do laço.\"},\"order\":{\"lines\":[\"def soma_ate(n):\",\"    total = 0\",\"    contador = 1\",\"    while contador <= n:\",\"        total = total + contador\",\"        contador = contador + 1\",\"    return total\"]}}\n```"
+    },
+    {
+      "slug": "pp-for-range",
+      "title": "Repetindo um número certo de vezes: for",
+      "summary": "Use for e range para repetir um bloco uma quantidade conhecida de vezes.",
+      "starter_code": "def tamanho_da_planta(semanas):\n    tamanho = 1\n    for semana in range(___):\n        tamanho = tamanho ___ ___\n    return tamanho\n",
+      "solution_code": "def tamanho_da_planta(semanas):\n    tamanho = 1\n    for semana in range(semanas):\n        tamanho = tamanho * 2\n    return tamanho\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 9,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O laço precisa dar uma volta por semana."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Dobrar é multiplicar por 2."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "As lacunas ficam: `semanas`, `*` e `2`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Com 0 semanas a planta tem 1 cm",
+          "expression": "tamanho_da_planta(0)",
+          "expected": 1
+        },
+        {
+          "id": "t2",
+          "label": "Com 1 semana tem 2 cm",
+          "expression": "tamanho_da_planta(1)",
+          "expected": 2
+        },
+        {
+          "id": "t3",
+          "label": "Com 3 semanas tem 8 cm",
+          "expression": "tamanho_da_planta(3)",
+          "expected": 8
+        },
+        {
+          "id": "t4",
+          "label": "Com 5 semanas tem 32 cm",
+          "expression": "tamanho_da_planta(5)",
+          "expected": 32
+        }
+      ],
+      "concepts": [
+        "laços"
+      ],
+      "content_md": "### Desafio\nA planta da Bia **dobra de tamanho toda semana**. Ela começa com 1 cm. Complete a função que diz o tamanho depois de algumas semanas.\n\n### Regras\n- `tamanho_da_planta(semanas)` recebe um inteiro maior ou igual a 0.\n- Com 0 semanas, a planta ainda tem 1 cm. Com 3 semanas, 1 → 2 → 4 → 8 cm.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Quando você já sabe quantas vezes quer repetir, o `for` é mais simples que o `while`.\\n\\n`for numero in range(1, 4):` faz a variável `numero` valer 1, depois 2, depois 3, e roda o bloco uma vez para cada valor. O `range` **para antes** do número final: `range(1, 4)` não inclui o 4.\\n\\nCom um número só, `range(3)` começa do zero: 0, 1 e 2. São 3 voltas.\\n\\nUm padrão muito usado é o **acumulador**: uma variável que começa em 0 e vai somando a cada volta.\",\"scenarios\":[{\"label\":\"Somando de 1 a 3\",\"code\":\"total = 0\\nfor numero in range(1, 4):\\n    total = total + numero\\n    print(\\\"Somei\\\", numero, \\\"e o total é\\\", total)\\nprint(\\\"Resultado:\\\", total)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":0}]]}],\"n\":\"O acumulador começa em 0.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":0}],[\"numero\",{\"t\":\"int\",\"v\":1}]]}],\"n\":\"O `range` entrega o próximo número: `numero` agora vale 1.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":1}],[\"numero\",{\"t\":\"int\",\"v\":1}]]}],\"n\":\"`total` recebe 0 + 1 = 1.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":1}],[\"numero\",{\"t\":\"int\",\"v\":1}]]}],\"n\":\"Mostrou o andamento. O Python volta para o `for` e pega o próximo número.\",\"o\":\"Somei 1 e o total é 1\\n\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":1}],[\"numero\",{\"t\":\"int\",\"v\":2}]]}],\"n\":\"O `range` entrega o próximo número: `numero` agora vale 2.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":3}],[\"numero\",{\"t\":\"int\",\"v\":2}]]}],\"n\":\"`total` recebe 1 + 2 = 3.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":3}],[\"numero\",{\"t\":\"int\",\"v\":2}]]}],\"n\":\"Mostrou o andamento. O Python volta para o `for` e pega o próximo número.\",\"o\":\"Somei 2 e o total é 3\\n\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":3}],[\"numero\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"O `range` entrega o próximo número: `numero` agora vale 3.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":6}],[\"numero\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"`total` recebe 3 + 3 = 6.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":6}],[\"numero\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"Mostrou o andamento. O Python volta para o `for` e pega o próximo número.\",\"o\":\"Somei 3 e o total é 6\\n\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":6}],[\"numero\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"Acabaram os números do `range`. O laço termina.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"total\",{\"t\":\"int\",\"v\":6}],[\"numero\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"Depois do laço: 1 + 2 + 3 = 6.\",\"o\":\"Resultado: 6\\n\"}],\"checkpoint\":{\"step\":1,\"question\":\"Quais números o `range(1, 4)` vai entregar?\",\"options\":[\"1, 2, 3, 4\",\"1, 2, 3\",\"0, 1, 2, 3\"],\"answer\":1,\"explain\":\"O range para antes do número final: o 4 não entra.\"}}],\"recap\":[\"`for variavel in range(...)` repete o bloco uma vez para cada número.\",\"`range(1, 4)` dá 1, 2 e 3; `range(3)` dá 0, 1 e 2.\",\"Acumulador: começa em 0 e soma algo a cada volta.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"plant\",\"caption\":\"Cada volta do laço é uma semana de crescimento.\",\"success\":\"A planta cresceu do tamanho certinho!\",\"fail\":\"A planta cresceu torto. Confira quantas voltas e qual conta.\"},\"blocks\":{\"template\":\"def tamanho_da_planta(semanas):\\n    tamanho = 1\\n    for semana in range({{0}}):\\n        tamanho = tamanho {{1}} {{2}}\\n    return tamanho\\n\",\"chips\":[\"semanas\",\"tamanho\",\"*\",\"+\",\"2\",\"1\"]},\"playground\":{\"prompt\":\"Escolha as semanas e veja o tamanho que sua função calcula.\",\"expression\":\"tamanho_da_planta({{semanas}})\",\"output\":\"number\",\"max\":256,\"controls\":[{\"type\":\"number\",\"id\":\"semanas\",\"label\":\"Semanas\",\"min\":0,\"max\":8,\"step\":1,\"default\":3}]}}\n```"
+    },
+    {
+      "slug": "pp-listas",
+      "title": "Listas: vários valores numa variável",
+      "summary": "Guarde vários valores em ordem e percorra todos com for.",
+      "starter_code": "def total_gasto(precos):\n    total = 0\n    for preco in ___:\n        total = total + ___\n    return total\n",
+      "solution_code": "def total_gasto(precos):\n    total = 0\n    for preco in precos:\n        total = total + preco\n    return total\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 9,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `for` percorre a lista inteira; a cada volta, a variável do laço é um preço."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Percorra `precos` (a lista) e some `preco` (o item da vez)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "As lacunas ficam: `precos` e `preco`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "10 + 5 + 3 dá 18",
+          "expression": "total_gasto([10, 5, 3])",
+          "expected": 18
+        },
+        {
+          "id": "t2",
+          "label": "Lista vazia dá 0",
+          "expression": "total_gasto([])",
+          "expected": 0
+        },
+        {
+          "id": "t3",
+          "label": "Um item só",
+          "expression": "total_gasto([7])",
+          "expected": 7
+        },
+        {
+          "id": "t4",
+          "label": "Muitos itens",
+          "expression": "total_gasto([1, 2, 3, 4, 5, 6])",
+          "expected": 21
+        }
+      ],
+      "concepts": [
+        "listas",
+        "laços"
+      ],
+      "content_md": "### Desafio\nA Bia anotou numa lista o preço de tudo o que comprou na feira. Complete a função que soma todos os preços.\n\n### Regras\n- `total_gasto(precos)` recebe uma lista de números.\n- Lista vazia dá 0.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Uma **lista** guarda vários valores em ordem, dentro de colchetes: `[\\\"arroz\\\", \\\"feijão\\\"]`.\\n\\n- Cada item tem uma posição, e **a contagem começa do 0**: `compras[0]` é o primeiro item.\\n- `compras.append(\\\"banana\\\")` coloca um item no fim da lista.\\n- `len(compras)` diz quantos itens ela tem.\\n- `for item in compras:` passa por cada item, um de cada vez.\",\"scenarios\":[{\"label\":\"Lista de compras\",\"code\":\"compras = [\\\"arroz\\\", \\\"feijão\\\"]\\ncompras.append(\\\"banana\\\")\\nprimeiro = compras[0]\\nquantidade = len(compras)\\nfor item in compras:\\n    print(\\\"Comprar\\\", item)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"}]}]]}],\"n\":\"Uma lista com dois itens. Na memória, cada um aparece com a sua posição: 0 e 1.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}]]}],\"n\":\"O `append` colocou \\\"banana\\\" no fim. Agora são três itens.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}],[\"primeiro\",{\"t\":\"str\",\"v\":\"arroz\"}]]}],\"n\":\"Posição 0 é o primeiro item: \\\"arroz\\\".\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}],[\"primeiro\",{\"t\":\"str\",\"v\":\"arroz\"}],[\"quantidade\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"`len` contou 3 itens.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}],[\"primeiro\",{\"t\":\"str\",\"v\":\"arroz\"}],[\"quantidade\",{\"t\":\"int\",\"v\":3}],[\"item\",{\"t\":\"str\",\"v\":\"arroz\"}]]}],\"n\":\"O `for` pegou o próximo item: `item` vale \\\"arroz\\\".\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}],[\"primeiro\",{\"t\":\"str\",\"v\":\"arroz\"}],[\"quantidade\",{\"t\":\"int\",\"v\":3}],[\"item\",{\"t\":\"str\",\"v\":\"arroz\"}]]}],\"n\":\"Mostrou o item. Volta para o `for`.\",\"o\":\"Comprar arroz\\n\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}],[\"primeiro\",{\"t\":\"str\",\"v\":\"arroz\"}],[\"quantidade\",{\"t\":\"int\",\"v\":3}],[\"item\",{\"t\":\"str\",\"v\":\"feijão\"}]]}],\"n\":\"O `for` pegou o próximo item: `item` vale \\\"feijão\\\".\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}],[\"primeiro\",{\"t\":\"str\",\"v\":\"arroz\"}],[\"quantidade\",{\"t\":\"int\",\"v\":3}],[\"item\",{\"t\":\"str\",\"v\":\"feijão\"}]]}],\"n\":\"Mostrou o item. Volta para o `for`.\",\"o\":\"Comprar feijão\\n\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}],[\"primeiro\",{\"t\":\"str\",\"v\":\"arroz\"}],[\"quantidade\",{\"t\":\"int\",\"v\":3}],[\"item\",{\"t\":\"str\",\"v\":\"banana\"}]]}],\"n\":\"O `for` pegou o próximo item: `item` vale \\\"banana\\\".\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}],[\"primeiro\",{\"t\":\"str\",\"v\":\"arroz\"}],[\"quantidade\",{\"t\":\"int\",\"v\":3}],[\"item\",{\"t\":\"str\",\"v\":\"banana\"}]]}],\"n\":\"Mostrou o item. Volta para o `for`.\",\"o\":\"Comprar banana\\n\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"compras\",{\"t\":\"list\",\"v\":[{\"t\":\"str\",\"v\":\"arroz\"},{\"t\":\"str\",\"v\":\"feijão\"},{\"t\":\"str\",\"v\":\"banana\"}]}],[\"primeiro\",{\"t\":\"str\",\"v\":\"arroz\"}],[\"quantidade\",{\"t\":\"int\",\"v\":3}],[\"item\",{\"t\":\"str\",\"v\":\"banana\"}]]}],\"n\":\"Todos os itens foram visitados. Fim do laço.\"}],\"checkpoint\":{\"step\":2,\"question\":\"Quanto vale `compras[0]`?\",\"options\":[\"\\\"feijão\\\"\",\"\\\"arroz\\\"\",\"\\\"banana\\\"\"],\"answer\":1,\"explain\":\"A contagem começa do 0, então a posição 0 é o primeiro item.\"}}],\"recap\":[\"Lista guarda vários valores em ordem: `[a, b, c]`.\",\"A primeira posição é 0; `len(lista)` dá o tamanho.\",\"`for item in lista:` visita cada item.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"register\",\"caption\":\"O caixa soma cada item da lista.\",\"success\":\"Conta da feira certinha!\",\"fail\":\"O total da feira não bateu.\"},\"blocks\":{\"template\":\"def total_gasto(precos):\\n    total = 0\\n    for preco in {{0}}:\\n        total = total + {{1}}\\n    return total\\n\",\"chips\":[\"precos\",\"preco\",\"total\",\"\\\"precos\\\"\"]}}\n```"
+    },
+    {
+      "slug": "pp-laco-com-decisao",
+      "title": "Juntando tudo: repetição com decisão",
+      "summary": "Use for e if juntos para contar e filtrar itens de uma lista.",
+      "starter_code": "def contar_aprovados(notas):\n    # 1. Crie um contador valendo 0\n    # 2. Para cada nota da lista, se ela for 6 ou mais, some 1 no contador\n    # 3. Devolva o contador\n    return 0\n",
+      "solution_code": "def contar_aprovados(notas):\n    aprovados = 0\n    for nota in notas:\n        if nota >= 6:\n            aprovados = aprovados + 1\n    return aprovados\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "É o padrão contador: zero antes do laço, mais um quando o if dá certo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Dentro de `for nota in notas:`, use `if nota >= 6:` e aumente o contador."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "aprovados = 0 / for nota in notas: / if nota >= 6: / aprovados = aprovados + 1 / return aprovados"
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Notas 8, 5, 9 e 6: três aprovados",
+          "expression": "contar_aprovados([8, 5, 9, 6])",
+          "expected": 3
+        },
+        {
+          "id": "t2",
+          "label": "Lista vazia: ninguém",
+          "expression": "contar_aprovados([])",
+          "expected": 0
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém passou",
+          "expression": "contar_aprovados([5, 4, 2])",
+          "expected": 0
+        },
+        {
+          "id": "t4",
+          "label": "Nota 6 em ponto conta",
+          "expression": "contar_aprovados([6])",
+          "expected": 1
+        },
+        {
+          "id": "t5",
+          "label": "Todos passaram",
+          "expression": "contar_aprovados([10, 7, 9])",
+          "expected": 3
+        }
+      ],
+      "concepts": [
+        "laços",
+        "condicionais",
+        "contagem"
+      ],
+      "content_md": "### Desafio\nAgora é com você, escrevendo o código. A escola quer saber **quantos alunos passaram**: nota 6 ou mais. Escreva a função `contar_aprovados`.\n\n### Regras\n- `contar_aprovados(notas)` recebe uma lista de números.\n- Conte as notas maiores ou iguais a 6. Lista vazia dá 0.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"O poder de verdade aparece quando você junta as peças. Um `if` **dentro** de um `for` decide o que fazer com cada item.\\n\\nO padrão **contador** é assim:\\n\\n- antes do laço, uma variável começa em 0;\\n- dentro do laço, um `if` testa o item;\\n- quando o teste dá certo, o contador aumenta 1.\\n\\nRepare no recuo: o `if` está dentro do `for`, e a soma está dentro do `if`.\",\"scenarios\":[{\"label\":\"Contando aprovados\",\"code\":\"notas = [8, 5, 9, 6]\\naprovados = 0\\nfor nota in notas:\\n    if nota >= 6:\\n        aprovados = aprovados + 1\\nprint(aprovados, \\\"alunos aprovados\\\")\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}]]}],\"n\":\"As notas da turma.\"},{\"l\":2,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":0}]]}],\"n\":\"O contador começa em 0.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":0}],[\"nota\",{\"t\":\"int\",\"v\":8}]]}],\"n\":\"Próxima nota: 8.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":0}],[\"nota\",{\"t\":\"int\",\"v\":8}]]}],\"n\":\"`8 >= 6`? Sim, vamos contar.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":1}],[\"nota\",{\"t\":\"int\",\"v\":8}]]}],\"n\":\"Contador: 1.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":1}],[\"nota\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"Próxima nota: 5.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":1}],[\"nota\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"`5 >= 6`? Não, essa não conta. Volta para o for.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":1}],[\"nota\",{\"t\":\"int\",\"v\":9}]]}],\"n\":\"Próxima nota: 9.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":1}],[\"nota\",{\"t\":\"int\",\"v\":9}]]}],\"n\":\"`9 >= 6`? Sim, vamos contar.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":2}],[\"nota\",{\"t\":\"int\",\"v\":9}]]}],\"n\":\"Contador: 2.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":2}],[\"nota\",{\"t\":\"int\",\"v\":6}]]}],\"n\":\"Próxima nota: 6.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":2}],[\"nota\",{\"t\":\"int\",\"v\":6}]]}],\"n\":\"`6 >= 6`? Sim, vamos contar.\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":3}],[\"nota\",{\"t\":\"int\",\"v\":6}]]}],\"n\":\"Contador: 3.\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":3}],[\"nota\",{\"t\":\"int\",\"v\":6}]]}],\"n\":\"Todas as notas foram vistas.\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"notas\",{\"t\":\"list\",\"v\":[{\"t\":\"int\",\"v\":8},{\"t\":\"int\",\"v\":5},{\"t\":\"int\",\"v\":9},{\"t\":\"int\",\"v\":6}]}],[\"aprovados\",{\"t\":\"int\",\"v\":3}],[\"nota\",{\"t\":\"int\",\"v\":6}]]}],\"n\":\"No fim, o contador tem a resposta.\",\"o\":\"3 alunos aprovados\\n\"}],\"checkpoint\":{\"step\":6,\"question\":\"Com a nota 5, o contador vai aumentar?\",\"options\":[\"Sim\",\"Não\"],\"answer\":1,\"explain\":\"5 >= 6 é falso, então a linha de dentro do if é pulada.\"}}],\"recap\":[\"Um `if` dentro de um `for` decide o que fazer com cada item.\",\"Contador: começa em 0 e soma 1 quando a condição é verdadeira.\",\"O recuo mostra o que está dentro do laço e o que está dentro do if.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"code\",\"scene\":{\"kind\":\"conveyor\",\"caption\":\"As provas passam pela esteira; o seu código separa as aprovadas.\",\"success\":\"Contagem perfeita!\",\"fail\":\"A contagem saiu diferente. Confira a condição e o contador.\"}}\n```"
+    },
+    {
+      "slug": "pp-objetos",
+      "title": "Objetos: moldes e coisas de verdade",
+      "summary": "Crie uma classe como molde e fabrique objetos com dados próprios.",
+      "starter_code": "class Livro:\n    def __init__(self, titulo, paginas):\n        self.titulo = ___\n        self.paginas = ___\n        self.lido = ___\n",
+      "solution_code": "class Livro:\n    def __init__(self, titulo, paginas):\n        self.titulo = titulo\n        self.paginas = paginas\n        self.lido = False\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Cada atributo recebe o parâmetro de mesmo nome que chegou no `__init__`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Sem aspas: `\"titulo\"` seria a palavra titulo, e não o título recebido."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "As lacunas ficam: `titulo`, `paginas` e `False`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "O livro guarda o título",
+          "expression": "Livro(\"Dom Casmurro\", 256).titulo",
+          "expected": "Dom Casmurro"
+        },
+        {
+          "id": "t2",
+          "label": "O livro guarda as páginas",
+          "expression": "Livro(\"Dom Casmurro\", 256).paginas",
+          "expected": 256
+        },
+        {
+          "id": "t3",
+          "label": "Livro novo começa não lido",
+          "expression": "Livro(\"Iracema\", 120).lido",
+          "expected": false
+        },
+        {
+          "id": "t4",
+          "label": "Cada livro tem os próprios dados",
+          "expression": "Livro(\"A\", 10).paginas + Livro(\"B\", 20).paginas",
+          "expected": 30
+        }
+      ],
+      "concepts": [
+        "classes",
+        "objetos"
+      ],
+      "content_md": "### Desafio\nA biblioteca vai cadastrar os livros como objetos. Complete o molde `Livro`: cada livro guarda o título, o número de páginas e se já foi lido (todo livro novo começa **não lido**).\n\n### Regras\n- `Livro(titulo, paginas)` cria o livro.\n- `livro.lido` começa como `False`.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Até agora, cada variável guardava um valor solto. Na **programação orientada a objetos**, juntamos dados que andam juntos num **objeto**.\\n\\n- A **classe** é o molde, como uma forma de biscoito: `class Pet:`.\\n- O **objeto** é o biscoito feito com a forma: `rex = Pet(\\\"Rex\\\", \\\"cachorro\\\")`. Com a mesma forma, dá para fazer quantos biscoitos quiser.\\n- `__init__` é a função que roda sozinha quando um objeto é criado. Ela prepara os dados dele.\\n- `self` é o próprio objeto que está sendo montado. `self.nome = nome` guarda o nome **dentro** do objeto.\\n- Esses dados guardados se chamam **atributos**. Para ler, use ponto: `rex.nome`.\\n\\nNa memória, veja cada objeto como um cartão com os próprios atributos.\",\"scenarios\":[{\"label\":\"Pets\",\"code\":\"class Pet:\\n    def __init__(self, nome, especie):\\n        self.nome = nome\\n        self.especie = especie\\n        self.fome = 5\\n\\nrex = Pet(\\\"Rex\\\", \\\"cachorro\\\")\\nmia = Pet(\\\"Mia\\\", \\\"gato\\\")\\nprint(rex.nome, \\\"é um\\\", rex.especie)\\nprint(mia.nome, \\\"é um\\\", mia.especie)\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}]]}],\"n\":\"O `class` só cria o molde `Pet`. Nenhum pet existe ainda.\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}]]},{\"name\":\"Pet.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[]}],[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}]]}],\"n\":\"Criando um pet: o Python monta um objeto novo e chama o `__init__`. O `self` é esse objeto, ainda vazio.\",\"k\":\"call\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}]]},{\"name\":\"Pet.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}]]}],[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}]]}],\"n\":\"`self.nome` guarda \\\"Rex\\\" dentro do objeto.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}]]},{\"name\":\"Pet.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}]]}],[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}]]}],\"n\":\"`self.especie` guarda \\\"cachorro\\\".\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}]]},{\"name\":\"Pet.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}],[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}]]}],\"n\":\"Todo pet começa com fome 5. O objeto está pronto e o `__init__` termina.\",\"k\":\"return\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}],[\"rex\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}]]}],\"n\":\"O objeto pronto foi guardado em `rex`.\"},{\"l\":8,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}],[\"rex\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}]]},{\"name\":\"Pet.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[]}],[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}],[\"especie\",{\"t\":\"str\",\"v\":\"gato\"}]]}],\"n\":\"Outro pet com o mesmo molde. O `self` agora é um objeto novo, diferente do rex.\",\"k\":\"call\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}],[\"rex\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}]]},{\"name\":\"Pet.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}]]}],[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}],[\"especie\",{\"t\":\"str\",\"v\":\"gato\"}]]}],\"n\":\"`self.nome` guarda \\\"Mia\\\" dentro do objeto.\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}],[\"rex\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}]]},{\"name\":\"Pet.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}],[\"especie\",{\"t\":\"str\",\"v\":\"gato\"}]]}],[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}],[\"especie\",{\"t\":\"str\",\"v\":\"gato\"}]]}],\"n\":\"`self.especie` guarda \\\"gato\\\".\"},{\"l\":5,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}],[\"rex\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}]]},{\"name\":\"Pet.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}],[\"especie\",{\"t\":\"str\",\"v\":\"gato\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}],[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}],[\"especie\",{\"t\":\"str\",\"v\":\"gato\"}]]}],\"n\":\"Todo pet começa com fome 5. O objeto está pronto e o `__init__` termina.\",\"k\":\"return\"},{\"l\":8,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}],[\"rex\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}],[\"mia\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}],[\"especie\",{\"t\":\"str\",\"v\":\"gato\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}]]}],\"n\":\"E este em `mia`. São dois objetos separados, cada um com seus atributos.\"},{\"l\":9,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}],[\"rex\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}],[\"mia\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}],[\"especie\",{\"t\":\"str\",\"v\":\"gato\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}]]}],\"n\":\"Com o ponto, lemos os atributos do rex.\",\"o\":\"Rex é um cachorro\\n\"},{\"l\":10,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Pet\",{\"t\":\"cls\",\"v\":\"Pet\"}],[\"rex\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Rex\"}],[\"especie\",{\"t\":\"str\",\"v\":\"cachorro\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}],[\"mia\",{\"t\":\"obj\",\"cls\":\"Pet\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Mia\"}],[\"especie\",{\"t\":\"str\",\"v\":\"gato\"}],[\"fome\",{\"t\":\"int\",\"v\":5}]]}]]}],\"n\":\"E os da mia. O mesmo molde, dados diferentes.\",\"o\":\"Mia é um gato\\n\"}],\"checkpoint\":{\"step\":9,\"question\":\"Quanto vai valer `mia.fome`?\",\"options\":[\"5\",\"0\",\"Dá erro, só o rex tem fome\"],\"answer\":0,\"explain\":\"O `__init__` roda para cada objeto criado, então a mia também ganhou `fome = 5`.\"}}],\"recap\":[\"Classe é o molde; objeto é a coisa feita com o molde.\",\"`__init__` prepara os atributos quando o objeto nasce.\",\"`self.atributo` guarda um dado dentro do objeto, e `objeto.atributo` lê esse dado.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"robot\",\"caption\":\"O robô bibliotecário cadastra cada livro que o molde criar.\",\"success\":\"Livros cadastrados com todos os dados certos!\",\"fail\":\"Algum dado do livro ficou errado no cadastro.\"},\"blocks\":{\"template\":\"class Livro:\\n    def __init__(self, titulo, paginas):\\n        self.titulo = {{0}}\\n        self.paginas = {{1}}\\n        self.lido = {{2}}\\n\",\"chips\":[\"titulo\",\"paginas\",\"False\",\"True\",\"\\\"titulo\\\"\",\"self\"]}}\n```"
+    },
+    {
+      "slug": "pp-metodos",
+      "title": "Métodos: o que o objeto sabe fazer",
+      "summary": "Escreva funções dentro da classe que leem e mudam os atributos do objeto.",
+      "starter_code": "class Lampada:\n    def __init__(self):\n        self.acesa = False\n\n    def ligar(self):\n        self.acesa = ___\n        return self.acesa\n\n    def desligar(self):\n        ___.acesa = ___\n        return self.acesa\n",
+      "solution_code": "class Lampada:\n    def __init__(self):\n        self.acesa = False\n\n    def ligar(self):\n        self.acesa = True\n        return self.acesa\n\n    def desligar(self):\n        self.acesa = False\n        return self.acesa\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Dentro do método, o objeto se chama `self`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`ligar` guarda o valor lógico de aceso; `desligar` muda o atributo de `self` para apagado."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "As lacunas ficam: `True`, `self` e `False`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "A lâmpada nasce apagada",
+          "expression": "Lampada().acesa",
+          "expected": false
+        },
+        {
+          "id": "t2",
+          "label": "ligar() acende",
+          "expression": "Lampada().ligar()",
+          "expected": true
+        },
+        {
+          "id": "t3",
+          "label": "Ligar e depois desligar apaga",
+          "expression": "[(lampada := Lampada()).ligar(), lampada.desligar(), lampada.acesa]",
+          "expected": [
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Uma lâmpada não muda a outra",
+          "expression": "[(sala := Lampada()).ligar(), Lampada().acesa]",
+          "expected": [
+            true,
+            false
+          ]
+        }
+      ],
+      "concepts": [
+        "classes",
+        "métodos",
+        "objetos"
+      ],
+      "content_md": "### Desafio\nComplete a classe `Lampada`: o método `ligar` acende e o método `desligar` apaga. Os dois devolvem se a lâmpada ficou acesa.\n\n### Regras\n- Toda lâmpada nasce apagada (`acesa = False`).\n- `ligar()` deixa `acesa` como `True`; `desligar()`, como `False`.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Objetos não só guardam dados: eles também **fazem coisas**. Uma função escrita dentro da classe se chama **método**.\\n\\n- O primeiro parâmetro de todo método é `self`, o objeto que está sendo usado.\\n- Para chamar, use ponto: `meu.guardar(10)`. O Python passa o `meu` como `self` sozinho.\\n- Dentro do método, `self.saldo` lê e muda o atributo **daquele** objeto.\\n\\nAssim, o objeto cuida dos próprios dados. Isso se chama **encapsulamento**.\",\"scenarios\":[{\"label\":\"Cofrinho\",\"code\":\"class Cofrinho:\\n    def __init__(self):\\n        self.saldo = 0\\n\\n    def guardar(self, valor):\\n        self.saldo = self.saldo + valor\\n        return self.saldo\\n\\nmeu = Cofrinho()\\nmeu.guardar(10)\\nmeu.guardar(5)\\nprint(\\\"Tenho\\\", meu.saldo, \\\"reais\\\")\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}]]}],\"n\":\"O molde `Cofrinho` foi criado, com dois métodos dentro: `__init__` e `guardar`.\"},{\"l\":9,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}]]},{\"name\":\"Cofrinho.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[]}]]}],\"n\":\"Criando o cofrinho: o `__init__` roda.\",\"k\":\"call\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}]]},{\"name\":\"Cofrinho.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":0}]]}]]}],\"n\":\"O cofrinho nasce com saldo 0.\",\"k\":\"return\"},{\"l\":9,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":0}]]}]]}],\"n\":\"O objeto foi guardado em `meu`.\"},{\"l\":10,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":0}]]}]]},{\"name\":\"Cofrinho.guardar\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":0}]]}],[\"valor\",{\"t\":\"int\",\"v\":10}]]}],\"n\":\"`meu.guardar(10)`: o método roda com `self` = meu e `valor` = 10.\",\"k\":\"call\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":10}]]}]]},{\"name\":\"Cofrinho.guardar\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":10}]]}],[\"valor\",{\"t\":\"int\",\"v\":10}]]}],\"n\":\"`self.saldo` vira 0 + 10 = 10. A mudança fica guardada no objeto.\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":10}]]}]]},{\"name\":\"Cofrinho.guardar\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":10}]]}],[\"valor\",{\"t\":\"int\",\"v\":10}]]}],\"n\":\"O método devolve o saldo novo: 10.\",\"k\":\"return\",\"r\":{\"t\":\"int\",\"v\":10}},{\"l\":10,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":10}]]}]]}],\"n\":\"Voltamos para o programa. O saldo continua guardado no objeto.\"},{\"l\":11,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":10}]]}]]},{\"name\":\"Cofrinho.guardar\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":10}]]}],[\"valor\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"`meu.guardar(5)`: o mesmo método, agora com `valor` = 5.\",\"k\":\"call\"},{\"l\":6,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":15}]]}]]},{\"name\":\"Cofrinho.guardar\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":15}]]}],[\"valor\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"`self.saldo` vira 10 + 5 = 15. A mudança fica guardada no objeto.\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":15}]]}]]},{\"name\":\"Cofrinho.guardar\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":15}]]}],[\"valor\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"O método devolve o saldo novo: 15.\",\"k\":\"return\",\"r\":{\"t\":\"int\",\"v\":15}},{\"l\":11,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":15}]]}]]}],\"n\":\"Mais um depósito feito.\"},{\"l\":12,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Cofrinho\",{\"t\":\"cls\",\"v\":\"Cofrinho\"}],[\"meu\",{\"t\":\"obj\",\"cls\":\"Cofrinho\",\"v\":[[\"saldo\",{\"t\":\"int\",\"v\":15}]]}]]}],\"n\":\"O objeto lembrou de tudo: 10 + 5 = 15.\",\"o\":\"Tenho 15 reais\\n\"}],\"checkpoint\":{\"step\":9,\"question\":\"Depois de `meu.guardar(5)`, quanto vai ter no cofrinho?\",\"options\":[\"5\",\"15\",\"10\"],\"answer\":1,\"explain\":\"O saldo já era 10, porque o objeto guarda o valor entre uma chamada e outra.\"}}],\"recap\":[\"Método é uma função dentro da classe; o primeiro parâmetro é `self`.\",\"Chame com ponto: `objeto.metodo()`.\",\"O método muda os atributos do próprio objeto, e a mudança fica guardada.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"blocks\",\"scene\":{\"kind\":\"lamp\",\"caption\":\"A lâmpada obedece aos métodos do seu objeto.\",\"success\":\"Liga e desliga funcionando!\",\"fail\":\"A lâmpada não respondeu direito aos métodos.\"},\"blocks\":{\"template\":\"class Lampada:\\n    def __init__(self):\\n        self.acesa = False\\n\\n    def ligar(self):\\n        self.acesa = {{0}}\\n        return self.acesa\\n\\n    def desligar(self):\\n        {{1}}.acesa = {{2}}\\n        return self.acesa\\n\",\"chips\":[\"True\",\"False\",\"self\",\"Lampada\",\"\\\"True\\\"\"]}}\n```"
+    },
+    {
+      "slug": "pp-projeto-final",
+      "title": "Projeto: a planta virtual",
+      "summary": "Junte classe, métodos, condições e contas num pequeno projeto.",
+      "starter_code": "class Planta:\n    def __init__(self, nome):\n        self.nome = nome\n        self.agua = 0\n\n    def regar(self, ml):\n        # some ml na água, sem passar de 100, e devolva a água\n        pass\n\n    def precisa_de_agua(self):\n        # devolva True se a água estiver abaixo de 30\n        pass\n",
+      "solution_code": "class Planta:\n    def __init__(self, nome):\n        self.nome = nome\n        self.agua = 0\n\n    def regar(self, ml):\n        self.agua = self.agua + ml\n        if self.agua > 100:\n            self.agua = 100\n        return self.agua\n\n    def precisa_de_agua(self):\n        return self.agua < 30\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Use `self.agua` para ler e mudar a água da planta. Depois de somar, um `if` corrige o limite."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Em `regar`: some, teste `if self.agua > 100:` e devolva `self.agua`. Em `precisa_de_agua`: compare com 30."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "regar: `self.agua = self.agua + ml`, `if self.agua > 100: self.agua = 100`, `return self.agua`. precisa_de_agua: `return self.agua < 30`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Planta nova precisa de água",
+          "expression": "Planta(\"Samambaia\").precisa_de_agua()",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Regar 40 ml deixa 40",
+          "expression": "Planta(\"Cacto\").regar(40)",
+          "expected": 40
+        },
+        {
+          "id": "t3",
+          "label": "A água não passa de 100",
+          "expression": "[(rosa := Planta(\"Rosa\")).regar(70), rosa.regar(50)]",
+          "expected": [
+            70,
+            100
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Com 30 ml já não precisa",
+          "expression": "[(hera := Planta(\"Hera\")).regar(30), hera.precisa_de_agua()]",
+          "expected": [
+            30,
+            false
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Regas pequenas se somam",
+          "expression": "[(lirio := Planta(\"Lírio\")).regar(10), lirio.regar(10), lirio.precisa_de_agua()]",
+          "expected": [
+            10,
+            20,
+            true
+          ]
+        }
+      ],
+      "concepts": [
+        "classes",
+        "métodos",
+        "condicionais",
+        "projeto"
+      ],
+      "content_md": "### Desafio\nCrie a planta virtual da Bia. A classe `Planta` já guarda o nome e a água (começa em 0). Escreva os dois métodos:\n\n- `regar(ml)`: soma `ml` à água, **sem passar de 100**, e devolve a água atual.\n- `precisa_de_agua()`: devolve `True` quando a água está **abaixo de 30**.\n\n### Regras\n- Se a água passar de 100, ela fica em 100.\n- Com exatamente 30, a planta não precisa de água.\n\n```codit-explainer\n{\"version\":1,\"intro\":\"Hora de juntar tudo o que você viu: variáveis, contas, `if`, laços e objetos.\\n\\nNo exemplo, um herói de jogo leva golpes. O método `levar_dano` tira vida, mas usa um `if` para a vida **nunca ficar negativa**. Um `for` aplica cada golpe da lista.\\n\\nEssa ideia de \\\"não deixar passar do limite\\\" aparece em todo lugar: bateria que não passa de 100%, estoque que não fica negativo, volume entre 0 e 10. Você vai usá-la na atividade.\",\"scenarios\":[{\"label\":\"Herói\",\"code\":\"class Heroi:\\n    def __init__(self, nome):\\n        self.nome = nome\\n        self.vida = 10\\n\\n    def levar_dano(self, dano):\\n        self.vida = self.vida - dano\\n        if self.vida < 0:\\n            self.vida = 0\\n\\nheroi = Heroi(\\\"Lia\\\")\\nfor golpe in [4, 3, 5]:\\n    heroi.levar_dano(golpe)\\nprint(heroi.nome, \\\"ficou com\\\", heroi.vida, \\\"de vida\\\")\",\"steps\":[{\"l\":1,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}]]}],\"n\":\"O molde `Heroi`, com o `__init__` e o método `levar_dano`.\"},{\"l\":11,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}]]},{\"name\":\"Heroi.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[]}],[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}]]}],\"n\":\"Criando a heroína Lia.\",\"k\":\"call\"},{\"l\":3,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}]]},{\"name\":\"Heroi.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}]]}],[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}]]}],\"n\":\"`self.nome` guarda \\\"Lia\\\".\"},{\"l\":4,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}]]},{\"name\":\"Heroi.__init__\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":10}]]}],[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}]]}],\"n\":\"Ela começa com 10 de vida.\",\"k\":\"return\"},{\"l\":11,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":10}]]}]]}],\"n\":\"A heroína está pronta na variável `heroi`.\"},{\"l\":12,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":10}]]}],[\"golpe\",{\"t\":\"int\",\"v\":4}]]}],\"n\":\"Próximo golpe da lista: 4 de dano.\"},{\"l\":13,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":10}]]}],[\"golpe\",{\"t\":\"int\",\"v\":4}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":10}]]}],[\"dano\",{\"t\":\"int\",\"v\":4}]]}],\"n\":\"Chamando `levar_dano` com `dano` = 4.\",\"k\":\"call\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":6}]]}],[\"golpe\",{\"t\":\"int\",\"v\":4}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":6}]]}],[\"dano\",{\"t\":\"int\",\"v\":4}]]}],\"n\":\"A vida cai 4: agora é 6.\"},{\"l\":8,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":6}]]}],[\"golpe\",{\"t\":\"int\",\"v\":4}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":6}]]}],[\"dano\",{\"t\":\"int\",\"v\":4}]]}],\"n\":\"`6 < 0`? Não. A vida continua 6 e o método termina.\",\"k\":\"return\"},{\"l\":13,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":6}]]}],[\"golpe\",{\"t\":\"int\",\"v\":4}]]}],\"n\":\"De volta ao laço, com a vida atualizada no objeto.\"},{\"l\":12,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":6}]]}],[\"golpe\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"Próximo golpe da lista: 3 de dano.\"},{\"l\":13,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":6}]]}],[\"golpe\",{\"t\":\"int\",\"v\":3}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":6}]]}],[\"dano\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"Chamando `levar_dano` com `dano` = 3.\",\"k\":\"call\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":3}]]}],[\"golpe\",{\"t\":\"int\",\"v\":3}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":3}]]}],[\"dano\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"A vida cai 3: agora é 3.\"},{\"l\":8,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":3}]]}],[\"golpe\",{\"t\":\"int\",\"v\":3}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":3}]]}],[\"dano\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"`3 < 0`? Não. A vida continua 3 e o método termina.\",\"k\":\"return\"},{\"l\":13,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":3}]]}],[\"golpe\",{\"t\":\"int\",\"v\":3}]]}],\"n\":\"De volta ao laço, com a vida atualizada no objeto.\"},{\"l\":12,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":3}]]}],[\"golpe\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"Próximo golpe da lista: 5 de dano.\"},{\"l\":13,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":3}]]}],[\"golpe\",{\"t\":\"int\",\"v\":5}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":3}]]}],[\"dano\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"Chamando `levar_dano` com `dano` = 5.\",\"k\":\"call\"},{\"l\":7,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":-2}]]}],[\"golpe\",{\"t\":\"int\",\"v\":5}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":-2}]]}],[\"dano\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"A vida cai 5: agora é -2.\"},{\"l\":8,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":-2}]]}],[\"golpe\",{\"t\":\"int\",\"v\":5}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":-2}]]}],[\"dano\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"`-2 < 0`? Sim! A vida não pode ficar negativa.\"},{\"l\":9,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":0}]]}],[\"golpe\",{\"t\":\"int\",\"v\":5}]]},{\"name\":\"Heroi.levar_dano\",\"vars\":[[\"self\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":0}]]}],[\"dano\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"O `if` corrigiu a vida para 0. O método termina.\",\"k\":\"return\"},{\"l\":13,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":0}]]}],[\"golpe\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"De volta ao laço, com a vida atualizada no objeto.\"},{\"l\":12,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":0}]]}],[\"golpe\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"Acabaram os golpes.\"},{\"l\":14,\"f\":[{\"name\":\"programa\",\"vars\":[[\"Heroi\",{\"t\":\"cls\",\"v\":\"Heroi\"}],[\"heroi\",{\"t\":\"obj\",\"cls\":\"Heroi\",\"v\":[[\"nome\",{\"t\":\"str\",\"v\":\"Lia\"}],[\"vida\",{\"t\":\"int\",\"v\":0}]]}],[\"golpe\",{\"t\":\"int\",\"v\":5}]]}],\"n\":\"A Lia ficou com 0 de vida, e não com -2: o if segurou o limite.\",\"o\":\"Lia ficou com 0 de vida\\n\"}],\"checkpoint\":{\"step\":19,\"question\":\"A vida ficou em -2. O que o if faz agora?\",\"options\":[\"Deixa em -2\",\"Troca para 0\",\"Volta para 10\"],\"answer\":1,\"explain\":\"-2 < 0 é verdadeiro, então o if troca a vida por 0. Ela nunca fica negativa.\"}}],\"recap\":[\"Classes guardam dados e métodos que cuidam desses dados.\",\"Um `if` dentro do método protege as regras do objeto (como limites).\",\"Laços e listas aplicam a mesma ação muitas vezes.\"]}\n```\n\n```codit-interaction\n{\"version\":1,\"mode\":\"code\",\"scene\":{\"kind\":\"plant\",\"caption\":\"A planta da Bia depende dos seus métodos para crescer.\",\"success\":\"Planta regada na medida certa. Você terminou o tutorial!\",\"fail\":\"A planta ficou com água de menos, ou de mais. Confira os limites.\"}}\n```"
+    }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este programa mostra na tela?",
+      "code": "pontos = 5\npontos = pontos + 3\nprint(pontos)",
+      "code_language": "python",
+      "options": [
+        "5",
+        "8",
+        "3",
+        "pontos + 3"
+      ],
+      "answer": 1,
+      "explanation": "A variável começa com 5; `pontos + 3` dá 8, que é guardado de volta em `pontos`."
+    },
+    {
+      "prompt": "Qual mensagem aparece quando `temperatura` vale 18?",
+      "code": "temperatura = 18\nif temperatura >= 25:\n    print(\"camiseta\")\nelse:\n    print(\"casaco\")",
+      "code_language": "python",
+      "options": [
+        "camiseta",
+        "camiseta e casaco",
+        "casaco",
+        "Nada aparece"
+      ],
+      "answer": 2,
+      "explanation": "18 >= 25 é falso, então só o bloco do `else` roda."
+    },
+    {
+      "prompt": "Quantas vezes a palavra \"oi\" aparece?",
+      "code": "for i in range(4):\n    print(\"oi\")",
+      "code_language": "python",
+      "options": [
+        "3",
+        "5",
+        "1",
+        "4"
+      ],
+      "answer": 3,
+      "explanation": "`range(4)` entrega 0, 1, 2 e 3: são 4 voltas."
+    },
+    {
+      "prompt": "Qual é o valor de `frutas[1]`?",
+      "code": "frutas = [\"maçã\", \"uva\", \"pera\"]",
+      "code_language": "python",
+      "options": [
+        "\"uva\"",
+        "\"maçã\"",
+        "\"pera\"",
+        "Dá erro"
+      ],
+      "answer": 0,
+      "explanation": "A contagem das posições começa em 0, então a posição 1 é o segundo item."
+    },
+    {
+      "prompt": "Sobre classes e objetos, qual frase está certa?",
+      "options": [
+        "Uma classe só pode criar um objeto.",
+        "A classe é o molde, e cada objeto criado com ela guarda os próprios atributos.",
+        "O `__init__` precisa ser chamado à mão depois de criar o objeto.",
+        "`self` é o nome da classe."
+      ],
+      "answer": 1,
+      "explanation": "Com o mesmo molde dá para criar vários objetos. O `__init__` roda sozinho na criação, e `self` é o próprio objeto."
+    }
+  ]
+}

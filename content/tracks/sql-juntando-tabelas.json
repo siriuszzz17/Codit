@@ -859,5 +859,68 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE categorias (id INTEGER, nome TEXT);\nCREATE TABLE produtos (id INTEGER, categoria_id INTEGER);\nINSERT INTO categorias VALUES (1, 'livros'), (2, 'jogos');\nINSERT INTO produtos VALUES (10, 1), (11, 1);\nSELECT c.nome, COUNT(p.id)\nFROM categorias c LEFT JOIN produtos p ON p.categoria_id = c.id\nGROUP BY c.nome ORDER BY c.nome;",
+      "options": [
+        "jogos, 0; livros, 2",
+        "jogos, 1; livros, 2",
+        "livros, 2",
+        "jogos, NULL; livros, 2"
+      ],
+      "answer": 0,
+      "explanation": "O LEFT JOIN mantém a categoria jogos mesmo sem produto, e COUNT(p.id) não conta o NULL: dá 0.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual é a diferença entre JOIN e LEFT JOIN?",
+      "options": [
+        "JOIN mantém todas as linhas das duas tabelas",
+        "LEFT JOIN mantém todas as linhas da tabela da esquerda, mesmo sem par; JOIN só mantém as que têm par",
+        "São iguais",
+        "LEFT JOIN só funciona com colunas numéricas"
+      ],
+      "answer": 1,
+      "explanation": "É por isso que relatórios do tipo \"quem não tem nada\" começam com LEFT JOIN."
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "SELECT 'a' AS x UNION SELECT 'a' UNION SELECT 'b' ORDER BY x;",
+      "options": [
+        "a; a; b",
+        "b",
+        "a; b",
+        "a"
+      ],
+      "answer": 2,
+      "explanation": "UNION junta os resultados e remove as linhas repetidas. Para manter as repetições, use UNION ALL.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "A tabela `cores` tem 3 linhas e a tabela `tamanhos` tem 4. Quantas linhas tem `SELECT * FROM cores CROSS JOIN tamanhos`?",
+      "options": [
+        "7",
+        "3",
+        "4",
+        "12"
+      ],
+      "answer": 3,
+      "explanation": "O CROSS JOIN combina cada linha de uma tabela com todas as linhas da outra: 3 × 4."
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE produtos (id INTEGER, nome TEXT);\nCREATE TABLE vendas (produto_id INTEGER);\nINSERT INTO produtos VALUES (1, 'caneta'), (2, 'régua'), (3, 'cola');\nINSERT INTO vendas VALUES (1), (1), (3);\nSELECT nome FROM produtos p\nWHERE NOT EXISTS (SELECT 1 FROM vendas v WHERE v.produto_id = p.id);",
+      "options": [
+        "régua",
+        "caneta; cola",
+        "cola",
+        "caneta"
+      ],
+      "answer": 0,
+      "explanation": "Para cada produto, a subconsulta procura uma venda dele. NOT EXISTS fica só com quem não achou nenhuma.",
+      "code_language": "sql"
+    }
   ]
 }

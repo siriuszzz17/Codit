@@ -1060,5 +1060,65 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Na lista de tarefas, por que pôr um único ouvinte de clique no `<ul>` em vez de um em cada `<li>`?",
+      "options": [
+        "Porque funciona também para itens criados depois, e o `event.target` diz qual item foi clicado",
+        "Porque `<li>` não recebe cliques",
+        "Porque o clique fica mais rápido para quem usa",
+        "Porque o navegador obriga"
+      ],
+      "answer": 0,
+      "explanation": "É a delegação de eventos: o clique sobe do `<li>` até o `<ul>`, onde um ouvinte só cuida de todos.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "No padrão de abas acessíveis, como o teclado navega entre as abas?",
+      "options": [
+        "Tab passa por todas as abas, uma por uma",
+        "As setas trocam de aba, e o Tab sai da lista de abas e vai para o painel",
+        "Só dá para usar o mouse",
+        "Enter sempre abre a próxima aba"
+      ],
+      "answer": 1,
+      "explanation": "Só a aba ativa fica com `tabindex=\"0\"`; as outras ficam com `-1` e são alcançadas pelas setas."
+    },
+    {
+      "prompt": "Como ligar a mensagem de erro `<p id=\"erro-email\">` ao campo, para o leitor de tela anunciá-la?",
+      "options": [
+        "aria-hidden=\"true\" na mensagem",
+        "role=\"error\" no input",
+        "aria-describedby=\"erro-email\" no input",
+        "title=\"erro-email\" no input"
+      ],
+      "answer": 2,
+      "explanation": "`aria-describedby` aponta para o id do texto que descreve o campo. Junto com `aria-invalid=\"true\"`, o erro é anunciado."
+    },
+    {
+      "prompt": "Qual é a vantagem de abrir um `<dialog>` com `showModal()`?",
+      "options": [
+        "O botão de fechar deixa de ser necessário",
+        "Ele envia o formulário sozinho",
+        "Ele fica sempre visível",
+        "O navegador prende o foco dentro dele, fecha com Esc e deixa o resto da página inerte"
+      ],
+      "answer": 3,
+      "explanation": "`showModal()` cuida do foco, do Esc e do fundo bloqueado; com `show()`, nada disso acontece.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que `.cartao:has(input:checked)` seleciona?",
+      "options": [
+        "Os cartões que têm um input marcado dentro deles",
+        "Todos os cartões",
+        "Os inputs marcados",
+        "Os cartões sem input"
+      ],
+      "answer": 0,
+      "explanation": "`:has()` seleciona o pai a partir do que ele contém. Assim o cartão muda de estilo quando a opção dele está marcada, sem JavaScript.",
+      "code_language": "css"
+    }
   ]
 }

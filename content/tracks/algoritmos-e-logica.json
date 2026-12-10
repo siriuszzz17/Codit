@@ -516,5 +516,66 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const n = 15;\nif (n % 3 === 0 && n % 5 === 0) console.log(\"BipBop\");\nelse if (n % 3 === 0) console.log(\"Bip\");\nelse if (n % 5 === 0) console.log(\"Bop\");\nelse console.log(n);",
+      "options": [
+        "Bip",
+        "BipBop",
+        "Bop",
+        "15"
+      ],
+      "answer": 1,
+      "explanation": "15 é múltiplo de 3 e de 5. O teste dos dois juntos vem primeiro, então ele vence.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "Para saber se n é primo, até qual divisor é preciso testar?",
+      "options": [
+        "n - 1",
+        "Metade de n mais 10",
+        "A raiz quadrada de n",
+        "Sempre até 10"
+      ],
+      "answer": 2,
+      "explanation": "Se n tem um divisor maior que a raiz, ele tem outro menor que a raiz. Basta testar até lá."
+    },
+    {
+      "prompt": "A busca binária só funciona se o array estiver...",
+      "options": [
+        "com tamanho par",
+        "sem números negativos",
+        "sem itens repetidos",
+        "ordenado"
+      ],
+      "answer": 3,
+      "explanation": "A busca binária descarta metade a cada passo comparando com o meio. Isso só faz sentido com os itens em ordem."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const pilha = [];\npilha.push(\"(\");\npilha.push(\"[\");\npilha.pop();\nconsole.log(pilha.length, pilha[0]);",
+      "options": [
+        "1 (",
+        "2 [",
+        "1 [",
+        "0 undefined"
+      ],
+      "answer": 0,
+      "explanation": "A pilha tira sempre o último que entrou: o `pop` removeu o colchete e sobrou o parêntese.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "Por que Fibonacci recursivo com memorização fica muito mais rápido?",
+      "options": [
+        "Porque usa números menores",
+        "Porque guarda resultados já calculados e não repete as mesmas chamadas",
+        "Porque roda em paralelo",
+        "Porque o JavaScript otimiza recursão sozinho"
+      ],
+      "answer": 1,
+      "explanation": "Sem memória, fib(n) recalcula os mesmos valores um número exponencial de vezes. Com um cache, cada valor é calculado uma vez só."
+    }
   ]
 }

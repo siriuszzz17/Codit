@@ -251,6 +251,12 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 ## Nomes das trilhas Python (`20261215000001`)
 - `fundamentos-python` vira "Python: primeiros passos" e `python-fundamentos` vira "Python na prática", com descrições que dizem para quem é cada uma (CONT-01).
 
+## Tutorial, desbloqueio por nível e mini prova (`20261217000001`)
+- **Tabelas:** `track_exam_questions` (5 questões por trilha; RLS sem política e `REVOKE` de `anon`/`authenticated`: o gabarito só é lido pelas RPCs; o seed escreve com a service role) e `track_exam_attempts` (nota, respostas; aluno lê só as próprias).
+- **Regra (`_track_unlock_states(p_user_id)`):** tutorial (`tracks.category = 'tutorial'`) sempre aberto; iniciantes abrem com o tutorial concluído; intermediária/avançada pedem uma trilha concluída **da mesma linguagem** no nível anterior (sem esse nível: a avançada pede iniciante; sem nenhum: tutorial). "Concluída" = todas as lições + prova aprovada (4/5). Ficam abertas: trilha com progresso anterior, trilha de turma ou atribuída, staff.
+- **Trava no servidor:** trigger `trg_guard_exercise_submission_track_unlock` (BEFORE INSERT em `exercise_submissions`) recusa com `42501`, exceto duelo pendente/ativo na lição. `_pick_daily_challenge_lesson_id` só sorteia trilhas abertas. `export_my_account_data` passa a incluir `track_exam_attempts` (wrapper `export_my_account_data_before_track_exams`).
+- Validada em PGlite (Postgres WASM) com stubs: regras, trigger, cooldown, gabarito escondido e grants.
+
 ## Conteúdo fora das migrações e tipos checados (auditoria v0.1.47)
 - **DB-02:** lições novas ficam em `content/tracks/<slug>.json` (formato em `content/schema.mjs`). `npm run content:check` valida (CI); `content:seed` faz upsert por slug com a service role; `content:export` traz as trilhas já publicadas para arquivos. O service role só tem `SELECT, INSERT, UPDATE` em `tracks` e `lessons` (`20261216000001`), então o seed nunca apaga nada. Migrações ficam só para schema.
 - **DB-01:** `npm run db:types:check` gera os tipos com o Supabase CLI (`scripts/db-types/database.generated.ts`, fora do git) e falha se `database.types.ts` declarar tabela, coluna ou RPC inexistente ou omitir coluna de tabela declarada. Roda no job `rls-integration` do CI.

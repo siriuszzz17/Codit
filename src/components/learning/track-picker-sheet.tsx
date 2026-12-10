@@ -7,16 +7,23 @@ import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { getLessonLanguageMeta } from "@/modules/learning/lesson-language-meta";
 import type { TrackWithLessonsAndProgress } from "@/modules/learning/learning-service";
+import {
+  isTutorialTrack,
+  resolveTrackUnlock,
+  type TrackUnlockMap,
+} from "@/modules/learning/track-unlock";
 
 /** Folha (celular) ou janela (computador) para trocar a trilha do caminho. */
 export function TrackPickerSheet({
   tracks,
+  unlockMap,
   selectedId,
   difficultyKeys,
   onSelect,
   onClose,
 }: {
   tracks: readonly TrackWithLessonsAndProgress[];
+  unlockMap: TrackUnlockMap | null;
   selectedId: string;
   difficultyKeys: Record<string, TranslationKey>;
   onSelect: (trackId: string) => void;
@@ -61,12 +68,20 @@ export function TrackPickerSheet({
             const active = item.track.id === selectedId;
             const language = getLessonLanguageMeta(item.track.language);
             const difficultyKey = difficultyKeys[item.track.difficulty];
+            const unlock = resolveTrackUnlock(unlockMap, item.track.id);
+            const locked = !unlock.isUnlocked;
+            const levelLabel = isTutorialTrack(item.track)
+              ? t("learning.tutorialTag")
+              : difficultyKey
+                ? t(difficultyKey)
+                : "";
             return (
               <li key={item.track.id}>
                 <button
                   ref={active ? selectedRef : undefined}
                   type="button"
                   aria-pressed={active}
+                  aria-describedby={locked ? `codit-track-lock-${item.track.id}` : undefined}
                   onClick={() => onSelect(item.track.id)}
                   className={`flex min-h-14 w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left transition-colors ${
                     active
@@ -81,15 +96,36 @@ export function TrackPickerSheet({
                         : "bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                     }`}
                   >
-                    {language.short}
+                    {locked ? (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" />
+                        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+                      </svg>
+                    ) : (
+                      language.short
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold leading-snug text-[var(--text-primary)]">
+                    <span
+                      className={`block text-sm font-semibold leading-snug ${
+                        locked ? "text-[var(--text-secondary)]" : "text-[var(--text-primary)]"
+                      }`}
+                    >
                       {item.track.title}
                     </span>
                     <span className="codit-num block text-xs text-[var(--text-secondary)]">
-                      {difficultyKey ? `${t(difficultyKey)} · ` : ""}
-                      {t("learning.path.lessonsCount", { done: item.completedCount, total: item.totalCount })}
+                      {levelLabel ? `${levelLabel} · ${language.label} · ` : `${language.label} · `}
+                      {locked ? (
+                        <span id={`codit-track-lock-${item.track.id}`}>
+                          {unlock.lockReason === "tutorial"
+                            ? t("learning.lock.shortTutorial")
+                            : t("learning.lock.shortPrevious")}
+                        </span>
+                      ) : unlock.isCompleted ? (
+                        t("learning.lock.done")
+                      ) : (
+                        t("learning.path.lessonsCount", { done: item.completedCount, total: item.totalCount })
+                      )}
                     </span>
                   </span>
                   {active ? (

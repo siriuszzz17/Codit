@@ -686,5 +686,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const nome = \"Bia\";\nconst qtd = 2;\nconsole.log(`${nome} pediu ${qtd * 3} pães`);",
+      "options": [
+        "${nome} pediu ${qtd * 3} pães",
+        "nome pediu 6 pães",
+        "Bia pediu 2 * 3 pães",
+        "Bia pediu 6 pães"
+      ],
+      "answer": 3,
+      "explanation": "Na template string (com crases), o que está em `${...}` é calculado e colocado no texto.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que `5 === \"5\"` mostra?",
+      "code": "console.log(5 === \"5\");",
+      "options": [
+        "false",
+        "true",
+        "5",
+        "Dá erro"
+      ],
+      "answer": 0,
+      "explanation": "`===` compara valor e tipo. Número e texto nunca são estritamente iguais.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const n = [1, 2, 3, 4];\nconsole.log(n.filter((x) => x % 2 === 0).map((x) => x * 10).join(\",\"));",
+      "options": [
+        "10,30",
+        "20,40",
+        "2,4",
+        "40,20"
+      ],
+      "answer": 1,
+      "explanation": "`filter` deixa só os pares (2 e 4), e `map` multiplica cada um por 10.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "console.log(new Set([\"ana\", \"leo\", \"ana\"]).size);",
+      "options": [
+        "3",
+        "1",
+        "2",
+        "0"
+      ],
+      "answer": 2,
+      "explanation": "O `Set` não guarda repetidos, então sobram 2 nomes.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "function criarCatraca() {\n  let entradas = 0;\n  return () => {\n    entradas++;\n    return entradas;\n  };\n}\nconst catraca = criarCatraca();\ncatraca();\ncatraca();\nconsole.log(catraca());",
+      "options": [
+        "undefined",
+        "1",
+        "0",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "A função devolvida lembra da variável `entradas` (closure). Cada chamada soma 1 no mesmo contador.",
+      "code_language": "javascript"
+    }
   ]
 }

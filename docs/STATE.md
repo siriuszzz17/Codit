@@ -1,12 +1,12 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.53`)
+## 1. Status de Build, Release & Qualidade (`v0.1.54`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.53` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.53"` / `versionCode 54`).
+- **Versão sincronizada em todas as plataformas:** `0.1.54` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.54"` / `versionCode 55`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.53_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 54`).
+  - Desktop Windows: `Codit_0.1.54_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 55`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as migrações).
@@ -174,7 +174,9 @@
   - Validação: `content:check`, `content:verify` (215/215) e `tests/unit/lesson-interaction.test.ts` (228). Soluções erradas plausíveis conferidas contra os testes. HTML conferido também no iframe escondido do app.
   - Publicar com `npm run content:seed` depois do merge. Limites dos runners documentados em `content/GUIA-DE-AUTORIA.md`.
 - 2026-12-09: conteúdo iniciante e intermediário (mesma branch, ainda sem seed): 13 trilhas novas e 130 lições, total de 33 trilhas e 345 lições.
+- 2026-12-10: tutorial obrigatório `primeiros-passos-programacao` (16 lições com explicação animada `codit-explainer` + atividade), desbloqueio por nível dentro da mesma linguagem e mini prova de 5 questões em todas as 34 trilhas (`/trilhas/prova`). Migração `20261217000001` **ainda não aplicada**; depois dela, `npm run content:seed` (ver [[Banco-Dados]]).
   - Python: `python-textos`, `python-listas-e-dicionarios`, `python-dados-do-dia-a-dia`. JS/TS: `javascript-primeiros-programas`, `javascript-arrays-na-pratica`, `javascript-textos-e-numeros`, `typescript-primeiros-tipos`.
   - SQL: `sql-primeiras-consultas`, `sql-mao-na-massa` (INSERT/UPDATE/DELETE, CREATE TABLE, VIEW, CASCADE), `sql-juntando-tabelas`. Web: `html-primeira-pagina`, `css-layout-na-pratica`, `dom-primeiros-scripts`.
   - Validação: `content:check`, `content:verify` (345/345), `tests/unit/lesson-interaction.test.ts` (358) e soluções erradas plausíveis conferidas contra os testes de cada lição.
 - 2026-12-09: release `v0.1.50` (`versionCode 51`). Tema natalino ampliado: neve acumulada (`.codit-snowcap`) no compositor, banco de neve (`.codit-snowbank`) na tab bar mobile, pisca-pisca (`SeasonalGarland`) sob a barra superior e o cabeçalho da sidebar. Ícone nativo dinâmico: Android troca entre os aliases `LauncherDefault`/`LauncherChristmas` em `onStop` (`LauncherIconSwitcher`, ponte `setLauncherIcon`); Tauri troca o ícone da janela (`core:window:allow-set-icon`, feature `image-png`).
+- 2026-12-10: release `v0.1.54` (`versionCode 55`). Tutorial de lógica com explicação animada, trilhas liberadas por nível e linguagem, mini prova por trilha e o polimento estético da fase 3. Migração `20261217000001` aplicada em produção.

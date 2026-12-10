@@ -742,5 +742,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "codigo = \"BR-12345-SP\"\nprint(codigo.split(\"-\")[1])",
+      "options": [
+        "12345",
+        "BR",
+        "SP",
+        "-"
+      ],
+      "answer": 0,
+      "explanation": "`split(\"-\")` quebra o texto nos hífens e devolve uma lista; a posição 1 é o segundo pedaço.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "nome = \"  ana souza \"\nprint(nome.strip().title())",
+      "options": [
+        "  Ana Souza ",
+        "Ana Souza",
+        "ANA SOUZA",
+        "ana souza"
+      ],
+      "answer": 1,
+      "explanation": "`strip` tira os espaços das pontas e `title` põe a primeira letra de cada palavra em maiúscula.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "frase = \"Abacaxi\"\nvogais = sum(1 for letra in frase.lower() if letra in \"aeiou\")\nprint(vogais)",
+      "options": [
+        "3",
+        "2",
+        "4",
+        "7"
+      ],
+      "answer": 2,
+      "explanation": "Em minúsculas, \"abacaxi\" tem a, a, a e i. Sem o `lower`, o A maiúsculo não contaria.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "print(\"ovo\"[::-1], \"roma\"[::-1])",
+      "options": [
+        "ovo roma",
+        "Dá erro",
+        "ov amor",
+        "ovo amor"
+      ],
+      "answer": 3,
+      "explanation": "O fatiamento com passo -1 lê o texto de trás para frente.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "print(chr(ord(\"C\") + 2))",
+      "options": [
+        "E",
+        "C2",
+        "D",
+        "67"
+      ],
+      "answer": 0,
+      "explanation": "`ord` dá o número do caractere e `chr` faz o caminho de volta; duas letras depois de C vem E.",
+      "code_language": "python"
+    }
   ]
 }

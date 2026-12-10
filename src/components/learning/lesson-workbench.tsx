@@ -21,6 +21,7 @@ import { LessonDiscussionPanel } from "@/components/learning/lesson-discussion-p
 import { LessonAiAssistant } from "@/components/learning/lesson-ai-assistant";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
 import { useCodeDuel } from "@/components/learning/use-code-duel";
+import { LessonExplainerStage } from "@/components/learning/lesson-explainer-stage";
 import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
 import type {
   CodeEditorLanguage,
@@ -55,6 +56,9 @@ import {
   runLessonForLanguage,
 } from "@/modules/learning/lesson-language-runner";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
+import { parseLessonExplainer } from "@/modules/learning/lesson-explainer";
+import { resolveTrackUnlock } from "@/modules/learning/track-unlock";
+import { useTrackUnlock } from "@/modules/learning/use-track-unlock";
 import {
   readLessonBundle,
   saveLessonBundle,
@@ -153,6 +157,9 @@ export function LessonWorkbench() {
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const lessonContentMd = bundle?.lesson.content_md;
   const interaction = useMemo(() => parseLessonInteraction(lessonContentMd), [lessonContentMd]);
+  const explainer = useMemo(() => parseLessonExplainer(lessonContentMd), [lessonContentMd]);
+  // Lição com explicação animada: primeiro a explicação, depois a atividade.
+  const [phaseByLesson, setPhaseByLesson] = useState<Record<string, "explain" | "activity">>({});
 
   const timeline = useAttemptTimeline(bundle?.lesson.id ?? null, userId);
   const { start: startTimeline } = timeline;
@@ -174,8 +181,11 @@ export function LessonWorkbench() {
     enabled: Boolean(userId && bundle),
   });
 
+  const trackUnlock = useTrackUnlock(userId, Boolean(bundle) && !isAuthLoading);
   const loading =
-    Boolean(slug) && isConfigured && (isAuthLoading || loadedSlug !== slug);
+    Boolean(slug) &&
+    isConfigured &&
+    (isAuthLoading || loadedSlug !== slug || (Boolean(bundle) && !trackUnlock.loaded));
 
   useEffect(() => {
     if (!user) return;
@@ -547,6 +557,37 @@ export function LessonWorkbench() {
     );
   }
 
+  // Trilha bloqueada (tutorial ou nível anterior pendente). Duelo nesta lição passa.
+  const duelOnLesson =
+    duel?.lesson_id === bundle.lesson.id &&
+    (duel.status === "pending" || duel.status === "active");
+  const lessonLock = resolveTrackUnlock(trackUnlock.map, bundle.track.id);
+  if (!lessonLock.isUnlocked && !duelOnLesson && !isAdmin) {
+    return (
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
+        <EmptyStateCard
+          title={t("lesson.locked.title")}
+          description={
+            lessonLock.lockReason === "tutorial"
+              ? t("lesson.locked.tutorial", { track: bundle.track.title })
+              : t("lesson.locked.previous", { track: bundle.track.title })
+          }
+          action={{
+            label: t("lesson.locked.action"),
+            href: `/trilhas?trilha=${encodeURIComponent(bundle.track.slug)}`,
+          }}
+        />
+      </main>
+    );
+  }
+
+  const phase =
+    phaseByLesson[bundle.lesson.id] ?? (explainer && !alreadyCompleted ? "explain" : "activity");
+  const showPhase = (next: "explain" | "activity") => {
+    setPhaseByLesson((current) => ({ ...current, [bundle.lesson.id]: next }));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const lessonLanguage = normalizeLessonLanguage(bundle.lesson.language);
   const languageMeta = getLessonLanguageMeta(lessonLanguage);
   const isPythonLesson = lessonLanguage === "python";
@@ -601,6 +642,29 @@ export function LessonWorkbench() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {explainer ? (
+            <div
+              role="group"
+              aria-label={t("lesson.phase.label")}
+              className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5"
+            >
+              {(["explain", "activity"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={phase === item}
+                  onClick={() => showPhase(item)}
+                  className={`inline-flex min-h-8 items-center rounded px-3 text-xs font-semibold transition-colors ${
+                    phase === item
+                      ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {item === "explain" ? t("lesson.phase.explain") : t("lesson.phase.activity")}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {bundle.previousLessonSlug ? (
             <Link
               href={`/trilhas/licao?slug=${encodeURIComponent(bundle.previousLessonSlug)}`}
@@ -629,7 +693,15 @@ export function LessonWorkbench() {
         </div>
       ) : null}
 
-      {/* Área dividida: Tarefa + Casos de teste | Editor + Console */}
+      {phase === "explain" && explainer ? (
+        <LessonExplainerStage
+          key={bundle.lesson.id}
+          explainer={explainer}
+          onContinue={() => showPhase("activity")}
+          continueLabel={t("lesson.phase.goToActivity")}
+        />
+      ) : (
+      /* Área dividida: Tarefa + Casos de teste | Editor + Console */
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr]">
         {/* Objetivo: sempre visível */}
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
@@ -1205,6 +1277,7 @@ export function LessonWorkbench() {
           ) : null}
         </div>
       </div>
+      )}
 
       {userId ? (
         <AttemptReplayDialog

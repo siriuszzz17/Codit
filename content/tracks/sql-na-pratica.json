@@ -481,5 +481,68 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE plantas (nome TEXT, agua INTEGER);\nINSERT INTO plantas VALUES ('cacto', 80), ('samambaia', 20), ('hera', 35);\nSELECT nome FROM plantas WHERE agua < 40 ORDER BY agua;",
+      "options": [
+        "hera; samambaia",
+        "samambaia; hera",
+        "cacto",
+        "samambaia"
+      ],
+      "answer": 1,
+      "explanation": "O WHERE deixa só as plantas com menos de 40 de água, e o ORDER BY põe a de menos água primeiro.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE pedidos (bebida TEXT);\nINSERT INTO pedidos VALUES ('suco'), ('café'), ('suco'), ('chá'), ('suco');\nSELECT bebida, COUNT(*) FROM pedidos GROUP BY bebida ORDER BY COUNT(*) DESC LIMIT 1;",
+      "options": [
+        "café, 1",
+        "suco, 5",
+        "suco, 3",
+        "chá, 1"
+      ],
+      "answer": 2,
+      "explanation": "O GROUP BY junta as linhas iguais e o COUNT conta cada grupo. Em ordem decrescente, o LIMIT 1 pega o mais pedido.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "O que `SELECT DISTINCT cidade FROM clientes` devolve?",
+      "options": [
+        "Quantas cidades existem",
+        "Só a primeira cidade",
+        "As cidades com mais clientes",
+        "Cada cidade uma vez só, sem repetir"
+      ],
+      "answer": 3,
+      "explanation": "DISTINCT remove as linhas repetidas do resultado. Para contar, seria COUNT(DISTINCT cidade)."
+    },
+    {
+      "prompt": "Para listar os pacientes que nunca tiveram consulta, qual combinação usar?",
+      "options": [
+        "LEFT JOIN consultas ... WHERE consultas.id IS NULL",
+        "INNER JOIN consultas ... ORDER BY consultas.id",
+        "JOIN consultas ... WHERE consultas.id = NULL",
+        "GROUP BY paciente HAVING COUNT(*) > 0"
+      ],
+      "answer": 0,
+      "explanation": "O LEFT JOIN mantém todo paciente e preenche com NULL quem não tem par. Para testar NULL use IS NULL: `= NULL` nunca é verdadeiro."
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE foguetes (nome TEXT, combustivel INTEGER);\nINSERT INTO foguetes VALUES ('A', 50), ('B', 90), ('C', 70);\nSELECT nome FROM foguetes WHERE combustivel > (SELECT AVG(combustivel) FROM foguetes);",
+      "options": [
+        "B; C",
+        "B",
+        "A",
+        "C"
+      ],
+      "answer": 1,
+      "explanation": "A subconsulta calcula a média (70). Só o B tem mais que 70; o C tem exatamente 70 e não passa no `>`.",
+      "code_language": "sql"
+    }
   ]
 }

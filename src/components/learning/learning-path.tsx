@@ -7,12 +7,20 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react";
-import { OctopyBadge } from "@/components/brand/octopy-badge";
-import { TrackCertificateAction } from "@/components/learning/track-certificate-action";
+import { LockIcon, TrackLockNotice } from "@/components/learning/track-lock-notice";
+import { TrackPathEndCard } from "@/components/learning/track-path-end-card";
 import { TrackPickerSheet } from "@/components/learning/track-picker-sheet";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import { getLessonLanguageMeta } from "@/modules/learning/lesson-language-meta";
 import type { TrackWithLessonsAndProgress } from "@/modules/learning/learning-service";
+import {
+  isTutorialTrack,
+  listUnlockingTracks,
+  previousDifficulty,
+  resolveTrackUnlock,
+  type TrackUnlockMap,
+} from "@/modules/learning/track-unlock";
 
 const SELECTED_TRACK_KEY = "codit:learning-path:track";
 
@@ -57,14 +65,21 @@ function lessonHref(slug: string): string {
 function pickDefaultTrackId(
   tracks: readonly TrackWithLessonsAndProgress[],
   preferredTrackId: string | null,
+  unlockMap: TrackUnlockMap | null,
 ): string | null {
+  const open = (item: TrackWithLessonsAndProgress) =>
+    resolveTrackUnlock(unlockMap, item.track.id).isUnlocked;
   if (preferredTrackId && tracks.some((item) => item.track.id === preferredTrackId)) {
     return preferredTrackId;
   }
   const started = tracks.find(
-    (item) => item.completedCount > 0 && item.completedCount < item.totalCount,
+    (item) => open(item) && item.completedCount > 0 && item.completedCount < item.totalCount,
   );
-  return (started ?? tracks[0])?.track.id ?? null;
+  // Quem começa do zero cai no tutorial (primeiro da lista e o único aberto).
+  const firstOpen = tracks.find(
+    (item) => open(item) && !resolveTrackUnlock(unlockMap, item.track.id).isCompleted,
+  );
+  return (started ?? firstOpen ?? tracks[0])?.track.id ?? null;
 }
 
 function NodeIcon({
@@ -124,10 +139,13 @@ function NodeIcon({
 export function LearningPath({
   tracks,
   isSignedIn,
+  unlockMap,
   preferredTrackId,
 }: {
   tracks: readonly TrackWithLessonsAndProgress[];
   isSignedIn: boolean;
+  /** Estado de desbloqueio por trilha; null = sem travas (RPC indisponível). */
+  unlockMap: TrackUnlockMap | null;
   /** Trilha da última lição em andamento (cartão "continuar"). */
   preferredTrackId: string | null;
 }) {
@@ -146,7 +164,7 @@ export function LearningPath({
     tracks.find((item) => item.track.slug === requestedSlug)?.track.id ?? "";
   const selectedId =
     chosenId ??
-    pickDefaultTrackId(tracks, requestedId || storedId || preferredTrackId);
+    pickDefaultTrackId(tracks, requestedId || storedId || preferredTrackId, unlockMap);
 
   function selectTrack(trackId: string) {
     setChosenId(trackId);
@@ -172,9 +190,32 @@ export function LearningPath({
   if (!selected) return null;
 
   const nextLesson = selected.lessons[currentIndex] ?? selected.lessons[0];
-  const isTrackDone =
+  const unlock = resolveTrackUnlock(unlockMap, selected.track.id);
+  const isLocked = !unlock.isUnlocked;
+  const lessonsDone =
     selected.totalCount > 0 && selected.completedCount === selected.totalCount;
-  const ctaLabel = isTrackDone
+  const hasExam = unlock.examQuestionCount > 0;
+  // Com mini prova, a trilha só termina quando ela é aprovada.
+  const isTrackDone = lessonsDone && (!hasExam || unlock.examPassed);
+  const unlockingTracks = isLocked
+    ? unlock.lockReason === "tutorial"
+      ? tracks.filter((item) => isTutorialTrack(item.track))
+      : listUnlockingTracks(
+          selected.track,
+          tracks.map((item) => item.track),
+        ).map((track) => tracks.find((item) => item.track.id === track.id)!)
+    : [];
+  const previousLevel =
+    unlockingTracks[0]?.track.difficulty ?? previousDifficulty(selected.track.difficulty);
+  const previousLevelKey = previousLevel ? DIFFICULTY_KEYS[previousLevel] : undefined;
+  const lockHint =
+    unlock.lockReason === "tutorial"
+      ? t("learning.lock.tutorialHint")
+      : t("learning.lock.previousHint", {
+          level: previousLevelKey ? t(previousLevelKey).toLocaleLowerCase() : "",
+          language: getLessonLanguageMeta(selected.track.language).label,
+        });
+  const ctaLabel = lessonsDone
     ? t("learning.reviewTrack")
     : selected.completedCount > 0
       ? t("learning.continueTrack")
@@ -246,7 +287,12 @@ export function LearningPath({
               />
             </div>
           </div>
-          {nextLesson ? (
+          {isLocked ? (
+            <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-[color-mix(in_srgb,var(--accent-primary-fg)_16%,transparent)] px-2 text-center text-xs font-bold opacity-80 sm:w-28">
+              <LockIcon size={22} />
+              {t("learning.lock.cta")}
+            </div>
+          ) : nextLesson ? (
             <Link
               href={lessonHref(nextLesson.lesson.slug)}
               className="relative z-[1] flex w-24 shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-[color-mix(in_srgb,var(--accent-primary-fg)_16%,transparent)] px-2 text-center text-xs font-bold transition-colors hover:bg-[var(--accent-primary-hover)] sm:w-28"
@@ -263,6 +309,10 @@ export function LearningPath({
           <p className="mt-3 px-1 text-sm leading-relaxed text-[var(--text-secondary)]">
             {selected.track.description}
           </p>
+        ) : null}
+
+        {isLocked ? (
+          <TrackLockNotice lockHint={lockHint} unlockingTracks={unlockingTracks} selectTrack={selectTrack} />
         ) : null}
 
         {/* Caminho de lições em zigue-zague */}
@@ -285,7 +335,7 @@ export function LearningPath({
                 ? t("learning.nextLesson")
                 : t(STATUS_KEYS[entry.status] ?? "learning.availableBadge");
             // Só feita, atual e em andamento ganham texto; o resto mostra só o XP.
-            const visibleStatus = state === "not_started" ? null : statusLabel;
+            const visibleStatus = state === "not_started" || isLocked ? null : statusLabel;
 
             return (
               <li
@@ -294,15 +344,25 @@ export function LearningPath({
                 style={{ "--i": index, "--offset": `${offset}px` } as CSSProperties}
               >
                 <div className="codit-path-slot">
-                  <Link
-                    href={lessonHref(entry.lesson.slug)}
-                    data-state={state}
-                    aria-label={`${index + 1}. ${entry.lesson.title} · ${statusLabel}`}
-                    aria-current={state === "current" ? "step" : undefined}
-                    className="codit-path-node"
-                  >
-                    <NodeIcon state={state} isLast={isLast} position={index + 1} />
-                  </Link>
+                  {isLocked ? (
+                    <span
+                      role="img"
+                      aria-label={t("learning.lock.nodeLabel", { n: index + 1, title: entry.lesson.title })}
+                      className="codit-path-node codit-locked-node"
+                    >
+                      <LockIcon />
+                    </span>
+                  ) : (
+                    <Link
+                      href={lessonHref(entry.lesson.slug)}
+                      data-state={state}
+                      aria-label={`${index + 1}. ${entry.lesson.title} · ${statusLabel}`}
+                      aria-current={state === "current" ? "step" : undefined}
+                      className="codit-path-node"
+                    >
+                      <NodeIcon state={state} isLast={isLast} position={index + 1} />
+                    </Link>
+                  )}
                 </div>
                 <div className="codit-path-label space-y-0.5" data-side={labelSide}>
                   <p
@@ -329,26 +389,21 @@ export function LearningPath({
           })}
         </ol>
 
-        {/* Fim do caminho: Octopy e certificado */}
-        <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[var(--border-subtle)] px-5 py-6 text-center">
-          <OctopyBadge size={56} variant={isTrackDone ? "happy" : "coding"} className="rounded-xl" />
-          <div className="space-y-1">
-            <p className="font-display text-base font-semibold text-[var(--text-primary)]">
-              {isTrackDone ? t("learning.path.endDoneTitle") : t("learning.path.endTitle")}
-            </p>
-            <p className="max-w-[40ch] text-xs leading-relaxed text-[var(--text-secondary)]">
-              {isTrackDone ? t("learning.path.endDoneHint") : t("learning.path.endHint")}
-            </p>
-          </div>
-          {isSignedIn && isTrackDone && !selected.track.classroom_id ? (
-            <TrackCertificateAction trackId={selected.track.id} />
-          ) : null}
-        </div>
+        <TrackPathEndCard
+          track={selected.track}
+          totalCount={selected.totalCount}
+          unlock={unlock}
+          lessonsDone={lessonsDone}
+          isTrackDone={isTrackDone}
+          isLocked={isLocked}
+          isSignedIn={isSignedIn}
+        />
       </div>
 
       {pickerOpen ? (
         <TrackPickerSheet
           tracks={tracks}
+          unlockMap={unlockMap}
           selectedId={selected.track.id}
           difficultyKeys={DIFFICULTY_KEYS}
           onSelect={(trackId) => {

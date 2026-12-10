@@ -725,5 +725,66 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Com `type Tamanho = \"P\" | \"M\" | \"G\"`, qual atribuição o TypeScript recusa?",
+      "options": [
+        "const t: Tamanho = \"M\"",
+        "const t: Tamanho = \"G\"",
+        "const t: Tamanho = \"P\"",
+        "const t: Tamanho = \"GG\""
+      ],
+      "answer": 3,
+      "explanation": "A união de literais aceita só os textos listados."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const parada: [number, number] = [3, 4];\nconst [x, y] = parada;\nconsole.log(Math.sqrt(x * x + y * y));",
+      "options": [
+        "5",
+        "25",
+        "7",
+        "12"
+      ],
+      "answer": 0,
+      "explanation": "A tupla guarda dois números; a desestruturação pega x = 3 e y = 4. A distância é a raiz de 9 + 16.",
+      "code_language": "typescript"
+    },
+    {
+      "prompt": "O que o `as const` faz em `const niveis = [\"facil\", \"medio\"] as const`?",
+      "options": [
+        "Transforma o array em objeto",
+        "Deixa o array só de leitura e guarda os textos exatos como tipos",
+        "Ordena o array",
+        "Converte os textos em números"
+      ],
+      "answer": 1,
+      "explanation": "Sem `as const`, o tipo seria `string[]`. Com ele, vira `readonly [\"facil\", \"medio\"]`, e dá para tirar a união `\"facil\" | \"medio\"`."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const votos: Record<string, number> = {};\nfor (const v of [\"ana\", \"rui\", \"ana\"]) votos[v] = (votos[v] ?? 0) + 1;\nconsole.log(votos.ana, votos.rui);",
+      "options": [
+        "1 1",
+        "2 2",
+        "2 1",
+        "NaN 1"
+      ],
+      "answer": 2,
+      "explanation": "O `?? 0` começa cada contagem do zero. \"ana\" recebeu dois votos e \"rui\", um.",
+      "code_language": "typescript"
+    },
+    {
+      "prompt": "Com `interface Etiqueta { nome: string; complemento?: string }`, qual valor é aceito?",
+      "options": [
+        "{ complemento: \"apto 2\" }",
+        "{ nome: 10 }",
+        "{}",
+        "{ nome: \"Bia\" }"
+      ],
+      "answer": 3,
+      "explanation": "O `?` torna `complemento` opcional, mas `nome` continua obrigatório e precisa ser texto."
+    }
   ]
 }

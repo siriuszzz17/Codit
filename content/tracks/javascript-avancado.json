@@ -1323,5 +1323,66 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "function* contar() {\n  let n = 1;\n  while (true) yield n++;\n}\nconst g = contar();\ng.next();\nconsole.log(g.next().value);",
+      "options": [
+        "1",
+        "Trava para sempre",
+        "2",
+        "undefined"
+      ],
+      "answer": 2,
+      "explanation": "O gerador pausa em cada `yield`. O laço infinito não trava porque só anda quando alguém pede o próximo valor.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "Por que um `Map` serve bem para um cache LRU (descarta o usado há mais tempo)?",
+      "options": [
+        "Porque ordena as chaves em ordem alfabética",
+        "Porque é mais rápido que um array em qualquer operação",
+        "Porque não aceita chaves repetidas",
+        "Porque guarda a ordem de inserção: apagar e inserir de novo leva a chave para o fim, e a mais antiga fica no começo"
+      ],
+      "answer": 3,
+      "explanation": "Com a ordem de inserção, a primeira chave do Map é sempre a menos usada recentemente. Tudo em tempo constante."
+    },
+    {
+      "prompt": "O que um debounce faz com uma função?",
+      "options": [
+        "Roda a função só quando as chamadas param por um tempo; cada chamada nova reinicia a espera",
+        "Roda a função várias vezes de uma vez",
+        "Roda a função no máximo uma vez por segundo, mesmo com chamadas sem parar",
+        "Cancela a função para sempre"
+      ],
+      "answer": 0,
+      "explanation": "É o caso da busca que espera você parar de digitar. Limitar a uma vez por intervalo é outra técnica, o throttle."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const ficha = new Proxy({}, {\n  set(alvo, campo, valor) {\n    if (campo === \"idade\" && valor < 0) throw new Error(\"idade inválida\");\n    alvo[campo] = valor;\n    return true;\n  },\n});\nficha.idade = 12;\ntry {\n  ficha.idade = -1;\n} catch (e) {\n  console.log(e.message, ficha.idade);\n}",
+      "options": [
+        "idade inválida -1",
+        "idade inválida 12",
+        "12",
+        "Nada aparece"
+      ],
+      "answer": 1,
+      "explanation": "O `set` do Proxy roda antes de gravar. O erro impede a gravação, então a idade continua 12.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "Num parser descendente recursivo, por que a função `soma` chama a função `multiplicacao` para ler cada parte?",
+      "options": [
+        "Para deixar o código mais curto",
+        "Porque soma é mais rara que multiplicação",
+        "Para que * e / sejam agrupados antes de + e -, respeitando a precedência",
+        "Para evitar recursão"
+      ],
+      "answer": 2,
+      "explanation": "Cada nível de precedência vira uma função. O nível mais forte é resolvido mais fundo, então fica agrupado primeiro."
+    }
   ]
 }

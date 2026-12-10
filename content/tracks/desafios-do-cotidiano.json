@@ -588,5 +588,70 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "console.log(Math.ceil(7 / 2));",
+      "options": [
+        "3",
+        "3.5",
+        "4",
+        "7"
+      ],
+      "answer": 2,
+      "explanation": "7 / 2 dá 3.5, e `Math.ceil` arredonda para cima: 4.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const valor = 150;\nconst vip = false;\nlet frete = 20;\nif (valor >= 200 || vip) {\n  frete = 0;\n}\nconsole.log(frete);",
+      "options": [
+        "0",
+        "undefined",
+        "150",
+        "20"
+      ],
+      "answer": 3,
+      "explanation": "Nenhum dos lados do `||` é verdadeiro (150 não chega a 200 e não é VIP), então o frete continua 20.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const lixeira = { papel: \"azul\", vidro: \"verde\", plastico: \"vermelha\" };\nconsole.log(lixeira[\"vidro\"]);",
+      "options": [
+        "verde",
+        "azul",
+        "undefined",
+        "vidro"
+      ],
+      "answer": 0,
+      "explanation": "O objeto funciona como uma tabela: a chave `vidro` leva ao valor `verde`.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "console.log((22 + 5) % 24);",
+      "options": [
+        "27",
+        "3",
+        "5",
+        "-2"
+      ],
+      "answer": 1,
+      "explanation": "22h mais 5 horas passa da meia-noite. O resto da divisão por 24 dá a volta no relógio: 27 % 24 = 3.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "Um set de vôlei termina quando um time chega a 25 pontos com pelo menos 2 de vantagem. Qual condição diz que o time A venceu?",
+      "options": [
+        "a === 25",
+        "a >= 25 || a - b >= 2",
+        "a >= 25 && a - b >= 2",
+        "a - b === 2"
+      ],
+      "answer": 2,
+      "explanation": "As duas regras precisam valer juntas, então é `&&`. E com `>=` o set continua se estiver 25 a 24."
+    }
   ]
 }

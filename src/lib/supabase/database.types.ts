@@ -1592,6 +1592,72 @@ export type TrackCertificateRow = {
   issued_at: string;
 };
 
+/** Motivo da trava: falta o tutorial ou a trilha do nível anterior (mesma linguagem). */
+export type TrackLockReason = "tutorial" | "previous_level";
+
+export type TrackUnlockStateRow = {
+  track_id: string;
+  is_unlocked: boolean;
+  lock_reason: TrackLockReason | null;
+  lessons_total: number;
+  lessons_completed: number;
+  exam_question_count: number;
+  exam_passed: boolean;
+  exam_best_score: number | null;
+  is_completed: boolean;
+};
+
+export type TrackExamAttemptRow = {
+  id: string;
+  user_id: string;
+  track_id: string;
+  score: number;
+  total: number;
+  passed: boolean;
+  answers: number[];
+  created_at: string;
+};
+
+export type TrackExamQuestionPublic = {
+  position: number;
+  prompt: string;
+  code: string | null;
+  code_language: string | null;
+  options: string[];
+};
+
+export type GetTrackExamRpcResult = {
+  track_id: string;
+  is_unlocked: boolean;
+  lessons_total: number;
+  lessons_completed: number;
+  question_count: number;
+  pass_score: number;
+  passed: boolean;
+  best_score: number | null;
+  attempts: number;
+  retry_after: string | null;
+  questions: TrackExamQuestionPublic[];
+};
+
+export type TrackExamReviewItem = {
+  position: number;
+  chosen: number;
+  correct: boolean;
+  correct_index?: number;
+  explanation?: string;
+};
+
+export type SubmitTrackExamRpcResult = {
+  score: number;
+  total: number;
+  pass_score: number;
+  passed: boolean;
+  review: TrackExamReviewItem[];
+  unlocked_tracks: { id: string; slug: string; title: string; difficulty: TrackDifficulty }[];
+  retry_after: string | null;
+};
+
 export type VerifiedCertificateRpcRow = {
   code: string;
   issued_at: string;
@@ -2246,6 +2312,12 @@ export type Database = {
       };
       track_certificates: {
         Row: TrackCertificateRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      track_exam_attempts: {
+        Row: TrackExamAttemptRow;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -3186,6 +3258,18 @@ export type Database = {
       issue_track_certificate: {
         Args: { p_track_id: string };
         Returns: string;
+      };
+      get_track_unlock_states: {
+        Args: Record<string, never>;
+        Returns: TrackUnlockStateRow[];
+      };
+      get_track_exam: {
+        Args: { p_track_id: string };
+        Returns: GetTrackExamRpcResult;
+      };
+      submit_track_exam: {
+        Args: { p_track_id: string; p_answers: number[] };
+        Returns: SubmitTrackExamRpcResult;
       };
       verify_track_certificate: {
         Args: { p_code: string };

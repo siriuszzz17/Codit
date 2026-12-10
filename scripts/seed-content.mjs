@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { contentTrackSchema, fromDatabaseRows, toDatabaseRows } from "../content/schema.mjs";
+import { contentTrackSchema, EXAM_SIZE, fromDatabaseRows, toDatabaseRows } from "../content/schema.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const tracksDir = join(root, "content", "tracks");
@@ -49,6 +49,14 @@ export function loadContentTracks(dir = tracksDir) {
       if (owner) errors.push(`lição ${lesson.slug} aparece em ${owner} e ${track.slug}`);
       lessonOwner.set(lesson.slug, track.slug);
     }
+    // Toda trilha publicada termina com a mini prova: sem ela, a próxima etapa abriria sem avaliação.
+    if (track.is_published && track.exam.length === 0) {
+      errors.push(`${track.slug}: falta a mini prova (exam com ${EXAM_SIZE} questões)`);
+    }
+  }
+  const tutorials = tracks.filter((track) => track.category === "tutorial");
+  if (tutorials.length > 1) {
+    errors.push(`só pode haver uma trilha tutorial: ${tutorials.map((track) => track.slug).join(", ")}`);
   }
   return { tracks, errors };
 }
@@ -66,7 +74,7 @@ async function createAdminClient() {
 async function seed(tracks) {
   const client = await createAdminClient();
   for (const content of tracks) {
-    const { track, lessons } = toDatabaseRows(content);
+    const { track, lessons, exam } = toDatabaseRows(content);
     const { data, error } = await client
       .from("tracks")
       .upsert(track, { onConflict: "slug" })
@@ -78,7 +86,14 @@ async function seed(tracks) {
       const { error: lessonError } = await client.from("lessons").upsert(rows, { onConflict: "slug" });
       if (lessonError) throw new Error(`lições de ${track.slug}: ${lessonError.message}`);
     }
-    console.log(`ok  ${track.slug} (${lessons.length} lições)`);
+    if (exam.length > 0) {
+      const rows = exam.map((question) => ({ ...question, track_id: data.id, updated_at: new Date().toISOString() }));
+      const { error: examError } = await client
+        .from("track_exam_questions")
+        .upsert(rows, { onConflict: "track_id,position" });
+      if (examError) throw new Error(`mini prova de ${track.slug}: ${examError.message}`);
+    }
+    console.log(`ok  ${track.slug} (${lessons.length} lições, ${exam.length} questões)`);
   }
 }
 
@@ -102,7 +117,12 @@ async function exportFromDatabase() {
       .select("*")
       .eq("track_id", track.id);
     if (lessonError) throw new Error(lessonError.message);
-    writeFileSync(target, `${JSON.stringify(fromDatabaseRows(track, lessons), null, 2)}\n`);
+    const { data: exam, error: examError } = await client
+      .from("track_exam_questions")
+      .select("*")
+      .eq("track_id", track.id);
+    if (examError) throw new Error(examError.message);
+    writeFileSync(target, `${JSON.stringify(fromDatabaseRows(track, lessons, exam ?? []), null, 2)}\n`);
     console.log(`exportado ${track.slug} (${lessons.length} lições)`);
   }
 }

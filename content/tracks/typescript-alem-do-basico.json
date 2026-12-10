@@ -1043,5 +1043,64 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "type Entrega = { endereco?: { cep?: string } };\nconst e: Entrega = {};\nconsole.log(e.endereco?.cep ?? \"sem CEP\");",
+      "options": [
+        "undefined",
+        "sem CEP",
+        "Dá erro: endereco é undefined",
+        "null"
+      ],
+      "answer": 1,
+      "explanation": "`?.` para a leitura quando `endereco` não existe e devolve undefined, que o `??` troca pelo padrão.",
+      "code_language": "typescript"
+    },
+    {
+      "prompt": "Num `switch` sobre uma união discriminada, para que serve guardar o valor numa variável do tipo `never` no `default`?",
+      "options": [
+        "Para o código rodar mais rápido",
+        "Para aceitar qualquer valor",
+        "Para o compilador avisar se algum caso da união ficou sem tratamento",
+        "Para converter o valor em texto"
+      ],
+      "answer": 2,
+      "explanation": "Se todos os casos foram tratados, no default sobra o tipo `never`. Se faltar um, o tipo não é never e o compilador acusa."
+    },
+    {
+      "prompt": "Qual assinatura garante que `campo` é o nome de uma propriedade de `T`?",
+      "options": [
+        "function ordenar<T>(itens: T[], campo: string)",
+        "function ordenar<T>(itens: T[], campo: T)",
+        "function ordenar(itens: any[], campo: any)",
+        "function ordenar<T, K extends keyof T>(itens: T[], campo: K)"
+      ],
+      "answer": 3,
+      "explanation": "`keyof T` é a união dos nomes de propriedade de T. Com `K extends keyof T`, um nome que não existe nem compila."
+    },
+    {
+      "prompt": "O que é `Omit<Perfil, \"id\">`?",
+      "options": [
+        "O tipo Perfil sem a propriedade id",
+        "Perfil com id opcional",
+        "Só a propriedade id de Perfil",
+        "Perfil com todas as propriedades opcionais"
+      ],
+      "answer": 0,
+      "explanation": "`Omit` cria um tipo novo tirando as chaves indicadas. Todas as propriedades opcionais seria `Partial`."
+    },
+    {
+      "prompt": "Por que tratar a resposta de uma API como `unknown` em vez de `any`?",
+      "options": [
+        "Porque `unknown` é mais rápido",
+        "Porque `unknown` obriga a conferir o formato (com um type guard) antes de usar",
+        "Porque `unknown` converte os dados sozinho",
+        "Porque `any` não aceita objetos"
+      ],
+      "answer": 1,
+      "explanation": "Com `any`, qualquer acesso compila e o erro só aparece em produção. `unknown` força a validação antes."
+    }
   ]
 }

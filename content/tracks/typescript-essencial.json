@@ -531,5 +531,66 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Qual destas declarações descreve uma função que recebe um número e devolve um número?",
+      "options": [
+        "function f(x): number",
+        "function f(number x): number",
+        "function f(x: number): number",
+        "function f(x: number) => number"
+      ],
+      "answer": 2,
+      "explanation": "O tipo do parâmetro vem depois do nome, com dois-pontos, e o tipo do retorno vem depois dos parênteses."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "function mostrar(v: number | string) {\n  return typeof v === \"number\" ? v.toFixed(1) : v.toUpperCase();\n}\nconsole.log(mostrar(2), mostrar(\"ok\"));",
+      "options": [
+        "2 ok",
+        "Dá erro de tipo",
+        "2.0 ok",
+        "2.0 OK"
+      ],
+      "answer": 3,
+      "explanation": "O `typeof` estreita o tipo: num lado é número (toFixed), no outro é texto (toUpperCase).",
+      "code_language": "typescript"
+    },
+    {
+      "prompt": "Em `function primeiro<T>(itens: T[]): T | undefined`, o que é o `T`?",
+      "options": [
+        "Um tipo definido por quem chama a função",
+        "O tamanho do array",
+        "Um texto qualquer",
+        "Uma classe obrigatória"
+      ],
+      "answer": 0,
+      "explanation": "`T` é um genérico: se você passar um `string[]`, a função devolve `string | undefined`."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "interface Ficha {\n  nome: string;\n  peso: number;\n}\nconst ficha: Ficha = { nome: \"Rex\", peso: 10 };\nconst mudanca: Partial<Ficha> = { peso: 12 };\nconst nova = { ...ficha, ...mudanca };\nconsole.log(nova.nome, nova.peso);",
+      "options": [
+        "Rex 10",
+        "Rex 12",
+        "undefined 12",
+        "Dá erro"
+      ],
+      "answer": 1,
+      "explanation": "`Partial` deixa mandar só o que mudou. No espalhamento, o que vem depois sobrescreve o que veio antes.",
+      "code_language": "typescript"
+    },
+    {
+      "prompt": "A interface `Pet` exige `nome: string` e `idade: number`. O que acontece com `const p: Pet = { nome: \"Rex\" }`?",
+      "options": [
+        "Compila e a idade vira 0",
+        "Compila e a idade fica undefined sem aviso",
+        "O TypeScript acusa erro: falta a propriedade idade",
+        "O erro só aparece quando o programa roda"
+      ],
+      "answer": 2,
+      "explanation": "O TypeScript confere o formato antes de rodar. Propriedade obrigatória faltando é erro de compilação."
+    }
   ]
 }

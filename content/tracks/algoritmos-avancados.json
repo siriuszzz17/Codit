@@ -1202,5 +1202,64 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Num array ordenado, a técnica de dois ponteiros procura um par que soma o alvo. Se a soma atual ficou menor que o alvo, o que fazer?",
+      "options": [
+        "Avançar o ponteiro da esquerda",
+        "Recuar o ponteiro da direita",
+        "Recomeçar do início",
+        "Trocar os dois ponteiros de lugar"
+      ],
+      "answer": 0,
+      "explanation": "Com o array em ordem crescente, avançar a esquerda troca o menor número por um maior, e a soma aumenta."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const v = [3, 1, 4, 1, 5];\nlet soma = v[0] + v[1] + v[2];\nlet melhor = soma;\nfor (let i = 3; i < v.length; i++) {\n  soma += v[i] - v[i - 3];\n  melhor = Math.max(melhor, soma);\n}\nconsole.log(melhor);",
+      "options": [
+        "8",
+        "10",
+        "14",
+        "6"
+      ],
+      "answer": 1,
+      "explanation": "É uma janela deslizante de tamanho 3: as somas são 8, 6 e 10. A cada passo entra um item e sai outro, sem recalcular tudo.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "Por que a busca em largura (BFS) acha o menor número de passos num mapa em que todo passo custa o mesmo?",
+      "options": [
+        "Porque sempre segue pela direita",
+        "Porque ordena as casas antes de começar",
+        "Porque visita as casas por camadas de distância, usando uma fila",
+        "Porque usa recursão profunda"
+      ],
+      "answer": 2,
+      "explanation": "A fila faz a BFS terminar todas as casas a 1 passo antes das casas a 2 passos, e assim por diante. A primeira vez que chega ao destino é pelo caminho mais curto."
+    },
+    {
+      "prompt": "Com fichas de valores 1, 3 e 4, qual é o menor número de fichas para pagar 6?",
+      "options": [
+        "3 fichas (4 + 1 + 1)",
+        "1 ficha",
+        "6 fichas",
+        "2 fichas (3 + 3)"
+      ],
+      "answer": 3,
+      "explanation": "O guloso pega a maior ficha primeiro e usa 3 fichas. A programação dinâmica testa todas as combinações menores e acha 3 + 3."
+    },
+    {
+      "prompt": "O algoritmo de Dijkstra só garante o menor caminho quando...",
+      "options": [
+        "nenhuma aresta tem peso negativo",
+        "todas as arestas têm o mesmo peso",
+        "existem pesos negativos",
+        "o grafo não tem ciclos"
+      ],
+      "answer": 0,
+      "explanation": "Dijkstra fecha cada vértice achando que nenhum caminho futuro vai ficar mais barato. Um peso negativo quebra essa garantia."
+    }
   ]
 }

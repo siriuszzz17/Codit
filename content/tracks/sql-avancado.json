@@ -1244,5 +1244,68 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "WITH RECURSIVE n(x) AS (\n  SELECT 1\n  UNION ALL\n  SELECT x + 1 FROM n WHERE x < 4\n)\nSELECT SUM(x) FROM n;",
+      "options": [
+        "4",
+        "6",
+        "10",
+        "Repete para sempre"
+      ],
+      "answer": 2,
+      "explanation": "A CTE recursiva começa em 1 e soma 1 até chegar a 4; a condição `x < 4` encerra a recursão. 1 + 2 + 3 + 4 = 10.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE receita (mes INTEGER, valor INTEGER);\nINSERT INTO receita VALUES (1, 100), (2, 130), (3, 120);\nSELECT d FROM (\n  SELECT mes, valor - LAG(valor) OVER (ORDER BY mes) AS d FROM receita\n) WHERE mes = 3;",
+      "options": [
+        "20",
+        "120",
+        "30",
+        "-10"
+      ],
+      "answer": 3,
+      "explanation": "LAG pega o valor da linha anterior na ordem dos meses: 120 - 130.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Qual moldura faz a média móvel dos últimos 3 dias (o dia atual e os 2 anteriores)?",
+      "options": [
+        "ROWS BETWEEN 2 PRECEDING AND CURRENT ROW",
+        "ROWS BETWEEN 3 PRECEDING AND CURRENT ROW",
+        "ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING",
+        "RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW"
+      ],
+      "answer": 0,
+      "explanation": "2 linhas antes mais a linha atual são 3 dias. Com 3 PRECEDING seriam 4 linhas."
+    },
+    {
+      "prompt": "Qual é o resultado da consulta?",
+      "code": "CREATE TABLE estoque (item TEXT PRIMARY KEY, qtd INTEGER);\nINSERT INTO estoque VALUES ('lápis', 10);\nINSERT INTO estoque VALUES ('lápis', 5)\n  ON CONFLICT(item) DO UPDATE SET qtd = qtd + excluded.qtd;\nSELECT qtd FROM estoque;",
+      "options": [
+        "5",
+        "15",
+        "10",
+        "Dá erro de chave repetida"
+      ],
+      "answer": 1,
+      "explanation": "Com ON CONFLICT, a chave repetida vira um UPDATE. `excluded` é a linha que tentou entrar.",
+      "code_language": "sql"
+    },
+    {
+      "prompt": "Com 8 alunos, como `NTILE(4) OVER (ORDER BY nota)` divide a turma?",
+      "options": [
+        "Em 2 grupos de 4 alunos",
+        "Em 8 grupos de 1 aluno",
+        "Em 4 grupos de 2 alunos",
+        "Põe 4 alunos no primeiro grupo e o resto no último"
+      ],
+      "answer": 2,
+      "explanation": "NTILE(n) reparte as linhas, na ordem indicada, em n grupos do mesmo tamanho (ou quase)."
+    }
   ]
 }

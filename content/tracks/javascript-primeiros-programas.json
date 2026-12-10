@@ -781,5 +781,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const idade = 0;\nconsole.log(idade || 18, idade ?? 18);",
+      "options": [
+        "0 0",
+        "18 18",
+        "0 18",
+        "18 0"
+      ],
+      "answer": 3,
+      "explanation": "`||` troca qualquer valor falso (inclusive 0). `??` só troca `null` ou `undefined`, então mantém o 0.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const dia = \"sab\";\nswitch (dia) {\n  case \"sab\":\n  case \"dom\":\n    console.log(\"pizza\");\n    break;\n  default:\n    console.log(\"arroz\");\n}",
+      "options": [
+        "pizza",
+        "arroz",
+        "pizza arroz",
+        "Nada aparece"
+      ],
+      "answer": 0,
+      "explanation": "Os casos \"sab\" e \"dom\" estão agrupados e caem no mesmo bloco. O `break` impede de seguir para o default.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "let poupado = 0;\nlet meses = 0;\nwhile (poupado < 100) {\n  poupado += 30;\n  meses++;\n}\nconsole.log(meses);",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "100"
+      ],
+      "answer": 1,
+      "explanation": "Depois de 3 meses são 90, ainda menos que 100. No quarto mês chega a 120 e o laço para.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "let preco = 100;\npreco = preco - 20;\npreco = preco * 0.5;\nconsole.log(preco);",
+      "options": [
+        "50",
+        "30",
+        "40",
+        "80"
+      ],
+      "answer": 2,
+      "explanation": "Primeiro o desconto de 20 (fica 80), depois a metade: 40. Na ordem inversa daria 30.",
+      "code_language": "javascript"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const nota = 95;\nif (nota >= 60) console.log(\"C\");\nelse if (nota >= 90) console.log(\"A\");\nelse console.log(\"F\");",
+      "options": [
+        "F",
+        "A",
+        "A e C",
+        "C"
+      ],
+      "answer": 3,
+      "explanation": "A primeira condição verdadeira vence. Como `nota >= 60` vem antes, o `else if` do A nunca é testado. A condição mais exigente deve vir primeiro.",
+      "code_language": "javascript"
+    }
   ]
 }

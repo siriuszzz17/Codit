@@ -1098,5 +1098,72 @@
       "assertions_json": [],
       "is_published": true
     }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "notas = {\"Ana\": 8, \"Rui\": 5, \"Lia\": 9}\nprint([nome for nome, nota in notas.items() if nota >= 7])",
+      "options": [
+        "[8, 9]",
+        "['Rui']",
+        "['Ana', 'Lia']",
+        "['Ana', 'Rui', 'Lia']"
+      ],
+      "answer": 2,
+      "explanation": "`items()` entrega os pares nome e nota; a compreensão guarda só os nomes com nota 7 ou mais.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "from collections import Counter\nprint(Counter(\"banana\").most_common(1))",
+      "options": [
+        "[('b', 1)]",
+        "{'a': 3}",
+        "[('n', 2)]",
+        "[('a', 3)]"
+      ],
+      "answer": 3,
+      "explanation": "`Counter` conta cada letra, e `most_common(1)` devolve a lista com o par mais frequente.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "def pedir(*sabores, **extras):\n    return len(sabores), extras.get(\"granola\", False)\n\nprint(pedir(\"morango\", \"banana\", granola=True))",
+      "options": [
+        "(2, True)",
+        "(3, True)",
+        "(2, False)",
+        "Dá erro"
+      ],
+      "answer": 0,
+      "explanation": "`*sabores` junta os posicionais numa tupla e `**extras` junta os nomeados num dicionário.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "try:\n    saldo = 10\n    saque = 20\n    if saque > saldo:\n        raise ValueError(\"sem saldo\")\nexcept ValueError as erro:\n    print(\"Erro:\", erro)",
+      "options": [
+        "sem saldo",
+        "Erro: sem saldo",
+        "ValueError",
+        "Nada aparece"
+      ],
+      "answer": 1,
+      "explanation": "O `raise` interrompe o bloco e o `except` captura o erro, mostrando a mensagem.",
+      "code_language": "python"
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "from collections import deque\nfila = deque([\"a\", \"b\"])\nfila.append(\"c\")\nprint(fila.popleft(), len(fila))",
+      "options": [
+        "c 2",
+        "a 3",
+        "a 2",
+        "b 2"
+      ],
+      "answer": 2,
+      "explanation": "Na fila, quem chegou primeiro sai primeiro: `popleft` tira o \"a\" e sobram 2.",
+      "code_language": "python"
+    }
   ]
 }
