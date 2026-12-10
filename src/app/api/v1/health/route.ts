@@ -22,7 +22,7 @@ export async function GET(): Promise<NextResponse<HealthCheckPayload>> {
       status: "ok",
       scope: "static",
       service: "codit",
-      version: "0.1.55",
+      version: "0.1.56",
       timestamp: new Date().toISOString(),
     },
     {
