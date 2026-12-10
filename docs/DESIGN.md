@@ -28,7 +28,7 @@ O visual transmite uma **ferramenta de engenharia autoral** (referências: Linea
 
   --text-primary: #ECEEF2;     /* Títulos e leitura primária */
   --text-secondary: #9AA0AE;   /* Descrições e textos de apoio */
-  --text-muted: #666C7A;       /* Timestamps, placeholders, metadados secundários */
+  --text-muted: #858B9A;       /* Timestamps, placeholders, metadados secundários (≥4,5:1 no canvas) */
 
   /* Destaque Primário (Sobrescrito dinamicamente pelos 6 temas em data-ui-theme) */
   --accent-primary: #F59E0B;
@@ -61,7 +61,8 @@ O visual transmite uma **ferramenta de engenharia autoral** (referências: Linea
 ```
 
 ### Regra de Contraste para Papéis de Parede & Mídia de Perfil
-- **Wallpaper do App (`body::before`):** aplicado exclusivamente sobre `--bg-canvas`; áreas de código (`--bg-code`) e leitura de lições mantêm superfície sólida/controlada.
+- **Wallpaper do App (`body::before`):** aplicado exclusivamente sobre `--bg-canvas`; áreas de código (`--bg-code`) e leitura de lições mantêm superfície sólida/controlada. O preset `original` usa um único brilho suave no topo (8%), sem o segundo halo lateral.
+- **Superfície de código:** `--bg-code` é escura nos dois modos; dentro de qualquer elemento `bg-[var(--bg-code)]` os tokens `--text-*` voltam para a escala escura (`globals.css`), e o gutter do CodeMirror usa `#858B9A`.
 - **Fundo do chat (`.codit-chat-wallpaper`):** escolhido pelo usuário; todo texto fora das bolhas (data, horário, "Visto", remetente, fila, cartão de introdução) vira pílula opaca `--bg-surface` 90% + hairline, a bolha recebida ganha hairline e imagens começam com suavização ≥ 30% sugerida pela luminância.
 - **Perfil Customizado (`ProfileHeroCard`, `PublicProfileView`):** o banner fica **isolado no topo** (`h-32 sm:h-40`, `overflow-hidden`, `object-cover`, `border-b`); a imagem de fundo do perfil fica **contida apenas no corpo inferior** com `blur-[2px]` e scrim calculado por `computeProfileContentScrimOpacity()` (`0.80`..`0.96`) garantindo contraste WCAG AA mesmo com opacidade `1.0`.
 
@@ -82,9 +83,11 @@ Carregadas em `src/app/layout.tsx` via `next/font/google` (`display: "swap"`):
 
 ## 4. Geometria, Bordas, Safe-Area & Viewport
 
+- **Botão único:** `src/components/ui/button.tsx` (`Button`, `ButtonLink`, `buttonClasses`) com variantes `primary | secondary | ghost | danger` e alturas `sm | md | lg`; botões novos usam o componente, não classes soltas.
+- **Piso tipográfico:** nada abaixo de `text-[11px]`; abaixo de `sm` em telas de toque o utilitário sobe para 12px (`globals.css`). Títulos usam `text-wrap: balance`, parágrafos `pretty`.
 - **Raios Contidos:** `rounded-md` (`6px`) em botões, inputs, abas e badges; `rounded-lg` (`8px`) em painéis, containers do Sandbox e modais; `rounded-full` em avatares. Evitar `rounded-2xl`/`3xl` em containers funcionais.
 - **Bordas & Sombras:** Hairlines `border border-[var(--border-subtle)]` sem empilhar bordas duplas (container com borda + filho imediato com borda). Zero sombra em cards estáticos; `shadow-sm` restrito a menus flutuantes, toasts e modais.
-- **Alvos de Toque & Safe-Area:** Botões e ações mobile têm altura mínima de `44px` (`min-h-11`), usando `--codit-safe-{top,right,bottom,left}` e `interactiveWidget: "resizes-content"` para convivência limpa com recortes de tela e teclado virtual Android/iOS.
+- **Alvos de Toque & Safe-Area:** Botões e ações mobile têm altura mínima de `44px` (`min-h-11`); controles compactos (`h-7…9`, `min-h-7…9`, `size-8/9`) recebem em `pointer: coarse` uma área de toque invisível de 44px via `::after`, usando `--codit-safe-{top,right,bottom,left}` e `interactiveWidget: "resizes-content"` para convivência limpa com recortes de tela e teclado virtual Android/iOS.
 
 ---
 

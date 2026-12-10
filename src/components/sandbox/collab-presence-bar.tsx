@@ -117,7 +117,7 @@ export function CollabPresenceBar({
                     backgroundColor: peer.color,
                     borderColor: "var(--bg-elevated)",
                   }}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[10px] font-bold text-[#111318]"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[11px] font-bold text-[#111318]"
                 >
                   {(peer.displayName || peer.username).slice(0, 1).toUpperCase()}
                 </span>

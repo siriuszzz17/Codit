@@ -856,6 +856,7 @@ export const PT_BR_DICTIONARY = {
   "studio.save.create": "Salvar projeto",
   "studio.replace.doneTitle": "Substituição concluída",
   "studio.replace.doneBody": "{{count}} ocorrência(s) alterada(s).",
+  "studio.projectMenu.label": "Projeto",
   "chat.wallpaper.menuItem": "Plano de fundo",
   "chat.wallpaper.title": "Plano de fundo da conversa",
   "chat.wallpaper.titleGlobal": "Plano de fundo das conversas",

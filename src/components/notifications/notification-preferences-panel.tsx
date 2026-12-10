@@ -174,11 +174,11 @@ export function NotificationPreferencesPanel({
                   Notificações do sistema
                 </p>
                 {webPushActive && !prefs.muteAll ? (
-                  <span className="rounded-md bg-[var(--accent-primary)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-primary)]">
+                  <span className="rounded-md bg-[var(--accent-primary)]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent-primary)]">
                     Web Push ativo
                   </span>
                 ) : webPushConfigStatus === "missing_vapid" ? (
-                  <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                  <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                     Web Push não configurado
                   </span>
                 ) : webPushSupported &&
@@ -186,7 +186,7 @@ export function NotificationPreferencesPanel({
                   !prefs.muteAll &&
                   browserPermission === "granted" &&
                   webPushLastError ? (
-                  <span className="rounded-md bg-[var(--status-warning)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--status-warning)] dark:text-[var(--status-warning)]">
+                  <span className="rounded-md bg-[var(--status-warning)]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--status-warning)] dark:text-[var(--status-warning)]">
                     Inscrição Web Push pendente
                   </span>
                 ) : null}
@@ -212,7 +212,7 @@ export function NotificationPreferencesPanel({
                 type="button"
                 onClick={handleBrowserToggle}
                 disabled={prefs.muteAll}
-                className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Permitir
               </button>
@@ -381,7 +381,7 @@ export function NotificationPreferencesPanel({
                       {item.label}
                     </p>
                     {prefs.muteAll || !enabled ? (
-                      <span className="rounded-md bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                      <span className="rounded-md bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                         Mutado
                       </span>
                     ) : null}
@@ -446,7 +446,7 @@ export function NotificationPreferencesPanel({
           type="button"
           onClick={resetPrefs}
           disabled={isDefault}
-          className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Restaurar padrão
         </button>

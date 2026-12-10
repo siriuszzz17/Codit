@@ -214,6 +214,7 @@ export function ProjectStudioModal({
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [ideLayout, setIdeLayout] = useState<IdeLayoutPrefs>(() =>
@@ -477,6 +478,10 @@ export function ProjectStudioModal({
       setMobileMenuOpen(false);
       return;
     }
+    if (projectMenuOpen) {
+      setProjectMenuOpen(false);
+      return;
+    }
     if (mobileDetailsOpen) {
       setMobileDetailsOpen(false);
       return;
@@ -500,6 +505,7 @@ export function ProjectStudioModal({
     mobileDetailsOpen,
     mobileMenuOpen,
     onClose,
+    projectMenuOpen,
     quickOpenVisible,
     searchVisible,
   ]);
@@ -1230,7 +1236,7 @@ export function ProjectStudioModal({
                 {editingProject ? (
                   <span
                     role="status"
-                    className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 font-mono text-[10px] leading-none sm:px-2 sm:text-[11px] ${
+                    className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] leading-none sm:px-2 sm:text-[11px] ${
                       autoSaveStatus === "conflict"
                         ? "border-[var(--status-error)]/50 bg-[var(--status-error)]/10 text-[var(--status-error)]"
                         : autoSaveStatus === "saving"
@@ -1395,10 +1401,10 @@ export function ProjectStudioModal({
               type="button"
               onClick={() => setQuickOpenVisible(true)}
               title={t("studio.quickOpen.title")}
-              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               {t("studio.quickOpen.label")}
-              <kbd className="ml-1.5 rounded border border-[var(--border-subtle)] px-1 font-mono text-[10px] text-[var(--text-muted)]">
+              <kbd className="ml-1.5 rounded border border-[var(--border-subtle)] px-1 font-mono text-[11px] text-[var(--text-muted)]">
                 Ctrl+P
               </kbd>
             </button>
@@ -1407,39 +1413,91 @@ export function ProjectStudioModal({
               type="button"
               onClick={() => setSearchVisible(true)}
               title={t("studio.search.title")}
-              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
               {t("studio.search.label")}
             </button>
 
-            <button
-              type="button"
-              onClick={() => importInputRef.current?.click()}
-              title={t("studio.import.title")}
-              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+            <div
+              className="relative"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setProjectMenuOpen(false);
+                }
+              }}
             >
-              {t("studio.import.label")}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleExportProjectZip()}
-              title={t("studio.export.title")}
-              className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
-            >
-              {t("studio.export.zip")}
-            </button>
-
-            {githubLink ? (
               <button
                 type="button"
-                onClick={() => setGitHubPushOpen(true)}
-                title={t("studio.github.title", { target: `${githubLink.repoFullName}@${githubLink.branch}` })}
-                className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                onClick={() => setProjectMenuOpen((current) => !current)}
+                aria-haspopup="menu"
+                aria-expanded={projectMenuOpen}
+                className={`inline-flex min-h-8 items-center justify-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  projectMenuOpen
+                    ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                }`}
               >
-                {t("studio.github.push")}
+                {t("studio.projectMenu.label")}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className={`h-3.5 w-3.5 transition-transform ${projectMenuOpen ? "rotate-180" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
               </button>
-            ) : null}
+              {projectMenuOpen ? (
+                <div
+                  role="menu"
+                  aria-label={t("studio.projectMenu.label")}
+                  className="absolute left-0 top-10 z-[60] flex w-56 flex-col gap-0.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 shadow-lg"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    title={t("studio.import.title")}
+                    onClick={() => {
+                      setProjectMenuOpen(false);
+                      importInputRef.current?.click();
+                    }}
+                    className="flex min-h-9 w-full items-center rounded-md px-3 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)] focus-visible:bg-[var(--bg-surface)]"
+                  >
+                    {t("studio.import.files")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    title={t("studio.export.title")}
+                    onClick={() => {
+                      setProjectMenuOpen(false);
+                      void handleExportProjectZip();
+                    }}
+                    className="flex min-h-9 w-full items-center rounded-md px-3 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)] focus-visible:bg-[var(--bg-surface)]"
+                  >
+                    {t("studio.export.zip")}
+                  </button>
+                  {githubLink ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      title={t("studio.github.title", { target: `${githubLink.repoFullName}@${githubLink.branch}` })}
+                      onClick={() => {
+                        setProjectMenuOpen(false);
+                        setGitHubPushOpen(true);
+                      }}
+                      className="flex min-h-9 w-full items-center rounded-md px-3 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)] focus-visible:bg-[var(--bg-surface)]"
+                    >
+                      {t("studio.github.push")}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
 
             {appearance ? (
               <button
@@ -1447,7 +1505,7 @@ export function ProjectStudioModal({
                 onClick={() => setEditorSettingsOpen((current) => !current)}
                 aria-expanded={editorSettingsOpen}
                 title={t("studio.editorSettings.title")}
-                className={`inline-flex min-h-8 items-center justify-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                className={`inline-flex min-h-8 items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                   editorSettingsOpen
                     ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
@@ -1486,7 +1544,7 @@ export function ProjectStudioModal({
               <button
                 type="button"
                 onClick={() => setConflictDialogOpen(true)}
-                className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--status-error)]/50 bg-[var(--status-error)]/10 px-2.5 py-1 text-[11px] font-medium text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/20"
+                className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--status-error)]/50 bg-[var(--status-error)]/10 px-2.5 py-1 text-xs font-medium text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/20"
               >
                 {t("studio.conflict.resolve")}
               </button>
@@ -1495,7 +1553,7 @@ export function ProjectStudioModal({
                 type="button"
                 onClick={handleToggleHistory}
                 aria-expanded={historyOpen}
-                className={`inline-flex min-h-8 items-center justify-center rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                className={`inline-flex min-h-8 items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                   historyOpen
                     ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
@@ -1517,7 +1575,7 @@ export function ProjectStudioModal({
                   ? t("studio.fullscreen.exitTitle")
                   : t("studio.fullscreen.enterTitle")
               }
-              className={`inline-flex min-h-8 items-center justify-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+              className={`inline-flex min-h-8 items-center justify-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                 isFullscreen
                   ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
                   : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"

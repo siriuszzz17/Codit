@@ -241,7 +241,7 @@ function AppearanceControlsBody({
                     />
                   ) : null}
                   {active ? (
-                    <span className="relative z-10 float-right mr-1.5 mt-1.5 rounded-md bg-[var(--accent-primary)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
+                    <span className="relative z-10 float-right mr-1.5 mt-1.5 rounded-md bg-[var(--accent-primary)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]">
                       Ativo
                     </span>
                   ) : null}
@@ -430,7 +430,7 @@ function AppearanceControlsBody({
             resetEditorPrefs();
           }}
           disabled={usingDefault}
-          className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Restaurar original
         </button>

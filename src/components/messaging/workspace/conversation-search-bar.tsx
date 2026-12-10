@@ -45,7 +45,7 @@ export function ConversationSearchBar({
               key={hit.id}
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
             >
-              <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--text-secondary)]">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
                 <span className="font-semibold text-[var(--text-primary)]">
                   {hitSender?.full_name ?? "Participante"}
                 </span>

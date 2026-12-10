@@ -206,7 +206,7 @@ export function AgentView({ scope }: { scope: string }) {
               </p>
             ))}
             {unavailable.length && modulesDir ? (
-              <p className="break-all font-mono text-[10px]">
+              <p className="break-all font-mono text-[11px]">
                 Pasta de agentes: {modulesDir}
               </p>
             ) : null}
@@ -228,10 +228,10 @@ export function AgentView({ scope }: { scope: string }) {
           className="shrink-0 border-t border-[var(--accent-primary)] bg-[var(--bg-elevated)] p-2"
         >
           <p className="break-all font-mono text-[11px]">{item.summary}</p>
-          <p className="text-[10px] text-[var(--text-muted)]">em {item.cwd}</p>
+          <p className="text-[11px] text-[var(--text-muted)]">em {item.cwd}</p>
           <details>
             <summary className="cursor-pointer text-[11px]">Detalhes</summary>
-            <pre className="max-h-28 overflow-auto whitespace-pre-wrap text-[10px]">
+            <pre className="max-h-28 overflow-auto whitespace-pre-wrap text-[11px]">
               {item.detail}
             </pre>
           </details>

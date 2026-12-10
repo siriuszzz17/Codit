@@ -68,7 +68,7 @@ F7 `<Button>` único · F8 piso tipográfico · F9 toolbar do Estúdio · F19 ne
 - **Fase 1:** concluída (itens 1–10).
 - **Fase 2:** F18 era build antigo (o `out/` de 11:50 não tinha as lições interativas de `30e6938`; com build novo a cena renderiza); F4, F1, F2 (Comunidade, Estúdio, login) e F3 concluídos.
 - **Fora do escopo, encontrado no caminho:** erro de hidratação pré-existente no ponto "visual personalizado" de `AppearanceNavbarControl` (`appearance-menu.tsx`) quando há aparência salva.
-- **Fase 3:** pendente.
+- **Fase 3 (2026-12-10):** F19 neve em `z-index:-1` dentro de `.codit-app-content` (cai só sobre o canvas); F21 halo `original` reduzido a um brilho de topo 8%; F23 `text-wrap` global; F20 gutter `#858B9A` + tokens escuros dentro de `--bg-code`; F8 71× `text-[9/10px]` → 11px (12px no toque < `sm`), ★ com `aria-label`; F14 área de toque 44px via `::after` em `pointer: coarse`; F16 `GroupAvatar` (mosaico de até 4 membros + "+N"); F9 Importar/Exportar/GitHub no menu "Projeto", rótulos sem mono; F7 `components/ui/button.tsx` + 89 botões normalizados para `rounded-md`; F15 DESIGN.md atualizado. Chips de trilha (parte de F23) não localizados — sem mudança.
 
 ## 5. Decisões do usuário (2026-12-09)
 1. **Armazenamento:** só no aparelho (como o WhatsApp) — sem migração SQL; imagem em IndexedDB, chave por usuário.

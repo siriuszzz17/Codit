@@ -77,7 +77,7 @@ export function ModelPicker({
             {current.title}
           </span>
           {current.detail ? (
-            <span className="block truncate text-[10px] text-[var(--text-muted)]">
+            <span className="block truncate text-[11px] text-[var(--text-muted)]">
               {current.detail}
             </span>
           ) : null}
@@ -242,7 +242,7 @@ function PickerList({
           groups.map((group) =>
             group.options.length || group.note ? (
               <div key={group.title} className="pb-1">
-                <p className="px-2 py-1 text-[10px] font-semibold text-[var(--text-muted)]">
+                <p className="px-2 py-1 text-[11px] font-semibold text-[var(--text-muted)]">
                   {group.title}
                 </p>
                 {group.note ? (
@@ -264,7 +264,7 @@ function PickerList({
                   >
                     <span className="block truncate">{option.label}</span>
                     {option.hint ? (
-                      <span className="block text-[10px] text-[var(--text-muted)]">
+                      <span className="block text-[11px] text-[var(--text-muted)]">
                         {option.hint}
                       </span>
                     ) : null}

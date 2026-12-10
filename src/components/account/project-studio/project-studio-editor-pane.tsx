@@ -412,7 +412,7 @@ export function ProjectStudioEditorPane({
           className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2.5 font-mono text-xs font-medium text-[var(--text-primary)] active:bg-[var(--bg-surface)]"
         >
           <span>Arquivos</span>
-          <span className="rounded bg-[var(--bg-surface)] px-1 text-[10px] text-[var(--text-muted)]">
+          <span className="rounded bg-[var(--bg-surface)] px-1 text-[11px] text-[var(--text-muted)]">
             {fileCount}
           </span>
         </button>
@@ -619,7 +619,7 @@ export function ProjectStudioEditorPane({
                         {isEntry ? (
                           <span
                             title="Arquivo principal"
-                            className="text-[10px] text-[var(--accent-primary)]"
+                            className="text-[11px] text-[var(--accent-primary)]"
                           >
                             ★
                           </span>

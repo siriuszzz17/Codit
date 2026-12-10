@@ -308,7 +308,7 @@ export function ProfileStyleSections({
               type="button"
               disabled={uploadingSlot !== null || !isOnline}
               onClick={() => avatarInputRef.current?.click()}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {uploadingSlot === "avatar"
                 ? t("profileCustom.photo.uploading")
@@ -325,7 +325,7 @@ export function ProfileStyleSections({
                     avatarUrl: "",
                   }))
                 }
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15"
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15"
               >
                 {t("profileCustom.photo.remove")}
               </button>
@@ -341,7 +341,7 @@ export function ProfileStyleSections({
                     avatarUrl: googleAvatarUrl,
                   }))
                 }
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
               >
                 {t("profileCustom.photo.useGoogle")}
               </button>
@@ -357,7 +357,7 @@ export function ProfileStyleSections({
                     avatarUrl: `https://avatars.githubusercontent.com/${encodeURIComponent(trimmedGithub)}`,
                   }))
                 }
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
               >
                 {t("profileCustom.photo.useGithub")}
               </button>
@@ -372,7 +372,7 @@ export function ProfileStyleSections({
                   avatarUrl: "",
                 }))
               }
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
+              className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
             >
               {t("profileCustom.photo.useInitials")}
             </button>
@@ -445,7 +445,7 @@ export function ProfileStyleSections({
               type="button"
               disabled={uploadingSlot !== null || !isOnline}
               onClick={() => bannerInputRef.current?.click()}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {uploadingSlot === "banner"
                 ? t("profileCustom.banner.uploading")
@@ -465,7 +465,7 @@ export function ProfileStyleSections({
                       bannerPath: null,
                     }))
                   }
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15"
+                  className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15"
                 >
                   {t("profileCustom.banner.remove")}
                 </button>
@@ -549,7 +549,7 @@ export function ProfileStyleSections({
               type="button"
               disabled={uploadingSlot !== null || !isOnline}
               onClick={() => backgroundInputRef.current?.click()}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {uploadingSlot === "background"
                 ? t("profileCustom.background.uploading")
@@ -565,7 +565,7 @@ export function ProfileStyleSections({
                     backgroundPath: null,
                   }))
                 }
-                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15"
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15"
               >
                 {t("profileCustom.background.remove")}
               </button>
@@ -689,7 +689,7 @@ export function ProfileStyleSections({
                     nameplateImageUrl: "",
                   }))
                 }
-                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
                 Remover nameplate
               </button>
@@ -818,7 +818,7 @@ export function ProfileStyleSections({
                   type="button"
                   disabled={!isOnline || uploadingSlot !== null}
                   onClick={() => nameplateInputRef.current?.click()}
-                  className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   {uploadingSlot === "nameplate"
                     ? "Enviando..."

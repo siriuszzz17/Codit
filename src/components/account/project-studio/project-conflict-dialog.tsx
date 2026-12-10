@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClasses } from "@/components/ui/button";
 import { useRef, useState } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { useI18n } from "@/modules/i18n/i18n-provider";
@@ -94,7 +95,7 @@ export function ProjectConflictDialog({
               type="button"
               disabled={busy !== null}
               onClick={() => void run("reload")}
-              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+              className={buttonClasses({ size: "md" })}
             >
               {busy === "reload" ? t("studio.conflict.reloading") : t("studio.conflict.reload")}
             </button>

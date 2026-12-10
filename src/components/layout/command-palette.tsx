@@ -969,7 +969,7 @@ export function CommandPalette({
               <button
                 type="button"
                 onClick={closeShortcuts}
-                className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-[var(--accent-primary-fg)] hover:opacity-95"
+                className="rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-[var(--accent-primary-fg)] hover:opacity-95"
               >
                 Fechar
               </button>

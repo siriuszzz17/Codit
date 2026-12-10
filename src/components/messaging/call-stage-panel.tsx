@@ -131,7 +131,7 @@ function PrimaryVideoCard({
               <button
                 type="button"
                 onClick={onPin}
-                className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
+                className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
               >
                 Destacar
               </button>
@@ -139,7 +139,7 @@ function PrimaryVideoCard({
             <button
               type="button"
               onClick={handleFullscreen}
-              className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
+              className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
             >
               Tela cheia
             </button>
@@ -492,7 +492,7 @@ export function CallStagePanel({
             type="button"
             disabled={retryingMic}
             onClick={() => void handleRetryMicClick()}
-            className="shrink-0 rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--status-warning)] disabled:opacity-60"
+            className="shrink-0 rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--status-warning)] disabled:opacity-60"
           >
             {retryingMic ? "Verificando..." : "Ativar microfone"}
           </button>
@@ -525,7 +525,7 @@ export function CallStagePanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-white">Diagnóstico WebRTC</span>
             <span
-              className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold ${
+              className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
                 activeCall.diagnostics?.hasTurnConfigured
                   ? "bg-[var(--status-success)]/20 text-[var(--status-success)]"
                   : "bg-[var(--status-warning)]/20 text-[var(--status-warning)]"
@@ -563,7 +563,7 @@ export function CallStagePanel({
                     <span className="truncate font-semibold text-white">
                       {peer.remoteLabel}
                     </span>
-                    <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                    <span className="font-mono text-[11px] text-[var(--text-secondary)]">
                       ICE: {peer.iceConnectionState} · Conn:{" "}
                       {peer.connectionState}
                     </span>
@@ -678,7 +678,7 @@ export function CallStagePanel({
                   />
 
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-[var(--bg-canvas)]/80 px-1.5 py-1">
-                    <span className="truncate text-[10px] font-semibold text-white">
+                    <span className="truncate text-[11px] font-semibold text-white">
                       Você
                     </span>
                     <div className="flex items-center gap-1">
@@ -687,7 +687,7 @@ export function CallStagePanel({
                         onClick={cyclePipCorner}
                         title="Mover posição da câmera"
                         aria-label="Mover posição da câmera"
-                        className="rounded bg-black/60 px-1 py-0.5 text-[9px] font-bold text-white hover:bg-white/25"
+                        className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
                         Pos
                       </button>
@@ -696,7 +696,7 @@ export function CallStagePanel({
                         onClick={() => setPipExpanded((prev) => !prev)}
                         title={pipExpanded ? "Reduzir PiP" : "Ampliar PiP"}
                         aria-label={pipExpanded ? "Reduzir PiP" : "Ampliar PiP"}
-                        className="rounded bg-black/60 px-1 py-0.5 text-[9px] font-bold text-white hover:bg-white/25"
+                        className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
                         {pipExpanded ? "-" : "+"}
                       </button>
@@ -705,7 +705,7 @@ export function CallStagePanel({
                         onClick={() => setPinnedFeedKey("camera:local")}
                         title="Ampliar sua câmera no palco principal"
                         aria-label="Ampliar sua câmera no palco principal"
-                        className="rounded bg-black/60 px-1 py-0.5 text-[9px] font-bold text-white hover:bg-white/25"
+                        className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
                         Foco
                       </button>

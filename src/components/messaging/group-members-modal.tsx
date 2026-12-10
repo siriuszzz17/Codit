@@ -225,7 +225,7 @@ export function GroupMembersModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+            className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
             Fechar
           </button>
@@ -273,7 +273,7 @@ export function GroupMembersModal({
                 <button
                   type="submit"
                   disabled={busyAction !== null || !isOnline}
-                  className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                 >
                   {busyAction === "rename" ? "..." : "Salvar"}
                 </button>
@@ -312,12 +312,12 @@ export function GroupMembersModal({
                             {profile.full_name}
                           </Link>
                           {member.role === "owner" ? (
-                            <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-primary-hover)]">
+                            <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent-primary-hover)]">
                               Admin
                             </span>
                           ) : null}
                           {isSelf ? (
-                            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                               Você
                             </span>
                           ) : null}
@@ -334,7 +334,7 @@ export function GroupMembersModal({
                         type="button"
                         disabled={busyAction !== null || !isOnline}
                         onClick={() => void handleRemove(member.user_id)}
-                        className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-xl border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--status-error)]/20 disabled:opacity-60"
+                        className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--status-error)]/20 disabled:opacity-60"
                       >
                         {busyAction === `remove:${member.user_id}`
                           ? "..."
@@ -422,7 +422,7 @@ export function GroupMembersModal({
                     !isOnline
                   }
                   onClick={() => void handleAddSubmit()}
-                  className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                 >
                   {busyAction === "add"
                     ? "Adicionando..."
@@ -450,7 +450,7 @@ export function GroupMembersModal({
               <button
                 type="button"
                 onClick={() => setConfirmLeave(false)}
-                className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
+                className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
               >
                 Cancelar
               </button>
@@ -459,7 +459,7 @@ export function GroupMembersModal({
             <button
               type="button"
               onClick={() => setConfirmLeave(true)}
-              className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--status-error)]/20"
+              className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--status-error)]/20"
             >
               Sair do grupo
             </button>
@@ -468,7 +468,7 @@ export function GroupMembersModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+            className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
             Concluir
           </button>

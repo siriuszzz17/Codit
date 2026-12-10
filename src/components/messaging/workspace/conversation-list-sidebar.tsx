@@ -1,6 +1,10 @@
 "use client";
 
 import { PresenceDot } from "@/components/profile/presence-indicators";
+import {
+  GroupAvatar,
+  groupAvatarMembers,
+} from "@/components/social/group-avatar";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { UserNameplateCard } from "@/components/social/user-nameplate-card";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
@@ -350,9 +354,14 @@ export function ConversationListSidebar({
                     avatarSize="md"
                     avatarSlot={
                       isGroup ? (
-                        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-sm font-extrabold text-[var(--accent-primary-hover)]">
-                          G{item.activeMemberCount}
-                        </span>
+                        <GroupAvatar
+                          name={item.displayTitle}
+                          members={groupAvatarMembers(
+                            item.members,
+                            item.currentMember.user_id,
+                          )}
+                          size="md"
+                        />
                       ) : undefined
                     }
                     badges={!isGroup ? peer?.discord_badges : undefined}
@@ -427,7 +436,7 @@ export function ConversationListSidebar({
                     }
                     trailing={
                       hasUnread ? (
-                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1.5 text-[10px] font-bold text-[var(--accent-primary-fg)]">
+                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1.5 text-[11px] font-bold text-[var(--accent-primary-fg)]">
                           {item.unreadCount > 9 ? "9+" : item.unreadCount}
                         </span>
                       ) : null

@@ -130,7 +130,7 @@ const coditEditorTheme = EditorView.theme({
   },
   ".cm-gutters": {
     backgroundColor: "var(--bg-code)",
-    color: "#666C7A",
+    color: "#858B9A",
     borderRight: "1px solid #23262F",
     userSelect: "none",
   },

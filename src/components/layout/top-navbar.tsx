@@ -529,7 +529,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                     className="h-2 w-2 shrink-0 rounded-full bg-[var(--status-voice)]"
                   />
                 ) : isMessages && userId && effectiveUnreadMessagesCount > 0 ? (
-                  <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
+                  <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-1 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]">
                     {effectiveUnreadMessagesCount > 9
                       ? "9+"
                       : effectiveUnreadMessagesCount}
@@ -634,7 +634,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               <span>{t("nav.friends")}</span>
             </span>
             {userId && incomingCount > 0 ? (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-[var(--accent-primary)] px-1 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]">
                 {incomingCount > 9 ? "9+" : incomingCount}
               </span>
             ) : null}
@@ -772,7 +772,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                     className="absolute right-3 top-2 h-2 w-2 rounded-full bg-[var(--status-voice)]"
                   />
                 ) : isMessages && userId && effectiveUnreadMessagesCount > 0 ? (
-                  <span className="absolute right-2 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[9px] font-semibold text-[var(--accent-primary-fg)]">
+                  <span className="absolute right-2 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]">
                     {effectiveUnreadMessagesCount > 9
                       ? "9+"
                       : effectiveUnreadMessagesCount}

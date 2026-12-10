@@ -854,6 +854,7 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "studio.save.create": "Save project",
   "studio.replace.doneTitle": "Replace complete",
   "studio.replace.doneBody": "{{count}} occurrence(s) changed.",
+  "studio.projectMenu.label": "Project",
   "chat.wallpaper.menuItem": "Wallpaper",
   "chat.wallpaper.title": "Chat wallpaper",
   "chat.wallpaper.titleGlobal": "Chats wallpaper",

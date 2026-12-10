@@ -116,7 +116,7 @@ export function ProjectStudioVersionsDrawer({
                   >
                     <span>{fileDiff.fileName}</span>
                     {fileDiff.hasChanges ? (
-                      <span className="text-[10px]">
+                      <span className="text-[11px]">
                         <span className="text-[var(--status-success)]">
                           +{fileDiff.added}
                         </span>{" "}
@@ -125,7 +125,7 @@ export function ProjectStudioVersionsDrawer({
                         </span>
                       </span>
                     ) : (
-                      <span className="text-[10px] text-[var(--text-muted)]">
+                      <span className="text-[11px] text-[var(--text-muted)]">
                         igual
                       </span>
                     )}
@@ -175,10 +175,10 @@ export function ProjectStudioVersionsDrawer({
                         key={`${idx}-${line.type}`}
                         className={`flex whitespace-pre px-2 ${rowClass}`}
                       >
-                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[var(--text-muted)]">
+                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[11px] text-[var(--text-muted)]">
                           {line.oldLineNumber ?? ""}
                         </span>
-                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[10px] text-[var(--text-muted)]">
+                        <span className="w-8 shrink-0 select-none pr-2 text-right text-[11px] text-[var(--text-muted)]">
                           {line.newLineNumber ?? ""}
                         </span>
                         <span className="w-4 shrink-0 select-none font-bold">
@@ -248,7 +248,7 @@ export function ProjectStudioVersionsDrawer({
                           v{snapshot.version}
                         </span>
                         {isCurrent ? (
-                          <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent-primary)]">
+                          <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--accent-primary)]">
                             atual
                           </span>
                         ) : null}

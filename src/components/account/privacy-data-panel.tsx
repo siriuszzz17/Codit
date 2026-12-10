@@ -316,7 +316,7 @@ export function PrivacyDataPanel({
         </div>
         <Link
           href="/privacidade"
-          className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+          className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
         >
           Ler Política de Privacidade
         </Link>
@@ -470,7 +470,7 @@ export function PrivacyDataPanel({
           type="button"
           disabled={exporting || !isOnline}
           onClick={() => void handleExportData()}
-          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
+          className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
         >
           {exporting ? "Gerando JSON..." : "Exportar meus dados (JSON)"}
         </button>
@@ -483,7 +483,7 @@ export function PrivacyDataPanel({
             setError(null);
             setDeleteModalOpen(true);
           }}
-          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/20 disabled:opacity-60"
+          className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/20 disabled:opacity-60"
         >
           Excluir minha conta definitivamente
         </button>
@@ -553,7 +553,7 @@ export function PrivacyDataPanel({
                   type="button"
                   disabled={deletingAccount}
                   onClick={() => setDeleteModalOpen(false)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
+                  className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
                 >
                   Cancelar
                 </button>

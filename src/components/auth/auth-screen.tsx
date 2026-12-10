@@ -613,13 +613,13 @@ export function AuthScreen() {
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <Link
                   href="/projetos"
-                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
                 >
                   {t("auth.session.openProjects")}
                 </Link>
                 <Link
                   href="/conta"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                 >
                   {t("auth.goToProfile")}
                 </Link>
@@ -627,7 +627,7 @@ export function AuthScreen() {
                   type="button"
                   onClick={() => void handleSignOut()}
                   disabled={effectiveAction === "signout"}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {effectiveAction === "signout"
                     ? t("auth.signingOut")
@@ -684,7 +684,7 @@ export function AuthScreen() {
                   <button
                     type="button"
                     onClick={() => void handleCancelExternalWait()}
-                    className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
+                    className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                   >
                     {t("auth.oauth.cancel")}
                   </button>
@@ -695,7 +695,7 @@ export function AuthScreen() {
                 type="button"
                 onClick={() => void handleOAuthLogin("google")}
                 disabled={actionsDisabled}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <GoogleIcon />
                 <span>
@@ -711,7 +711,7 @@ export function AuthScreen() {
                 type="button"
                 onClick={() => void handleOAuthLogin("github")}
                 disabled={actionsDisabled}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <GitHubIcon />
                 <span>
@@ -1041,7 +1041,7 @@ export function AuthScreen() {
                       <button
                         type="button"
                         onClick={() => switchMode("login")}
-                        className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
+                        className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                       >
                         {t("auth.registered.goLogin")}
                       </button>
@@ -1132,7 +1132,7 @@ export function AuthScreen() {
                 <button
                   type="submit"
                   disabled={actionsDisabled}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {effectiveAction === "email"
                     ? t("auth.submitting")

@@ -252,7 +252,7 @@ export function UserNameplateCard({
                 {subtitle}
               </div>
               {statusLabel ? (
-                <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] backdrop-blur-xs">
+                <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] backdrop-blur-xs">
                   {statusLabel}
                 </span>
               ) : null}

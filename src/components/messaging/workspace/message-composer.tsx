@@ -355,7 +355,7 @@ export function MessageComposer({
                         <span className="min-w-0 truncate font-semibold text-[var(--text-primary)]">
                           {proj.title}
                         </span>
-                        <span className="shrink-0 rounded bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-primary-hover)]">
+                        <span className="shrink-0 rounded bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-primary-hover)]">
                           {SANDBOX_LANGUAGE_LABELS[proj.primary_language] ??
                             proj.primary_language}
                         </span>

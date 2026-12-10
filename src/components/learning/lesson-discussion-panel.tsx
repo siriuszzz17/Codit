@@ -237,7 +237,7 @@ export function LessonDiscussionPanel({
                       <span className="truncate font-semibold text-[var(--text-primary)]">
                         {name}
                         {item.is_spoiler ? (
-                          <span className="ml-1.5 rounded bg-[var(--status-warning)]/15 px-1.5 py-px text-[10px] font-semibold text-[var(--status-warning)]">
+                          <span className="ml-1.5 rounded bg-[var(--status-warning)]/15 px-1.5 py-px text-[11px] font-semibold text-[var(--status-warning)]">
                             {t("discussion.spoilerBadge")}
                           </span>
                         ) : null}

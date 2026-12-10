@@ -136,7 +136,7 @@ function TerminalSession({ folder }: { folder: AuthorizedFolder }) {
     <div className="flex min-h-0 flex-1 flex-col codit-code-surface">
       <p
         role="status"
-        className="shrink-0 truncate px-2 py-1 font-mono text-[10px] text-[var(--text-muted)]"
+        className="shrink-0 truncate px-2 py-1 font-mono text-[11px] text-[var(--text-muted)]"
       >
         {status} · F6 sai do terminal
       </p>

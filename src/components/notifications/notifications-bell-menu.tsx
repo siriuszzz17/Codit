@@ -276,7 +276,7 @@ export function NotificationsNavbarControl() {
         )}
 
         {!prefs.muteAll && unreadBadgeCount > 0 ? (
-          <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
+          <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]">
             {unreadBadgeCount > 9 ? "9+" : unreadBadgeCount}
           </span>
         ) : null}
@@ -315,7 +315,7 @@ export function NotificationsNavbarControl() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+                className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
               >
                 Fechar
               </button>
@@ -364,7 +364,7 @@ export function NotificationsNavbarControl() {
                   <button
                     type="button"
                     onClick={() => void requestBrowserPermission()}
-                    className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
+                    className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
                   >
                     Ativar alertas
                   </button>
@@ -472,7 +472,7 @@ export function NotificationsNavbarControl() {
                         <button
                           type="button"
                           onClick={() => setActiveTab("preferences")}
-                          className="mt-3 inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+                          className="mt-3 inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                         >
                           Ajustar preferências
                         </button>
@@ -518,7 +518,7 @@ export function NotificationsNavbarControl() {
                                   className="block w-full text-left focus:outline-none"
                                 >
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                                       <CategoryMiniIcon
                                         category={item.category}
                                       />

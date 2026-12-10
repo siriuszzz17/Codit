@@ -267,7 +267,7 @@ export function ReportBlockModal({
             <button
               type="submit"
               disabled={submittingReport || !isOnline}
-              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {submittingReport ? "Enviando denúncia..." : "Enviar denúncia"}
             </button>
@@ -287,7 +287,7 @@ export function ReportBlockModal({
                 type="button"
                 disabled={submittingBlock || !isOnline}
                 onClick={() => void handleToggleBlock()}
-                className={`inline-flex min-h-10 w-full items-center justify-center rounded-xl border px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                className={`inline-flex min-h-10 w-full items-center justify-center rounded-md border px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
                   blockedState
                     ? "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                     : "border-[var(--status-error)]/40 bg-[var(--status-error)]/10 text-[var(--status-error)] hover:bg-[var(--status-error)]/20"

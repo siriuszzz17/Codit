@@ -415,7 +415,7 @@ export function TracksOverview() {
               <LearningTabIcon tab={item.id} />
               <span>{t(item.labelKey)}</span>
               {count > 0 ? (
-                <span className="codit-num absolute right-1.5 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--status-error)] px-1 text-[10px] font-bold text-white sm:static sm:h-5 sm:min-w-5">
+                <span className="codit-num absolute right-1.5 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--status-error)] px-1 text-[11px] font-bold text-white sm:static sm:h-5 sm:min-w-5">
                   {count > 9 ? "9+" : count}
                 </span>
               ) : null}
@@ -698,7 +698,7 @@ export function TracksOverview() {
                                 {row.full_name}
                               </Link>
                               {row.is_self ? (
-                                <span className="rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--accent-primary)]">
+                                <span className="rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--accent-primary)]">
                                   Você
                                 </span>
                               ) : null}

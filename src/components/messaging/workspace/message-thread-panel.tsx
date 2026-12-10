@@ -45,6 +45,10 @@ import {
   getDayKey,
 } from "@/components/messaging/workspace/messages-formatters";
 import { SANDBOX_LANGUAGE_LABELS } from "@/components/social/social-labels";
+import {
+  GroupAvatar,
+  groupAvatarMembers,
+} from "@/components/social/group-avatar";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
@@ -383,9 +387,11 @@ export function MessageThreadPanel({
           </button>
 
           {selectedSummary.conversation.kind === "group" ? (
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-accent-soft text-xs font-extrabold text-[var(--accent-primary-hover)] sm:h-10 sm:w-10">
-              G{selectedSummary.activeMemberCount}
-            </span>
+            <GroupAvatar
+              name={selectedSummary.displayTitle}
+              members={groupAvatarMembers(selectedSummary.members, userId)}
+              size="sm"
+            />
           ) : (
             <UserAvatar
               userId={selectedSummary.directPeer?.id}
@@ -845,9 +851,11 @@ export function MessageThreadPanel({
         <div className="codit-chat-float-card mb-6 flex flex-col items-center space-y-2 border-b border-[var(--border-subtle)]/50 pb-5 text-center">
           {selectedSummary.conversation.kind === "group" ? (
             <>
-              <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-accent-soft text-lg font-extrabold text-[var(--accent-primary-hover)]">
-                G{selectedSummary.activeMemberCount}
-              </span>
+              <GroupAvatar
+                name={selectedSummary.displayTitle}
+                members={groupAvatarMembers(selectedSummary.members, userId)}
+                size="lg"
+              />
               <div>
                 <p className="text-base font-bold text-[var(--text-primary)]">
                   {selectedSummary.displayTitle}
@@ -1320,14 +1328,14 @@ export function MessageThreadPanel({
                         className="w-full min-w-[230px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-left transition-colors hover:border-[var(--accent-primary)] disabled:opacity-65"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-md bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-primary-hover)]">
+                          <span className="rounded-md bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-primary-hover)]">
                             {meta?.project_language
                               ? (SANDBOX_LANGUAGE_LABELS[
                                   meta.project_language
                                 ] ?? meta.project_language)
                               : "Mini-projeto"}
                           </span>
-                          <span className="text-[10px] font-semibold text-[var(--accent-primary-hover)]">
+                          <span className="text-[11px] font-semibold text-[var(--accent-primary-hover)]">
                             {loadingSharedProjectId === meta?.project_id
                               ? "Abrindo..."
                               : "Abrir preview"}
@@ -1388,7 +1396,7 @@ export function MessageThreadPanel({
                           <button
                             type="submit"
                             disabled={savingEdit || !editingDraft.trim()}
-                            className="rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
+                            className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
                           >
                             {savingEdit ? "Salvando..." : "Salvar"}
                           </button>

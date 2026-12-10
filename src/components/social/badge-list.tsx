@@ -281,7 +281,7 @@ export function BadgeList({
       {overflowCount > 0 ? (
         <span
           title={`Mais ${overflowCount} emblema(s)`}
-          className="px-1 font-mono text-[10px] font-semibold text-[var(--text-muted)]"
+          className="px-1 font-mono text-[11px] font-semibold text-[var(--text-muted)]"
         >
           +{overflowCount}
         </span>

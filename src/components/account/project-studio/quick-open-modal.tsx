@@ -130,7 +130,7 @@ export function QuickOpenModal({
                     }`}
                   >
                     <span className="truncate">{path}</span>
-                    <span className="flex shrink-0 items-center gap-1.5 text-[10px]">
+                    <span className="flex shrink-0 items-center gap-1.5 text-[11px]">
                       {isEntry ? (
                         <span className="rounded bg-[var(--accent-primary)]/15 px-1.5 py-0.5 text-[var(--accent-primary)]">
                           principal

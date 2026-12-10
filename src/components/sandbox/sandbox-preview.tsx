@@ -1071,7 +1071,7 @@ export function SandboxPreview({
               </p>
               <p className="max-w-sm font-sans text-xs leading-relaxed text-[var(--text-secondary)]">
                 Clique em &ldquo;Executar {meta.shortLabel}&rdquo; ou pressione{" "}
-                <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[10px]">
+                <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono text-[11px]">
                   Ctrl+Enter
                 </kbd>{" "}
                 para compilar e rodar o código com limites de CPU (5s), memória

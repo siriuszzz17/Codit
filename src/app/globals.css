@@ -466,6 +466,71 @@ body {
   scroll-behavior: smooth;
 }
 
+/* Títulos sem palavra órfã; parágrafos com quebra mais uniforme. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li,
+figcaption {
+  text-wrap: pretty;
+}
+
+/* Piso tipográfico: 11px é o menor tamanho no desktop; em telas de toque
+   abaixo de `sm` o mesmo utilitário sobe para 12px (acima, os `sm:` decidem). */
+@media (pointer: coarse) and (max-width: 639px) {
+  .text-\[11px\] {
+    font-size: 12px;
+  }
+}
+
+/* Alvos de toque: controles compactos (28–36px) ganham uma área de toque
+   invisível de 44px no toque, sem mudar o desenho. */
+@media (pointer: coarse) {
+  :is(button, a, [role="button"], [role="tab"], [role="menuitem"]):is(
+      .h-7,
+      .h-8,
+      .h-9,
+      .size-8,
+      .size-9,
+      .min-h-7,
+      .min-h-8,
+      .min-h-9
+    ):not(.absolute, .fixed, .sticky) {
+    position: relative;
+  }
+
+  :is(button, a, [role="button"], [role="tab"], [role="menuitem"]):is(
+      .h-7,
+      .h-8,
+      .h-9,
+      .size-8,
+      .size-9,
+      .min-h-7,
+      .min-h-8,
+      .min-h-9
+    )::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* --bg-code é escuro nos dois modos: dentro dele os tokens de texto usam
+   sempre a escala escura, senão o tema claro põe cinza escuro sobre preto. */
+[class*="bg-[var(--bg-code)]"] {
+  --text-primary: #ECEEF2;
+  --text-secondary: #9AA0AE;
+  --text-muted: #858B9A;
+}
+
 /* Camada fixa zero-binário para papéis de parede aplicada apenas no --bg-canvas */
 body::before {
   content: "";
@@ -476,14 +541,9 @@ body::before {
   opacity: var(--wp-opacity);
   background-image:
     radial-gradient(
-      920px 440px at 50% -110px,
-      color-mix(in srgb, var(--accent-primary) 13%, transparent),
+      960px 360px at 50% -160px,
+      color-mix(in srgb, var(--accent-primary) 8%, transparent),
       transparent 72%
-    ),
-    radial-gradient(
-      640px 360px at 90% 8%,
-      color-mix(in srgb, var(--octopy-accent) 7%, transparent),
-      transparent 70%
     );
   background-repeat: no-repeat;
 }
@@ -1831,10 +1891,12 @@ html[data-seasonal="christmas"] .codit-octopy-badge::after {
   pointer-events: none;
 }
 
+/* z-index negativo dentro do contexto de .codit-app-content: a neve cai
+   sobre o canvas, mas por baixo de painéis, textos e botões. */
 .codit-snowfall {
   position: fixed;
   inset: 0;
-  z-index: 45;
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
   contain: strict;

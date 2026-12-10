@@ -570,7 +570,7 @@ export function CommunityHub() {
               >
                 <span>{t("community.friends", { count: friendshipsBundle.friends.length })}</span>
                 {incomingCount > 0 ? (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]">
                     +{incomingCount}
                   </span>
                 ) : null}

@@ -660,7 +660,7 @@ export function ProfileCustomizerPanel({
             type="button"
             onClick={onDiscard}
             disabled={isSaving}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
           >
             Descartar alterações
           </button>
@@ -669,7 +669,7 @@ export function ProfileCustomizerPanel({
         <button
           type="submit"
           disabled={isSaving || !isOnline}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSaving ? "Salvando alterações..." : "Salvar alterações"}
         </button>

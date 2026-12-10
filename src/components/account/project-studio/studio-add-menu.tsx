@@ -87,7 +87,7 @@ function Menu({
             <span className="block text-xs font-medium text-[var(--text-primary)]">
               {item.label}
             </span>
-            <span className="block text-[10px] text-[var(--text-muted)]">
+            <span className="block text-[11px] text-[var(--text-muted)]">
               {item.hint}
             </span>
           </span>

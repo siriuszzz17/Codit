@@ -96,7 +96,7 @@ function Reply({ text }: { text: string }) {
               <button
                 type="button"
                 onClick={() => void navigator.clipboard?.writeText(part.text)}
-                className="text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 Copiar
               </button>
@@ -373,7 +373,7 @@ export function AssistantPanel({
                   </p>
                 )}
                 {turn.notes.length ? (
-                  <p className="mt-1.5 break-words font-mono text-[10px] text-[var(--text-muted)]">
+                  <p className="mt-1.5 break-words font-mono text-[11px] text-[var(--text-muted)]">
                     {turn.notes.join(" · ")}
                   </p>
                 ) : null}
@@ -466,7 +466,7 @@ export function AssistantPanel({
             className="block w-full resize-none bg-transparent px-1.5 py-1 text-xs text-[var(--text-primary)] outline-none focus-visible:outline-none!"
           />
           <div className="flex items-center justify-between gap-2 pl-1.5">
-            <span className="text-[10px] text-[var(--text-muted)]">
+            <span className="text-[11px] text-[var(--text-muted)]">
               Shift+Enter quebra linha
             </span>
             {busy ? (
@@ -489,7 +489,7 @@ export function AssistantPanel({
             )}
           </div>
         </div>
-        <details className="text-[10px] text-[var(--text-muted)]">
+        <details className="text-[11px] text-[var(--text-muted)]">
           <summary className="cursor-pointer">
             O que é enviado ao provedor
             {excluded.length ? ` (${excluded.length} arquivo(s) fora)` : ""}

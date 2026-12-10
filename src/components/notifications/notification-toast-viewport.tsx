@@ -118,7 +118,7 @@ export function NotificationToastViewport() {
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${toneStyle.badge}`}
+                  className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${toneStyle.badge}`}
                 >
                   {toneStyle.label}
                 </span>
@@ -171,7 +171,7 @@ export function NotificationToastViewport() {
 
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-primary-hover)]">
+                <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent-primary-hover)]">
                   {TOAST_CATEGORY_LABELS[toast.category]}
                 </span>
                 <button

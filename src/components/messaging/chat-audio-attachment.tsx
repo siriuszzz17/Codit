@@ -307,7 +307,7 @@ export function ChatAudioAttachment({
             type="button"
             onClick={handleCycleRate}
             aria-label={`Velocidade de reprodução ${playbackRate}x`}
-            className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors ${
+            className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] font-semibold transition-colors ${
               isOwn
                 ? "bg-white/15 text-[var(--accent-primary-fg)] hover:bg-white/25"
                 : "bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--border-subtle)]/60"

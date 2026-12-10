@@ -444,8 +444,10 @@ export function ProjectFileExplorer({
                 <span className="truncate">{node.name}</span>
                 {isEntry ? (
                   <span
+                    role="img"
+                    aria-label="Arquivo principal"
                     title="Arquivo principal"
-                    className="shrink-0 rounded bg-[var(--accent-primary)]/15 px-1 py-0.2 text-[9px] font-semibold text-[var(--accent-primary)]"
+                    className="shrink-0 rounded bg-[var(--accent-primary)]/15 px-1 py-px text-[11px] font-semibold leading-4 text-[var(--accent-primary)]"
                   >
                     ★
                   </span>
@@ -638,7 +640,7 @@ export function ProjectFileExplorer({
             Arquivos
           </span>
           <span
-            className={`font-mono text-[10px] ${
+            className={`font-mono text-[11px] ${
               atFileLimit ? "text-[var(--status-error)]" : "text-[var(--text-muted)]"
             }`}
           >
@@ -678,7 +680,7 @@ export function ProjectFileExplorer({
         <div
           className="shrink-0 space-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2"
         >
-          <label className="block font-mono text-[10px] text-[var(--text-muted)]">
+          <label className="block font-mono text-[11px] text-[var(--text-muted)]">
             {creatingMode.kind === "file"
               ? creatingMode.parentFolder
                 ? `Novo arquivo em ${creatingMode.parentFolder}/`

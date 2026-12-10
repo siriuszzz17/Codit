@@ -714,11 +714,11 @@ export function AdminBadgesTab({
                             {badge.slug}
                           </span>
                           {badge.is_founder_exclusive ? (
-                            <span className="rounded-full border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--status-warning)]">
+                            <span className="rounded-full border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warning)]">
                               Exclusivo Fundador
                             </span>
                           ) : badge.is_system ? (
-                            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
                               Sistema
                             </span>
                           ) : null}
@@ -858,7 +858,7 @@ export function AdminBadgesTab({
                           <span className="font-mono text-xs text-[var(--text-muted)]">
                             @{targetUser.username}
                           </span>
-                          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                             {getRoleDisplayLabel(targetUser.role)}
                           </span>
                         </div>
@@ -912,7 +912,7 @@ export function AdminBadgesTab({
                             style={{ backgroundColor: badge.color }}
                           />
                           <span>{badge.name}</span>
-                          <span className="font-mono text-[10px]">
+                          <span className="font-mono text-[11px]">
                             {hasBadge ? "✓" : "+"}
                           </span>
                         </button>

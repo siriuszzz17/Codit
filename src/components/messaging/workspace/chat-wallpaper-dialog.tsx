@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClasses } from "@/components/ui/button";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
@@ -569,7 +570,7 @@ export function ChatWallpaperDialog({
             type="button"
             disabled={busy}
             onClick={apply}
-            className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+            className={buttonClasses({ size: "md", className: "px-5" })}
           >
             {t("chat.wallpaper.apply")}
           </button>

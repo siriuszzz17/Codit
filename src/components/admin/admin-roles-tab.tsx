@@ -179,7 +179,7 @@ export function AdminRolesTab() {
                               @{member.username}
                             </span>
                             <span
-                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
                                 isFounderRow
                                   ? "border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 text-[var(--status-warning)]"
                                   : "border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]"

@@ -155,7 +155,7 @@ export function CodeMessageBlock({
     <div className="codit-code-surface w-full min-w-[220px] max-w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] shadow-xs">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11px]">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="rounded bg-[color-mix(in_srgb,var(--accent-primary)_22%,transparent)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-primary)]">
+          <span className="rounded bg-[color-mix(in_srgb,var(--accent-primary)_22%,transparent)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-primary)]">
             {language}
           </span>
           {filename ? (
@@ -167,7 +167,7 @@ export function CodeMessageBlock({
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="shrink-0 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
+          className="shrink-0 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
         >
           {copied ? "Copiado" : "Copiar"}
         </button>
@@ -182,7 +182,7 @@ export function CodeMessageBlock({
             <div key={lineIdx} className="flex gap-3">
               <span
                 aria-hidden="true"
-                className="w-6 shrink-0 select-none text-right text-[10px] text-[var(--text-muted)]"
+                className="w-6 shrink-0 select-none text-right text-[11px] text-[var(--text-muted)]"
               >
                 {lineIdx + 1}
               </span>

@@ -172,7 +172,7 @@ export function ProjectSearchModal({
                 className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left font-mono text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
               >
                 <span className="truncate">{path}</span>
-                <span className="shrink-0 text-[10px] text-[var(--text-muted)]">
+                <span className="shrink-0 text-[11px] text-[var(--text-muted)]">
                   {matches.length}
                 </span>
               </button>

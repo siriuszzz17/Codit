@@ -37,7 +37,33 @@ export function reportAvatarLoadFailure(avatarUrl: string): void {
   );
 }
 
-type AvatarSize = "sm" | "md" | "lg" | "xl";
+export interface AvatarSource {
+  src: string | null;
+  isPixel: boolean;
+  /** true quando a URL pode ser exibida (http(s), avatar pixel do catálogo ou blob local). */
+  isRenderable: boolean;
+}
+
+/** Resolve a imagem de avatar (Storage tem prioridade sobre a URL externa). */
+export function resolveAvatarSource(
+  avatarUrl?: string | null,
+  avatarPath?: string | null,
+): AvatarSource {
+  const resolvedStorageUrl = avatarPath
+    ? resolveProfileMediaUrl(avatarPath)
+    : null;
+  const src = resolvedStorageUrl ?? avatarUrl ?? null;
+  const isPixel =
+    !resolvedStorageUrl && Boolean(src) && isAllowedAvatarPath(src ?? "");
+  const isBlobPreview = Boolean(src?.startsWith("blob:"));
+  return {
+    src,
+    isPixel,
+    isRenderable: Boolean(src) && (isSafeHttpUrl(src) || isPixel || isBlobPreview),
+  };
+}
+
+export type AvatarSize = "sm" | "md" | "lg" | "xl";
 
 const SIZE_CLASSES: Record<AvatarSize, { box: string; px: number; text: string }> = {
   sm: { box: "h-9 w-9 rounded-xl", px: 36, text: "text-xs" },
@@ -69,20 +95,10 @@ export function UserAvatar({
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const spec = SIZE_CLASSES[size];
 
-  const resolvedStorageUrl = avatarPath
-    ? resolveProfileMediaUrl(avatarPath)
-    : null;
-  const effectiveSrc = resolvedStorageUrl ?? avatarUrl ?? null;
-
-  const isPixelAvatar =
-    !resolvedStorageUrl &&
-    Boolean(effectiveSrc) &&
-    isAllowedAvatarPath(effectiveSrc ?? "");
-  const isBlobPreview = Boolean(effectiveSrc?.startsWith("blob:"));
-  const hasValidImage =
-    Boolean(effectiveSrc) &&
-    (isSafeHttpUrl(effectiveSrc) || isPixelAvatar || isBlobPreview) &&
-    failedUrl !== effectiveSrc;
+  const source = resolveAvatarSource(avatarUrl, avatarPath);
+  const effectiveSrc = source.src;
+  const isPixelAvatar = source.isPixel;
+  const hasValidImage = source.isRenderable && failedUrl !== effectiveSrc;
 
   const picture = (
     <span

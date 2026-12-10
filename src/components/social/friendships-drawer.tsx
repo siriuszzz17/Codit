@@ -335,7 +335,7 @@ export function FriendshipsDrawer({
             type="button"
             onClick={onClose}
             aria-label="Fechar painel de amizades"
-            className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
+            className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
           >
             Fechar
           </button>
@@ -367,14 +367,14 @@ export function FriendshipsDrawer({
                 <Link
                   href="/auth"
                   onClick={onClose}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
                 >
                   Entrar / Criar conta
                 </Link>
                 <Link
                   href="/comunidade"
                   onClick={onClose}
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
+                  className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                 >
                   Explorar Comunidade
                 </Link>
@@ -395,7 +395,7 @@ export function FriendshipsDrawer({
                     <button
                       type="button"
                       onClick={() => void handleCopyOwnHandle()}
-                      className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+                      className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                     >
                       {copiedOwnHandle ? "Copiado!" : "Copiar @"}
                     </button>
@@ -404,7 +404,7 @@ export function FriendshipsDrawer({
                     type="button"
                     onClick={() => void onRefresh()}
                     disabled={isLoading || !isOnline || !isConfigured}
-                    className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
+                    className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
                   >
                     {isLoading ? "..." : "Atualizar"}
                   </button>
@@ -476,7 +476,7 @@ export function FriendshipsDrawer({
                 >
                   <span>Pedidos</span>
                   {incomingCount > 0 ? (
-                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 text-[10px] font-bold text-[var(--accent-primary-fg)]">
+                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 text-[11px] font-bold text-[var(--accent-primary-fg)]">
                       {incomingCount}
                     </span>
                   ) : totalRequests > 0 ? (
@@ -513,7 +513,7 @@ export function FriendshipsDrawer({
                     <button
                       type="button"
                       onClick={() => onSelectTab("find")}
-                      className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
+                      className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                     >
                       Procurar pessoas por @
                     </button>
@@ -562,14 +562,14 @@ export function FriendshipsDrawer({
                                 <Link
                                   href={`/mensagens?dm=${encodeURIComponent(friend.id)}`}
                                   onClick={onClose}
-                                  className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
+                                  className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                                 >
                                   Mensagem
                                 </Link>
                                 <Link
                                   href={profileHref}
                                   onClick={onClose}
-                                  className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+                                  className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                                 >
                                   Perfil
                                 </Link>
@@ -645,7 +645,7 @@ export function FriendshipsDrawer({
                                       sender.full_name,
                                     )
                                   }
-                                  className="inline-flex min-h-9 flex-1 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
+                                  className="inline-flex min-h-9 flex-1 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                                 >
                                   {busyRequestId === friendship.id
                                     ? "..."
@@ -662,7 +662,7 @@ export function FriendshipsDrawer({
                                       `Solicitação de ${sender.full_name} recusada.`,
                                     )
                                   }
-                                  className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] disabled:opacity-60"
+                                  className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] disabled:opacity-60"
                                 >
                                   Recusar
                                 </button>
@@ -723,7 +723,7 @@ export function FriendshipsDrawer({
                                     `Solicitação para ${recipient.full_name} cancelada.`,
                                   )
                                 }
-                                className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
+                                className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
                               >
                                 Cancelar
                               </button>
@@ -759,7 +759,7 @@ export function FriendshipsDrawer({
                     <button
                       type="submit"
                       disabled={peopleLoading || !isConfigured || !isOnline}
-                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
+                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                     >
                       {peopleLoading ? "..." : "Buscar"}
                     </button>

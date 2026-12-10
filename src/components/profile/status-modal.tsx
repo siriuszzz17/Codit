@@ -236,7 +236,7 @@ export function StatusModal({
             type="button"
             disabled={saving}
             onClick={() => void save(text, emoji)}
-            className="inline-flex min-h-11 items-center rounded-xl bg-[var(--accent-primary)] px-5 text-sm font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
+            className="inline-flex min-h-11 items-center rounded-md bg-[var(--accent-primary)] px-5 text-sm font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
           >
             {saving ? "Salvando..." : "Salvar status"}
           </button>

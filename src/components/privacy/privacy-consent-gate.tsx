@@ -243,7 +243,7 @@ export function PrivacyConsentGate() {
                 type="button"
                 disabled={submitting || signingOut || !isOnline}
                 onClick={() => void handleAccept()}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
               >
                 {submitting
                   ? t("privacyConsent.accepting")
@@ -252,7 +252,7 @@ export function PrivacyConsentGate() {
 
               <Link
                 href="/privacidade"
-                className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
               >
                 {t("privacyConsent.readPolicy")}
               </Link>
@@ -335,7 +335,7 @@ export function PrivacyConsentGate() {
                   setError(null);
                   setDeleteStep(false);
                 }}
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
               >
                 {t("privacyConsent.deleteBack")}
               </button>

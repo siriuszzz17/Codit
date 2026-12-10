@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClasses } from "@/components/ui/button";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
@@ -271,7 +272,7 @@ export function HomeHeroActions({ firstLessonHref }: { firstLessonHref: string }
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <Link
           href={firstLessonHref}
-          className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+          className={buttonClasses({ size: "lg" })}
         >
           {t("home.hero.startFirstLesson")}
         </Link>

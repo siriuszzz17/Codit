@@ -90,7 +90,7 @@ export function AccountSignOutSection({
               setSignOutError(null);
               setConfirming(true);
             }}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:border-[var(--status-error)] hover:bg-[var(--status-error)]/15"
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:border-[var(--status-error)] hover:bg-[var(--status-error)]/15"
           >
             Sair da conta
           </button>
@@ -114,7 +114,7 @@ export function AccountSignOutSection({
                 setConfirming(false);
                 setSignOutError(null);
               }}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancelar
             </button>
@@ -494,13 +494,13 @@ export function AccountWorkspace() {
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
             <Link
               href="/auth"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
               Ir para login / cadastro
             </Link>
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
+              className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
             >
               Voltar ao início
             </Link>
@@ -522,7 +522,7 @@ export function AccountWorkspace() {
             type="button"
             onClick={() => void refreshProfile()}
             disabled={!isOnline}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
           >
             Tentar novamente
           </button>
@@ -604,7 +604,7 @@ export function AccountWorkspace() {
               </div>
               <Link
                 href="/projetos"
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-accent-soft px-4 py-2 text-xs font-semibold text-[var(--accent-primary-hover)] transition-colors hover:border-[var(--accent-primary)]"
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-accent-soft px-4 py-2 text-xs font-semibold text-[var(--accent-primary-hover)] transition-colors hover:border-[var(--accent-primary)]"
               >
                 Abrir projetos ({projects.length})
               </Link>
