@@ -7,6 +7,7 @@ import {
   ratioPercent,
   type AdminHealthSummary,
 } from "@/modules/admin/admin-health";
+import { AdminFunnelSection } from "@/components/admin/admin-funnel-section";
 
 const WINDOWS = [
   { hours: 24, label: "24 h" },
@@ -266,6 +267,8 @@ export function AdminHealthTab() {
           </div>
         </div>
       ) : null}
+
+      <AdminFunnelSection />
     </section>
   );
 }

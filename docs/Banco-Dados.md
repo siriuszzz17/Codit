@@ -167,6 +167,10 @@ Trigger `trg_chat_message_mention_notify` em `chat_messages`: `@usuario` de memb
 
 RPC `admin_health_summary(p_hours)` (só `is_staff()`): agregados de `client_error_logs`, `call_sessions`, `push_devices`, `notifications` e `learning_lesson_attempts`, sem dados pessoais.
 
+## Funil de alunos novos (`20261219000001`)
+
+RPC `admin_product_funnel(p_days)` (só `is_staff()`, janela 1–365 dias): coorte de `profiles` criados no período e contagens de quem tentou/passou numa lição (`exercise_submissions`), voltou após 1 e 7 dias e fez prova (`track_exam_attempts`). `eligible_d1`/`eligible_d7` são a base dos retornos. Nenhum evento novo é coletado. Cliente: `src/modules/admin/admin-funnel.ts`, seção em `admin-health-tab.tsx`.
+
 ## Notificações de turma (`20261207000014`)
 
 Extensão `pg_cron` ativada. Categoria `classroom` (preferência `classrooms`) em `notifications`. Trigger `trg_classroom_assignment_notify` avisa os alunos quando o professor atribui uma trilha. Job `codit-classroom-due-reminders` (`0 12 * * *`, 9h em São Paulo) chama `notify_classroom_due_reminders()`: lembrete no dia anterior e no dia do prazo para quem ainda não concluiu a trilha.

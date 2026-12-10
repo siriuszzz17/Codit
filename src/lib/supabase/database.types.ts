@@ -3076,6 +3076,10 @@ export type Database = {
         Args: { p_hours?: number };
         Returns: unknown;
       };
+      admin_product_funnel: {
+        Args: { p_days?: number };
+        Returns: unknown;
+      };
       // Somente service_role (ai-gateway e pg_cron); sem EXECUTE para clientes.
       acquire_ai_gateway_slot: {
         Args: {
