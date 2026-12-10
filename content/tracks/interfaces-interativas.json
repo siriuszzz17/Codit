@@ -1,0 +1,1064 @@
+{
+  "slug": "interfaces-interativas",
+  "title": "Interfaces interativas",
+  "description": "HTML, CSS e JavaScript juntos como nos apps de verdade: delegação de eventos, abas e combobox navegáveis pelo teclado com ARIA, validação com mensagens próprias, tabela ordenável, seletores :has(), <template>, <dialog>. Fecha com o carrinho da papelaria e um quiz corrigido na tela.",
+  "category": "programming",
+  "level": "advanced",
+  "difficulty": "advanced",
+  "language": "html",
+  "estimated_minutes": 178,
+  "order_index": 38,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "ui-delegacao-tarefas",
+      "title": "A lista de tarefas da feira",
+      "summary": "Um ouvinte só, na lista, para botões que ainda nem existem.",
+      "content_md": "### Desafio\nA equipe da feira de ciências precisa de uma lista de tarefas. A marcação está pronta. Escreva o script: adicionar tarefas, concluir, remover e manter o contador em dia.\n\n### Regras\n- Use **delegação**: um ouvinte de clique em `#tarefas` cuida dos botões `[data-acao]` de todas as tarefas, inclusive as que forem criadas depois.\n- `concluir` alterna a classe `feita` no `li` e o `aria-pressed` do botão. `remover` tira o `li`.\n- `#adicionar` (ou Enter no campo) cria uma tarefa no fim, com a mesma estrutura das outras, e limpa o campo. O texto entra como **texto**, nunca como HTML.\n- Campo vazio (ou só espaços): nada é criado e o campo ganha `aria-invalid=\"true\"`; ao criar uma tarefa, o atributo sai.\n- `#restantes` mostra `\"2 tarefas pendentes\"`, `\"1 tarefa pendente\"` ou `\"nenhuma tarefa pendente\"` (pendente é quem não tem `feita`).\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"Cada tarefa feita faz a planta crescer.\",\n    \"success\": \"Lista funcionando, até para as tarefas novas!\",\n    \"fail\": \"Um botão parou de responder.\"\n  }\n}\n```",
+      "starter_code": "<h2>Tarefas da feira</h2>\n<label for=\"nova\">Nova tarefa</label>\n<input id=\"nova\" type=\"text\">\n<button type=\"button\" id=\"adicionar\">Adicionar</button>\n<ul id=\"tarefas\">\n  <li><span>Montar o estande</span> <button type=\"button\" data-acao=\"concluir\" aria-pressed=\"false\">Concluir</button> <button type=\"button\" data-acao=\"remover\">Remover</button></li>\n  <li><span>Imprimir cartazes</span> <button type=\"button\" data-acao=\"concluir\" aria-pressed=\"false\">Concluir</button> <button type=\"button\" data-acao=\"remover\">Remover</button></li>\n</ul>\n<p id=\"restantes\" aria-live=\"polite\">2 tarefas pendentes</p>\n<script>\n  // escreva o script aqui\n</script>\n",
+      "solution_code": "<h2>Tarefas da feira</h2>\n<label for=\"nova\">Nova tarefa</label>\n<input id=\"nova\" type=\"text\">\n<button type=\"button\" id=\"adicionar\">Adicionar</button>\n<ul id=\"tarefas\">\n  <li><span>Montar o estande</span> <button type=\"button\" data-acao=\"concluir\" aria-pressed=\"false\">Concluir</button> <button type=\"button\" data-acao=\"remover\">Remover</button></li>\n  <li><span>Imprimir cartazes</span> <button type=\"button\" data-acao=\"concluir\" aria-pressed=\"false\">Concluir</button> <button type=\"button\" data-acao=\"remover\">Remover</button></li>\n</ul>\n<p id=\"restantes\" aria-live=\"polite\">2 tarefas pendentes</p>\n<script>\n  const lista = document.getElementById(\"tarefas\");\n  const campo = document.getElementById(\"nova\");\n  const restantes = document.getElementById(\"restantes\");\n\n  function atualizarContador() {\n    const pendentes = lista.querySelectorAll(\"li:not(.feita)\").length;\n    restantes.textContent =\n      pendentes === 0 ? \"nenhuma tarefa pendente\" : pendentes === 1 ? \"1 tarefa pendente\" : pendentes + \" tarefas pendentes\";\n  }\n\n  function criarBotao(acao, texto) {\n    const botao = document.createElement(\"button\");\n    botao.type = \"button\";\n    botao.dataset.acao = acao;\n    botao.textContent = texto;\n    return botao;\n  }\n\n  function adicionar() {\n    const texto = campo.value.trim();\n    if (texto === \"\") {\n      campo.setAttribute(\"aria-invalid\", \"true\");\n      return;\n    }\n    campo.removeAttribute(\"aria-invalid\");\n    const item = document.createElement(\"li\");\n    const nome = document.createElement(\"span\");\n    nome.textContent = texto;\n    const concluir = criarBotao(\"concluir\", \"Concluir\");\n    concluir.setAttribute(\"aria-pressed\", \"false\");\n    item.append(nome, \" \", concluir, \" \", criarBotao(\"remover\", \"Remover\"));\n    lista.append(item);\n    campo.value = \"\";\n    atualizarContador();\n  }\n\n  lista.addEventListener(\"click\", function (evento) {\n    const botao = evento.target.closest(\"button[data-acao]\");\n    if (!botao) return;\n    const item = botao.closest(\"li\");\n    if (botao.dataset.acao === \"concluir\") {\n      const feita = item.classList.toggle(\"feita\");\n      botao.setAttribute(\"aria-pressed\", String(feita));\n    } else if (botao.dataset.acao === \"remover\") {\n      item.remove();\n    }\n    atualizarContador();\n  });\n\n  document.getElementById(\"adicionar\").addEventListener(\"click\", adicionar);\n  campo.addEventListener(\"keydown\", function (evento) {\n    if (evento.key === \"Enter\") adicionar();\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Na delegação, o ouvinte fica no pai (`#tarefas`). Dentro dele, `evento.target.closest(\"button[data-acao]\")` descobre qual botão foi clicado, mesmo que o clique tenha sido num pedaço do botão."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para criar a tarefa, use `document.createElement` e `textContent` (nunca `innerHTML` com o texto digitado). Repita a mesma estrutura: `span`, botão concluir com `aria-pressed`, botão remover."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Centralize o texto do contador numa função `atualizarContador()` que conta `li:not(.feita)` e chame-a depois de qualquer mudança."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Começa com duas pendentes",
+          "expression": "(() => { const $ = (s) => document.querySelector(s); const itens = () => document.querySelectorAll(\"#tarefas li\"); const contador = () => $(\"#restantes\").textContent.trim(); const adicionar = (t) => { $(\"#nova\").value = t; $(\"#adicionar\").click(); }; const ultimo = () => itens()[itens().length - 1]; const remover = (li) => li.querySelector(\"[data-acao=remover]\").click(); return [itens().length, contador()]; })()",
+          "expected": [
+            2,
+            "2 tarefas pendentes"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Concluir e desfazer",
+          "expression": "(() => { const $ = (s) => document.querySelector(s); const itens = () => document.querySelectorAll(\"#tarefas li\"); const contador = () => $(\"#restantes\").textContent.trim(); const adicionar = (t) => { $(\"#nova\").value = t; $(\"#adicionar\").click(); }; const ultimo = () => itens()[itens().length - 1]; const remover = (li) => li.querySelector(\"[data-acao=remover]\").click(); const b = $(\"#tarefas [data-acao=concluir]\"); b.click(); const r = [b.closest(\"li\").classList.contains(\"feita\"), b.getAttribute(\"aria-pressed\"), contador()]; b.click(); r.push(b.closest(\"li\").classList.contains(\"feita\"), b.getAttribute(\"aria-pressed\"), contador()); return r; })()",
+          "expected": [
+            true,
+            "true",
+            "1 tarefa pendente",
+            false,
+            "false",
+            "2 tarefas pendentes"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Tarefa nova funciona",
+          "expression": "(() => { const $ = (s) => document.querySelector(s); const itens = () => document.querySelectorAll(\"#tarefas li\"); const contador = () => $(\"#restantes\").textContent.trim(); const adicionar = (t) => { $(\"#nova\").value = t; $(\"#adicionar\").click(); }; const ultimo = () => itens()[itens().length - 1]; const remover = (li) => li.querySelector(\"[data-acao=remover]\").click(); adicionar(\"  Levar extensão  \"); const novo = ultimo(); const r = [itens().length, novo.querySelector(\"span\").textContent, $(\"#nova\").value, contador()]; novo.querySelector(\"[data-acao=concluir]\").click(); r.push(novo.classList.contains(\"feita\"), contador()); remover(novo); r.push(itens().length, contador()); return r; })()",
+          "expected": [
+            3,
+            "Levar extensão",
+            "",
+            "3 tarefas pendentes",
+            true,
+            "2 tarefas pendentes",
+            2,
+            "2 tarefas pendentes"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Campo vazio",
+          "expression": "(() => { const $ = (s) => document.querySelector(s); const itens = () => document.querySelectorAll(\"#tarefas li\"); const contador = () => $(\"#restantes\").textContent.trim(); const adicionar = (t) => { $(\"#nova\").value = t; $(\"#adicionar\").click(); }; const ultimo = () => itens()[itens().length - 1]; const remover = (li) => li.querySelector(\"[data-acao=remover]\").click(); adicionar(\"   \"); const r = [itens().length, $(\"#nova\").getAttribute(\"aria-invalid\")]; adicionar(\"x\"); r.push($(\"#nova\").hasAttribute(\"aria-invalid\"), itens().length); remover(ultimo()); return r; })()",
+          "expected": [
+            2,
+            "true",
+            false,
+            3
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Texto não vira HTML",
+          "expression": "(() => { const $ = (s) => document.querySelector(s); const itens = () => document.querySelectorAll(\"#tarefas li\"); const contador = () => $(\"#restantes\").textContent.trim(); const adicionar = (t) => { $(\"#nova\").value = t; $(\"#adicionar\").click(); }; const ultimo = () => itens()[itens().length - 1]; const remover = (li) => li.querySelector(\"[data-acao=remover]\").click(); adicionar(\"<b>oi</b>\"); const novo = ultimo(); const r = [novo.querySelector(\"span\").textContent, novo.querySelector(\"b\") === null]; remover(novo); return r; })()",
+          "expected": [
+            "<b>oi</b>",
+            true
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Enter no campo",
+          "expression": "(() => { const $ = (s) => document.querySelector(s); const itens = () => document.querySelectorAll(\"#tarefas li\"); const contador = () => $(\"#restantes\").textContent.trim(); const adicionar = (t) => { $(\"#nova\").value = t; $(\"#adicionar\").click(); }; const ultimo = () => itens()[itens().length - 1]; const remover = (li) => li.querySelector(\"[data-acao=remover]\").click(); $(\"#nova\").value = \"Pelo Enter\"; $(\"#nova\").dispatchEvent(new KeyboardEvent(\"keydown\", { key: \"Enter\", bubbles: true })); const r = ultimo().querySelector(\"span\").textContent; if (itens().length > 2) remover(ultimo()); return r; })()",
+          "expected": "Pelo Enter"
+        },
+        {
+          "id": "t7",
+          "label": "Nenhuma pendente",
+          "expression": "(() => { const $ = (s) => document.querySelector(s); const itens = () => document.querySelectorAll(\"#tarefas li\"); const contador = () => $(\"#restantes\").textContent.trim(); const adicionar = (t) => { $(\"#nova\").value = t; $(\"#adicionar\").click(); }; const ultimo = () => itens()[itens().length - 1]; const remover = (li) => li.querySelector(\"[data-acao=remover]\").click(); const bs = document.querySelectorAll(\"#tarefas [data-acao=concluir]\"); bs.forEach((b) => b.click()); const r = contador(); bs.forEach((b) => b.click()); return [r, contador()]; })()",
+          "expected": [
+            "nenhuma tarefa pendente",
+            "2 tarefas pendentes"
+          ]
+        }
+      ],
+      "concepts": [
+        "eventos do DOM",
+        "delegação",
+        "segurança",
+        "ARIA"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "ui-abas-teclado",
+      "title": "Abas que funcionam pelo teclado",
+      "summary": "O padrão de abas do ARIA: aria-selected, tabindex móvel e setas.",
+      "content_md": "### Desafio\nA página do curso de robótica tem três abas. A marcação já tem os papéis ARIA. Escreva o script que troca de aba com o mouse e com o teclado, como pede o padrão de abas do ARIA.\n\n### Regras\n- Clicar numa aba seleciona ela.\n- Com uma aba focada: `ArrowRight` vai para a próxima, `ArrowLeft` para a anterior (as duas dão a volta), `Home` para a primeira e `End` para a última. Outras teclas não fazem nada.\n- Selecionar: a aba escolhida fica com `aria-selected=\"true\"` e `tabindex=\"0\"`; as outras, `\"false\"` e `\"-1\"`. Só o painel da aba escolhida (`aria-controls`) fica sem `hidden`.\n- Ao mudar pelo teclado, leve o foco para a aba nova com `focus()`.\n\n### Por que o tabindex muda\nCom `tabindex=\"-1\"` nas abas não selecionadas, a tecla Tab entra no grupo de abas uma vez só e pula direto para o painel. Dentro do grupo, quem navega são as setas. É o \"tabindex móvel\".\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"Só a lâmpada da aba escolhida fica acesa.\",\n    \"success\": \"Abas navegáveis por mouse e teclado!\",\n    \"fail\": \"Duas abas acesas ao mesmo tempo (ou nenhuma).\"\n  }\n}\n```",
+      "starter_code": "<div role=\"tablist\" aria-label=\"Informações do curso\">\n  <button type=\"button\" role=\"tab\" id=\"aba-sobre\" aria-controls=\"painel-sobre\" aria-selected=\"true\" tabindex=\"0\">Sobre</button>\n  <button type=\"button\" role=\"tab\" id=\"aba-conteudo\" aria-controls=\"painel-conteudo\" aria-selected=\"false\" tabindex=\"-1\">Conteúdo</button>\n  <button type=\"button\" role=\"tab\" id=\"aba-avaliacoes\" aria-controls=\"painel-avaliacoes\" aria-selected=\"false\" tabindex=\"-1\">Avaliações</button>\n</div>\n<section role=\"tabpanel\" id=\"painel-sobre\" aria-labelledby=\"aba-sobre\">\n  <p>Curso de robótica para iniciantes, aos sábados.</p>\n</section>\n<section role=\"tabpanel\" id=\"painel-conteudo\" aria-labelledby=\"aba-conteudo\" hidden>\n  <p>Sensores, motores e um robô seguidor de linha.</p>\n</section>\n<section role=\"tabpanel\" id=\"painel-avaliacoes\" aria-labelledby=\"aba-avaliacoes\" hidden>\n  <p>Nota 4,8 de 5, com 120 avaliações.</p>\n</section>\n<script>\n  // escreva o script aqui\n</script>\n",
+      "solution_code": "<div role=\"tablist\" aria-label=\"Informações do curso\">\n  <button type=\"button\" role=\"tab\" id=\"aba-sobre\" aria-controls=\"painel-sobre\" aria-selected=\"true\" tabindex=\"0\">Sobre</button>\n  <button type=\"button\" role=\"tab\" id=\"aba-conteudo\" aria-controls=\"painel-conteudo\" aria-selected=\"false\" tabindex=\"-1\">Conteúdo</button>\n  <button type=\"button\" role=\"tab\" id=\"aba-avaliacoes\" aria-controls=\"painel-avaliacoes\" aria-selected=\"false\" tabindex=\"-1\">Avaliações</button>\n</div>\n<section role=\"tabpanel\" id=\"painel-sobre\" aria-labelledby=\"aba-sobre\">\n  <p>Curso de robótica para iniciantes, aos sábados.</p>\n</section>\n<section role=\"tabpanel\" id=\"painel-conteudo\" aria-labelledby=\"aba-conteudo\" hidden>\n  <p>Sensores, motores e um robô seguidor de linha.</p>\n</section>\n<section role=\"tabpanel\" id=\"painel-avaliacoes\" aria-labelledby=\"aba-avaliacoes\" hidden>\n  <p>Nota 4,8 de 5, com 120 avaliações.</p>\n</section>\n<script>\n  const abas = Array.from(document.querySelectorAll(\"[role=tab]\"));\n\n  function selecionar(escolhida) {\n    abas.forEach(function (aba) {\n      const ativa = aba === escolhida;\n      aba.setAttribute(\"aria-selected\", String(ativa));\n      aba.tabIndex = ativa ? 0 : -1;\n      document.getElementById(aba.getAttribute(\"aria-controls\")).hidden = !ativa;\n    });\n  }\n\n  abas.forEach(function (aba, indice) {\n    aba.addEventListener(\"click\", function () {\n      selecionar(aba);\n    });\n    aba.addEventListener(\"keydown\", function (evento) {\n      const destinos = {\n        ArrowRight: (indice + 1) % abas.length,\n        ArrowLeft: (indice - 1 + abas.length) % abas.length,\n        Home: 0,\n        End: abas.length - 1,\n      };\n      if (!(evento.key in destinos)) return;\n      evento.preventDefault();\n      const nova = abas[destinos[evento.key]];\n      selecionar(nova);\n      nova.focus();\n    });\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Escreva uma função `selecionar(aba)` que atualiza todas as abas e painéis de uma vez. Clique e teclado só decidem **qual** aba passar para ela."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para dar a volta, use o resto da divisão: `(indice + 1) % abas.length` e `(indice - 1 + abas.length) % abas.length`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`aba.tabIndex = 0` vira o atributo `tabindex=\"0\"`. O painel é achado pelo `aria-controls` da aba: `document.getElementById(aba.getAttribute(\"aria-controls\"))`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Começa na primeira aba",
+          "expression": "(() => { const abas = () => Array.from(document.querySelectorAll(\"[role=tab]\")); const estado = () => abas().map((t) => t.getAttribute(\"aria-selected\") + \"/\" + t.getAttribute(\"tabindex\") + \"/\" + (document.getElementById(t.getAttribute(\"aria-controls\")).hidden ? \"oculto\" : \"visivel\")); const tecla = (k) => document.querySelector(\"[role=tab][aria-selected=true]\").dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const inicio = () => abas()[0].click(); return estado(); })()",
+          "expected": [
+            "true/0/visivel",
+            "false/-1/oculto",
+            "false/-1/oculto"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Clique na segunda",
+          "expression": "(() => { const abas = () => Array.from(document.querySelectorAll(\"[role=tab]\")); const estado = () => abas().map((t) => t.getAttribute(\"aria-selected\") + \"/\" + t.getAttribute(\"tabindex\") + \"/\" + (document.getElementById(t.getAttribute(\"aria-controls\")).hidden ? \"oculto\" : \"visivel\")); const tecla = (k) => document.querySelector(\"[role=tab][aria-selected=true]\").dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const inicio = () => abas()[0].click(); abas()[1].click(); const r = estado(); inicio(); return r; })()",
+          "expected": [
+            "false/-1/oculto",
+            "true/0/visivel",
+            "false/-1/oculto"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Setas dão a volta",
+          "expression": "(() => { const abas = () => Array.from(document.querySelectorAll(\"[role=tab]\")); const estado = () => abas().map((t) => t.getAttribute(\"aria-selected\") + \"/\" + t.getAttribute(\"tabindex\") + \"/\" + (document.getElementById(t.getAttribute(\"aria-controls\")).hidden ? \"oculto\" : \"visivel\")); const tecla = (k) => document.querySelector(\"[role=tab][aria-selected=true]\").dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const inicio = () => abas()[0].click(); tecla(\"ArrowLeft\"); const r = [estado()]; tecla(\"ArrowRight\"); r.push(estado()); inicio(); return r; })()",
+          "expected": [
+            [
+              "false/-1/oculto",
+              "false/-1/oculto",
+              "true/0/visivel"
+            ],
+            [
+              "true/0/visivel",
+              "false/-1/oculto",
+              "false/-1/oculto"
+            ]
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Seta para a direita",
+          "expression": "(() => { const abas = () => Array.from(document.querySelectorAll(\"[role=tab]\")); const estado = () => abas().map((t) => t.getAttribute(\"aria-selected\") + \"/\" + t.getAttribute(\"tabindex\") + \"/\" + (document.getElementById(t.getAttribute(\"aria-controls\")).hidden ? \"oculto\" : \"visivel\")); const tecla = (k) => document.querySelector(\"[role=tab][aria-selected=true]\").dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const inicio = () => abas()[0].click(); tecla(\"ArrowRight\"); tecla(\"ArrowRight\"); const r = estado(); inicio(); return r; })()",
+          "expected": [
+            "false/-1/oculto",
+            "false/-1/oculto",
+            "true/0/visivel"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Home e End",
+          "expression": "(() => { const abas = () => Array.from(document.querySelectorAll(\"[role=tab]\")); const estado = () => abas().map((t) => t.getAttribute(\"aria-selected\") + \"/\" + t.getAttribute(\"tabindex\") + \"/\" + (document.getElementById(t.getAttribute(\"aria-controls\")).hidden ? \"oculto\" : \"visivel\")); const tecla = (k) => document.querySelector(\"[role=tab][aria-selected=true]\").dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const inicio = () => abas()[0].click(); tecla(\"End\"); const r = [abas().findIndex((t) => t.getAttribute(\"aria-selected\") === \"true\")]; tecla(\"Home\"); r.push(abas().findIndex((t) => t.getAttribute(\"aria-selected\") === \"true\")); inicio(); return r; })()",
+          "expected": [
+            2,
+            0
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Outras teclas não mudam nada",
+          "expression": "(() => { const abas = () => Array.from(document.querySelectorAll(\"[role=tab]\")); const estado = () => abas().map((t) => t.getAttribute(\"aria-selected\") + \"/\" + t.getAttribute(\"tabindex\") + \"/\" + (document.getElementById(t.getAttribute(\"aria-controls\")).hidden ? \"oculto\" : \"visivel\")); const tecla = (k) => document.querySelector(\"[role=tab][aria-selected=true]\").dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const inicio = () => abas()[0].click(); abas()[1].click(); tecla(\"a\"); tecla(\"Enter\"); const r = estado(); inicio(); return r; })()",
+          "expected": [
+            "false/-1/oculto",
+            "true/0/visivel",
+            "false/-1/oculto"
+          ]
+        }
+      ],
+      "concepts": [
+        "ARIA",
+        "eventos de teclado",
+        "acessibilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "ui-validacao-cadastro",
+      "title": "Mensagens de erro que ajudam",
+      "summary": "Constraint Validation API com mensagens próprias e aria-invalid.",
+      "content_md": "### Desafio\nO cadastro do clube de leitura mostra mensagens genéricas do navegador. Escreva o script que, ao clicar em **Criar conta**, confere cada campo e escreve uma mensagem clara no parágrafo de erro ligado a ele.\n\n### Regras\n- Use o `validity` de cada campo: `valueMissing` dá `\"Preencha este campo.\"`; `typeMismatch` (e-mail), `\"Digite um e-mail válido.\"`; `patternMismatch` (telefone), `\"Use o formato (81) 99999-9999.\"`.\n- A senha precisa de pelo menos 8 caracteres: `\"Use pelo menos 8 caracteres.\"` (confira o tamanho no script).\n- Campo com erro: `aria-invalid=\"true\"`. Campo certo: sem o atributo e com o parágrafo de erro vazio.\n- `#resumo`: `\"Cadastro enviado!\"`, ou `\"1 campo precisa de atenção.\"` / `\"3 campos precisam de atenção.\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Sinal verde só com todos os campos certos.\",\n    \"success\": \"Erros claros, no lugar certo!\",\n    \"fail\": \"Uma mensagem apareceu no campo errado.\"\n  }\n}\n```",
+      "starter_code": "<h2>Cadastro no clube de leitura</h2>\n<label for=\"nome\">Nome</label>\n<input id=\"nome\" type=\"text\" required aria-describedby=\"erro-nome\">\n<p id=\"erro-nome\" class=\"erro\"></p>\n<label for=\"email\">E-mail</label>\n<input id=\"email\" type=\"email\" required aria-describedby=\"erro-email\">\n<p id=\"erro-email\" class=\"erro\"></p>\n<label for=\"telefone\">Telefone (opcional)</label>\n<input id=\"telefone\" type=\"tel\" pattern=\"\\(\\d{2}\\) \\d{4,5}-\\d{4}\" aria-describedby=\"erro-telefone\">\n<p id=\"erro-telefone\" class=\"erro\"></p>\n<label for=\"senha\">Senha</label>\n<input id=\"senha\" type=\"password\" required aria-describedby=\"erro-senha\">\n<p id=\"erro-senha\" class=\"erro\"></p>\n<button type=\"button\" id=\"enviar\">Criar conta</button>\n<p id=\"resumo\" role=\"alert\"></p>\n<script>\n  // escreva o script aqui\n</script>\n",
+      "solution_code": "<h2>Cadastro no clube de leitura</h2>\n<label for=\"nome\">Nome</label>\n<input id=\"nome\" type=\"text\" required aria-describedby=\"erro-nome\">\n<p id=\"erro-nome\" class=\"erro\"></p>\n<label for=\"email\">E-mail</label>\n<input id=\"email\" type=\"email\" required aria-describedby=\"erro-email\">\n<p id=\"erro-email\" class=\"erro\"></p>\n<label for=\"telefone\">Telefone (opcional)</label>\n<input id=\"telefone\" type=\"tel\" pattern=\"\\(\\d{2}\\) \\d{4,5}-\\d{4}\" aria-describedby=\"erro-telefone\">\n<p id=\"erro-telefone\" class=\"erro\"></p>\n<label for=\"senha\">Senha</label>\n<input id=\"senha\" type=\"password\" required aria-describedby=\"erro-senha\">\n<p id=\"erro-senha\" class=\"erro\"></p>\n<button type=\"button\" id=\"enviar\">Criar conta</button>\n<p id=\"resumo\" role=\"alert\"></p>\n<script>\n  const campos = [\"nome\", \"email\", \"telefone\", \"senha\"].map(function (id) {\n    return document.getElementById(id);\n  });\n\n  function mensagemDe(campo) {\n    if (campo.validity.valueMissing) return \"Preencha este campo.\";\n    if (campo.validity.typeMismatch) return \"Digite um e-mail válido.\";\n    if (campo.validity.patternMismatch) return \"Use o formato (81) 99999-9999.\";\n    if (campo.id === \"senha\" && campo.value.length < 8) return \"Use pelo menos 8 caracteres.\";\n    return \"\";\n  }\n\n  document.getElementById(\"enviar\").addEventListener(\"click\", function () {\n    let comErro = 0;\n    campos.forEach(function (campo) {\n      const mensagem = mensagemDe(campo);\n      document.getElementById(\"erro-\" + campo.id).textContent = mensagem;\n      if (mensagem) {\n        campo.setAttribute(\"aria-invalid\", \"true\");\n        comErro += 1;\n      } else {\n        campo.removeAttribute(\"aria-invalid\");\n      }\n    });\n    const resumo = document.getElementById(\"resumo\");\n    if (comErro === 0) resumo.textContent = \"Cadastro enviado!\";\n    else if (comErro === 1) resumo.textContent = \"1 campo precisa de atenção.\";\n    else resumo.textContent = comErro + \" campos precisam de atenção.\";\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Cada campo tem `campo.validity`, com propriedades verdadeiro/falso para cada tipo de problema. O navegador já confere `required`, `type=\"email\"` e `pattern` para você."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Escreva uma função `mensagemDe(campo)` que devolve a mensagem (ou `\"\"`). A ordem dos `if` importa: campo vazio vem antes de formato errado."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O parágrafo de erro de cada campo é `\"erro-\" + campo.id`. Conte os erros enquanto percorre os campos para montar o resumo."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Tudo vazio",
+          "expression": "(() => { const campos = [\"nome\", \"email\", \"telefone\", \"senha\"]; const enviar = (valores) => { campos.forEach((c, i) => { document.getElementById(c).value = valores[i]; }); document.getElementById(\"enviar\").click(); return { erros: campos.map((c) => document.getElementById(\"erro-\" + c).textContent.trim()), resumo: document.getElementById(\"resumo\").textContent.trim(), invalidos: campos.map((c) => document.getElementById(c).getAttribute(\"aria-invalid\")) }; }; return enviar([\"\", \"\", \"\", \"\"]); })()",
+          "expected": {
+            "erros": [
+              "Preencha este campo.",
+              "Preencha este campo.",
+              "",
+              "Preencha este campo."
+            ],
+            "resumo": "3 campos precisam de atenção.",
+            "invalidos": [
+              "true",
+              "true",
+              null,
+              "true"
+            ]
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Formatos errados",
+          "expression": "(() => { const campos = [\"nome\", \"email\", \"telefone\", \"senha\"]; const enviar = (valores) => { campos.forEach((c, i) => { document.getElementById(c).value = valores[i]; }); document.getElementById(\"enviar\").click(); return { erros: campos.map((c) => document.getElementById(\"erro-\" + c).textContent.trim()), resumo: document.getElementById(\"resumo\").textContent.trim(), invalidos: campos.map((c) => document.getElementById(c).getAttribute(\"aria-invalid\")) }; }; return enviar([\"Bia\", \"bia@\", \"81999999999\", \"1234567\"]).erros; })()",
+          "expected": [
+            "",
+            "Digite um e-mail válido.",
+            "Use o formato (81) 99999-9999.",
+            "Use pelo menos 8 caracteres."
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Tudo certo",
+          "expression": "(() => { const campos = [\"nome\", \"email\", \"telefone\", \"senha\"]; const enviar = (valores) => { campos.forEach((c, i) => { document.getElementById(c).value = valores[i]; }); document.getElementById(\"enviar\").click(); return { erros: campos.map((c) => document.getElementById(\"erro-\" + c).textContent.trim()), resumo: document.getElementById(\"resumo\").textContent.trim(), invalidos: campos.map((c) => document.getElementById(c).getAttribute(\"aria-invalid\")) }; }; return enviar([\"Bia\", \"bia@escola.com\", \"(81) 99999-9999\", \"segredo123\"]); })()",
+          "expected": {
+            "erros": [
+              "",
+              "",
+              "",
+              ""
+            ],
+            "resumo": "Cadastro enviado!",
+            "invalidos": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Telefone fixo e opcional",
+          "expression": "(() => { const campos = [\"nome\", \"email\", \"telefone\", \"senha\"]; const enviar = (valores) => { campos.forEach((c, i) => { document.getElementById(c).value = valores[i]; }); document.getElementById(\"enviar\").click(); return { erros: campos.map((c) => document.getElementById(\"erro-\" + c).textContent.trim()), resumo: document.getElementById(\"resumo\").textContent.trim(), invalidos: campos.map((c) => document.getElementById(c).getAttribute(\"aria-invalid\")) }; }; return [enviar([\"Caio\", \"caio@escola.com\", \"(81) 3333-4444\", \"abcdefgh\"]).resumo, enviar([\"Caio\", \"caio@escola.com\", \"\", \"abcdefgh\"]).resumo]; })()",
+          "expected": [
+            "Cadastro enviado!",
+            "Cadastro enviado!"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Um erro só",
+          "expression": "(() => { const campos = [\"nome\", \"email\", \"telefone\", \"senha\"]; const enviar = (valores) => { campos.forEach((c, i) => { document.getElementById(c).value = valores[i]; }); document.getElementById(\"enviar\").click(); return { erros: campos.map((c) => document.getElementById(\"erro-\" + c).textContent.trim()), resumo: document.getElementById(\"resumo\").textContent.trim(), invalidos: campos.map((c) => document.getElementById(c).getAttribute(\"aria-invalid\")) }; }; const r = enviar([\"Duda\", \"duda@escola.com\", \"\", \"curta\"]); return [r.resumo, r.invalidos]; })()",
+          "expected": [
+            "1 campo precisa de atenção.",
+            [
+              null,
+              null,
+              null,
+              "true"
+            ]
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Erro corrigido some",
+          "expression": "(() => { const campos = [\"nome\", \"email\", \"telefone\", \"senha\"]; const enviar = (valores) => { campos.forEach((c, i) => { document.getElementById(c).value = valores[i]; }); document.getElementById(\"enviar\").click(); return { erros: campos.map((c) => document.getElementById(\"erro-\" + c).textContent.trim()), resumo: document.getElementById(\"resumo\").textContent.trim(), invalidos: campos.map((c) => document.getElementById(c).getAttribute(\"aria-invalid\")) }; }; enviar([\"\", \"x\", \"\", \"\"]); return enviar([\"Eva\", \"eva@escola.com\", \"\", \"12345678\"]); })()",
+          "expected": {
+            "erros": [
+              "",
+              "",
+              "",
+              ""
+            ],
+            "resumo": "Cadastro enviado!",
+            "invalidos": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      ],
+      "concepts": [
+        "formulários",
+        "validação",
+        "ARIA",
+        "acessibilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "ui-tabela-ordenavel",
+      "title": "O ranking que se ordena com um clique",
+      "summary": "Ordene linhas de tabela por coluna, com aria-sort e números de verdade.",
+      "content_md": "### Desafio\nO ranking da gincana precisa ser ordenado clicando no cabeçalho. Os botões já estão nos `th`. Escreva o script.\n\n### Regras\n- Clicar numa coluna nova ordena em ordem crescente; clicar de novo na mesma coluna inverte.\n- Colunas com `data-tipo=\"numero\"` comparam como número (`95` antes de `100`). As outras comparam como texto em português (`localeCompare` com `\"pt-BR\"`), então `Álvaro` vem antes de `Bia`.\n- Empates mantêm a ordem em que as linhas estavam.\n- O `th` ordenado recebe `aria-sort=\"ascending\"` ou `\"descending\"`; os outros ficam sem `aria-sort`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O ranking decola na ordem certa.\",\n    \"success\": \"Tabela ordenada por qualquer coluna!\",\n    \"fail\": \"O 100 ficou antes do 95 (ou alguém trocou de lugar no empate).\"\n  }\n}\n```",
+      "starter_code": "<table>\n  <caption>Ranking da gincana</caption>\n  <thead>\n    <tr>\n      <th scope=\"col\"><button type=\"button\">Nome</button></th>\n      <th scope=\"col\"><button type=\"button\">Turma</button></th>\n      <th scope=\"col\" data-tipo=\"numero\"><button type=\"button\">Pontos</button></th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr><td>Bia</td><td>8A</td><td>95</td></tr>\n    <tr><td>Álvaro</td><td>8B</td><td>120</td></tr>\n    <tr><td>Caio</td><td>8A</td><td>100</td></tr>\n    <tr><td>Duda</td><td>8C</td><td>95</td></tr>\n    <tr><td>Eva</td><td>8B</td><td>87</td></tr>\n  </tbody>\n</table>\n<script>\n  // escreva o script aqui\n</script>\n",
+      "solution_code": "<table>\n  <caption>Ranking da gincana</caption>\n  <thead>\n    <tr>\n      <th scope=\"col\"><button type=\"button\">Nome</button></th>\n      <th scope=\"col\"><button type=\"button\">Turma</button></th>\n      <th scope=\"col\" data-tipo=\"numero\"><button type=\"button\">Pontos</button></th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr><td>Bia</td><td>8A</td><td>95</td></tr>\n    <tr><td>Álvaro</td><td>8B</td><td>120</td></tr>\n    <tr><td>Caio</td><td>8A</td><td>100</td></tr>\n    <tr><td>Duda</td><td>8C</td><td>95</td></tr>\n    <tr><td>Eva</td><td>8B</td><td>87</td></tr>\n  </tbody>\n</table>\n<script>\n  const cabecalhos = Array.from(document.querySelectorAll(\"thead th\"));\n  const corpo = document.querySelector(\"tbody\");\n  let colunaAtual = -1;\n  let crescente = true;\n\n  function ordenar(coluna) {\n    crescente = coluna === colunaAtual ? !crescente : true;\n    colunaAtual = coluna;\n    const numerica = cabecalhos[coluna].dataset.tipo === \"numero\";\n    const linhas = Array.from(corpo.rows);\n    linhas.sort(function (a, b) {\n      const x = a.cells[coluna].textContent.trim();\n      const y = b.cells[coluna].textContent.trim();\n      const comparacao = numerica ? Number(x) - Number(y) : x.localeCompare(y, \"pt-BR\");\n      return crescente ? comparacao : -comparacao;\n    });\n    corpo.append(...linhas);\n    cabecalhos.forEach(function (th, indice) {\n      if (indice === coluna) th.setAttribute(\"aria-sort\", crescente ? \"ascending\" : \"descending\");\n      else th.removeAttribute(\"aria-sort\");\n    });\n  }\n\n  cabecalhos.forEach(function (th, indice) {\n    th.querySelector(\"button\").addEventListener(\"click\", function () {\n      ordenar(indice);\n    });\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Guarde a coluna atual e a direção. No clique, se é a mesma coluna, inverta; se é outra, comece crescente."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Pegue as linhas com `Array.from(corpo.rows)`, ordene com `sort` e devolva todas com `corpo.append(...linhas)`: mover um elemento que já existe só muda o lugar dele."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para decrescente, inverta o sinal da comparação (`-comparacao`) em vez de usar `reverse()`: assim os empates continuam na ordem em que estavam."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Nome com acento",
+          "expression": "(() => { const clicar = (i) => document.querySelectorAll(\"thead button\")[i].click(); const nomes = () => Array.from(document.querySelectorAll(\"tbody tr\")).map((tr) => tr.cells[0].textContent.trim()); const sorts = () => Array.from(document.querySelectorAll(\"thead th\")).map((th) => th.getAttribute(\"aria-sort\")); const porNome = () => { clicar(1); clicar(0); }; porNome(); return nomes(); })()",
+          "expected": [
+            "Álvaro",
+            "Bia",
+            "Caio",
+            "Duda",
+            "Eva"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Pontos como número",
+          "expression": "(() => { const clicar = (i) => document.querySelectorAll(\"thead button\")[i].click(); const nomes = () => Array.from(document.querySelectorAll(\"tbody tr\")).map((tr) => tr.cells[0].textContent.trim()); const sorts = () => Array.from(document.querySelectorAll(\"thead th\")).map((th) => th.getAttribute(\"aria-sort\")); const porNome = () => { clicar(1); clicar(0); }; porNome(); clicar(2); return nomes(); })()",
+          "expected": [
+            "Eva",
+            "Bia",
+            "Duda",
+            "Caio",
+            "Álvaro"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Clicar de novo inverte, sem trocar empates",
+          "expression": "(() => { const clicar = (i) => document.querySelectorAll(\"thead button\")[i].click(); const nomes = () => Array.from(document.querySelectorAll(\"tbody tr\")).map((tr) => tr.cells[0].textContent.trim()); const sorts = () => Array.from(document.querySelectorAll(\"thead th\")).map((th) => th.getAttribute(\"aria-sort\")); const porNome = () => { clicar(1); clicar(0); }; porNome(); clicar(2); clicar(2); return nomes(); })()",
+          "expected": [
+            "Álvaro",
+            "Caio",
+            "Bia",
+            "Duda",
+            "Eva"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "aria-sort acompanha",
+          "expression": "(() => { const clicar = (i) => document.querySelectorAll(\"thead button\")[i].click(); const nomes = () => Array.from(document.querySelectorAll(\"tbody tr\")).map((tr) => tr.cells[0].textContent.trim()); const sorts = () => Array.from(document.querySelectorAll(\"thead th\")).map((th) => th.getAttribute(\"aria-sort\")); const porNome = () => { clicar(1); clicar(0); }; porNome(); const r = [sorts()]; clicar(1); r.push(sorts()); clicar(1); r.push(sorts()); return r; })()",
+          "expected": [
+            [
+              "ascending",
+              null,
+              null
+            ],
+            [
+              null,
+              "ascending",
+              null
+            ],
+            [
+              null,
+              "descending",
+              null
+            ]
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Turma com empates",
+          "expression": "(() => { const clicar = (i) => document.querySelectorAll(\"thead button\")[i].click(); const nomes = () => Array.from(document.querySelectorAll(\"tbody tr\")).map((tr) => tr.cells[0].textContent.trim()); const sorts = () => Array.from(document.querySelectorAll(\"thead th\")).map((th) => th.getAttribute(\"aria-sort\")); const porNome = () => { clicar(1); clicar(0); }; porNome(); clicar(1); return nomes(); })()",
+          "expected": [
+            "Bia",
+            "Caio",
+            "Álvaro",
+            "Eva",
+            "Duda"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Nome decrescente",
+          "expression": "(() => { const clicar = (i) => document.querySelectorAll(\"thead button\")[i].click(); const nomes = () => Array.from(document.querySelectorAll(\"tbody tr\")).map((tr) => tr.cells[0].textContent.trim()); const sorts = () => Array.from(document.querySelectorAll(\"thead th\")).map((th) => th.getAttribute(\"aria-sort\")); const porNome = () => { clicar(1); clicar(0); }; porNome(); clicar(0); return nomes(); })()",
+          "expected": [
+            "Eva",
+            "Duda",
+            "Caio",
+            "Bia",
+            "Álvaro"
+          ]
+        }
+      ],
+      "concepts": [
+        "tabelas",
+        "ordenação",
+        "ARIA",
+        "eventos do DOM"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "ui-combobox-cidades",
+      "title": "O campo de cidade com sugestões",
+      "summary": "Combobox acessível: filtro, setas, Enter, Escape e aria-activedescendant.",
+      "content_md": "### Desafio\nO formulário de inscrição precisa de um campo de cidade com sugestões, que funcione com teclado e leitor de tela. Escreva o script do combobox.\n\n### Regras\n- A cada `input`: mostre até 5 cidades de `CIDADES` que **contêm** o texto, sem diferenciar maiúsculas nem acentos (`\"sao\"` acha `\"São Paulo\"`), na ordem da lista. Cada sugestão é um `li` com `role=\"option\"`, um `id` único e `aria-selected=\"false\"`.\n- Com sugestões: `#sugestoes` visível e `aria-expanded=\"true\"` no campo. Texto vazio ou nenhuma cidade: lista escondida (`hidden`) e `aria-expanded=\"false\"`.\n- `ArrowDown` e `ArrowUp` movem a sugestão ativa (dando a volta; sem ativa, `ArrowDown` vai para a primeira e `ArrowUp` para a última). A ativa tem `aria-selected=\"true\"` e o campo aponta para ela com `aria-activedescendant`.\n- `Enter` com uma sugestão ativa (ou clique numa sugestão) põe o nome no campo e fecha a lista. `Escape` fecha a lista. Fechar remove o `aria-activedescendant`.\n\n### Sem acento para comparar\n`texto.normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase()` separa as letras dos acentos e apaga os acentos: `\"São\"` vira `\"sao\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"A sugestão certa leva você até o destino.\",\n    \"success\": \"Combobox redondo, do teclado ao leitor de tela!\",\n    \"fail\": \"A sugestão ativa se perdeu.\"\n  }\n}\n```",
+      "starter_code": "<label for=\"cidade\">Cidade</label>\n<input id=\"cidade\" type=\"text\" role=\"combobox\" aria-autocomplete=\"list\" aria-expanded=\"false\" aria-controls=\"sugestoes\" autocomplete=\"off\">\n<ul id=\"sugestoes\" role=\"listbox\" aria-label=\"Cidades\" hidden></ul>\n<script>\n  const CIDADES = [\"Recife\", \"Olinda\", \"Caruaru\", \"Petrolina\", \"São Paulo\", \"São Luís\", \"Salvador\", \"Belém\", \"Brasília\", \"Maceió\"];\n  // escreva o script aqui\n</script>\n",
+      "solution_code": "<label for=\"cidade\">Cidade</label>\n<input id=\"cidade\" type=\"text\" role=\"combobox\" aria-autocomplete=\"list\" aria-expanded=\"false\" aria-controls=\"sugestoes\" autocomplete=\"off\">\n<ul id=\"sugestoes\" role=\"listbox\" aria-label=\"Cidades\" hidden></ul>\n<script>\n  const CIDADES = [\"Recife\", \"Olinda\", \"Caruaru\", \"Petrolina\", \"São Paulo\", \"São Luís\", \"Salvador\", \"Belém\", \"Brasília\", \"Maceió\"];\n  const campo = document.getElementById(\"cidade\");\n  const lista = document.getElementById(\"sugestoes\");\n  let ativa = -1;\n\n  const semAcento = (texto) => texto.normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase();\n\n  function fechar() {\n    lista.hidden = true;\n    lista.replaceChildren();\n    campo.setAttribute(\"aria-expanded\", \"false\");\n    campo.removeAttribute(\"aria-activedescendant\");\n    ativa = -1;\n  }\n\n  function marcar(indice) {\n    const opcoes = lista.querySelectorAll(\"[role=option]\");\n    ativa = indice;\n    opcoes.forEach(function (opcao, i) {\n      opcao.setAttribute(\"aria-selected\", String(i === indice));\n    });\n    campo.setAttribute(\"aria-activedescendant\", opcoes[indice].id);\n  }\n\n  function escolher(opcao) {\n    campo.value = opcao.textContent;\n    fechar();\n  }\n\n  campo.addEventListener(\"input\", function () {\n    const busca = semAcento(campo.value.trim());\n    const achadas = busca ? CIDADES.filter((cidade) => semAcento(cidade).includes(busca)).slice(0, 5) : [];\n    if (achadas.length === 0) {\n      fechar();\n      return;\n    }\n    lista.replaceChildren(\n      ...achadas.map(function (cidade, i) {\n        const opcao = document.createElement(\"li\");\n        opcao.id = \"opcao-\" + i;\n        opcao.setAttribute(\"role\", \"option\");\n        opcao.setAttribute(\"aria-selected\", \"false\");\n        opcao.textContent = cidade;\n        return opcao;\n      }),\n    );\n    ativa = -1;\n    campo.removeAttribute(\"aria-activedescendant\");\n    lista.hidden = false;\n    campo.setAttribute(\"aria-expanded\", \"true\");\n  });\n\n  campo.addEventListener(\"keydown\", function (evento) {\n    const total = lista.querySelectorAll(\"[role=option]\").length;\n    if (lista.hidden || total === 0) return;\n    if (evento.key === \"ArrowDown\") {\n      evento.preventDefault();\n      marcar((ativa + 1) % total);\n    } else if (evento.key === \"ArrowUp\") {\n      evento.preventDefault();\n      marcar(ativa <= 0 ? total - 1 : ativa - 1);\n    } else if (evento.key === \"Enter\" && ativa >= 0) {\n      evento.preventDefault();\n      escolher(lista.querySelectorAll(\"[role=option]\")[ativa]);\n    } else if (evento.key === \"Escape\") {\n      fechar();\n    }\n  });\n\n  lista.addEventListener(\"click\", function (evento) {\n    const opcao = evento.target.closest(\"[role=option]\");\n    if (opcao) escolher(opcao);\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 24,
+      "xp_reward": 55,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Separe em funções: `fechar()`, `marcar(indice)` (atualiza `aria-selected` e `aria-activedescendant`) e `escolher(opcao)`. Os eventos só decidem qual chamar."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "No `input`, normalize o texto e cada cidade antes do `includes`. Recrie as opções com `replaceChildren(...)`, cada uma com `id` como `\"opcao-0\"`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A sugestão ativa é só um índice guardado numa variável (`-1` = nenhuma). Para dar a volta: `(ativa + 1) % total` para baixo e `ativa <= 0 ? total - 1 : ativa - 1` para cima."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Busca sem acento",
+          "expression": "(() => { const campo = document.getElementById(\"cidade\"); const lista = document.getElementById(\"sugestoes\"); const digitar = (t) => { campo.value = t; campo.dispatchEvent(new Event(\"input\", { bubbles: true })); }; const tecla = (k) => campo.dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const opcoes = () => Array.from(lista.querySelectorAll(\"[role=option]\")).map((o) => o.textContent.trim()); const ativa = () => { const id = campo.getAttribute(\"aria-activedescendant\"); const o = id && document.getElementById(id); return o ? [o.textContent.trim(), o.getAttribute(\"aria-selected\")] : null; }; const fechar = () => { tecla(\"Escape\"); digitar(\"\"); }; digitar(\"sao\"); const r = [opcoes(), lista.hidden, campo.getAttribute(\"aria-expanded\")]; fechar(); return r; })()",
+          "expected": [
+            [
+              "São Paulo",
+              "São Luís"
+            ],
+            false,
+            "true"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "No máximo cinco",
+          "expression": "(() => { const campo = document.getElementById(\"cidade\"); const lista = document.getElementById(\"sugestoes\"); const digitar = (t) => { campo.value = t; campo.dispatchEvent(new Event(\"input\", { bubbles: true })); }; const tecla = (k) => campo.dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const opcoes = () => Array.from(lista.querySelectorAll(\"[role=option]\")).map((o) => o.textContent.trim()); const ativa = () => { const id = campo.getAttribute(\"aria-activedescendant\"); const o = id && document.getElementById(id); return o ? [o.textContent.trim(), o.getAttribute(\"aria-selected\")] : null; }; const fechar = () => { tecla(\"Escape\"); digitar(\"\"); }; digitar(\"A\"); const r = opcoes(); fechar(); return r; })()",
+          "expected": [
+            "Olinda",
+            "Caruaru",
+            "Petrolina",
+            "São Paulo",
+            "São Luís"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Setas e aria-activedescendant",
+          "expression": "(() => { const campo = document.getElementById(\"cidade\"); const lista = document.getElementById(\"sugestoes\"); const digitar = (t) => { campo.value = t; campo.dispatchEvent(new Event(\"input\", { bubbles: true })); }; const tecla = (k) => campo.dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const opcoes = () => Array.from(lista.querySelectorAll(\"[role=option]\")).map((o) => o.textContent.trim()); const ativa = () => { const id = campo.getAttribute(\"aria-activedescendant\"); const o = id && document.getElementById(id); return o ? [o.textContent.trim(), o.getAttribute(\"aria-selected\")] : null; }; const fechar = () => { tecla(\"Escape\"); digitar(\"\"); }; digitar(\"a\"); const r = [ativa()]; tecla(\"ArrowDown\"); tecla(\"ArrowDown\"); r.push(ativa(), Array.from(lista.querySelectorAll(\"[aria-selected=true]\")).length); tecla(\"ArrowUp\"); tecla(\"ArrowUp\"); r.push(ativa()); fechar(); return r; })()",
+          "expected": [
+            null,
+            [
+              "Caruaru",
+              "true"
+            ],
+            1,
+            [
+              "São Luís",
+              "true"
+            ]
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Enter escolhe",
+          "expression": "(() => { const campo = document.getElementById(\"cidade\"); const lista = document.getElementById(\"sugestoes\"); const digitar = (t) => { campo.value = t; campo.dispatchEvent(new Event(\"input\", { bubbles: true })); }; const tecla = (k) => campo.dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const opcoes = () => Array.from(lista.querySelectorAll(\"[role=option]\")).map((o) => o.textContent.trim()); const ativa = () => { const id = campo.getAttribute(\"aria-activedescendant\"); const o = id && document.getElementById(id); return o ? [o.textContent.trim(), o.getAttribute(\"aria-selected\")] : null; }; const fechar = () => { tecla(\"Escape\"); digitar(\"\"); }; digitar(\"sal\"); tecla(\"ArrowDown\"); tecla(\"Enter\"); const r = [campo.value, lista.hidden, campo.getAttribute(\"aria-expanded\"), campo.hasAttribute(\"aria-activedescendant\")]; fechar(); return r; })()",
+          "expected": [
+            "Salvador",
+            true,
+            "false",
+            false
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Escape e nenhuma cidade",
+          "expression": "(() => { const campo = document.getElementById(\"cidade\"); const lista = document.getElementById(\"sugestoes\"); const digitar = (t) => { campo.value = t; campo.dispatchEvent(new Event(\"input\", { bubbles: true })); }; const tecla = (k) => campo.dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const opcoes = () => Array.from(lista.querySelectorAll(\"[role=option]\")).map((o) => o.textContent.trim()); const ativa = () => { const id = campo.getAttribute(\"aria-activedescendant\"); const o = id && document.getElementById(id); return o ? [o.textContent.trim(), o.getAttribute(\"aria-selected\")] : null; }; const fechar = () => { tecla(\"Escape\"); digitar(\"\"); }; digitar(\"re\"); tecla(\"Escape\"); const r = [lista.hidden, campo.getAttribute(\"aria-expanded\")]; digitar(\"xyz\"); r.push(lista.hidden, opcoes().length); fechar(); return r; })()",
+          "expected": [
+            true,
+            "false",
+            true,
+            0
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Clique escolhe",
+          "expression": "(() => { const campo = document.getElementById(\"cidade\"); const lista = document.getElementById(\"sugestoes\"); const digitar = (t) => { campo.value = t; campo.dispatchEvent(new Event(\"input\", { bubbles: true })); }; const tecla = (k) => campo.dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const opcoes = () => Array.from(lista.querySelectorAll(\"[role=option]\")).map((o) => o.textContent.trim()); const ativa = () => { const id = campo.getAttribute(\"aria-activedescendant\"); const o = id && document.getElementById(id); return o ? [o.textContent.trim(), o.getAttribute(\"aria-selected\")] : null; }; const fechar = () => { tecla(\"Escape\"); digitar(\"\"); }; digitar(\"bel\"); lista.querySelector(\"[role=option]\").click(); const r = [campo.value, lista.hidden]; fechar(); return r; })()",
+          "expected": [
+            "Belém",
+            true
+          ]
+        },
+        {
+          "id": "t7",
+          "label": "Ids únicos",
+          "expression": "(() => { const campo = document.getElementById(\"cidade\"); const lista = document.getElementById(\"sugestoes\"); const digitar = (t) => { campo.value = t; campo.dispatchEvent(new Event(\"input\", { bubbles: true })); }; const tecla = (k) => campo.dispatchEvent(new KeyboardEvent(\"keydown\", { key: k, bubbles: true, cancelable: true })); const opcoes = () => Array.from(lista.querySelectorAll(\"[role=option]\")).map((o) => o.textContent.trim()); const ativa = () => { const id = campo.getAttribute(\"aria-activedescendant\"); const o = id && document.getElementById(id); return o ? [o.textContent.trim(), o.getAttribute(\"aria-selected\")] : null; }; const fechar = () => { tecla(\"Escape\"); digitar(\"\"); }; digitar(\"a\"); const ids = Array.from(lista.querySelectorAll(\"[role=option]\")).map((o) => o.id); const r = ids.length === new Set(ids).size && ids.every(Boolean); fechar(); return r; })()",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "ARIA",
+        "eventos de teclado",
+        "acessibilidade",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "ui-has-cartoes",
+      "title": "Cartões selecionáveis só com CSS",
+      "summary": "O seletor :has() e o respeito a quem prefere menos movimento.",
+      "content_md": "### Desafio\nNa página de planos, o cartão escolhido ganha borda verde e os outros ficam apagados, sem nenhuma linha de JavaScript. Complete o CSS.\n\n### Regras\n- `:has()` deixa um elemento reagir ao que tem dentro: o cartão com o rádio marcado muda de borda.\n- Quem pediu ao sistema para reduzir animações não vê a transição.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"Só o cartão escolhido acende.\",\n    \"success\": \"Seleção visível sem JavaScript!\",\n    \"fail\": \"O cartão escolhido não se destacou.\"\n  },\n  \"blocks\": {\n    \"template\": \"<style>\\n  .plano { display: block; border: 2px solid rgb(204, 204, 204); transition: border-color 0.3s; }\\n  .plano:{{0}}(input:{{1}}) { border-color: rgb(46, 125, 50); }\\n  .planos:has(input:checked) .plano:not(:has(input:checked)) { opacity: 0.6; }\\n  @media ({{2}}: reduce) {\\n    .plano { transition: {{3}}; }\\n  }\\n</style>\\n<div class=\\\"planos\\\" role=\\\"radiogroup\\\" aria-label=\\\"Planos\\\">\\n  <label class=\\\"plano\\\"><input type=\\\"radio\\\" name=\\\"plano\\\" value=\\\"mensal\\\"> Mensal: R$ 19,90</label>\\n  <label class=\\\"plano\\\"><input type=\\\"radio\\\" name=\\\"plano\\\" value=\\\"anual\\\"> Anual: R$ 199,00</label>\\n</div>\\n\",\n    \"chips\": [\n      \"has\",\n      \"checked\",\n      \"prefers-reduced-motion\",\n      \"none\",\n      \"is\",\n      \"hover\",\n      \"max-width\",\n      \"focus\"\n    ]\n  }\n}\n```",
+      "starter_code": "<style>\n  .plano { display: block; border: 2px solid rgb(204, 204, 204); transition: border-color 0.3s; }\n  .plano:___(input:___) { border-color: rgb(46, 125, 50); }\n  .planos:has(input:checked) .plano:not(:has(input:checked)) { opacity: 0.6; }\n  @media (___: reduce) {\n    .plano { transition: ___; }\n  }\n</style>\n<div class=\"planos\" role=\"radiogroup\" aria-label=\"Planos\">\n  <label class=\"plano\"><input type=\"radio\" name=\"plano\" value=\"mensal\"> Mensal: R$ 19,90</label>\n  <label class=\"plano\"><input type=\"radio\" name=\"plano\" value=\"anual\"> Anual: R$ 199,00</label>\n</div>\n",
+      "solution_code": "<style>\n  .plano { display: block; border: 2px solid rgb(204, 204, 204); transition: border-color 0.3s; }\n  .plano:has(input:checked) { border-color: rgb(46, 125, 50); }\n  .planos:has(input:checked) .plano:not(:has(input:checked)) { opacity: 0.6; }\n  @media (prefers-reduced-motion: reduce) {\n    .plano { transition: none; }\n  }\n</style>\n<div class=\"planos\" role=\"radiogroup\" aria-label=\"Planos\">\n  <label class=\"plano\"><input type=\"radio\" name=\"plano\" value=\"mensal\"> Mensal: R$ 19,90</label>\n  <label class=\"plano\"><input type=\"radio\" name=\"plano\" value=\"anual\"> Anual: R$ 199,00</label>\n</div>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 8,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`.pai:has(filho)` escolhe o pai que contém aquele filho. Com `input:checked` dentro, o seletor pega o cartão do rádio marcado."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A segunda regra já está pronta: quando o grupo tem algum marcado, os cartões **sem** marcado ficam com `opacity: 0.6`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A preferência do sistema é a media query `prefers-reduced-motion`; com valor `reduce`, desligue a transição com `none`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Nada marcado",
+          "expression": "(() => { const c = document.querySelectorAll(\".plano\"); return [getComputedStyle(c[0]).borderTopColor, getComputedStyle(c[1]).opacity]; })()",
+          "expected": [
+            "rgb(204, 204, 204)",
+            "1"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Cartão marcado ganha borda",
+          "expression": "(() => { const c = document.querySelectorAll(\".plano\"); c.forEach((p) => p.style.setProperty(\"transition\", \"none\")); const r = c[1].querySelector(\"input\"); r.checked = true; const s = [getComputedStyle(c[1]).borderTopColor, getComputedStyle(c[0]).borderTopColor]; r.checked = false; c.forEach((p) => p.style.removeProperty(\"transition\")); return s; })()",
+          "expected": [
+            "rgb(46, 125, 50)",
+            "rgb(204, 204, 204)"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Os outros apagam",
+          "expression": "(() => { const c = document.querySelectorAll(\".plano\"); const r = c[0].querySelector(\"input\"); r.checked = true; const s = [getComputedStyle(c[0]).opacity, getComputedStyle(c[1]).opacity]; r.checked = false; return s; })()",
+          "expected": [
+            "1",
+            "0.6"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Respeita menos movimento",
+          "expression": "Array.from(document.styleSheets).flatMap((s) => Array.from(s.cssRules)).filter((r) => r instanceof CSSMediaRule && /prefers-reduced-motion:\\s*reduce/.test(r.conditionText)).map((r) => r.cssRules[0].style.getPropertyValue(\"transition-property\") || r.cssRules[0].style.getPropertyValue(\"transition\"))",
+          "expected": [
+            "none"
+          ]
+        }
+      ],
+      "concepts": [
+        "CSS",
+        ":has()",
+        "media queries",
+        "acessibilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "ui-template-notas",
+      "title": "O quadro de notas a partir dos dados",
+      "summary": "Monte a lista com <template> e cloneNode.",
+      "content_md": "### Desafio\nO quadro de notas da turma vem de um array no script. Ordene as linhas para montar a lista usando o `<template>`: cada aluno vira um item com o nome em negrito e a nota com uma casa decimal.\n\n### Regras\n- O conteúdo de um `<template>` não aparece na página: ele é um molde para clonar.\n- Texto vai com `textContent`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"Cada aluno ganha a sua fatia no quadro.\",\n    \"success\": \"Quadro montado a partir dos dados!\",\n    \"fail\": \"O molde foi usado do jeito errado.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"<ul id=\\\"quadro\\\"></ul>\",\n      \"<template id=\\\"modelo\\\"><li><strong></strong> <span></span></li></template>\",\n      \"<script>\",\n      \"  const alunos = [[\\\"Bia\\\", 9.5], [\\\"Caio\\\", 7], [\\\"Duda\\\", 8.25]];\",\n      \"  const quadro = document.getElementById(\\\"quadro\\\");\",\n      \"  const modelo = document.getElementById(\\\"modelo\\\");\",\n      \"  for (const [nome, nota] of alunos) {\",\n      \"    const item = modelo.content.cloneNode(true);\",\n      \"    item.querySelector(\\\"strong\\\").textContent = nome;\",\n      \"    item.querySelector(\\\"span\\\").textContent = nota.toFixed(1);\",\n      \"    quadro.append(item);\",\n      \"  }\",\n      \"</script>\"\n    ]\n  }\n}\n```",
+      "starter_code": "<template id=\"modelo\"><li><strong></strong> <span></span></li></template>\n    item.querySelector(\"strong\").textContent = nome;\n    const item = modelo.content.cloneNode(true);\n<ul id=\"quadro\"></ul>\n    item.querySelector(\"span\").textContent = nota.toFixed(1);\n</script>\n  const quadro = document.getElementById(\"quadro\");\n<script>\n  }\n  const modelo = document.getElementById(\"modelo\");\n  for (const [nome, nota] of alunos) {\n    quadro.append(item);\n  const alunos = [[\"Bia\", 9.5], [\"Caio\", 7], [\"Duda\", 8.25]];\n",
+      "solution_code": "<ul id=\"quadro\"></ul>\n<template id=\"modelo\"><li><strong></strong> <span></span></li></template>\n<script>\n  const alunos = [[\"Bia\", 9.5], [\"Caio\", 7], [\"Duda\", 8.25]];\n  const quadro = document.getElementById(\"quadro\");\n  const modelo = document.getElementById(\"modelo\");\n  for (const [nome, nota] of alunos) {\n    const item = modelo.content.cloneNode(true);\n    item.querySelector(\"strong\").textContent = nome;\n    item.querySelector(\"span\").textContent = nota.toFixed(1);\n    quadro.append(item);\n  }\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 8,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Primeiro vem a marcação (a lista e o molde), depois o script. Dentro do script, os dados e as referências aos elementos vêm antes do laço."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`modelo.content` é o fragmento guardado no `<template>`. `cloneNode(true)` copia ele inteiro, com os filhos."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Dentro do laço: clonar, preencher o `strong` e o `span`, e só então colocar o clone na lista com `append`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três alunos no quadro",
+          "expression": "document.querySelectorAll(\"#quadro li\").length",
+          "expected": 3
+        },
+        {
+          "id": "t2",
+          "label": "Nomes e notas",
+          "expression": "Array.from(document.querySelectorAll(\"#quadro li\")).map((li) => li.querySelector(\"strong\").textContent + \": \" + li.querySelector(\"span\").textContent)",
+          "expected": [
+            "Bia: 9.5",
+            "Caio: 7.0",
+            "Duda: 8.3"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "O molde continua intacto",
+          "expression": "[document.getElementById(\"modelo\").content.querySelectorAll(\"li\").length, document.getElementById(\"modelo\").content.querySelector(\"strong\").textContent]",
+          "expected": [
+            1,
+            ""
+          ]
+        }
+      ],
+      "concepts": [
+        "template",
+        "DOM",
+        "laços"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "ui-dialog-exclusao",
+      "title": "Confirmar antes de apagar",
+      "summary": "O elemento <dialog> nativo com showModal e close.",
+      "content_md": "### Desafio\nAntes de excluir a conta, o app pede confirmação numa janela modal. Use o `<dialog>` que já está na página: ele cuida do foco, do fundo bloqueado e da tecla Escape sozinho.\n\n### Regras\n- `#excluir` abre o diálogo como **modal** (`showModal()`, e não `show()`).\n- `#cancelar` fecha com o valor de retorno `\"cancelar\"` e escreve `\"Nada foi excluído.\"` em `#status`.\n- `#confirmar-exclusao` fecha com `\"excluir\"` e escreve `\"Conta excluída.\"`.\n- Abrir de novo limpa o `#status`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre só abre depois da confirmação.\",\n    \"success\": \"Nada é apagado sem confirmação!\",\n    \"fail\": \"A janela não abriu como modal.\"\n  }\n}\n```",
+      "starter_code": "<button type=\"button\" id=\"excluir\">Excluir conta</button>\n<p id=\"status\" aria-live=\"polite\"></p>\n<dialog id=\"confirmar\" aria-labelledby=\"titulo-confirmar\">\n  <h2 id=\"titulo-confirmar\">Excluir a conta?</h2>\n  <p>Todas as suas lições e conquistas serão apagadas.</p>\n  <button type=\"button\" id=\"cancelar\">Cancelar</button>\n  <button type=\"button\" id=\"confirmar-exclusao\">Excluir</button>\n</dialog>\n<script>\n  // escreva o script aqui\n</script>\n",
+      "solution_code": "<button type=\"button\" id=\"excluir\">Excluir conta</button>\n<p id=\"status\" aria-live=\"polite\"></p>\n<dialog id=\"confirmar\" aria-labelledby=\"titulo-confirmar\">\n  <h2 id=\"titulo-confirmar\">Excluir a conta?</h2>\n  <p>Todas as suas lições e conquistas serão apagadas.</p>\n  <button type=\"button\" id=\"cancelar\">Cancelar</button>\n  <button type=\"button\" id=\"confirmar-exclusao\">Excluir</button>\n</dialog>\n<script>\n  const dialogo = document.getElementById(\"confirmar\");\n  const status = document.getElementById(\"status\");\n\n  document.getElementById(\"excluir\").addEventListener(\"click\", function () {\n    status.textContent = \"\";\n    dialogo.showModal();\n  });\n\n  document.getElementById(\"cancelar\").addEventListener(\"click\", function () {\n    dialogo.close(\"cancelar\");\n    status.textContent = \"Nada foi excluído.\";\n  });\n\n  document.getElementById(\"confirmar-exclusao\").addEventListener(\"click\", function () {\n    dialogo.close(\"excluir\");\n    status.textContent = \"Conta excluída.\";\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`dialogo.showModal()` abre como modal: o resto da página fica inerte e o Escape fecha. `dialogo.show()` abriria sem bloquear nada."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`dialogo.close(valor)` fecha e guarda o valor em `dialogo.returnValue`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Escreva o `#status` dentro de cada clique, logo depois de fechar."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Abre como modal",
+          "expression": "(() => { const d = document.getElementById(\"confirmar\"); document.getElementById(\"excluir\").click(); const r = [d.open, d.matches(\":modal\")]; document.getElementById(\"cancelar\").click(); return r; })()",
+          "expected": [
+            true,
+            true
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Cancelar",
+          "expression": "(() => { const d = document.getElementById(\"confirmar\"); document.getElementById(\"excluir\").click(); document.getElementById(\"cancelar\").click(); return [d.open, d.returnValue, document.getElementById(\"status\").textContent.trim()]; })()",
+          "expected": [
+            false,
+            "cancelar",
+            "Nada foi excluído."
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Confirmar",
+          "expression": "(() => { const d = document.getElementById(\"confirmar\"); document.getElementById(\"excluir\").click(); document.getElementById(\"confirmar-exclusao\").click(); return [d.open, d.returnValue, document.getElementById(\"status\").textContent.trim()]; })()",
+          "expected": [
+            false,
+            "excluir",
+            "Conta excluída."
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Abrir limpa o status",
+          "expression": "(() => { document.getElementById(\"excluir\").click(); const r = document.getElementById(\"status\").textContent.trim(); document.getElementById(\"cancelar\").click(); return r; })()",
+          "expected": ""
+        }
+      ],
+      "concepts": [
+        "dialog",
+        "acessibilidade",
+        "eventos do DOM"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "ui-capsula-carrinho",
+      "title": "Projeto: o carrinho da papelaria",
+      "summary": "Dados, template, delegação e totais em reais.",
+      "content_md": "### Desafio\nMonte a loja da papelaria: os produtos vêm de `PRODUTOS`, cada um com botão de adicionar, e o carrinho mostra quantidades, subtotais e o total.\n\n### Regras\n- Produtos: um `li` por produto em `#produtos`, feito a partir de `#modelo-produto`, com `data-id`, `.nome`, `.preco` (como `\"R$ 12,50\"`) e o botão `[data-acao=adicionar]`.\n- Carrinho: um `li` por produto, com `data-id`, `.nome`, `.qtd`, `.subtotal` e os botões `[data-acao=mais]` e `[data-acao=menos]`, com `aria-label` como `\"Mais um Caderno\"` e `\"Menos um Caderno\"`.\n- Adicionar de novo aumenta a quantidade. `menos` na quantidade 1 tira o produto do carrinho.\n- `#total`: `\"Total: R$ 1.078,80\"` (ponto nos milhares, vírgula nos centavos) ou `\"Carrinho vazio\"`. `#limpar` esvazia tudo.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa registra cada item que entra.\",\n    \"success\": \"Carrinho somando certinho!\",\n    \"fail\": \"O total não bate com os itens.\"\n  }\n}\n```",
+      "starter_code": "<h2>Papelaria da escola</h2>\n<ul id=\"produtos\"></ul>\n<template id=\"modelo-produto\">\n  <li>\n    <span class=\"nome\"></span>\n    <span class=\"preco\"></span>\n    <button type=\"button\" data-acao=\"adicionar\">Adicionar</button>\n  </li>\n</template>\n<h2>Carrinho</h2>\n<ul id=\"carrinho\"></ul>\n<p id=\"total\" aria-live=\"polite\">Carrinho vazio</p>\n<button type=\"button\" id=\"limpar\">Esvaziar carrinho</button>\n<script>\n  const PRODUTOS = [\n    { id: \"cad\", nome: \"Caderno\", preco: 12.5 },\n    { id: \"lap\", nome: \"Lápis\", preco: 1.2 },\n    { id: \"moc\", nome: \"Mochila\", preco: 89.9 },\n  ];\n  // escreva o script aqui\n</script>\n",
+      "solution_code": "<h2>Papelaria da escola</h2>\n<ul id=\"produtos\"></ul>\n<template id=\"modelo-produto\">\n  <li>\n    <span class=\"nome\"></span>\n    <span class=\"preco\"></span>\n    <button type=\"button\" data-acao=\"adicionar\">Adicionar</button>\n  </li>\n</template>\n<h2>Carrinho</h2>\n<ul id=\"carrinho\"></ul>\n<p id=\"total\" aria-live=\"polite\">Carrinho vazio</p>\n<button type=\"button\" id=\"limpar\">Esvaziar carrinho</button>\n<script>\n  const PRODUTOS = [\n    { id: \"cad\", nome: \"Caderno\", preco: 12.5 },\n    { id: \"lap\", nome: \"Lápis\", preco: 1.2 },\n    { id: \"moc\", nome: \"Mochila\", preco: 89.9 },\n  ];\n  const itens = new Map();\n  const lista = document.getElementById(\"produtos\");\n  const carrinho = document.getElementById(\"carrinho\");\n  const total = document.getElementById(\"total\");\n\n  function reais(valor) {\n    const [inteiro, centavos] = valor.toFixed(2).split(\".\");\n    return \"R$ \" + inteiro.replace(/\\B(?=(\\d{3})+$)/g, \".\") + \",\" + centavos;\n  }\n\n  for (const produto of PRODUTOS) {\n    const item = document.getElementById(\"modelo-produto\").content.firstElementChild.cloneNode(true);\n    item.dataset.id = produto.id;\n    item.querySelector(\".nome\").textContent = produto.nome;\n    item.querySelector(\".preco\").textContent = reais(produto.preco);\n    lista.append(item);\n  }\n\n  function criarBotao(acao, texto, rotulo) {\n    const botao = document.createElement(\"button\");\n    botao.type = \"button\";\n    botao.dataset.acao = acao;\n    botao.textContent = texto;\n    botao.setAttribute(\"aria-label\", rotulo);\n    return botao;\n  }\n\n  function desenhar() {\n    carrinho.replaceChildren();\n    let soma = 0;\n    for (const [id, qtd] of itens) {\n      const produto = PRODUTOS.find((p) => p.id === id);\n      const subtotal = produto.preco * qtd;\n      soma += subtotal;\n      const linha = document.createElement(\"li\");\n      linha.dataset.id = id;\n      const nome = document.createElement(\"span\");\n      nome.className = \"nome\";\n      nome.textContent = produto.nome;\n      const quantidade = document.createElement(\"span\");\n      quantidade.className = \"qtd\";\n      quantidade.textContent = String(qtd);\n      const valor = document.createElement(\"span\");\n      valor.className = \"subtotal\";\n      valor.textContent = reais(subtotal);\n      linha.append(\n        nome, \" \",\n        criarBotao(\"menos\", \"-\", \"Menos um \" + produto.nome), \" \",\n        quantidade, \" \",\n        criarBotao(\"mais\", \"+\", \"Mais um \" + produto.nome), \" \",\n        valor,\n      );\n      carrinho.append(linha);\n    }\n    total.textContent = itens.size === 0 ? \"Carrinho vazio\" : \"Total: \" + reais(soma);\n  }\n\n  function mudar(id, diferenca) {\n    const qtd = (itens.get(id) ?? 0) + diferenca;\n    if (qtd <= 0) itens.delete(id);\n    else itens.set(id, qtd);\n    desenhar();\n  }\n\n  document.addEventListener(\"click\", function (evento) {\n    const botao = evento.target.closest(\"[data-acao]\");\n    if (!botao) return;\n    const id = botao.closest(\"li[data-id]\").dataset.id;\n    if (botao.dataset.acao === \"adicionar\" || botao.dataset.acao === \"mais\") mudar(id, 1);\n    if (botao.dataset.acao === \"menos\") mudar(id, -1);\n  });\n\n  document.getElementById(\"limpar\").addEventListener(\"click\", function () {\n    itens.clear();\n    desenhar();\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 28,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Guarde o estado num `Map` de id para quantidade e escreva uma função `desenhar()` que recria o carrinho e o total a partir dele. Todo clique só muda o `Map` e chama `desenhar()`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Um ouvinte só, no `document`, resolve todos os botões: `closest(\"[data-acao]\")` diz a ação e `closest(\"li[data-id]\")` diz o produto."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para os reais: `toFixed(2)`, separe inteiro e centavos, e ponha os pontos com `inteiro.replace(/\\B(?=(\\d{3})+$)/g, \".\")`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Vitrine montada",
+          "expression": "(() => { const sp = (t) => t.replace(/\\s+/g, \" \").trim(); const add = (id, n = 1) => { for (let i = 0; i < n; i += 1) document.querySelector(\"#produtos li[data-id=\" + id + \"] [data-acao=adicionar]\").click(); }; const linhas = () => Array.from(document.querySelectorAll(\"#carrinho li\")).map((li) => [sp(li.querySelector(\".nome\").textContent), sp(li.querySelector(\".qtd\").textContent), sp(li.querySelector(\".subtotal\").textContent)]); const total = () => sp(document.getElementById(\"total\").textContent); const acao = (id, a) => document.querySelector(\"#carrinho li[data-id=\" + id + \"] [data-acao=\" + a + \"]\").click(); const limpar = () => document.getElementById(\"limpar\").click(); return Array.from(document.querySelectorAll(\"#produtos li\")).map((li) => [li.dataset.id, sp(li.querySelector(\".nome\").textContent), sp(li.querySelector(\".preco\").textContent)]); })()",
+          "expected": [
+            [
+              "cad",
+              "Caderno",
+              "R$ 12,50"
+            ],
+            [
+              "lap",
+              "Lápis",
+              "R$ 1,20"
+            ],
+            [
+              "moc",
+              "Mochila",
+              "R$ 89,90"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Adicionar soma quantidade",
+          "expression": "(() => { const sp = (t) => t.replace(/\\s+/g, \" \").trim(); const add = (id, n = 1) => { for (let i = 0; i < n; i += 1) document.querySelector(\"#produtos li[data-id=\" + id + \"] [data-acao=adicionar]\").click(); }; const linhas = () => Array.from(document.querySelectorAll(\"#carrinho li\")).map((li) => [sp(li.querySelector(\".nome\").textContent), sp(li.querySelector(\".qtd\").textContent), sp(li.querySelector(\".subtotal\").textContent)]); const total = () => sp(document.getElementById(\"total\").textContent); const acao = (id, a) => document.querySelector(\"#carrinho li[data-id=\" + id + \"] [data-acao=\" + a + \"]\").click(); const limpar = () => document.getElementById(\"limpar\").click(); add(\"cad\", 2); add(\"lap\"); const r = [linhas(), total()]; limpar(); return r; })()",
+          "expected": [
+            [
+              [
+                "Caderno",
+                "2",
+                "R$ 25,00"
+              ],
+              [
+                "Lápis",
+                "1",
+                "R$ 1,20"
+              ]
+            ],
+            "Total: R$ 26,20"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Mais e menos",
+          "expression": "(() => { const sp = (t) => t.replace(/\\s+/g, \" \").trim(); const add = (id, n = 1) => { for (let i = 0; i < n; i += 1) document.querySelector(\"#produtos li[data-id=\" + id + \"] [data-acao=adicionar]\").click(); }; const linhas = () => Array.from(document.querySelectorAll(\"#carrinho li\")).map((li) => [sp(li.querySelector(\".nome\").textContent), sp(li.querySelector(\".qtd\").textContent), sp(li.querySelector(\".subtotal\").textContent)]); const total = () => sp(document.getElementById(\"total\").textContent); const acao = (id, a) => document.querySelector(\"#carrinho li[data-id=\" + id + \"] [data-acao=\" + a + \"]\").click(); const limpar = () => document.getElementById(\"limpar\").click(); add(\"lap\"); acao(\"lap\", \"mais\"); acao(\"lap\", \"mais\"); const r = [linhas()]; acao(\"lap\", \"menos\"); acao(\"lap\", \"menos\"); acao(\"lap\", \"menos\"); r.push(linhas().length, total()); limpar(); return r; })()",
+          "expected": [
+            [
+              [
+                "Lápis",
+                "3",
+                "R$ 3,60"
+              ]
+            ],
+            0,
+            "Carrinho vazio"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Milhares no total",
+          "expression": "(() => { const sp = (t) => t.replace(/\\s+/g, \" \").trim(); const add = (id, n = 1) => { for (let i = 0; i < n; i += 1) document.querySelector(\"#produtos li[data-id=\" + id + \"] [data-acao=adicionar]\").click(); }; const linhas = () => Array.from(document.querySelectorAll(\"#carrinho li\")).map((li) => [sp(li.querySelector(\".nome\").textContent), sp(li.querySelector(\".qtd\").textContent), sp(li.querySelector(\".subtotal\").textContent)]); const total = () => sp(document.getElementById(\"total\").textContent); const acao = (id, a) => document.querySelector(\"#carrinho li[data-id=\" + id + \"] [data-acao=\" + a + \"]\").click(); const limpar = () => document.getElementById(\"limpar\").click(); add(\"moc\", 12); const r = total(); limpar(); return r; })()",
+          "expected": "Total: R$ 1.078,80"
+        },
+        {
+          "id": "t5",
+          "label": "Esvaziar",
+          "expression": "(() => { const sp = (t) => t.replace(/\\s+/g, \" \").trim(); const add = (id, n = 1) => { for (let i = 0; i < n; i += 1) document.querySelector(\"#produtos li[data-id=\" + id + \"] [data-acao=adicionar]\").click(); }; const linhas = () => Array.from(document.querySelectorAll(\"#carrinho li\")).map((li) => [sp(li.querySelector(\".nome\").textContent), sp(li.querySelector(\".qtd\").textContent), sp(li.querySelector(\".subtotal\").textContent)]); const total = () => sp(document.getElementById(\"total\").textContent); const acao = (id, a) => document.querySelector(\"#carrinho li[data-id=\" + id + \"] [data-acao=\" + a + \"]\").click(); const limpar = () => document.getElementById(\"limpar\").click(); add(\"cad\"); add(\"moc\"); limpar(); return [linhas().length, total()]; })()",
+          "expected": [
+            0,
+            "Carrinho vazio"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Botões com nome acessível",
+          "expression": "(() => { const sp = (t) => t.replace(/\\s+/g, \" \").trim(); const add = (id, n = 1) => { for (let i = 0; i < n; i += 1) document.querySelector(\"#produtos li[data-id=\" + id + \"] [data-acao=adicionar]\").click(); }; const linhas = () => Array.from(document.querySelectorAll(\"#carrinho li\")).map((li) => [sp(li.querySelector(\".nome\").textContent), sp(li.querySelector(\".qtd\").textContent), sp(li.querySelector(\".subtotal\").textContent)]); const total = () => sp(document.getElementById(\"total\").textContent); const acao = (id, a) => document.querySelector(\"#carrinho li[data-id=\" + id + \"] [data-acao=\" + a + \"]\").click(); const limpar = () => document.getElementById(\"limpar\").click(); add(\"cad\"); const li = document.querySelector(\"#carrinho li[data-id=cad]\"); const r = [li.querySelector(\"[data-acao=mais]\").getAttribute(\"aria-label\"), li.querySelector(\"[data-acao=menos]\").getAttribute(\"aria-label\"), document.getElementById(\"total\").getAttribute(\"aria-live\")]; limpar(); return r; })()",
+          "expected": [
+            "Mais um Caderno",
+            "Menos um Caderno",
+            "polite"
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "template",
+        "delegação",
+        "estado",
+        "acessibilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "ui-capsula-quiz",
+      "title": "Projeto: o quiz corrigido na tela",
+      "summary": "Gere perguntas acessíveis a partir dos dados e corrija sem recarregar.",
+      "content_md": "### Desafio\nMonte o quiz a partir de `PERGUNTAS`: cada pergunta com suas opções, um botão para corrigir e outro para refazer.\n\n### Regras\n- Cada pergunta é um `fieldset` dentro de `#quiz`, com o enunciado no `legend` e um rádio por opção (`name` igual ao `id` da pergunta, `value` igual ao índice da opção), cada um dentro do seu `label`. O texto das opções aparece como texto: `\"<a>\"` precisa aparecer literalmente.\n- `#corrigir` com pergunta sem resposta: `#resultado` mostra `\"Responda todas as perguntas (falta 1).\"` ou `\"(faltam 2).\"` e nada é corrigido.\n- Com tudo respondido: cada `fieldset` ganha um `p.feedback` com `\"Certo!\"` ou `\"Errado. A resposta é <opção certa>.\"`, todos os rádios ficam desabilitados e `#resultado` mostra `\"Você acertou 2 de 3.\"`.\n- `#refazer` desmarca e reabilita tudo, apaga os feedbacks e o resultado.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"Cada resposta certa é uma nota da música.\",\n    \"success\": \"Quiz montado, corrigido e pronto para refazer!\",\n    \"fail\": \"Uma pergunta foi corrigida errado.\"\n  }\n}\n```",
+      "starter_code": "<h2>Quiz: fundamentos da web</h2>\n<div id=\"quiz\"></div>\n<button type=\"button\" id=\"corrigir\">Corrigir</button>\n<button type=\"button\" id=\"refazer\">Refazer</button>\n<p id=\"resultado\" role=\"status\"></p>\n<script>\n  const PERGUNTAS = [\n    { id: \"p1\", enunciado: \"Qual tag cria um link?\", opcoes: [\"<a>\", \"<link>\", \"<href>\"], certa: 0 },\n    { id: \"p2\", enunciado: \"Qual propriedade muda a cor do texto?\", opcoes: [\"font-color\", \"color\", \"text-color\"], certa: 1 },\n    { id: \"p3\", enunciado: \"Qual método põe um item no fim do array?\", opcoes: [\"push\", \"pop\", \"shift\"], certa: 0 },\n  ];\n  // escreva o script aqui\n</script>\n",
+      "solution_code": "<h2>Quiz: fundamentos da web</h2>\n<div id=\"quiz\"></div>\n<button type=\"button\" id=\"corrigir\">Corrigir</button>\n<button type=\"button\" id=\"refazer\">Refazer</button>\n<p id=\"resultado\" role=\"status\"></p>\n<script>\n  const PERGUNTAS = [\n    { id: \"p1\", enunciado: \"Qual tag cria um link?\", opcoes: [\"<a>\", \"<link>\", \"<href>\"], certa: 0 },\n    { id: \"p2\", enunciado: \"Qual propriedade muda a cor do texto?\", opcoes: [\"font-color\", \"color\", \"text-color\"], certa: 1 },\n    { id: \"p3\", enunciado: \"Qual método põe um item no fim do array?\", opcoes: [\"push\", \"pop\", \"shift\"], certa: 0 },\n  ];\n  const quiz = document.getElementById(\"quiz\");\n  const resultado = document.getElementById(\"resultado\");\n\n  for (const pergunta of PERGUNTAS) {\n    const grupo = document.createElement(\"fieldset\");\n    grupo.dataset.pergunta = pergunta.id;\n    const legenda = document.createElement(\"legend\");\n    legenda.textContent = pergunta.enunciado;\n    grupo.append(legenda);\n    pergunta.opcoes.forEach(function (texto, indice) {\n      const rotulo = document.createElement(\"label\");\n      const radio = document.createElement(\"input\");\n      radio.type = \"radio\";\n      radio.name = pergunta.id;\n      radio.value = String(indice);\n      rotulo.append(radio, \" \", texto);\n      grupo.append(rotulo);\n    });\n    quiz.append(grupo);\n  }\n\n  const escolhida = (pergunta) => document.querySelector(\"input[name=\" + pergunta.id + \"]:checked\");\n\n  document.getElementById(\"corrigir\").addEventListener(\"click\", function () {\n    const faltam = PERGUNTAS.filter((pergunta) => !escolhida(pergunta)).length;\n    if (faltam > 0) {\n      resultado.textContent = \"Responda todas as perguntas (\" + (faltam === 1 ? \"falta 1\" : \"faltam \" + faltam) + \").\";\n      return;\n    }\n    let acertos = 0;\n    for (const pergunta of PERGUNTAS) {\n      const grupo = quiz.querySelector(\"[data-pergunta=\" + pergunta.id + \"]\");\n      grupo.querySelector(\".feedback\")?.remove();\n      const certo = Number(escolhida(pergunta).value) === pergunta.certa;\n      if (certo) acertos += 1;\n      const aviso = document.createElement(\"p\");\n      aviso.className = \"feedback\";\n      aviso.textContent = certo ? \"Certo!\" : \"Errado. A resposta é \" + pergunta.opcoes[pergunta.certa] + \".\";\n      grupo.append(aviso);\n    }\n    quiz.querySelectorAll(\"input\").forEach((radio) => (radio.disabled = true));\n    resultado.textContent = \"Você acertou \" + acertos + \" de \" + PERGUNTAS.length + \".\";\n  });\n\n  document.getElementById(\"refazer\").addEventListener(\"click\", function () {\n    quiz.querySelectorAll(\"input\").forEach(function (radio) {\n      radio.checked = false;\n      radio.disabled = false;\n    });\n    quiz.querySelectorAll(\".feedback\").forEach((aviso) => aviso.remove());\n    resultado.textContent = \"\";\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 28,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Monte cada pergunta com `createElement`: `fieldset`, `legend` e, para cada opção, um `label` com o rádio dentro. Com o rádio dentro do `label`, clicar no texto marca a opção."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para achar a resposta de uma pergunta: `document.querySelector(\"input[name=p1]:checked\")`. Conte quantas ficaram sem resposta antes de corrigir qualquer coisa."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Na correção, compare `Number(radio.value)` com `certa`, crie o `p.feedback` e desabilite os rádios. O refazer desfaz exatamente isso."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Perguntas geradas",
+          "expression": "(() => { const marcar = (p, i) => { const r = document.querySelector(\"input[name=\" + p + \"][value='\" + i + \"']\"); r.checked = true; r.dispatchEvent(new Event(\"change\", { bubbles: true })); }; const corrigir = () => document.getElementById(\"corrigir\").click(); const refazer = () => document.getElementById(\"refazer\").click(); const resultado = () => document.getElementById(\"resultado\").textContent.trim(); const feedbacks = () => Array.from(document.querySelectorAll(\"#quiz fieldset\")).map((f) => { const p = f.querySelector(\".feedback\"); return p ? p.textContent.trim() : \"\"; }); return Array.from(document.querySelectorAll(\"#quiz fieldset\")).map((f) => [f.querySelector(\"legend\").textContent.trim(), Array.from(f.querySelectorAll(\"label\")).map((l) => l.textContent.trim()), Array.from(f.querySelectorAll(\"input[type=radio]\")).map((r) => r.name + \":\" + r.value).join(\" \")]); })()",
+          "expected": [
+            [
+              "Qual tag cria um link?",
+              [
+                "<a>",
+                "<link>",
+                "<href>"
+              ],
+              "p1:0 p1:1 p1:2"
+            ],
+            [
+              "Qual propriedade muda a cor do texto?",
+              [
+                "font-color",
+                "color",
+                "text-color"
+              ],
+              "p2:0 p2:1 p2:2"
+            ],
+            [
+              "Qual método põe um item no fim do array?",
+              [
+                "push",
+                "pop",
+                "shift"
+              ],
+              "p3:0 p3:1 p3:2"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Faltam respostas",
+          "expression": "(() => { const marcar = (p, i) => { const r = document.querySelector(\"input[name=\" + p + \"][value='\" + i + \"']\"); r.checked = true; r.dispatchEvent(new Event(\"change\", { bubbles: true })); }; const corrigir = () => document.getElementById(\"corrigir\").click(); const refazer = () => document.getElementById(\"refazer\").click(); const resultado = () => document.getElementById(\"resultado\").textContent.trim(); const feedbacks = () => Array.from(document.querySelectorAll(\"#quiz fieldset\")).map((f) => { const p = f.querySelector(\".feedback\"); return p ? p.textContent.trim() : \"\"; }); corrigir(); const r = [resultado()]; marcar(\"p1\", 0); marcar(\"p2\", 1); corrigir(); r.push(resultado(), feedbacks()); refazer(); return r; })()",
+          "expected": [
+            "Responda todas as perguntas (faltam 3).",
+            "Responda todas as perguntas (falta 1).",
+            [
+              "",
+              "",
+              ""
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Correção",
+          "expression": "(() => { const marcar = (p, i) => { const r = document.querySelector(\"input[name=\" + p + \"][value='\" + i + \"']\"); r.checked = true; r.dispatchEvent(new Event(\"change\", { bubbles: true })); }; const corrigir = () => document.getElementById(\"corrigir\").click(); const refazer = () => document.getElementById(\"refazer\").click(); const resultado = () => document.getElementById(\"resultado\").textContent.trim(); const feedbacks = () => Array.from(document.querySelectorAll(\"#quiz fieldset\")).map((f) => { const p = f.querySelector(\".feedback\"); return p ? p.textContent.trim() : \"\"; }); marcar(\"p1\", 0); marcar(\"p2\", 2); marcar(\"p3\", 0); corrigir(); const r = [resultado(), feedbacks()]; refazer(); return r; })()",
+          "expected": [
+            "Você acertou 2 de 3.",
+            [
+              "Certo!",
+              "Errado. A resposta é color.",
+              "Certo!"
+            ]
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Resposta com sinais de HTML",
+          "expression": "(() => { const marcar = (p, i) => { const r = document.querySelector(\"input[name=\" + p + \"][value='\" + i + \"']\"); r.checked = true; r.dispatchEvent(new Event(\"change\", { bubbles: true })); }; const corrigir = () => document.getElementById(\"corrigir\").click(); const refazer = () => document.getElementById(\"refazer\").click(); const resultado = () => document.getElementById(\"resultado\").textContent.trim(); const feedbacks = () => Array.from(document.querySelectorAll(\"#quiz fieldset\")).map((f) => { const p = f.querySelector(\".feedback\"); return p ? p.textContent.trim() : \"\"; }); marcar(\"p1\", 1); marcar(\"p2\", 1); marcar(\"p3\", 1); corrigir(); const r = [feedbacks()[0], document.querySelector(\"#quiz a\") === null]; refazer(); return r; })()",
+          "expected": [
+            "Errado. A resposta é <a>.",
+            true
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Trava depois de corrigir",
+          "expression": "(() => { const marcar = (p, i) => { const r = document.querySelector(\"input[name=\" + p + \"][value='\" + i + \"']\"); r.checked = true; r.dispatchEvent(new Event(\"change\", { bubbles: true })); }; const corrigir = () => document.getElementById(\"corrigir\").click(); const refazer = () => document.getElementById(\"refazer\").click(); const resultado = () => document.getElementById(\"resultado\").textContent.trim(); const feedbacks = () => Array.from(document.querySelectorAll(\"#quiz fieldset\")).map((f) => { const p = f.querySelector(\".feedback\"); return p ? p.textContent.trim() : \"\"; }); marcar(\"p1\", 0); marcar(\"p2\", 1); marcar(\"p3\", 0); corrigir(); const r = [Array.from(document.querySelectorAll(\"#quiz input\")).every((i) => i.disabled), resultado()]; refazer(); return r; })()",
+          "expected": [
+            true,
+            "Você acertou 3 de 3."
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Refazer limpa tudo",
+          "expression": "(() => { const marcar = (p, i) => { const r = document.querySelector(\"input[name=\" + p + \"][value='\" + i + \"']\"); r.checked = true; r.dispatchEvent(new Event(\"change\", { bubbles: true })); }; const corrigir = () => document.getElementById(\"corrigir\").click(); const refazer = () => document.getElementById(\"refazer\").click(); const resultado = () => document.getElementById(\"resultado\").textContent.trim(); const feedbacks = () => Array.from(document.querySelectorAll(\"#quiz fieldset\")).map((f) => { const p = f.querySelector(\".feedback\"); return p ? p.textContent.trim() : \"\"; }); marcar(\"p1\", 2); marcar(\"p2\", 0); marcar(\"p3\", 2); corrigir(); refazer(); return [document.querySelectorAll(\"#quiz input:checked\").length, document.querySelectorAll(\"#quiz input:disabled\").length, document.querySelectorAll(\"#quiz .feedback\").length, resultado()]; })()",
+          "expected": [
+            0,
+            0,
+            0,
+            ""
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "formulários",
+        "DOM",
+        "acessibilidade",
+        "segurança"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

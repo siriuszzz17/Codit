@@ -1,0 +1,828 @@
+{
+  "slug": "sql-mao-na-massa",
+  "title": "SQL: mão na massa com os dados",
+  "description": "Além de consultar: inserir, atualizar e apagar com segurança, criar tabelas com chave e valores padrão, evitar duplicados com UNIQUE, mudar a estrutura com ALTER TABLE, criar views e apagar em cascata. Fecha com o fechamento do dia na biblioteca.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "sql",
+  "estimated_minutes": 107,
+  "order_index": 39,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "sqm-insert-matricula",
+      "title": "Matriculando alunos novos",
+      "summary": "INSERT INTO com várias linhas de uma vez.",
+      "content_md": "### Desafio\nDois alunos novos chegaram: Bia, na turma 8A, e Caio, na 8B. Complete o comando que os coloca em `alunos_lab (id, nome, turma)`. A consulta no fim mostra a tabela atualizada.\n\n### Regras\n- O `id` não precisa ser informado: uma coluna `INTEGER PRIMARY KEY` ganha o próximo número sozinha.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"Cada aluno novo é uma folha na árvore da escola.\",\n    \"success\": \"Matrículas feitas!\",\n    \"fail\": \"A matrícula não entrou na tabela.\"\n  },\n  \"blocks\": {\n    \"template\": \"{{0}} {{1}} alunos_lab (nome, turma)\\n{{2}} ('Bia', '8A'), ('Caio', '8B');\\n\\nSELECT id, nome, turma FROM alunos_lab ORDER BY id;\\n\",\n    \"chips\": [\n      \"INSERT\",\n      \"INTO\",\n      \"VALUES\",\n      \"UPDATE\",\n      \"SET\",\n      \"FROM\",\n      \"SELECT\",\n      \"TABLE\"\n    ]\n  }\n}\n```",
+      "starter_code": "___ ___ alunos_lab (nome, turma)\n___ ('Bia', '8A'), ('Caio', '8B');\n\nSELECT id, nome, turma FROM alunos_lab ORDER BY id;\n",
+      "solution_code": "INSERT INTO alunos_lab (nome, turma)\nVALUES ('Bia', '8A'), ('Caio', '8B');\n\nSELECT id, nome, turma FROM alunos_lab ORDER BY id;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 5,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O comando que cria linhas é `INSERT INTO tabela (colunas)`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Depois vem `VALUES` com um par de parênteses para cada linha, separados por vírgula."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`INSERT`, `INTO`, `VALUES`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Tabela vazia",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER PRIMARY KEY, nome TEXT, turma TEXT);",
+          "expected": [
+            [
+              "1",
+              "Bia",
+              "8A"
+            ],
+            [
+              "2",
+              "Caio",
+              "8B"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Já tinha alunos",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER PRIMARY KEY, nome TEXT, turma TEXT); INSERT INTO alunos_lab VALUES (1, 'Ana', '8A'), (2, 'Duda', '8C');",
+          "expected": [
+            [
+              "1",
+              "Ana",
+              "8A"
+            ],
+            [
+              "2",
+              "Duda",
+              "8C"
+            ],
+            [
+              "3",
+              "Bia",
+              "8A"
+            ],
+            [
+              "4",
+              "Caio",
+              "8B"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Id alto",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER PRIMARY KEY, nome TEXT, turma TEXT); INSERT INTO alunos_lab VALUES (10, 'Eva', '9A');",
+          "expected": [
+            [
+              "10",
+              "Eva",
+              "9A"
+            ],
+            [
+              "11",
+              "Bia",
+              "8A"
+            ],
+            [
+              "12",
+              "Caio",
+              "8B"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "INSERT",
+        "chave primária"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqm-reajuste-bebidas",
+      "title": "O reajuste das bebidas",
+      "summary": "UPDATE com SET e um WHERE que protege o resto da tabela.",
+      "content_md": "### Desafio\nAs bebidas da cantina vão ficar 10% mais caras; o resto do cardápio não muda. Complete o comando em `cardapio_lab (nome, categoria, preco)`.\n\n### Regras\n- O preço novo é arredondado em 2 casas.\n- Um `UPDATE` sem `WHERE` muda **todas** as linhas: o `WHERE` é o que protege o resto.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"Só as bebidas mudam de preço.\",\n    \"success\": \"Reajuste aplicado só nas bebidas!\",\n    \"fail\": \"O reajuste pegou o cardápio inteiro.\"\n  },\n  \"blocks\": {\n    \"template\": \"{{0}} cardapio_lab\\n{{1}} preco = ROUND(preco {{2}} 1.1, 2)\\n{{3}} categoria = 'bebida';\\n\\nSELECT nome, preco FROM cardapio_lab ORDER BY nome;\\n\",\n    \"chips\": [\n      \"UPDATE\",\n      \"SET\",\n      \"*\",\n      \"WHERE\",\n      \"INSERT\",\n      \"+\",\n      \"AND\",\n      \"FROM\"\n    ]\n  }\n}\n```",
+      "starter_code": "___ cardapio_lab\n___ preco = ROUND(preco ___ 1.1, 2)\n___ categoria = 'bebida';\n\nSELECT nome, preco FROM cardapio_lab ORDER BY nome;\n",
+      "solution_code": "UPDATE cardapio_lab\nSET preco = ROUND(preco * 1.1, 2)\nWHERE categoria = 'bebida';\n\nSELECT nome, preco FROM cardapio_lab ORDER BY nome;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`UPDATE tabela SET coluna = novo_valor WHERE condição` muda as linhas que passam na condição."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "10% a mais é multiplicar por 1.1."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`UPDATE`, `SET`, `*`, `WHERE`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Só bebidas",
+          "expression": "CREATE TABLE cardapio_lab (nome TEXT, categoria TEXT, preco REAL); INSERT INTO cardapio_lab VALUES ('Suco', 'bebida', 6), ('Coxinha', 'salgado', 5.5), ('Café', 'bebida', 3.5);",
+          "expected": [
+            [
+              "Café",
+              "3.85"
+            ],
+            [
+              "Coxinha",
+              "5.5"
+            ],
+            [
+              "Suco",
+              "6.6"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Arredonda",
+          "expression": "CREATE TABLE cardapio_lab (nome TEXT, categoria TEXT, preco REAL); INSERT INTO cardapio_lab VALUES ('Chá', 'bebida', 2.99);",
+          "expected": [
+            [
+              "Chá",
+              "3.29"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem bebidas",
+          "expression": "CREATE TABLE cardapio_lab (nome TEXT, categoria TEXT, preco REAL); INSERT INTO cardapio_lab VALUES ('Bolo', 'doce', 4);",
+          "expected": [
+            [
+              "Bolo",
+              "4"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "UPDATE",
+        "WHERE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqm-limpar-reservas",
+      "title": "Limpando as reservas",
+      "summary": "DELETE com WHERE e a consulta de conferência.",
+      "content_md": "### Desafio\nO restaurante quer apagar de `reservas_lab (id, cliente, data, status)` as reservas canceladas e as de antes de 2026. Ordene as linhas: primeiro o `DELETE`, depois a consulta que confere o que sobrou.\n\n### Regras\n- Datas no formato `'2026-03-15'`.\n- A conferência mostra `id` e `cliente`, em ordem de `id`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O livro de reservas fica só com o que vale.\",\n    \"success\": \"Reservas limpas!\",\n    \"fail\": \"Uma reserva válida foi apagada.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"DELETE FROM reservas_lab\",\n      \"WHERE status = 'cancelada'\",\n      \"  OR data < '2026-01-01';\",\n      \"SELECT id, cliente\",\n      \"FROM reservas_lab\",\n      \"ORDER BY id;\"\n    ]\n  }\n}\n```",
+      "starter_code": "FROM reservas_lab\nWHERE status = 'cancelada'\nORDER BY id;\nSELECT id, cliente\nDELETE FROM reservas_lab\n  OR data < '2026-01-01';\n",
+      "solution_code": "DELETE FROM reservas_lab\nWHERE status = 'cancelada'\n  OR data < '2026-01-01';\nSELECT id, cliente\nFROM reservas_lab\nORDER BY id;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`DELETE FROM tabela WHERE condição` apaga as linhas que passam na condição. Sem `WHERE`, apaga tudo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "As duas condições ficam no mesmo `WHERE`, ligadas por `OR`: basta uma delas para a reserva sair."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O ponto e vírgula fecha o `DELETE` antes de começar o `SELECT`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Canceladas e antigas",
+          "expression": "CREATE TABLE reservas_lab (id INTEGER, cliente TEXT, data TEXT, status TEXT); INSERT INTO reservas_lab VALUES (1, 'Ana', '2025-12-31', 'confirmada'), (2, 'Bia', '2026-01-01', 'confirmada'), (3, 'Caio', '2026-02-10', 'cancelada'), (4, 'Duda', '2026-03-05', 'pendente');",
+          "expected": [
+            [
+              "2",
+              "Bia"
+            ],
+            [
+              "4",
+              "Duda"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Nada para apagar",
+          "expression": "CREATE TABLE reservas_lab (id INTEGER, cliente TEXT, data TEXT, status TEXT); INSERT INTO reservas_lab VALUES (7, 'Eva', '2026-05-01', 'confirmada');",
+          "expected": [
+            [
+              "7",
+              "Eva"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Tudo apagado",
+          "expression": "CREATE TABLE reservas_lab (id INTEGER, cliente TEXT, data TEXT, status TEXT); INSERT INTO reservas_lab VALUES (1, 'Rui', '2024-01-01', 'confirmada'), (2, 'Teo', '2026-06-01', 'cancelada');",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "DELETE",
+        "WHERE",
+        "OR"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqm-criar-tarefas",
+      "title": "A tabela de tarefas",
+      "summary": "CREATE TABLE com chave primária e DEFAULT, e INSERT a partir de um SELECT.",
+      "content_md": "### Desafio\nAs ideias da reunião estão em `ideias_lab (texto, urgente)`. Crie a tabela `tarefas_lab` e passe as ideias para ela.\n\n### Regras\n- `tarefas_lab`: `id` (`INTEGER PRIMARY KEY`), `titulo` (texto obrigatório), `prioridade` (inteiro, padrão 2) e `feita` (inteiro, padrão 0).\n- Primeiro entram as urgentes (`urgente = 1`) com prioridade 1; depois as outras, **sem informar a prioridade**, para usar o padrão. Cada grupo na ordem da tabela de ideias.\n- Ideias vazias ou só com espaços não entram. Tire os espaços das pontas.\n- Termine com `SELECT id, titulo, prioridade, feita FROM tarefas_lab ORDER BY id;`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô organiza o quadro de tarefas.\",\n    \"success\": \"Quadro de tarefas montado!\",\n    \"fail\": \"Uma tarefa entrou com a prioridade errada.\"\n  }\n}\n```",
+      "starter_code": "-- crie a tabela e insira as tarefas\n\nSELECT id, titulo, prioridade, feita FROM tarefas_lab ORDER BY id;\n",
+      "solution_code": "CREATE TABLE tarefas_lab (\n  id INTEGER PRIMARY KEY,\n  titulo TEXT NOT NULL,\n  prioridade INTEGER NOT NULL DEFAULT 2,\n  feita INTEGER NOT NULL DEFAULT 0\n);\n\nINSERT INTO tarefas_lab (titulo, prioridade)\nSELECT TRIM(texto), 1 FROM ideias_lab\nWHERE urgente = 1 AND TRIM(texto) <> ''\nORDER BY rowid;\n\nINSERT INTO tarefas_lab (titulo)\nSELECT TRIM(texto) FROM ideias_lab\nWHERE urgente = 0 AND TRIM(texto) <> ''\nORDER BY rowid;\n\nSELECT id, titulo, prioridade, feita FROM tarefas_lab ORDER BY id;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`CREATE TABLE nome (coluna TIPO restrições, ...)`. `DEFAULT 2` é o valor usado quando o `INSERT` não informa a coluna."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`INSERT INTO tabela (colunas) SELECT ...` insere o resultado de uma consulta, uma linha por linha do resultado."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Dois `INSERT ... SELECT`: o das urgentes informa `titulo, prioridade` (com o valor `1`); o das outras informa só `titulo`. Use `ORDER BY rowid` para manter a ordem da tabela de ideias."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Urgentes primeiro",
+          "expression": "CREATE TABLE ideias_lab (texto TEXT, urgente INTEGER); INSERT INTO ideias_lab VALUES ('Comprar tinta', 0), (' Ligar para o buffet ', 1), ('Fazer cartaz', 0), ('Reservar sala', 1);",
+          "expected": [
+            [
+              "1",
+              "Ligar para o buffet",
+              "1",
+              "0"
+            ],
+            [
+              "2",
+              "Reservar sala",
+              "1",
+              "0"
+            ],
+            [
+              "3",
+              "Comprar tinta",
+              "2",
+              "0"
+            ],
+            [
+              "4",
+              "Fazer cartaz",
+              "2",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Ideias vazias",
+          "expression": "CREATE TABLE ideias_lab (texto TEXT, urgente INTEGER); INSERT INTO ideias_lab VALUES ('   ', 1), ('Arrumar mesas', 0), ('', 0);",
+          "expected": [
+            [
+              "1",
+              "Arrumar mesas",
+              "2",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem ideias",
+          "expression": "CREATE TABLE ideias_lab (texto TEXT, urgente INTEGER);",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "CREATE TABLE",
+        "DEFAULT",
+        "INSERT com SELECT"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqm-inscricoes-unicas",
+      "title": "Uma inscrição por e-mail",
+      "summary": "A restrição UNIQUE e o INSERT OR IGNORE.",
+      "content_md": "### Desafio\nA tabela `inscricoes_lab (email, nome)` tem `email UNIQUE`: o banco recusa dois iguais. As inscrições novas chegaram em `novas_lab (email, nome)`, com repetidos e e-mails digitados de qualquer jeito. Passe as novas para `inscricoes_lab` sem dar erro.\n\n### Regras\n- Guarde o e-mail sem espaços nas pontas e em minúsculas.\n- Quem já está inscrito (ou aparece de novo nas novas) fica com a primeira inscrição.\n- Termine com `SELECT email, nome FROM inscricoes_lab ORDER BY email;`.\n\n### INSERT OR IGNORE\nUm `INSERT` comum que tenta repetir um valor `UNIQUE` dá erro e para tudo. `INSERT OR IGNORE` pula só as linhas que violariam a regra e continua com as outras.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre guarda um lugar por e-mail.\",\n    \"success\": \"Inscrições sem duplicados!\",\n    \"fail\": \"Uma pessoa ficou inscrita duas vezes.\"\n  }\n}\n```",
+      "starter_code": "-- passe as novas inscrições\n\nSELECT email, nome FROM inscricoes_lab ORDER BY email;\n",
+      "solution_code": "INSERT OR IGNORE INTO inscricoes_lab (email, nome)\nSELECT LOWER(TRIM(email)), nome FROM novas_lab\nORDER BY rowid;\n\nSELECT email, nome FROM inscricoes_lab ORDER BY email;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma coluna `UNIQUE` não aceita o mesmo valor duas vezes. Um `INSERT` comum pararia no primeiro repetido."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`INSERT OR IGNORE INTO ... SELECT ...` tenta inserir cada linha e pula as que repetem."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Normalize no próprio `SELECT`: `LOWER(TRIM(email))`. Use `ORDER BY rowid` para a primeira inscrição ganhar."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Repetidos e caixa",
+          "expression": "CREATE TABLE inscricoes_lab (email TEXT UNIQUE, nome TEXT); CREATE TABLE novas_lab (email TEXT, nome TEXT); INSERT INTO inscricoes_lab VALUES ('ana@x.com', 'Ana'); INSERT INTO novas_lab VALUES (' ANA@x.com', 'Ana Paula'), ('bia@x.com', 'Bia'), ('Bia@X.com ', 'Beatriz'), ('caio@x.com', 'Caio');",
+          "expected": [
+            [
+              "ana@x.com",
+              "Ana"
+            ],
+            [
+              "bia@x.com",
+              "Bia"
+            ],
+            [
+              "caio@x.com",
+              "Caio"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Tudo novo",
+          "expression": "CREATE TABLE inscricoes_lab (email TEXT UNIQUE, nome TEXT); CREATE TABLE novas_lab (email TEXT, nome TEXT); INSERT INTO novas_lab VALUES ('eva@x.com', 'Eva');",
+          "expected": [
+            [
+              "eva@x.com",
+              "Eva"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Nada novo",
+          "expression": "CREATE TABLE inscricoes_lab (email TEXT UNIQUE, nome TEXT); CREATE TABLE novas_lab (email TEXT, nome TEXT); INSERT INTO inscricoes_lab VALUES ('rui@x.com', 'Rui');",
+          "expected": [
+            [
+              "rui@x.com",
+              "Rui"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "UNIQUE",
+        "INSERT OR IGNORE",
+        "INSERT com SELECT"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqm-alter-email",
+      "title": "Uma coluna nova na agenda",
+      "summary": "ALTER TABLE ADD COLUMN e um UPDATE que preenche a coluna.",
+      "content_md": "### Desafio\nA agenda da escola `contatos_lab (id, nome, sobrenome)` agora precisa de e-mail. Acrescente a coluna `email` e preencha com o padrão `nome.sobrenome@escola.com`, tudo em minúsculas.\n\n### Regras\n- Contatos sem sobrenome (`NULL`) ficam só com `nome@escola.com`.\n- Termine com `SELECT id, email FROM contatos_lab ORDER BY id;`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"A agenda ganha uma coluna nova.\",\n    \"success\": \"E-mails criados para todos!\",\n    \"fail\": \"Um e-mail saiu no formato errado.\"\n  }\n}\n```",
+      "starter_code": "-- acrescente a coluna e preencha\n\nSELECT id, email FROM contatos_lab ORDER BY id;\n",
+      "solution_code": "ALTER TABLE contatos_lab ADD COLUMN email TEXT;\n\nUPDATE contatos_lab\nSET email = LOWER(nome || COALESCE('.' || sobrenome, '') || '@escola.com');\n\nSELECT id, email FROM contatos_lab ORDER BY id;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`ALTER TABLE tabela ADD COLUMN coluna TIPO` cria a coluna em todas as linhas, com `NULL`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "No SQLite, `||` junta textos. Mas qualquer coisa `|| NULL` dá `NULL`: por isso `'.' || sobrenome` vira `NULL` quando falta sobrenome."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`COALESCE('.' || sobrenome, '')` resolve o caso sem sobrenome. Envolva tudo em `LOWER(...)`, num `UPDATE` sem `WHERE`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Com e sem sobrenome",
+          "expression": "CREATE TABLE contatos_lab (id INTEGER PRIMARY KEY, nome TEXT, sobrenome TEXT); INSERT INTO contatos_lab VALUES (1, 'Bia', 'Souza'), (2, 'CAIO', NULL), (3, 'Duda', 'Lima');",
+          "expected": [
+            [
+              "1",
+              "bia.souza@escola.com"
+            ],
+            [
+              "2",
+              "caio@escola.com"
+            ],
+            [
+              "3",
+              "duda.lima@escola.com"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Um contato",
+          "expression": "CREATE TABLE contatos_lab (id INTEGER PRIMARY KEY, nome TEXT, sobrenome TEXT); INSERT INTO contatos_lab VALUES (5, 'Eva', 'Rocha');",
+          "expected": [
+            [
+              "5",
+              "eva.rocha@escola.com"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Agenda vazia",
+          "expression": "CREATE TABLE contatos_lab (id INTEGER PRIMARY KEY, nome TEXT, sobrenome TEXT);",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "ALTER TABLE",
+        "UPDATE",
+        "concatenação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqm-baixa-estoque",
+      "title": "A baixa do estoque no fim do dia",
+      "summary": "UPDATE com uma subconsulta que soma as vendas de cada produto.",
+      "content_md": "### Desafio\nNo fim do dia, o estoque `estoque_lab (id, produto, qtd)` precisa descontar as vendas de `vendas_lab (produto_id, qtd)`. Escreva o `UPDATE`.\n\n### Regras\n- Cada produto perde a soma das suas vendas. Produto sem venda não muda.\n- O estoque nunca fica negativo: o mínimo é 0.\n- Termine com `SELECT produto, qtd FROM estoque_lab ORDER BY id;`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"As caixas saem da prateleira conforme as vendas.\",\n    \"success\": \"Estoque atualizado!\",\n    \"fail\": \"O estoque ficou negativo.\"\n  }\n}\n```",
+      "starter_code": "-- dê baixa nas vendas\n\nSELECT produto, qtd FROM estoque_lab ORDER BY id;\n",
+      "solution_code": "UPDATE estoque_lab\nSET qtd = MAX(0, qtd - (\n  SELECT COALESCE(SUM(v.qtd), 0)\n  FROM vendas_lab v\n  WHERE v.produto_id = estoque_lab.id\n));\n\nSELECT produto, qtd FROM estoque_lab ORDER BY id;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Dentro do `SET`, uma subconsulta entre parênteses pode calcular um valor para cada linha que está sendo atualizada."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A subconsulta liga as vendas ao produto da linha atual com `WHERE v.produto_id = estoque_lab.id`. `SUM` de nenhuma venda é `NULL`: use `COALESCE(..., 0)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Com dois argumentos, `MAX(0, conta)` escolhe o maior dos dois, então nada fica abaixo de 0."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Vendas do dia",
+          "expression": "CREATE TABLE estoque_lab (id INTEGER PRIMARY KEY, produto TEXT, qtd INTEGER); CREATE TABLE vendas_lab (produto_id INTEGER, qtd INTEGER); INSERT INTO estoque_lab VALUES (1, 'Caderno', 10), (2, 'Lápis', 50), (3, 'Cola', 5); INSERT INTO vendas_lab VALUES (1, 3), (2, 10), (1, 2), (2, 5);",
+          "expected": [
+            [
+              "Caderno",
+              "5"
+            ],
+            [
+              "Lápis",
+              "35"
+            ],
+            [
+              "Cola",
+              "5"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Não fica negativo",
+          "expression": "CREATE TABLE estoque_lab (id INTEGER PRIMARY KEY, produto TEXT, qtd INTEGER); CREATE TABLE vendas_lab (produto_id INTEGER, qtd INTEGER); INSERT INTO estoque_lab VALUES (1, 'Mochila', 2); INSERT INTO vendas_lab VALUES (1, 3);",
+          "expected": [
+            [
+              "Mochila",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem vendas",
+          "expression": "CREATE TABLE estoque_lab (id INTEGER PRIMARY KEY, produto TEXT, qtd INTEGER); CREATE TABLE vendas_lab (produto_id INTEGER, qtd INTEGER); INSERT INTO estoque_lab VALUES (1, 'Régua', 7);",
+          "expected": [
+            [
+              "Régua",
+              "7"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "UPDATE",
+        "subconsultas",
+        "COALESCE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqm-view-medias",
+      "title": "Uma view para as médias",
+      "summary": "CREATE VIEW para guardar uma consulta e usar como tabela.",
+      "content_md": "### Desafio\nA coordenação consulta as médias o tempo todo. Crie a view `medias_lab` com a média de cada aluno por matéria a partir de `notas_lab (aluno, materia, nota)`, e use a view para listar quem está abaixo de 6.\n\n### Regras\n- `medias_lab` tem as colunas `aluno`, `materia` e `media` (1 casa decimal).\n- A consulta final usa a view: `aluno`, `materia` e `media` de quem tem média menor que 6, em ordem de aluno e matéria.\n\n### O que é uma view\nUma view é uma consulta com nome. Ela não guarda dados: toda vez que você faz `SELECT` nela, a consulta roda de novo sobre as tabelas de verdade.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A luz acende para quem precisa de ajuda.\",\n    \"success\": \"View criada e usada!\",\n    \"fail\": \"A média de alguém saiu errada.\"\n  }\n}\n```",
+      "starter_code": "-- crie a view medias_lab\n\n-- depois consulte a view\nSELECT\n",
+      "solution_code": "CREATE VIEW medias_lab AS\nSELECT aluno, materia, ROUND(AVG(nota), 1) AS media\nFROM notas_lab\nGROUP BY aluno, materia;\n\nSELECT aluno, materia, media\nFROM medias_lab\nWHERE media < 6\nORDER BY aluno, materia;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`CREATE VIEW nome AS SELECT ...` guarda a consulta. Depois, `SELECT * FROM nome` funciona como se fosse uma tabela."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A view agrupa por aluno **e** matéria: `GROUP BY aluno, materia`, com `ROUND(AVG(nota), 1) AS media`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Na consulta final, filtre a view com `WHERE media < 6`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Abaixo de 6",
+          "expression": "CREATE TABLE notas_lab (aluno TEXT, materia TEXT, nota REAL); INSERT INTO notas_lab VALUES ('Bia', 'mat', 5), ('Bia', 'mat', 6), ('Bia', 'port', 9), ('Caio', 'mat', 8), ('Caio', 'port', 4), ('Caio', 'port', 7.5);",
+          "expected": [
+            [
+              "Bia",
+              "mat",
+              "5.5"
+            ],
+            [
+              "Caio",
+              "port",
+              "5.8"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Exatamente 6 não entra",
+          "expression": "CREATE TABLE notas_lab (aluno TEXT, materia TEXT, nota REAL); INSERT INTO notas_lab VALUES ('Duda', 'hist', 6), ('Duda', 'geo', 5.9);",
+          "expected": [
+            [
+              "Duda",
+              "geo",
+              "5.9"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém abaixo",
+          "expression": "CREATE TABLE notas_lab (aluno TEXT, materia TEXT, nota REAL); INSERT INTO notas_lab VALUES ('Eva', 'mat', 10);",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "CREATE VIEW",
+        "GROUP BY",
+        "AVG"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqm-cascata-clientes",
+      "title": "Apagar cliente e os pedidos juntos",
+      "summary": "Chave estrangeira com ON DELETE CASCADE e o PRAGMA foreign_keys.",
+      "content_md": "### Desafio\nA loja vai apagar os clientes que pediram para sair. A tabela `pedidos_lab` tem `cliente_id REFERENCES clientes_lab(id) ON DELETE CASCADE`: apagar o cliente apaga os pedidos dele. Apague os clientes `2` e `4` e confira os pedidos que sobraram.\n\n### Regras\n- No SQLite, as chaves estrangeiras vêm **desligadas**. Ligue com `PRAGMA foreign_keys = ON;` antes do `DELETE`.\n- Termine com `SELECT id, cliente_id, valor FROM pedidos_lab ORDER BY id;`.\n\n### O que é uma chave estrangeira\n`cliente_id REFERENCES clientes_lab(id)` diz que todo pedido aponta para um cliente que existe. Com `ON DELETE CASCADE`, quando o cliente some, os pedidos dele somem junto, e ninguém fica apontando para o nada.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Quando a ponte cai, os pedidos dela vão junto.\",\n    \"success\": \"Clientes e pedidos apagados juntos!\",\n    \"fail\": \"Ficaram pedidos de um cliente que não existe.\"\n  }\n}\n```",
+      "starter_code": "-- apague os clientes 2 e 4\n\nSELECT id, cliente_id, valor FROM pedidos_lab ORDER BY id;\n",
+      "solution_code": "PRAGMA foreign_keys = ON;\n\nDELETE FROM clientes_lab WHERE id IN (2, 4);\n\nSELECT id, cliente_id, valor FROM pedidos_lab ORDER BY id;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Sem o `PRAGMA`, o `DELETE` apaga os clientes, mas os pedidos deles continuam lá, órfãos."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`WHERE id IN (2, 4)` apaga os dois de uma vez."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A ordem importa: primeiro `PRAGMA foreign_keys = ON;`, depois o `DELETE`, por fim a conferência."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Pedidos dos clientes apagados somem",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE pedidos_lab (id INTEGER PRIMARY KEY, cliente_id INTEGER REFERENCES clientes_lab(id) ON DELETE CASCADE, valor REAL); INSERT INTO clientes_lab VALUES (1, 'Ana'), (2, 'Bia'), (3, 'Caio'), (4, 'Duda'); INSERT INTO pedidos_lab VALUES (10, 1, 50), (11, 2, 30), (12, 2, 20), (13, 3, 15), (14, 4, 99);",
+          "expected": [
+            [
+              "10",
+              "1",
+              "50"
+            ],
+            [
+              "13",
+              "3",
+              "15"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Cliente sem pedidos",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE pedidos_lab (id INTEGER PRIMARY KEY, cliente_id INTEGER REFERENCES clientes_lab(id) ON DELETE CASCADE, valor REAL); INSERT INTO clientes_lab VALUES (2, 'Bia'), (5, 'Eva'); INSERT INTO pedidos_lab VALUES (20, 5, 12.5);",
+          "expected": [
+            [
+              "20",
+              "5",
+              "12.5"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Só pedidos de quem sai",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE pedidos_lab (id INTEGER PRIMARY KEY, cliente_id INTEGER REFERENCES clientes_lab(id) ON DELETE CASCADE, valor REAL); INSERT INTO clientes_lab VALUES (2, 'Bia'), (4, 'Duda'); INSERT INTO pedidos_lab VALUES (30, 4, 1), (31, 2, 2);",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "chave estrangeira",
+        "ON DELETE CASCADE",
+        "DELETE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqm-capsula-biblioteca",
+      "title": "Projeto: o fechamento do dia na biblioteca",
+      "summary": "UPDATE, DELETE e um relatório com LEFT JOIN no fim.",
+      "content_md": "### Desafio\nNo fim do dia, a biblioteca registra as devoluções, limpa o histórico antigo e confere quantos exemplares estão na estante. Tabelas: `livros_lab (id, titulo, exemplares)`, `emprestimos_lab (id, livro_id, aluno, data, devolvido)` e `devolucoes_lab (emprestimo_id)`.\n\n### Regras\n- 1. Marque `devolvido = 1` nos empréstimos que aparecem em `devolucoes_lab`.\n- 2. Apague os empréstimos **devolvidos** com data anterior a `'2026-01-01'`.\n- 3. Relatório: `titulo`, `emprestados` (empréstimos não devolvidos) e `na_estante` (exemplares menos emprestados), para todos os livros, em ordem de título.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô bibliotecário confere a estante.\",\n    \"success\": \"Estante conferida, dia fechado!\",\n    \"fail\": \"Um livro sumiu da conta.\"\n  }\n}\n```",
+      "starter_code": "-- 1. devoluções\n\n-- 2. limpeza\n\n-- 3. relatório\nSELECT\n",
+      "solution_code": "UPDATE emprestimos_lab\nSET devolvido = 1\nWHERE id IN (SELECT emprestimo_id FROM devolucoes_lab);\n\nDELETE FROM emprestimos_lab\nWHERE devolvido = 1 AND data < '2026-01-01';\n\nSELECT l.titulo,\n  COUNT(e.id) AS emprestados,\n  l.exemplares - COUNT(e.id) AS na_estante\nFROM livros_lab l\nLEFT JOIN emprestimos_lab e ON e.livro_id = l.id AND e.devolvido = 0\nGROUP BY l.id, l.titulo, l.exemplares\nORDER BY l.titulo;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 22,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Para o passo 1, `WHERE id IN (SELECT emprestimo_id FROM devolucoes_lab)` pega os empréstimos devolvidos hoje."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "No passo 2, as duas condições valem juntas (`AND`): só sai o que foi devolvido **e** é antigo."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No relatório, o `LEFT JOIN` mantém os livros sem empréstimo. Ponha `e.devolvido = 0` no `ON` (não no `WHERE`) e conte com `COUNT(e.id)`, que ignora os `NULL`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dia normal",
+          "expression": "CREATE TABLE livros_lab (id INTEGER PRIMARY KEY, titulo TEXT, exemplares INTEGER); CREATE TABLE emprestimos_lab (id INTEGER PRIMARY KEY, livro_id INTEGER, aluno TEXT, data TEXT, devolvido INTEGER DEFAULT 0); CREATE TABLE devolucoes_lab (emprestimo_id INTEGER); INSERT INTO livros_lab VALUES (1, 'Iracema', 3), (2, 'Dom Casmurro', 2), (3, 'O Cortiço', 1); INSERT INTO emprestimos_lab (id, livro_id, aluno, data, devolvido) VALUES (1, 1, 'Ana', '2026-03-01', 0), (2, 1, 'Bia', '2026-03-02', 0), (3, 2, 'Caio', '2026-03-03', 0), (4, 2, 'Duda', '2025-11-10', 1); INSERT INTO devolucoes_lab VALUES (2);",
+          "expected": [
+            [
+              "Dom Casmurro",
+              "1",
+              "1"
+            ],
+            [
+              "Iracema",
+              "1",
+              "2"
+            ],
+            [
+              "O Cortiço",
+              "0",
+              "1"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Limpeza só de devolvidos antigos",
+          "expression": "CREATE TABLE livros_lab (id INTEGER PRIMARY KEY, titulo TEXT, exemplares INTEGER); CREATE TABLE emprestimos_lab (id INTEGER PRIMARY KEY, livro_id INTEGER, aluno TEXT, data TEXT, devolvido INTEGER DEFAULT 0); CREATE TABLE devolucoes_lab (emprestimo_id INTEGER); INSERT INTO livros_lab VALUES (1, 'Iracema', 2); INSERT INTO emprestimos_lab (id, livro_id, aluno, data, devolvido) VALUES (1, 1, 'Eva', '2025-05-05', 0), (2, 1, 'Rui', '2025-06-06', 1); INSERT INTO devolucoes_lab VALUES (1);",
+          "expected": [
+            [
+              "Iracema",
+              "0",
+              "2"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Antigo ainda emprestado continua",
+          "expression": "CREATE TABLE livros_lab (id INTEGER PRIMARY KEY, titulo TEXT, exemplares INTEGER); CREATE TABLE emprestimos_lab (id INTEGER PRIMARY KEY, livro_id INTEGER, aluno TEXT, data TEXT, devolvido INTEGER DEFAULT 0); CREATE TABLE devolucoes_lab (emprestimo_id INTEGER); INSERT INTO livros_lab VALUES (1, 'Iracema', 2); INSERT INTO emprestimos_lab (id, livro_id, aluno, data, devolvido) VALUES (1, 1, 'Ivo', '2025-08-08', 0);",
+          "expected": [
+            [
+              "Iracema",
+              "1",
+              "1"
+            ]
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Nada devolvido",
+          "expression": "CREATE TABLE livros_lab (id INTEGER PRIMARY KEY, titulo TEXT, exemplares INTEGER); CREATE TABLE emprestimos_lab (id INTEGER PRIMARY KEY, livro_id INTEGER, aluno TEXT, data TEXT, devolvido INTEGER DEFAULT 0); CREATE TABLE devolucoes_lab (emprestimo_id INTEGER); INSERT INTO livros_lab VALUES (1, 'Iracema', 1); INSERT INTO emprestimos_lab (id, livro_id, aluno, data, devolvido) VALUES (1, 1, 'Teo', '2026-04-01', 0);",
+          "expected": [
+            [
+              "Iracema",
+              "1",
+              "0"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "UPDATE com IN",
+        "DELETE",
+        "LEFT JOIN"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

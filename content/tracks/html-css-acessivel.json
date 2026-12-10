@@ -1,0 +1,848 @@
+{
+  "slug": "html-css-acessivel",
+  "title": "HTML e CSS: páginas acessíveis",
+  "description": "Depois das tags básicas: estrutura semântica, formulários com fieldset e validação, imagens com alt de verdade, botões com ARIA, tabelas com cabeçalhos, variáveis CSS e tema escuro, especificidade, grid e media queries. Fecha com uma página de perfil acessível e um cardápio com filtro.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "html",
+  "estimated_minutes": 149,
+  "order_index": 36,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "web-landmarks-jornal",
+      "title": "O esqueleto do jornal do grêmio",
+      "summary": "Monte a página com header, nav, main, article e footer.",
+      "content_md": "### Desafio\nO jornal do grêmio era um amontoado de `<div>`. Leitores de tela não conseguiam pular para o conteúdo. Complete as tags para que cada parte da página diga o que é.\n\n### Regras\n- `header`: o topo, com o título e a navegação.\n- `main`: o conteúdo principal, que aparece uma vez só.\n- `article`: um texto que faz sentido sozinho, como uma notícia.\n- `footer`: o rodapé.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Cada parte certa da página vira uma tábua da ponte.\",\n    \"success\": \"Página com estrutura de verdade!\",\n    \"fail\": \"Uma parte da página ficou sem nome.\"\n  },\n  \"blocks\": {\n    \"template\": \"<{{0}}>\\n  <h1>Jornal do Grêmio</h1>\\n  <nav aria-label=\\\"Principal\\\">\\n    <a href=\\\"#noticias\\\">Notícias</a>\\n    <a href=\\\"#agenda\\\">Agenda</a>\\n  </nav>\\n</{{1}}>\\n<{{2}}>\\n  <{{3}}>\\n    <h2>Feira de ciências</h2>\\n    <p>Inscrições abertas até sexta.</p>\\n  </{{4}}>\\n</{{5}}>\\n<{{6}}>Grêmio Estudantil, 2026</{{7}}>\\n\",\n    \"chips\": [\n      \"header\",\n      \"header\",\n      \"main\",\n      \"article\",\n      \"article\",\n      \"main\",\n      \"footer\",\n      \"footer\",\n      \"div\",\n      \"section\",\n      \"span\"\n    ]\n  }\n}\n```",
+      "starter_code": "<___>\n  <h1>Jornal do Grêmio</h1>\n  <nav aria-label=\"Principal\">\n    <a href=\"#noticias\">Notícias</a>\n    <a href=\"#agenda\">Agenda</a>\n  </nav>\n</___>\n<___>\n  <___>\n    <h2>Feira de ciências</h2>\n    <p>Inscrições abertas até sexta.</p>\n  </___>\n</___>\n<___>Grêmio Estudantil, 2026</___>\n",
+      "solution_code": "<header>\n  <h1>Jornal do Grêmio</h1>\n  <nav aria-label=\"Principal\">\n    <a href=\"#noticias\">Notícias</a>\n    <a href=\"#agenda\">Agenda</a>\n  </nav>\n</header>\n<main>\n  <article>\n    <h2>Feira de ciências</h2>\n    <p>Inscrições abertas até sexta.</p>\n  </article>\n</main>\n<footer>Grêmio Estudantil, 2026</footer>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Tags semânticas funcionam como placas: o leitor de tela anuncia \"cabeçalho\", \"conteúdo principal\", \"rodapé\", e a pessoa pula direto para o que quer."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Toda tag que abre fecha com o mesmo nome: `<main>` ... `</main>`. A notícia fica dentro do conteúdo principal."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "De cima para baixo: `header`, `main` com um `article` dentro, e `footer`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cabeçalho com o título",
+          "expression": "(document.querySelector(\"header > h1\") || {}).textContent",
+          "expected": "Jornal do Grêmio"
+        },
+        {
+          "id": "t2",
+          "label": "Navegação dentro do cabeçalho",
+          "expression": "document.querySelectorAll(\"header nav a\").length",
+          "expected": 2
+        },
+        {
+          "id": "t3",
+          "label": "Notícia é um article dentro do main",
+          "expression": "Boolean(document.querySelector(\"main > article > h2\"))",
+          "expected": true
+        },
+        {
+          "id": "t4",
+          "label": "Um único main",
+          "expression": "document.querySelectorAll(\"main\").length",
+          "expected": 1
+        },
+        {
+          "id": "t5",
+          "label": "Rodapé no fim da página",
+          "expression": "(document.querySelector(\"body > footer\") || {}).textContent",
+          "expected": "Grêmio Estudantil, 2026"
+        }
+      ],
+      "concepts": [
+        "HTML semântico",
+        "acessibilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-enquete-fieldset",
+      "title": "A enquete do lanche",
+      "summary": "Agrupe opções com fieldset, legend, radio e required.",
+      "content_md": "### Desafio\nO grêmio vai escolher o lanche do recreio. O formulário atual tem bolinhas soltas, sem rótulo, e dá para votar sem escolher nada. Arrume a enquete.\n\n### Regras\n- Um `<fieldset>` com a `<legend>` \"Qual lanche no recreio?\".\n- Três `radio` com o mesmo `name=\"lanche\"` e os valores `pao`, `fruta` e `bolo`, cada um com o seu `<label>`: \"Pão de queijo\", \"Fruta\" e \"Bolo\".\n- A escolha é obrigatória.\n- O `select` da turma (`id=\"turma\"`) também precisa de rótulo.\n- Mantenha `id=\"enquete\"` no formulário e o botão \"Votar\".\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"Cada voto bem registrado decora o bolo.\",\n    \"success\": \"Enquete pronta. Que vença o melhor lanche!\",\n    \"fail\": \"A enquete aceitou um voto errado.\"\n  }\n}\n```",
+      "starter_code": "<form id=\"enquete\">\n  <p>Qual lanche no recreio?</p>\n  <input type=\"radio\" value=\"pao\" /> Pão de queijo\n  <input type=\"radio\" value=\"fruta\" /> Fruta\n  <input type=\"radio\" value=\"bolo\" /> Bolo\n  <p>Sua turma</p>\n  <select id=\"turma\">\n    <option value=\"6a\">6º A</option>\n    <option value=\"6b\">6º B</option>\n  </select>\n  <button>Votar</button>\n</form>\n",
+      "solution_code": "<form id=\"enquete\">\n  <fieldset>\n    <legend>Qual lanche no recreio?</legend>\n    <input type=\"radio\" id=\"lanche-pao\" name=\"lanche\" value=\"pao\" required />\n    <label for=\"lanche-pao\">Pão de queijo</label>\n    <input type=\"radio\" id=\"lanche-fruta\" name=\"lanche\" value=\"fruta\" />\n    <label for=\"lanche-fruta\">Fruta</label>\n    <input type=\"radio\" id=\"lanche-bolo\" name=\"lanche\" value=\"bolo\" />\n    <label for=\"lanche-bolo\">Bolo</label>\n  </fieldset>\n  <label for=\"turma\">Sua turma</label>\n  <select id=\"turma\" name=\"turma\">\n    <option value=\"6a\">6º A</option>\n    <option value=\"6b\">6º B</option>\n  </select>\n  <button type=\"submit\">Votar</button>\n</form>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`<fieldset>` agrupa campos relacionados e a `<legend>` é a pergunta do grupo. O leitor de tela lê a pergunta junto com cada opção."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Radios só funcionam como \"escolha uma\" quando têm o mesmo `name`. Cada um ganha um `id`, e o `<label for=\"...\">` aponta para ele."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Basta `required` em um dos radios do grupo para a escolha ficar obrigatória. Para o `select`, um `<label for=\"turma\">`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Grupo com a pergunta na legenda",
+          "expression": "(document.querySelector(\"fieldset > legend\") || {}).textContent.trim()",
+          "expected": "Qual lanche no recreio?"
+        },
+        {
+          "id": "t2",
+          "label": "Três opções no mesmo grupo",
+          "expression": "Array.from(document.querySelectorAll(\"fieldset input[type=radio]\")).map(function (i) { return i.name + \":\" + i.value; })",
+          "expected": [
+            "lanche:pao",
+            "lanche:fruta",
+            "lanche:bolo"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Cada opção tem rótulo",
+          "expression": "Array.from(document.querySelectorAll(\"input[type=radio]\")).map(function (i) { return i.labels.length === 1 ? i.labels[0].textContent.trim() : null; })",
+          "expected": [
+            "Pão de queijo",
+            "Fruta",
+            "Bolo"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Turma com rótulo",
+          "expression": "document.getElementById(\"turma\").labels.length",
+          "expected": 1
+        },
+        {
+          "id": "t5",
+          "label": "Não dá para votar sem escolher",
+          "expression": "(function () { var f = document.getElementById(\"enquete\"); var r = document.querySelector(\"input[value=fruta]\"); var antes = f.checkValidity(); r.checked = true; var depois = f.checkValidity(); r.checked = false; return [antes, depois]; })()",
+          "expected": [
+            false,
+            true
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Botão de enviar",
+          "expression": "(document.querySelector(\"#enquete button[type=submit]\") || {}).textContent",
+          "expected": "Votar"
+        }
+      ],
+      "concepts": [
+        "formulários",
+        "fieldset",
+        "acessibilidade",
+        "validação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-alt-da-horta",
+      "title": "As fotos da horta",
+      "summary": "Escreva alt que descreve, alt vazio para enfeite e legenda com figure.",
+      "content_md": "### Desafio\nA página da horta tem um enfeite de folhas e duas fotos. Hoje, o leitor de tela lê \"horta ponto jpg\". Escreva textos alternativos que ajudem quem não vê a imagem e coloque cada foto num `<figure>` com legenda.\n\n### Regras\n- O enfeite (`class=\"enfeite\"`) não informa nada: `alt=\"\"`, assim o leitor de tela pula a imagem.\n- As fotos precisam de um `alt` que descreva a cena (pelo menos 15 caracteres), sem nome de arquivo e sem começar com \"imagem de\" ou \"foto de\".\n- Cada foto fica num `<figure>` com `<figcaption>`. A legenda complementa: não repita o `alt`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A horta cresce a cada imagem bem descrita.\",\n    \"success\": \"Todo mundo consegue ver a horta agora!\",\n    \"fail\": \"Alguma imagem continua muda para o leitor de tela.\"\n  }\n}\n```",
+      "starter_code": "<img class=\"enfeite\" src=\"folhas.png\" />\n<h2>Nossa horta</h2>\n<img src=\"horta.jpg\" alt=\"horta.jpg\" />\n<p>Canteiro do 7º ano, plantado em março.</p>\n<img src=\"composteira.jpg\" />\n<p>A composteira transforma o lixo do lanche em adubo.</p>\n",
+      "solution_code": "<img class=\"enfeite\" src=\"folhas.png\" alt=\"\" />\n<h2>Nossa horta</h2>\n<figure>\n  <img src=\"horta.jpg\" alt=\"Canteiro de alfaces com placas escritas pelos alunos\" />\n  <figcaption>Canteiro do 7º ano, plantado em março.</figcaption>\n</figure>\n<figure>\n  <img src=\"composteira.jpg\" alt=\"Composteira de madeira com três caixas empilhadas\" />\n  <figcaption>A composteira transforma o lixo do lanche em adubo.</figcaption>\n</figure>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `alt` substitui a imagem para quem não a vê. A pergunta é: se a imagem sumisse, que texto contaria a mesma coisa?"
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Imagem decorativa leva `alt=\"\"` (vazio, mas presente). Sem o atributo, o leitor de tela lê o nome do arquivo."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`<figure><img alt=\"...\" /><figcaption>legenda</figcaption></figure>`: o `alt` descreve o que se vê; a legenda dá o contexto."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Todas as imagens têm alt",
+          "expression": "Array.from(document.images).every(function (i) { return i.hasAttribute(\"alt\"); })",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Enfeite com alt vazio",
+          "expression": "document.querySelector(\"img.enfeite\").getAttribute(\"alt\")",
+          "expected": ""
+        },
+        {
+          "id": "t3",
+          "label": "Fotos descritas de verdade",
+          "expression": "Array.from(document.querySelectorAll(\"figure img\")).map(function (i) { var a = i.alt.trim(); return a.length >= 15 && !/\\.(png|jpe?g|gif|webp)$/i.test(a) && !/^(imagem|foto) de/i.test(a); })",
+          "expected": [
+            true,
+            true
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Cada foto com legenda",
+          "expression": "Array.from(document.querySelectorAll(\"figure\")).map(function (f) { return Boolean(f.querySelector(\"img\") && f.querySelector(\"figcaption\")); })",
+          "expected": [
+            true,
+            true
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Legenda não repete o alt",
+          "expression": "Array.from(document.querySelectorAll(\"figure\")).every(function (f) { return f.querySelector(\"figcaption\").textContent.trim() !== f.querySelector(\"img\").alt.trim(); })",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "acessibilidade",
+        "imagens",
+        "figure"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-aria-perguntas",
+      "title": "As perguntas frequentes",
+      "summary": "Botão com aria-label e sanfona com aria-expanded.",
+      "content_md": "### Desafio\nA página da feira tem um aviso com um botão \"×\" e uma pergunta que abre a resposta. Para quem usa leitor de tela, o botão se chama \"vezes\" e ninguém sabe se a resposta está aberta. Arrume a marcação e escreva o script da sanfona.\n\n### Regras\n- O botão \"×\" (`class=\"fechar\"`) se chama \"Fechar aviso\" para o leitor de tela.\n- O botão da pergunta tem `aria-expanded` (`\"false\"` ou `\"true\"`) e `aria-controls` com o `id` da resposta.\n- A resposta começa escondida com `hidden`. Cada clique abre ou fecha, e o `aria-expanded` acompanha.\n- Todos os botões têm `type=\"button\"`.\n- Coloque o `<script>` no fim, sem esperar o `DOMContentLoaded`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô lê a página como um leitor de tela.\",\n    \"success\": \"O robô entendeu cada botão!\",\n    \"fail\": \"O robô não sabe o que um botão faz.\"\n  }\n}\n```",
+      "starter_code": "<div class=\"aviso\">\n  <p>As inscrições para a feira fecham sexta.</p>\n  <button class=\"fechar\">×</button>\n</div>\n\n<h2>Perguntas frequentes</h2>\n<button id=\"pergunta-1\">Quem pode participar?</button>\n<div id=\"resposta-1\">\n  <p>Qualquer aluno matriculado, sozinho ou em dupla.</p>\n</div>\n\n<script>\n  // abra e feche a resposta quando clicarem na pergunta\n</script>\n",
+      "solution_code": "<div class=\"aviso\">\n  <p>As inscrições para a feira fecham sexta.</p>\n  <button type=\"button\" class=\"fechar\" aria-label=\"Fechar aviso\">×</button>\n</div>\n\n<h2>Perguntas frequentes</h2>\n<button type=\"button\" id=\"pergunta-1\" aria-expanded=\"false\" aria-controls=\"resposta-1\">\n  Quem pode participar?\n</button>\n<div id=\"resposta-1\" hidden>\n  <p>Qualquer aluno matriculado, sozinho ou em dupla.</p>\n</div>\n\n<script>\n  const pergunta = document.getElementById(\"pergunta-1\");\n  const resposta = document.getElementById(\"resposta-1\");\n  pergunta.addEventListener(\"click\", function () {\n    const aberta = pergunta.getAttribute(\"aria-expanded\") === \"true\";\n    pergunta.setAttribute(\"aria-expanded\", String(!aberta));\n    resposta.hidden = aberta;\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 15,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "ARIA conta para as tecnologias assistivas o que a tela mostra: o nome de um botão sem texto (`aria-label`) e o estado de um controle (`aria-expanded`)."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`aria-controls=\"resposta-1\"` liga o botão ao painel. O atributo `hidden` esconde o painel de todo mundo, inclusive do leitor de tela."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No clique, leia o estado atual (`getAttribute(\"aria-expanded\") === \"true\"`), grave o contrário com `setAttribute` e faça `resposta.hidden = aberta`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Botão de ícone tem nome",
+          "expression": "document.querySelector(\"button.fechar\").getAttribute(\"aria-label\")",
+          "expected": "Fechar aviso"
+        },
+        {
+          "id": "t2",
+          "label": "Pergunta começa fechada",
+          "expression": "(function () { var b = document.querySelector(\"button[aria-controls]\"); var p = document.getElementById(b.getAttribute(\"aria-controls\")); return [b.getAttribute(\"aria-expanded\"), p.hidden]; })()",
+          "expected": [
+            "false",
+            true
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Clique abre a resposta",
+          "expression": "(function () { var b = document.querySelector(\"button[aria-controls]\"); var p = document.getElementById(b.getAttribute(\"aria-controls\")); b.click(); var r = [b.getAttribute(\"aria-expanded\"), p.hidden]; b.click(); return r; })()",
+          "expected": [
+            "true",
+            false
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Segundo clique fecha de novo",
+          "expression": "(function () { var b = document.querySelector(\"button[aria-controls]\"); var p = document.getElementById(b.getAttribute(\"aria-controls\")); b.click(); b.click(); return [b.getAttribute(\"aria-expanded\"), p.hidden]; })()",
+          "expected": [
+            "false",
+            true
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Botões não enviam formulário",
+          "expression": "Array.from(document.querySelectorAll(\"button\")).every(function (b) { return b.type === \"button\"; })",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "ARIA",
+        "acessibilidade",
+        "eventos do DOM"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-tabela-horario",
+      "title": "O horário de aulas",
+      "summary": "Tabela com caption, cabeçalhos de linha e coluna e colspan.",
+      "content_md": "### Desafio\nO horário do 8º ano foi feito só com `<td>` e negrito. O leitor de tela lê \"Matemática\" sem dizer o dia nem o horário. Refaça a tabela com cabeçalhos de verdade.\n\n### Regras\n- Título da tabela num `<caption>`: \"Horário do 8º ano, manhã\".\n- Na primeira linha (`<thead>`), cabeçalhos de coluna: \"Horário\", \"Segunda\" e \"Terça\", com `scope=\"col\"`.\n- No corpo (`<tbody>`), o horário de cada linha é um cabeçalho de linha: `<th scope=\"row\">`.\n- O intervalo das 9h10 ocupa os dois dias numa célula só.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O sinal abre quando cada célula sabe a que dia e horário pertence.\",\n    \"success\": \"Horário legível para todo mundo!\",\n    \"fail\": \"Uma aula ficou sem dia ou sem horário.\"\n  }\n}\n```",
+      "starter_code": "<p><b>Horário do 8º ano, manhã</b></p>\n<table>\n  <tr>\n    <td><b>Horário</b></td>\n    <td><b>Segunda</b></td>\n    <td><b>Terça</b></td>\n  </tr>\n  <tr>\n    <td>7h30</td>\n    <td>Matemática</td>\n    <td>História</td>\n  </tr>\n  <tr>\n    <td>9h10</td>\n    <td>Intervalo</td>\n    <td>Intervalo</td>\n  </tr>\n  <tr>\n    <td>9h30</td>\n    <td>Ciências</td>\n    <td>Português</td>\n  </tr>\n</table>\n",
+      "solution_code": "<table>\n  <caption>Horário do 8º ano, manhã</caption>\n  <thead>\n    <tr>\n      <th scope=\"col\">Horário</th>\n      <th scope=\"col\">Segunda</th>\n      <th scope=\"col\">Terça</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th scope=\"row\">7h30</th>\n      <td>Matemática</td>\n      <td>História</td>\n    </tr>\n    <tr>\n      <th scope=\"row\">9h10</th>\n      <td colspan=\"2\">Intervalo</td>\n    </tr>\n    <tr>\n      <th scope=\"row\">9h30</th>\n      <td>Ciências</td>\n      <td>Português</td>\n    </tr>\n  </tbody>\n</table>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`<th>` é cabeçalho e `<td>` é dado. Com `scope`, o leitor de tela anuncia o cabeçalho certo antes de cada dado: \"Segunda, 7h30, Matemática\"."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`<caption>` é a primeira coisa dentro de `<table>`. `<thead>` guarda a linha de cabeçalhos e `<tbody>`, o resto."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Uma célula que ocupa duas colunas usa `colspan=\"2\"`, e a linha fica com uma célula a menos."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Tabela com título",
+          "expression": "(document.querySelector(\"table > caption\") || {}).textContent",
+          "expected": "Horário do 8º ano, manhã"
+        },
+        {
+          "id": "t2",
+          "label": "Cabeçalhos de coluna",
+          "expression": "Array.from(document.querySelectorAll(\"thead th[scope=col]\")).map(function (th) { return th.textContent.trim(); })",
+          "expected": [
+            "Horário",
+            "Segunda",
+            "Terça"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Cabeçalhos de linha",
+          "expression": "Array.from(document.querySelectorAll(\"tbody th[scope=row]\")).map(function (th) { return th.textContent.trim(); })",
+          "expected": [
+            "7h30",
+            "9h10",
+            "9h30"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Intervalo numa célula só",
+          "expression": "(function () { var td = Array.from(document.querySelectorAll(\"tbody td\")).filter(function (c) { return c.textContent.trim() === \"Intervalo\"; }); return td.length === 1 ? td[0].colSpan : 0; })()",
+          "expected": 2
+        },
+        {
+          "id": "t5",
+          "label": "Toda linha cobre 3 colunas",
+          "expression": "Array.from(document.querySelectorAll(\"tbody tr\")).map(function (tr) { return Array.from(tr.cells).reduce(function (s, c) { return s + c.colSpan; }, 0); })",
+          "expected": [
+            3,
+            3,
+            3
+          ]
+        }
+      ],
+      "concepts": [
+        "tabelas",
+        "acessibilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-css-variaveis-tema",
+      "title": "O botão do tema escuro",
+      "summary": "Use variáveis CSS para trocar o tema sem reescrever regras.",
+      "content_md": "### Desafio\nO site da rádio da escola vai ganhar tema escuro. As cores estão espalhadas pelo CSS. Guarde-as em variáveis no `:root` e faça o tema escuro trocar só as variáveis.\n\n### Regras\n- No `:root`: `--cor-primaria: #2f6f4e`, `--cor-texto-botao: #ffffff` e `--espaco: 12px`.\n- O `.botao` usa as variáveis: fundo `--cor-primaria`, texto `--cor-texto-botao`, espaçamento interno de `--espaco` em cima e embaixo e o dobro nas laterais.\n- Com `data-tema=\"escuro\"` no `<html>`, `--cor-primaria` vira `#f2c94c` e `--cor-texto-botao` vira `#1b1b1b`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A lâmpada troca de tom junto com o tema.\",\n    \"success\": \"Tema claro e escuro com uma troca só!\",\n    \"fail\": \"Uma cor ficou presa no tema errado.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .botao {\n    background-color: #2f6f4e;\n    color: #ffffff;\n    padding: 12px 24px;\n    border: none;\n  }\n</style>\n<button type=\"button\" class=\"botao\">Ouvir ao vivo</button>\n",
+      "solution_code": "<style>\n  :root {\n    --cor-primaria: #2f6f4e;\n    --cor-texto-botao: #ffffff;\n    --espaco: 12px;\n  }\n  [data-tema=\"escuro\"] {\n    --cor-primaria: #f2c94c;\n    --cor-texto-botao: #1b1b1b;\n  }\n  .botao {\n    background-color: var(--cor-primaria);\n    color: var(--cor-texto-botao);\n    padding: var(--espaco) calc(var(--espaco) * 2);\n    border: none;\n  }\n</style>\n<button type=\"button\" class=\"botao\">Ouvir ao vivo</button>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Variáveis CSS começam com `--` e são lidas com `var(--nome)`. Quem herda a variável enxerga o valor mais próximo dela."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Defina os valores em `:root` e redefina só as variáveis em `[data-tema=\"escuro\"]`. A regra do botão nem muda."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para o dobro: `padding: var(--espaco) calc(var(--espaco) * 2);`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Variável no :root",
+          "expression": "getComputedStyle(document.documentElement).getPropertyValue(\"--cor-primaria\").trim()",
+          "expected": "#2f6f4e"
+        },
+        {
+          "id": "t2",
+          "label": "Botão usa a cor primária",
+          "expression": "getComputedStyle(document.querySelector(\".botao\")).backgroundColor",
+          "expected": "rgb(47, 111, 78)"
+        },
+        {
+          "id": "t3",
+          "label": "Espaçamento vem da variável",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".botao\")); return [s.paddingTop, s.paddingLeft]; })()",
+          "expected": [
+            "12px",
+            "24px"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "A cor segue a variável",
+          "expression": "(function () { var r = document.documentElement; r.style.setProperty(\"--cor-primaria\", \"rgb(1, 2, 3)\"); var c = getComputedStyle(document.querySelector(\".botao\")).backgroundColor; r.style.removeProperty(\"--cor-primaria\"); return c; })()",
+          "expected": "rgb(1, 2, 3)"
+        },
+        {
+          "id": "t5",
+          "label": "Tema escuro troca as cores",
+          "expression": "(function () { var r = document.documentElement; r.setAttribute(\"data-tema\", \"escuro\"); var s = getComputedStyle(document.querySelector(\".botao\")); var c = [s.backgroundColor, s.color]; r.removeAttribute(\"data-tema\"); return c; })()",
+          "expected": [
+            "rgb(242, 201, 76)",
+            "rgb(27, 27, 27)"
+          ]
+        }
+      ],
+      "concepts": [
+        "CSS",
+        "variáveis CSS",
+        "temas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-especificidade-menu",
+      "title": "Por que o link não fica vermelho?",
+      "summary": "Resolva um conflito de CSS com especificidade, sem !important.",
+      "content_md": "### Desafio\nNo menu do site, o link da página atual (`class=\"ativo\"`) deveria ficar vermelho, mas continua azul. Fora do menu, o mesmo `.ativo` funciona. Descubra por quê e conserte **só no CSS**.\n\n### Regras\n- O link ativo do menu fica `rgb(200, 40, 40)`; os outros links do menu continuam `rgb(30, 80, 160)`.\n- O `.ativo` fora do menu continua vermelho.\n- Proibido: `!important`, `style=\"...\"` no HTML e `id` novo.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O coração acelera quando a regra certa vence.\",\n    \"success\": \"Conflito resolvido sem gambiarra!\",\n    \"fail\": \"A regra errada continua vencendo.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  #menu a {\n    color: rgb(30, 80, 160);\n  }\n  .ativo {\n    color: rgb(200, 40, 40);\n  }\n</style>\n<nav id=\"menu\">\n  <a href=\"#\">Início</a>\n  <a href=\"#\" class=\"ativo\">Turmas</a>\n  <a href=\"#\">Contato</a>\n</nav>\n<p>Leia o <a href=\"#\" class=\"ativo\">regulamento</a>.</p>\n",
+      "solution_code": "<style>\n  #menu a {\n    color: rgb(30, 80, 160);\n  }\n  .ativo,\n  #menu a.ativo {\n    color: rgb(200, 40, 40);\n  }\n</style>\n<nav id=\"menu\">\n  <a href=\"#\">Início</a>\n  <a href=\"#\" class=\"ativo\">Turmas</a>\n  <a href=\"#\">Contato</a>\n</nav>\n<p>Leia o <a href=\"#\" class=\"ativo\">regulamento</a>.</p>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Quando duas regras brigam, vence a mais específica: um `#id` pesa mais que qualquer quantidade de `.classes`, e uma classe pesa mais que uma tag."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`#menu a` tem um id e uma tag. `.ativo` tem só uma classe, então perde dentro do menu, mesmo vindo depois."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Escreva um seletor que tenha o id e a classe: `#menu a.ativo`. Mantenha o `.ativo` para os links de fora do menu."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Link ativo do menu fica vermelho",
+          "expression": "getComputedStyle(document.querySelector(\"#menu a.ativo\")).color",
+          "expected": "rgb(200, 40, 40)"
+        },
+        {
+          "id": "t2",
+          "label": "Outros links do menu continuam azuis",
+          "expression": "Array.from(document.querySelectorAll(\"#menu a:not(.ativo)\")).map(function (a) { return getComputedStyle(a).color; })",
+          "expected": [
+            "rgb(30, 80, 160)",
+            "rgb(30, 80, 160)"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ativo fora do menu continua vermelho",
+          "expression": "getComputedStyle(document.querySelector(\"p a.ativo\")).color",
+          "expected": "rgb(200, 40, 40)"
+        },
+        {
+          "id": "t4",
+          "label": "Sem !important",
+          "expression": "Array.from(document.querySelectorAll(\"style\")).some(function (s) { return s.textContent.indexOf(\"!important\") >= 0; })",
+          "expected": false
+        },
+        {
+          "id": "t5",
+          "label": "Sem estilo no HTML e sem id novo",
+          "expression": "[document.querySelectorAll(\"[style]\").length, document.querySelectorAll(\"[id]\").length]",
+          "expected": [
+            0,
+            1
+          ]
+        }
+      ],
+      "concepts": [
+        "CSS",
+        "especificidade",
+        "cascata"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-grid-galeria",
+      "title": "A galeria dos clubes",
+      "summary": "Monte uma grade com grid, gap e um item que ocupa duas colunas.",
+      "content_md": "### Desafio\nA página dos clubes da escola mostra os cards um embaixo do outro. Transforme a lista numa grade de 3 colunas iguais, com espaço entre os cards e o clube em destaque ocupando duas colunas.\n\n### Regras\n- `.galeria`: `display: grid`, 3 colunas iguais (`repeat(3, 1fr)`) e `gap: 16px`.\n- A lista não mostra marcadores.\n- `.destaque` ocupa 2 colunas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"Os peixes se organizam como os cards da grade.\",\n    \"success\": \"Galeria alinhada!\",\n    \"fail\": \"Os cards ficaram desalinhados.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .galeria {\n  }\n</style>\n<ul class=\"galeria\">\n  <li class=\"destaque\">Feira de ciências</li>\n  <li>Robótica</li>\n  <li>Teatro</li>\n  <li>Xadrez</li>\n  <li>Coral</li>\n</ul>\n",
+      "solution_code": "<style>\n  .galeria {\n    display: grid;\n    grid-template-columns: repeat(3, 1fr);\n    gap: 16px;\n    list-style: none;\n    padding: 0;\n  }\n  .galeria .destaque {\n    grid-column: span 2;\n  }\n</style>\n<ul class=\"galeria\">\n  <li class=\"destaque\">Feira de ciências</li>\n  <li>Robótica</li>\n  <li>Teatro</li>\n  <li>Xadrez</li>\n  <li>Coral</li>\n</ul>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Grid divide o espaço em colunas e linhas. `1fr` é uma fração do espaço que sobra, então três `1fr` são três colunas iguais."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`gap` é o espaço entre as células. `list-style: none` tira os marcadores da lista."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No item em destaque: `grid-column: span 2;` faz ele ocupar duas colunas a partir de onde cair."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Grade ligada",
+          "expression": "getComputedStyle(document.querySelector(\".galeria\")).display",
+          "expected": "grid"
+        },
+        {
+          "id": "t2",
+          "label": "Três colunas iguais",
+          "expression": "(function () { var r = Array.from(document.styleSheets).flatMap(function (s) { return Array.from(s.cssRules); }).find(function (r) { return r.style && r.style.gridTemplateColumns; }); return Boolean(r) && [\"repeat(3, 1fr)\", \"1fr 1fr 1fr\"].indexOf(r.style.gridTemplateColumns) >= 0; })()",
+          "expected": true
+        },
+        {
+          "id": "t3",
+          "label": "Espaço entre os cards",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".galeria\")); return [s.rowGap, s.columnGap]; })()",
+          "expected": [
+            "16px",
+            "16px"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Destaque ocupa duas colunas",
+          "expression": "getComputedStyle(document.querySelector(\".destaque\")).gridColumnStart",
+          "expected": "span 2"
+        },
+        {
+          "id": "t5",
+          "label": "Lista sem marcadores",
+          "expression": "getComputedStyle(document.querySelector(\".galeria\")).listStyleType",
+          "expected": "none"
+        }
+      ],
+      "concepts": [
+        "CSS",
+        "grid"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-media-query-planos",
+      "title": "Os planos que cabem no celular",
+      "summary": "Mude o layout em telas pequenas com media query.",
+      "content_md": "### Desafio\nA página de planos da cantina mostra três cartões lado a lado. No celular, eles ficam espremidos. Faça os cartões ficarem um embaixo do outro em telas de até 600px.\n\n### Regras\n- `.cartoes`: `display: flex`, com `flex-direction: row` escrito na regra principal e `gap: 12px`.\n- Uma `@media (max-width: 600px)` troca o `flex-direction` de `.cartoes` para `column`.\n- A media query vem **depois** da regra principal.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"A esteira reorganiza os cartões conforme a tela.\",\n    \"success\": \"Planos legíveis no computador e no celular!\",\n    \"fail\": \"Os cartões continuam espremidos no celular.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .cartoes {\n    display: flex;\n    gap: 12px;\n  }\n</style>\n<section class=\"cartoes\">\n  <article>Plano lanche</article>\n  <article>Plano almoço</article>\n  <article>Plano completo</article>\n</section>\n",
+      "solution_code": "<style>\n  .cartoes {\n    display: flex;\n    flex-direction: row;\n    gap: 12px;\n  }\n  @media (max-width: 600px) {\n    .cartoes {\n      flex-direction: column;\n    }\n  }\n</style>\n<section class=\"cartoes\">\n  <article>Plano lanche</article>\n  <article>Plano almoço</article>\n  <article>Plano completo</article>\n</section>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma media query aplica regras só quando a condição vale. `max-width: 600px` vale para telas de até 600px de largura."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "As regras de dentro da media query têm a mesma especificidade das de fora. Por isso a ordem importa: a que vem depois vence."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`@media (max-width: 600px) { .cartoes { flex-direction: column; } }` no fim do `<style>`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Flexbox ligado",
+          "expression": "getComputedStyle(document.querySelector(\".cartoes\")).display",
+          "expected": "flex"
+        },
+        {
+          "id": "t2",
+          "label": "Lado a lado na tela grande",
+          "expression": "(function () { var r = Array.from(document.styleSheets).flatMap(function (s) { return Array.from(s.cssRules); }).find(function (r) { return r.selectorText === \".cartoes\"; }); return r ? r.style.flexDirection : null; })()",
+          "expected": "row"
+        },
+        {
+          "id": "t3",
+          "label": "Media query para até 600px",
+          "expression": "(function () { var m = Array.from(document.styleSheets).flatMap(function (s) { return Array.from(s.cssRules); }).find(function (r) { return r.media; }); return m ? m.media.mediaText : null; })()",
+          "expected": "(max-width: 600px)"
+        },
+        {
+          "id": "t4",
+          "label": "Um embaixo do outro no celular",
+          "expression": "(function () { var m = Array.from(document.styleSheets).flatMap(function (s) { return Array.from(s.cssRules); }).find(function (r) { return r.media; }); var r = m && Array.from(m.cssRules).find(function (x) { return x.selectorText === \".cartoes\"; }); return r ? r.style.flexDirection : null; })()",
+          "expected": "column"
+        },
+        {
+          "id": "t5",
+          "label": "Media query depois da regra principal",
+          "expression": "(function () { var regras = Array.from(document.styleSheets).flatMap(function (s) { return Array.from(s.cssRules); }); var base = regras.findIndex(function (r) { return r.selectorText === \".cartoes\"; }); var media = regras.findIndex(function (r) { return r.media; }); return base >= 0 && media > base; })()",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "CSS",
+        "media queries",
+        "responsividade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-capsula-perfil",
+      "title": "Projeto: a página de perfil acessível",
+      "summary": "Estrutura semântica, link de pular, imagem, formulário e tema com variável.",
+      "content_md": "### Desafio\nA Bia quer uma página de perfil para o portfólio da escola, que funcione bem com teclado e leitor de tela. Transforme o rascunho num documento com estrutura de verdade.\n\n### Regras\n- O primeiro link da página é \"Pular para o conteúdo\", que leva ao `<main>` (pelo `id`).\n- `<header>` com a foto (com `alt` descritivo de pelo menos 15 caracteres), um único `<h1>` com o nome e um `<nav>` com `aria-label`.\n- `<main>` com duas seções, cada uma com `<h2>`: \"Sobre\" e \"Contato\".\n- No contato, os campos `input` e `textarea` têm rótulo e são obrigatórios.\n- A cor do botão vem da variável `--destaque`, definida no `:root`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O foguete decola quando a página funciona para todos.\",\n    \"success\": \"Perfil no ar, acessível de ponta a ponta!\",\n    \"fail\": \"Uma parte do perfil ainda trava quem usa teclado ou leitor de tela.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  button {\n    background-color: #b4532a;\n    color: #ffffff;\n  }\n</style>\n<div class=\"topo\">\n  <img src=\"bia.jpg\" />\n  <div class=\"nome\">Bia Souza</div>\n  <a href=\"#sobre\">Sobre</a>\n  <a href=\"#contato\">Contato</a>\n</div>\n<div class=\"sobre\">\n  <b>Sobre</b>\n  <p>Estudo no 9º ano e programo jogos no contraturno.</p>\n</div>\n<div class=\"contato\">\n  <b>Contato</b>\n  <input placeholder=\"Seu nome\" />\n  <textarea placeholder=\"Mensagem\"></textarea>\n  <button>Enviar</button>\n</div>\n",
+      "solution_code": "<style>\n  :root {\n    --destaque: #b4532a;\n    --texto: #1f1f1f;\n  }\n  body {\n    color: var(--texto);\n    font-family: system-ui, sans-serif;\n  }\n  .pular {\n    position: absolute;\n    left: -9999px;\n  }\n  .pular:focus {\n    left: 8px;\n  }\n  button {\n    background-color: var(--destaque);\n    color: #ffffff;\n  }\n</style>\n<a class=\"pular\" href=\"#conteudo\">Pular para o conteúdo</a>\n<header>\n  <img src=\"bia.jpg\" alt=\"Bia sorrindo, com fones de ouvido no pescoço\" />\n  <h1>Bia Souza</h1>\n  <nav aria-label=\"Seções do perfil\">\n    <a href=\"#sobre\">Sobre</a>\n    <a href=\"#contato\">Contato</a>\n  </nav>\n</header>\n<main id=\"conteudo\">\n  <section id=\"sobre\">\n    <h2>Sobre</h2>\n    <p>Estudo no 9º ano e programo jogos no contraturno.</p>\n  </section>\n  <section id=\"contato\">\n    <h2>Contato</h2>\n    <form>\n      <label for=\"nome\">Seu nome</label>\n      <input id=\"nome\" name=\"nome\" required />\n      <label for=\"mensagem\">Mensagem</label>\n      <textarea id=\"mensagem\" name=\"mensagem\" required></textarea>\n      <button type=\"submit\">Enviar</button>\n    </form>\n  </section>\n</main>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 22,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Pense em quem navega só com o teclado: o link de pular evita apertar Tab em todo o menu, e cada campo precisa de um nome que o leitor de tela anuncie."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Hierarquia: um `h1` para a página e `h2` para cada seção. `placeholder` não é rótulo: ele some quando a pessoa digita."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O link de pular usa `href=\"#conteudo\"` e o `<main id=\"conteudo\">`. Escondido fora da tela, ele aparece com `:focus`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Primeiro link pula para o conteúdo",
+          "expression": "(function () { var a = document.querySelector(\"a\"); var m = document.querySelector(\"main\"); return Boolean(a && m && m.id && a.getAttribute(\"href\") === \"#\" + m.id && a.textContent.trim()); })()",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Um h1 e dois h2 no conteúdo",
+          "expression": "[document.querySelectorAll(\"h1\").length, document.querySelectorAll(\"main h2\").length]",
+          "expected": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Foto descrita no cabeçalho",
+          "expression": "(function () { var i = document.querySelector(\"header img\"); return Boolean(i && i.alt.trim().length >= 15); })()",
+          "expected": true
+        },
+        {
+          "id": "t4",
+          "label": "Navegação com nome",
+          "expression": "(function () { var n = document.querySelector(\"header nav\"); return Boolean(n && n.getAttribute(\"aria-label\")); })()",
+          "expected": true
+        },
+        {
+          "id": "t5",
+          "label": "Campos com rótulo e obrigatórios",
+          "expression": "(function () { var c = Array.from(document.querySelectorAll(\"main input, main textarea\")); return c.length >= 2 && c.every(function (x) { return x.labels.length > 0 && x.required; }); })()",
+          "expected": true
+        },
+        {
+          "id": "t6",
+          "label": "Cor do botão vem da variável",
+          "expression": "(function () { var r = document.documentElement; r.style.setProperty(\"--destaque\", \"rgb(1, 2, 3)\"); var c = getComputedStyle(document.querySelector(\"button\")).backgroundColor; r.style.removeProperty(\"--destaque\"); return c; })()",
+          "expected": "rgb(1, 2, 3)"
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "HTML semântico",
+        "acessibilidade",
+        "variáveis CSS"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "web-capsula-cardapio-filtro",
+      "title": "Projeto: o cardápio com filtro",
+      "summary": "Filtre itens com botões, hidden, aria-pressed e aria-live.",
+      "content_md": "### Desafio\nA cantina quer filtrar o cardápio por categoria. A marcação está pronta: falta o script. Ao clicar num botão de filtro, só os itens daquela categoria aparecem, o botão fica marcado e o contador anuncia quantos itens sobraram.\n\n### Regras\n- Botões: `[data-filtro]` com `todos`, `salgados`, `doces` e `bebidas`. Itens: `#cardapio li[data-categoria]`.\n- Itens fora do filtro recebem `hidden`. `todos` mostra tudo.\n- O botão clicado fica com `aria-pressed=\"true\"` e os outros com `\"false\"`.\n- O `#contador` mostra `\"2 itens\"` (ou `\"1 item\"`) e tem `aria-live=\"polite\"`, para o leitor de tela anunciar a mudança.\n- Script no fim, sem esperar o `DOMContentLoaded`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"A xícara enche quando o filtro funciona.\",\n    \"success\": \"Cardápio filtrado e anunciado!\",\n    \"fail\": \"O filtro mostrou os itens errados.\"\n  }\n}\n```",
+      "starter_code": "<div role=\"group\" aria-label=\"Filtrar cardápio\">\n  <button type=\"button\" data-filtro=\"todos\" aria-pressed=\"true\">Todos</button>\n  <button type=\"button\" data-filtro=\"salgados\" aria-pressed=\"false\">Salgados</button>\n  <button type=\"button\" data-filtro=\"doces\" aria-pressed=\"false\">Doces</button>\n  <button type=\"button\" data-filtro=\"bebidas\" aria-pressed=\"false\">Bebidas</button>\n</div>\n<ul id=\"cardapio\">\n  <li data-categoria=\"salgados\">Coxinha</li>\n  <li data-categoria=\"doces\">Brigadeiro</li>\n  <li data-categoria=\"bebidas\">Suco de laranja</li>\n  <li data-categoria=\"salgados\">Pão de queijo</li>\n  <li data-categoria=\"doces\">Bolo de cenoura</li>\n  <li data-categoria=\"bebidas\">Água de coco</li>\n</ul>\n<p id=\"contador\">6 itens</p>\n<script>\n  // escreva o filtro aqui\n</script>\n",
+      "solution_code": "<div role=\"group\" aria-label=\"Filtrar cardápio\">\n  <button type=\"button\" data-filtro=\"todos\" aria-pressed=\"true\">Todos</button>\n  <button type=\"button\" data-filtro=\"salgados\" aria-pressed=\"false\">Salgados</button>\n  <button type=\"button\" data-filtro=\"doces\" aria-pressed=\"false\">Doces</button>\n  <button type=\"button\" data-filtro=\"bebidas\" aria-pressed=\"false\">Bebidas</button>\n</div>\n<ul id=\"cardapio\">\n  <li data-categoria=\"salgados\">Coxinha</li>\n  <li data-categoria=\"doces\">Brigadeiro</li>\n  <li data-categoria=\"bebidas\">Suco de laranja</li>\n  <li data-categoria=\"salgados\">Pão de queijo</li>\n  <li data-categoria=\"doces\">Bolo de cenoura</li>\n  <li data-categoria=\"bebidas\">Água de coco</li>\n</ul>\n<p id=\"contador\" aria-live=\"polite\">6 itens</p>\n<script>\n  const botoes = document.querySelectorAll(\"[data-filtro]\");\n  const itens = document.querySelectorAll(\"#cardapio li\");\n  const contador = document.getElementById(\"contador\");\n\n  function filtrar(categoria) {\n    let visiveis = 0;\n    itens.forEach(function (item) {\n      const mostrar = categoria === \"todos\" || item.dataset.categoria === categoria;\n      item.hidden = !mostrar;\n      if (mostrar) visiveis += 1;\n    });\n    botoes.forEach(function (botao) {\n      botao.setAttribute(\"aria-pressed\", String(botao.dataset.filtro === categoria));\n    });\n    contador.textContent = visiveis + (visiveis === 1 ? \" item\" : \" itens\");\n  }\n\n  botoes.forEach(function (botao) {\n    botao.addEventListener(\"click\", function () {\n      filtrar(botao.dataset.filtro);\n    });\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "advanced",
+      "estimated_minutes": 22,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Separe em duas partes: uma função `filtrar(categoria)` que atualiza a tela inteira, e os cliques, que só chamam essa função."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`item.dataset.categoria` lê o `data-categoria`. `item.hidden = true` esconde o item. Conte os visíveis enquanto percorre a lista."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No fim de `filtrar`, percorra os botões com `setAttribute(\"aria-pressed\", String(botao.dataset.filtro === categoria))` e escreva o texto do contador."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Começa mostrando tudo",
+          "expression": "Array.from(document.querySelectorAll(\"#cardapio li\")).filter(function (li) { return !li.hidden; }).length",
+          "expected": 6
+        },
+        {
+          "id": "t2",
+          "label": "Filtrar doces",
+          "expression": "(function () { function clicar(f) { document.querySelector(\"[data-filtro=\" + f + \"]\").click(); } clicar(\"doces\"); var r = Array.from(document.querySelectorAll(\"#cardapio li\")).filter(function (li) { return !li.hidden; }).map(function (li) { return li.textContent.trim(); }); clicar(\"todos\"); return r; })()",
+          "expected": [
+            "Brigadeiro",
+            "Bolo de cenoura"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Botão ativo marcado",
+          "expression": "(function () { function clicar(f) { document.querySelector(\"[data-filtro=\" + f + \"]\").click(); } clicar(\"bebidas\"); var r = Array.from(document.querySelectorAll(\"[data-filtro]\")).map(function (b) { return b.getAttribute(\"aria-pressed\"); }); clicar(\"todos\"); return r; })()",
+          "expected": [
+            "false",
+            "false",
+            "false",
+            "true"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Contador acompanha o filtro",
+          "expression": "(function () { function clicar(f) { document.querySelector(\"[data-filtro=\" + f + \"]\").click(); } clicar(\"salgados\"); var r = document.getElementById(\"contador\").textContent.trim(); clicar(\"todos\"); return r; })()",
+          "expected": "2 itens"
+        },
+        {
+          "id": "t5",
+          "label": "Voltar para todos",
+          "expression": "(function () { function clicar(f) { document.querySelector(\"[data-filtro=\" + f + \"]\").click(); } clicar(\"doces\"); clicar(\"todos\"); return [Array.from(document.querySelectorAll(\"#cardapio li\")).filter(function (li) { return !li.hidden; }).length, document.querySelector(\"[data-filtro=todos]\").getAttribute(\"aria-pressed\"), document.getElementById(\"contador\").textContent.trim()]; })()",
+          "expected": [
+            6,
+            "true",
+            "6 itens"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Contador anuncia a mudança",
+          "expression": "document.getElementById(\"contador\").getAttribute(\"aria-live\")",
+          "expected": "polite"
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "eventos do DOM",
+        "ARIA",
+        "acessibilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

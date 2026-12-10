@@ -1,0 +1,1102 @@
+{
+  "slug": "python-alem-do-basico",
+  "title": "Python além do básico",
+  "description": "Para quem já domina listas e funções: compreensões, Counter, tuplas e desempacotamento, sorted com key, *args e **kwargs, dataclasses, exceções, geradores, pilhas, filas e recursão. Fecha com o boletim da turma e o controle de estoque da papelaria.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "python",
+  "estimated_minutes": 166,
+  "order_index": 12,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "pyi-compreensao-aprovados",
+      "title": "Quem passou direto",
+      "summary": "Filtre um dicionário com uma compreensão e ordene.",
+      "content_md": "### Desafio\nO boletim é um dicionário `{nome: nota}`. Monte `aprovados(boletim, media)` em uma linha só: uma compreensão que pega quem tirou **pelo menos** a média, em ordem alfabética.\n\n### Regras\n- Nota igual à média também passa.\n- Ninguém aprovado devolve `[]`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A lâmpada acende para a lista certa de aprovados.\",\n    \"success\": \"Lista de aprovados publicada!\",\n    \"fail\": \"Alguém ficou de fora (ou entrou sem nota).\"\n  },\n  \"blocks\": {\n    \"template\": \"def aprovados(boletim, media):\\n    return sorted({{0}} for {{1}}, nota in boletim.{{2}}() if nota {{3}} media)\\n\",\n    \"chips\": [\n      \"nome\",\n      \"nome\",\n      \"items\",\n      \">=\",\n      \">\",\n      \"keys\",\n      \"values\",\n      \"nota\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude a média e veja quem passa. Notas: Ana 7, Bia 5.5, Caio 6, Duda 9.\",\n    \"expression\": \"\\\", \\\".join(aprovados({\\\"Ana\\\": 7, \\\"Bia\\\": 5.5, \\\"Caio\\\": 6, \\\"Duda\\\": 9}, {{media}})) or \\\"ninguém\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"media\",\n        \"label\": \"Média\",\n        \"min\": 0,\n        \"max\": 10,\n        \"step\": 0.5,\n        \"default\": 6\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def aprovados(boletim, media):\n    return sorted(___ for ___, nota in boletim.___() if nota ___ media)\n",
+      "solution_code": "def aprovados(boletim, media):\n    return sorted(nome for nome, nota in boletim.items() if nota >= media)\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 7,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma compreensão tem a forma `expressão for variáveis in coleção if condição`. Ela monta a coleção sem `append`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`boletim.items()` entrega pares `(nome, nota)`, que você desempacota direto no `for`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Você quer o nome na saída e a nota na condição: `nome for nome, nota in boletim.items() if nota >= media`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Aprovados em ordem alfabética",
+          "expression": "aprovados({\"Caio\": 8, \"Ana\": 7, \"Bia\": 5.5}, 6)",
+          "expected": [
+            "Ana",
+            "Caio"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Nota igual à média passa",
+          "expression": "aprovados({\"Leo\": 6, \"Mia\": 5.9}, 6)",
+          "expected": [
+            "Leo"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém aprovado",
+          "expression": "aprovados({\"Rui\": 3}, 6)",
+          "expected": []
+        },
+        {
+          "id": "t4",
+          "label": "Boletim vazio",
+          "expression": "aprovados({}, 6)",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "Todos aprovados",
+          "expression": "aprovados({\"Sol\": 10, \"Ivo\": 9}, 5)",
+          "expected": [
+            "Ivo",
+            "Sol"
+          ]
+        }
+      ],
+      "concepts": [
+        "compreensões",
+        "dicionários",
+        "sorted"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-counter-feira",
+      "title": "A fruta campeã da feira",
+      "summary": "Some quantidades com Counter e pegue as mais vendidas.",
+      "content_md": "### Desafio\nA barraca da Dona Rita anota cada venda como `\"fruta:quantidade\"`, do jeito que dá: `\"Maçã :2\"`, `\"maçã:3\"`. Monte `top_frutas(vendas, n)` com as `n` frutas que mais saíram, no formato `\"maçã: 5\"`.\n\n### Regras\n- O nome da fruta é comparado em minúsculas e sem espaços nas pontas.\n- No empate, vem primeiro a fruta que apareceu primeiro.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"As caixas de frutas passam pela esteira contadas.\",\n    \"success\": \"Ranking da feira fechado!\",\n    \"fail\": \"A conta das frutas não bateu.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"from collections import Counter\",\n      \"def top_frutas(vendas, n):\",\n      \"    total = Counter()\",\n      \"    for venda in vendas:\",\n      \"        fruta, quantidade = venda.split(\\\":\\\")\",\n      \"        total[fruta.strip().lower()] += int(quantidade)\",\n      \"    return [f\\\"{fruta}: {qtd}\\\" for fruta, qtd in total.most_common(n)]\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva as vendas separadas por vírgula.\",\n    \"expression\": \"\\\" | \\\".join(top_frutas([v for v in {{vendas}}.split(\\\",\\\") if v.strip()], {{n}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"vendas\",\n        \"label\": \"Vendas\",\n        \"default\": \"maçã:3, banana:2, Maçã :2, uva:4\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"n\",\n        \"label\": \"Quantas no ranking\",\n        \"min\": 1,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "        fruta, quantidade = venda.split(\":\")\nfrom collections import Counter\n    total = Counter()\ndef top_frutas(vendas, n):\n        total[fruta.strip().lower()] += int(quantidade)\n    return [f\"{fruta}: {qtd}\" for fruta, qtd in total.most_common(n)]\n    for venda in vendas:\n",
+      "solution_code": "from collections import Counter\ndef top_frutas(vendas, n):\n    total = Counter()\n    for venda in vendas:\n        fruta, quantidade = venda.split(\":\")\n        total[fruta.strip().lower()] += int(quantidade)\n    return [f\"{fruta}: {qtd}\" for fruta, qtd in total.most_common(n)]\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 9,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`Counter` é um dicionário que começa todo valor em 0: dá para fazer `total[chave] += 3` sem conferir se a chave existe."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Separe cada venda com `split(\":\")`, normalize a fruta e converta a quantidade com `int` antes de somar."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`total.most_common(n)` já devolve os pares `(fruta, total)` do maior para o menor, mantendo a ordem de chegada no empate."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Soma as vendas repetidas",
+          "expression": "top_frutas([\"maçã:3\", \"banana:2\", \"maçã:2\", \"uva:4\"], 2)",
+          "expected": [
+            "maçã: 5",
+            "uva: 4"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Maiúsculas e espaços são a mesma fruta",
+          "expression": "top_frutas([\"Maçã :1\", \"maçã:2\"], 1)",
+          "expected": [
+            "maçã: 3"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Empate: quem apareceu primeiro",
+          "expression": "top_frutas([\"uva:2\", \"pera:2\"], 2)",
+          "expected": [
+            "uva: 2",
+            "pera: 2"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "n maior que a quantidade de frutas",
+          "expression": "top_frutas([\"kiwi:1\"], 3)",
+          "expected": [
+            "kiwi: 1"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Sem vendas",
+          "expression": "top_frutas([], 2)",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "Counter",
+        "strings",
+        "desempacotamento"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-podio-corrida",
+      "title": "O pódio da corrida de rua",
+      "summary": "Use zip, sorted com key e enumerate para montar o pódio.",
+      "content_md": "### Desafio\nA corrida do bairro tem a lista de nomes e, na mesma ordem, a lista de tempos `\"mm:ss\"`. Escreva `podio(nomes, tempos)` com os 3 primeiros no formato `\"1º Bia (11:45)\"`.\n\n### Regras\n- Os minutos podem ter um ou dois dígitos: `\"9:59\"` é mais rápido que `\"10:01\"`.\n- Empate: fica na frente quem vem antes na lista.\n- Menos de 3 corredores: mostre só quem correu.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O foguete sobe a cada posição certa do pódio.\",\n    \"success\": \"Pódio certo. Medalhas entregues!\",\n    \"fail\": \"A ordem de chegada saiu errada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Ana fez 12:30 e Caio, 13:02. Qual tempo a Bia precisa para vencer?\",\n    \"expression\": \"\\\" · \\\".join(podio([\\\"Ana\\\", \\\"Bia\\\", \\\"Caio\\\"], [\\\"12:30\\\", {{tempo}}, \\\"13:02\\\"]))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"tempo\",\n        \"label\": \"Tempo da Bia\",\n        \"default\": \"12:45\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def podio(nomes, tempos):\n    return []\n",
+      "solution_code": "def para_segundos(tempo):\n    minutos, segundos = tempo.split(\":\")\n    return int(minutos) * 60 + int(segundos)\n\n\ndef podio(nomes, tempos):\n    corredores = sorted(zip(nomes, tempos), key=lambda par: para_segundos(par[1]))\n    return [f\"{pos}º {nome} ({tempo})\" for pos, (nome, tempo) in enumerate(corredores[:3], start=1)]\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`zip(nomes, tempos)` junta as duas listas em pares `(nome, tempo)`. `enumerate(lista, start=1)` numera a partir de 1."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Ordenar o texto `\"10:01\"` contra `\"9:59\"` compara caractere por caractere e erra. Use uma `key` que converte o tempo em segundos."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`sorted(zip(...), key=lambda par: para_segundos(par[1]))`, pegue `[:3]` e monte as frases com `enumerate(..., start=1)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Os três mais rápidos",
+          "expression": "podio([\"Ana\", \"Bia\", \"Caio\", \"Duda\"], [\"12:30\", \"11:45\", \"13:02\", \"12:01\"])",
+          "expected": [
+            "1º Bia (11:45)",
+            "2º Duda (12:01)",
+            "3º Ana (12:30)"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Menos de três corredores",
+          "expression": "podio([\"Leo\", \"Mia\"], [\"20:00\", \"19:59\"])",
+          "expected": [
+            "1º Mia (19:59)",
+            "2º Leo (20:00)"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Minuto com um dígito",
+          "expression": "podio([\"Rui\", \"Sol\"], [\"10:01\", \"9:59\"])",
+          "expected": [
+            "1º Sol (9:59)",
+            "2º Rui (10:01)"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Empate mantém a ordem da lista",
+          "expression": "podio([\"Ana\", \"Bia\"], [\"15:00\", \"15:00\"])",
+          "expected": [
+            "1º Ana (15:00)",
+            "2º Bia (15:00)"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Ninguém correu",
+          "expression": "podio([], [])",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "zip",
+        "enumerate",
+        "sorted com key",
+        "tuplas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-fila-preferencial",
+      "title": "A fila do posto de saúde",
+      "summary": "Ordene com uma chave que é uma tupla.",
+      "content_md": "### Desafio\nNo posto de saúde, pessoas com 60 anos ou mais e gestantes são atendidas primeiro. Dentro de cada grupo, vale a hora de chegada. Escreva `ordem_de_atendimento(pacientes)` com os nomes na ordem certa.\n\n### Regras\n- Paciente: `{\"nome\", \"idade\", \"gestante\", \"chegada\": \"08:05\"}`.\n- Quem tem exatamente 60 anos é preferencial.\n- Não altere a lista recebida.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O coração bate no ritmo da fila certa.\",\n    \"success\": \"Fila organizada. Todo mundo atendido na vez certa!\",\n    \"fail\": \"Alguém foi atendido fora da vez.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A Ana chegou às 08:00. Você chega às 08:30. Você é atendido antes?\",\n    \"expression\": \"ordem_de_atendimento([{\\\"nome\\\": \\\"Ana\\\", \\\"idade\\\": 30, \\\"gestante\\\": False, \\\"chegada\\\": \\\"08:00\\\"}, {\\\"nome\\\": \\\"Você\\\", \\\"idade\\\": {{idade}}, \\\"gestante\\\": {{gestante}}, \\\"chegada\\\": \\\"08:30\\\"}])[0] == \\\"Você\\\"\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"idade\",\n        \"label\": \"Sua idade\",\n        \"min\": 18,\n        \"max\": 90,\n        \"step\": 1,\n        \"default\": 35\n      },\n      {\n        \"type\": \"toggle\",\n        \"id\": \"gestante\",\n        \"label\": \"Gestante\",\n        \"default\": false\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def ordem_de_atendimento(pacientes):\n    return [p[\"nome\"] for p in pacientes]\n",
+      "solution_code": "def ordem_de_atendimento(pacientes):\n    def prioridade(paciente):\n        preferencial = paciente[\"idade\"] >= 60 or paciente[\"gestante\"]\n        return (not preferencial, paciente[\"chegada\"])\n\n    return [p[\"nome\"] for p in sorted(pacientes, key=prioridade)]\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Tuplas se comparam item por item: `(False, \"09:00\") < (True, \"07:00\")`, porque o primeiro item já decide."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`False` vem antes de `True`. Se a chave começar com `not preferencial`, os preferenciais (que viram `False`) ficam na frente."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`sorted(pacientes, key=lambda p: (not (p[\"idade\"] >= 60 or p[\"gestante\"]), p[\"chegada\"]))`. O `sorted` cria uma lista nova; `.sort()` mudaria a original."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Preferenciais primeiro, depois a chegada",
+          "expression": "ordem_de_atendimento([{\"nome\": \"Ana\", \"idade\": 30, \"gestante\": False, \"chegada\": \"08:00\"}, {\"nome\": \"Seu Zé\", \"idade\": 72, \"gestante\": False, \"chegada\": \"08:20\"}, {\"nome\": \"Bia\", \"idade\": 25, \"gestante\": True, \"chegada\": \"08:10\"}, {\"nome\": \"Caio\", \"idade\": 40, \"gestante\": False, \"chegada\": \"07:50\"}])",
+          "expected": [
+            "Bia",
+            "Seu Zé",
+            "Caio",
+            "Ana"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "60 anos já é preferencial",
+          "expression": "ordem_de_atendimento([{\"nome\": \"Leo\", \"idade\": 59, \"gestante\": False, \"chegada\": \"08:00\"}, {\"nome\": \"Rosa\", \"idade\": 60, \"gestante\": False, \"chegada\": \"09:00\"}])",
+          "expected": [
+            "Rosa",
+            "Leo"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém preferencial: ordem de chegada",
+          "expression": "ordem_de_atendimento([{\"nome\": \"Ivo\", \"idade\": 20, \"gestante\": False, \"chegada\": \"10:15\"}, {\"nome\": \"Lia\", \"idade\": 33, \"gestante\": False, \"chegada\": \"10:05\"}])",
+          "expected": [
+            "Lia",
+            "Ivo"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Fila vazia",
+          "expression": "ordem_de_atendimento([])",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "Não altera a lista original",
+          "expression": "(lambda fila: [ordem_de_atendimento(fila), fila[0][\"nome\"]])([{\"nome\": \"Leo\", \"idade\": 30, \"gestante\": False, \"chegada\": \"08:00\"}, {\"nome\": \"Rosa\", \"idade\": 61, \"gestante\": False, \"chegada\": \"09:00\"}])",
+          "expected": [
+            [
+              "Rosa",
+              "Leo"
+            ],
+            "Leo"
+          ]
+        }
+      ],
+      "concepts": [
+        "sorted com key",
+        "tuplas",
+        "booleanos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-args-kwargs-acai",
+      "title": "O açaí do jeito que você quiser",
+      "summary": "Receba quantos adicionais vierem com *args e opções com **kwargs.",
+      "content_md": "### Desafio\nA loja de açaí quer uma função que aceite qualquer quantidade de adicionais e opções nomeadas. Escreva `montar_acai(tamanho, *adicionais, **opcoes)` que devolve `{\"descricao\", \"preco\", \"viagem\"}`.\n\n### Regras\n- Preço base: `300ml` R$ 12, `500ml` R$ 16, `700ml` R$ 20. Cada adicional: + R$ 2. Calda: + R$ 3.\n- Descrição: `\"Açaí 500ml com granola, banana, calda de morango\"`. Sem adicionais, sem o `\" com ...\"`.\n- Opções: `calda` (texto) e `viagem` (padrão `False`). Outras opções são ignoradas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"O copo enche com cada adicional.\",\n    \"success\": \"Açaí montado do jeitinho que pediram!\",\n    \"fail\": \"O pedido saiu diferente do que pediram.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha o tamanho, quantos adicionais e a calda. Veja o preço.\",\n    \"expression\": \"montar_acai({{tamanho}}, *[\\\"granola\\\", \\\"banana\\\", \\\"paçoca\\\", \\\"leite ninho\\\"][:{{qtd}}], calda={{calda}})[\\\"preco\\\"]\",\n    \"output\": \"number\",\n    \"max\": 35,\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"tamanho\",\n        \"label\": \"Tamanho\",\n        \"options\": [\n          {\n            \"label\": \"300ml\",\n            \"value\": \"300ml\"\n          },\n          {\n            \"label\": \"500ml\",\n            \"value\": \"500ml\"\n          },\n          {\n            \"label\": \"700ml\",\n            \"value\": \"700ml\"\n          }\n        ],\n        \"default\": 1\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"qtd\",\n        \"label\": \"Adicionais\",\n        \"min\": 0,\n        \"max\": 4,\n        \"step\": 1,\n        \"default\": 2\n      },\n      {\n        \"type\": \"select\",\n        \"id\": \"calda\",\n        \"label\": \"Calda\",\n        \"options\": [\n          {\n            \"label\": \"Sem calda\",\n            \"value\": \"\"\n          },\n          {\n            \"label\": \"Morango\",\n            \"value\": \"morango\"\n          },\n          {\n            \"label\": \"Chocolate\",\n            \"value\": \"chocolate\"\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def montar_acai(tamanho, *adicionais, **opcoes):\n    # adicionais é uma tupla; opcoes é um dicionário\n    return {}\n",
+      "solution_code": "PRECOS = {\"300ml\": 12, \"500ml\": 16, \"700ml\": 20}\n\n\ndef montar_acai(tamanho, *adicionais, **opcoes):\n    partes = list(adicionais)\n    calda = opcoes.get(\"calda\")\n    if calda:\n        partes.append(f\"calda de {calda}\")\n    descricao = f\"Açaí {tamanho}\"\n    if partes:\n        descricao += \" com \" + \", \".join(partes)\n    preco = PRECOS[tamanho] + 2 * len(adicionais) + (3 if calda else 0)\n    return {\"descricao\": descricao, \"preco\": preco, \"viagem\": opcoes.get(\"viagem\", False)}\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`*adicionais` junta os argumentos posicionais extras numa tupla. `**opcoes` junta os nomeados (`calda=\"morango\"`) num dicionário."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Use `opcoes.get(\"calda\")` e `opcoes.get(\"viagem\", False)`: `get` não dá erro quando a opção não veio."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Monte uma lista com os adicionais e, se houver calda, acrescente `\"calda de ...\"`. Se a lista não estiver vazia, junte com `\" com \" + \", \".join(partes)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Açaí puro",
+          "expression": "montar_acai(\"300ml\")",
+          "expected": {
+            "descricao": "Açaí 300ml",
+            "preco": 12,
+            "viagem": false
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Dois adicionais",
+          "expression": "montar_acai(\"500ml\", \"granola\", \"banana\")",
+          "expected": {
+            "descricao": "Açaí 500ml com granola, banana",
+            "preco": 20,
+            "viagem": false
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Adicional, calda e para viagem",
+          "expression": "montar_acai(\"700ml\", \"paçoca\", calda=\"chocolate\", viagem=True)",
+          "expected": {
+            "descricao": "Açaí 700ml com paçoca, calda de chocolate",
+            "preco": 25,
+            "viagem": true
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Lista desempacotada com *",
+          "expression": "montar_acai(\"300ml\", *[\"leite ninho\", \"kiwi\"])",
+          "expected": {
+            "descricao": "Açaí 300ml com leite ninho, kiwi",
+            "preco": 16,
+            "viagem": false
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Opção desconhecida é ignorada",
+          "expression": "montar_acai(\"500ml\", colher=\"extra\")",
+          "expected": {
+            "descricao": "Açaí 500ml",
+            "preco": 16,
+            "viagem": false
+          }
+        }
+      ],
+      "concepts": [
+        "*args",
+        "**kwargs",
+        "dicionários"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-dataclass-papelaria",
+      "title": "O estoque da papelaria",
+      "summary": "Troque uma classe manual por uma dataclass com método.",
+      "content_md": "### Desafio\nA papelaria tem uma classe `Produto` escrita à mão, que não sabe se comparar nem se mostrar. Reescreva como `@dataclass` com `nome`, `preco` e `estoque` (padrão 0), o método `valor_em_estoque()` e a função `mais_valiosos(produtos, n)`.\n\n### Regras\n- `valor_em_estoque()` é `preco * estoque`, arredondado em 2 casas.\n- Dois produtos com os mesmos dados são iguais (`==`).\n- `mais_valiosos` devolve os `n` nomes com maior valor em estoque, do maior para o menor.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa confere o valor de cada prateleira.\",\n    \"success\": \"Estoque organizado e avaliado!\",\n    \"fail\": \"O inventário não bateu.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Quanto vale a prateleira de cadernos?\",\n    \"expression\": \"Produto(\\\"caderno\\\", {{preco}}, {{estoque}}).valor_em_estoque()\",\n    \"output\": \"number\",\n    \"max\": 500,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"preco\",\n        \"label\": \"Preço (R$)\",\n        \"min\": 1,\n        \"max\": 40,\n        \"step\": 0.5,\n        \"default\": 18\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"estoque\",\n        \"label\": \"Unidades\",\n        \"min\": 0,\n        \"max\": 12,\n        \"step\": 1,\n        \"default\": 5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "class Produto:\n    def __init__(self, nome, preco, estoque=0):\n        self.nome = nome\n        self.preco = preco\n        self.estoque = estoque\n",
+      "solution_code": "from dataclasses import dataclass\n\n\n@dataclass\nclass Produto:\n    nome: str\n    preco: float\n    estoque: int = 0\n\n    def valor_em_estoque(self):\n        return round(self.preco * self.estoque, 2)\n\n\ndef mais_valiosos(produtos, n):\n    ordenados = sorted(produtos, key=lambda p: p.valor_em_estoque(), reverse=True)\n    return [p.nome for p in ordenados[:n]]\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`@dataclass` lê os campos anotados (`nome: str`) e cria sozinho o `__init__`, o `__repr__` e o `__eq__`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Campo com valor padrão vem depois dos campos sem padrão: `estoque: int = 0` é o último. Métodos ficam dentro da classe, como sempre."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Em `mais_valiosos`, use `sorted(produtos, key=lambda p: p.valor_em_estoque(), reverse=True)` e pegue os `n` primeiros nomes."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Estoque começa em 0",
+          "expression": "Produto(\"caneta\", 2.5).estoque",
+          "expected": 0
+        },
+        {
+          "id": "t2",
+          "label": "Valor em estoque",
+          "expression": "Produto(\"caneta\", 2.5, 10).valor_em_estoque()",
+          "expected": 25
+        },
+        {
+          "id": "t3",
+          "label": "Valor arredondado em centavos",
+          "expression": "Produto(\"borracha\", 0.35, 3).valor_em_estoque()",
+          "expected": 1.05
+        },
+        {
+          "id": "t4",
+          "label": "Produtos iguais são iguais",
+          "expression": "Produto(\"lápis\", 1.0, 3) == Produto(\"lápis\", 1.0, 3)",
+          "expected": true
+        },
+        {
+          "id": "t5",
+          "label": "Mostra os dados ao imprimir",
+          "expression": "repr(Produto(\"lápis\", 1.5, 3))",
+          "expected": "Produto(nome='lápis', preco=1.5, estoque=3)"
+        },
+        {
+          "id": "t6",
+          "label": "Os mais valiosos",
+          "expression": "mais_valiosos([Produto(\"caneta\", 2.5, 10), Produto(\"caderno\", 18.0, 2), Produto(\"cola\", 4.0, 1)], 2)",
+          "expected": [
+            "caderno",
+            "caneta"
+          ]
+        }
+      ],
+      "concepts": [
+        "dataclasses",
+        "classes",
+        "sorted com key"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-excecoes-caixa-eletronico",
+      "title": "O caixa eletrônico que não trava",
+      "summary": "Crie uma exceção própria, lance e trate cada erro.",
+      "content_md": "### Desafio\nO caixa eletrônico da escola de música só tem notas de R$ 10. Escreva `sacar(saldo, valor)`, que devolve o saldo novo ou **lança** um erro, e `tentar_sacar(saldo, valor)`, que trata os erros e devolve uma mensagem.\n\n### Regras\n- Valor zero, negativo ou que não é múltiplo de 10: lance `ValueError`.\n- Valor maior que o saldo: lance `SaldoInsuficiente`, uma exceção criada por você.\n- Mensagens de `tentar_sacar`: `\"Saque feito. Saldo: R$ 40\"`, `\"Saldo insuficiente\"` ou `\"Valor inválido\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre só abre para saques válidos.\",\n    \"success\": \"Caixa robusto: nenhum erro escapou!\",\n    \"fail\": \"Um erro escapou e o caixa travou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha o saldo e o valor do saque.\",\n    \"expression\": \"tentar_sacar({{saldo}}, {{valor}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"saldo\",\n        \"label\": \"Saldo\",\n        \"min\": 0,\n        \"max\": 200,\n        \"step\": 10,\n        \"default\": 100\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"valor\",\n        \"label\": \"Saque\",\n        \"min\": -10,\n        \"max\": 250,\n        \"step\": 5,\n        \"default\": 60\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "class SaldoInsuficiente(Exception):\n    pass\n\n\ndef sacar(saldo, valor):\n    return saldo - valor\n\n\ndef tentar_sacar(saldo, valor):\n    return \"\"\n",
+      "solution_code": "class SaldoInsuficiente(Exception):\n    pass\n\n\ndef sacar(saldo, valor):\n    if valor <= 0 or valor % 10 != 0:\n        raise ValueError(\"valor inválido\")\n    if valor > saldo:\n        raise SaldoInsuficiente(\"saldo insuficiente\")\n    return saldo - valor\n\n\ndef tentar_sacar(saldo, valor):\n    try:\n        novo_saldo = sacar(saldo, valor)\n    except SaldoInsuficiente:\n        return \"Saldo insuficiente\"\n    except ValueError:\n        return \"Valor inválido\"\n    return f\"Saque feito. Saldo: R$ {novo_saldo}\"\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`raise` interrompe a função e manda o erro para quem chamou. `try`/`except` captura o erro e decide o que fazer."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Uma exceção própria é só uma classe que herda de `Exception`. Cada `except` pode capturar um tipo diferente."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Em `tentar_sacar`, chame `sacar` dentro do `try`, com um `except SaldoInsuficiente:` e outro `except ValueError:`, cada um com a sua mensagem."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "sacar devolve o saldo novo",
+          "expression": "sacar(100, 60)",
+          "expected": 40
+        },
+        {
+          "id": "t2",
+          "label": "Saque normal",
+          "expression": "tentar_sacar(100, 60)",
+          "expected": "Saque feito. Saldo: R$ 40"
+        },
+        {
+          "id": "t3",
+          "label": "Pode sacar tudo",
+          "expression": "tentar_sacar(50, 50)",
+          "expected": "Saque feito. Saldo: R$ 0"
+        },
+        {
+          "id": "t4",
+          "label": "Mais do que o saldo",
+          "expression": "tentar_sacar(100, 150)",
+          "expected": "Saldo insuficiente"
+        },
+        {
+          "id": "t5",
+          "label": "Valor quebrado ou negativo",
+          "expression": "[tentar_sacar(100, 35), tentar_sacar(100, -10)]",
+          "expected": [
+            "Valor inválido",
+            "Valor inválido"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "SaldoInsuficiente é uma exceção",
+          "expression": "issubclass(SaldoInsuficiente, Exception)",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "exceções",
+        "classes",
+        "try/except"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-gerador-estufa",
+      "title": "O sensor da estufa",
+      "summary": "Escreva um gerador que limpa leituras uma de cada vez.",
+      "content_md": "### Desafio\nO sensor da estufa manda linhas de texto: temperaturas, linhas vazias, comentários e erros de leitura. Escreva o **gerador** `leituras_validas(linhas)` que entrega, com `yield`, só as temperaturas válidas como `float`.\n\n### Regras\n- Ignore linhas vazias, comentários (começam com `#`) e textos que não são número.\n- Aceite vírgula como separador decimal: `\"22,5\"` vira `22.5`.\n- Leia uma linha de cada vez: o sensor pode mandar dados sem parar.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O termômetro mostra só as leituras confiáveis.\",\n    \"success\": \"Leituras limpas, uma por vez!\",\n    \"fail\": \"Uma leitura com defeito passou pelo filtro.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite leituras separadas por ponto e vírgula.\",\n    \"expression\": \"list(leituras_validas({{leituras}}.split(\\\";\\\")))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"leituras\",\n        \"label\": \"Leituras\",\n        \"default\": \"21.5; erro; 22,0; # noite; -1\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def leituras_validas(linhas):\n    resultado = []\n    return resultado\n",
+      "solution_code": "def leituras_validas(linhas):\n    for linha in linhas:\n        texto = linha.strip().replace(\",\", \".\")\n        if not texto or texto.startswith(\"#\"):\n            continue\n        try:\n            yield float(texto)\n        except ValueError:\n            continue\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma função com `yield` vira um gerador: ela pausa a cada valor entregue e só continua quando alguém pede o próximo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Use `continue` para pular linhas ruins. Para saber se o texto é número, tente `float(texto)` dentro de `try`/`except ValueError`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Não monte uma lista: faça `yield float(texto)` dentro do laço. Assim, `next(...)` pega a primeira leitura sem ler o resto."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Converte números e vírgula",
+          "expression": "list(leituras_validas([\"21.5\", \"22,0\", \" 23 \"]))",
+          "expected": [
+            21.5,
+            22,
+            23
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Ignora vazio, comentário e erro",
+          "expression": "list(leituras_validas([\"\", \"# manhã\", \"erro\", \"19.5\"]))",
+          "expected": [
+            19.5
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Temperatura negativa vale",
+          "expression": "list(leituras_validas([\"-3.5\"]))",
+          "expected": [
+            -3.5
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Sem linhas",
+          "expression": "list(leituras_validas([]))",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "É um gerador",
+          "expression": "hasattr(leituras_validas([]), \"__next__\")",
+          "expected": true
+        },
+        {
+          "id": "t6",
+          "label": "Lê uma linha por vez",
+          "expression": "next(leituras_validas(x for x in [\"20.5\", None]))",
+          "expected": 20.5
+        }
+      ],
+      "concepts": [
+        "geradores",
+        "exceções",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-pilha-desfazer",
+      "title": "O botão de desfazer",
+      "summary": "Use uma pilha para guardar o histórico e desfazer.",
+      "content_md": "### Desafio\nO editor de recados do mural recebe comandos: `\"escrever <texto>\"`, `\"apagar <n>\"` e `\"desfazer\"`. Escreva `aplicar(comandos)` que devolve o texto final.\n\n### Regras\n- `escrever` cola o texto no fim (o texto pode ter espaços).\n- `apagar 3` tira os 3 últimos caracteres. Apagar mais do que existe deixa o texto vazio; `apagar 0` não muda nada.\n- `desfazer` volta ao texto de antes do último `escrever` ou `apagar`. Sem histórico, não faz nada.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô empilha cada versão do texto.\",\n    \"success\": \"Desfazer funcionando como no editor de verdade!\",\n    \"fail\": \"O desfazer voltou para o lugar errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite comandos separados por ponto e vírgula.\",\n    \"expression\": \"aplicar([c.strip() for c in {{comandos}}.split(\\\";\\\")])\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"comandos\",\n        \"label\": \"Comandos\",\n        \"default\": \"escrever Bom dia; escrever !!!; desfazer\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def aplicar(comandos):\n    texto = \"\"\n    return texto\n",
+      "solution_code": "def aplicar(comandos):\n    texto = \"\"\n    historico = []\n    for comando in comandos:\n        acao, _, argumento = comando.partition(\" \")\n        if acao == \"escrever\":\n            historico.append(texto)\n            texto += argumento\n        elif acao == \"apagar\":\n            historico.append(texto)\n            texto = texto[: max(len(texto) - int(argumento), 0)]\n        elif acao == \"desfazer\" and historico:\n            texto = historico.pop()\n    return texto\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Pilha: o último que entra é o primeiro que sai. Em Python, uma lista com `append` e `pop` já é uma pilha."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Antes de mudar o texto, guarde a versão atual na pilha. `desfazer` faz `texto = historico.pop()`, se a pilha não estiver vazia."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`comando.partition(\" \")` separa só no primeiro espaço: `\"escrever Bom dia\"` vira `(\"escrever\", \" \", \"Bom dia\")`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Escrever duas vezes",
+          "expression": "aplicar([\"escrever Olá\", \"escrever , Bia\"])",
+          "expected": "Olá, Bia"
+        },
+        {
+          "id": "t2",
+          "label": "Apagar os últimos",
+          "expression": "aplicar([\"escrever abcdef\", \"apagar 2\"])",
+          "expected": "abcd"
+        },
+        {
+          "id": "t3",
+          "label": "Desfazer um escrever",
+          "expression": "aplicar([\"escrever Oi\", \"escrever !!!\", \"desfazer\"])",
+          "expected": "Oi"
+        },
+        {
+          "id": "t4",
+          "label": "Desfazer um apagar",
+          "expression": "aplicar([\"escrever abc\", \"apagar 2\", \"desfazer\"])",
+          "expected": "abc"
+        },
+        {
+          "id": "t5",
+          "label": "Desfazer sem histórico",
+          "expression": "aplicar([\"desfazer\", \"escrever x\", \"desfazer\", \"desfazer\"])",
+          "expected": ""
+        },
+        {
+          "id": "t6",
+          "label": "Apagar demais ou apagar zero",
+          "expression": "[aplicar([\"escrever ab\", \"apagar 5\"]), aplicar([\"escrever abc\", \"apagar 0\"])]",
+          "expected": [
+            "",
+            "abc"
+          ]
+        }
+      ],
+      "concepts": [
+        "pilhas",
+        "strings",
+        "fatiamento"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-fila-impressora",
+      "title": "A fila da impressora da escola",
+      "summary": "Simule um rodízio com deque.",
+      "content_md": "### Desafio\nA impressora da escola é justa: imprime no máximo `por_vez` páginas de cada trabalho e, se faltar alguma, o trabalho volta para o fim da fila. Escreva `ordem_de_conclusao(trabalhos, por_vez)` com os nomes na ordem em que cada trabalho termina.\n\n### Regras\n- Trabalho: `[nome, paginas]`, na ordem da fila.\n- Trabalho com 0 páginas termina na primeira vez que chega na impressora.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O sinal libera um trabalho de cada vez.\",\n    \"success\": \"Todos os trabalhos impressos, sem furar a fila!\",\n    \"fail\": \"Um trabalho furou a fila.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Ana tem 3 páginas, Bia 1 e Caio 5. Mude quantas páginas saem por vez.\",\n    \"expression\": \"\\\" → \\\".join(ordem_de_conclusao([[\\\"Ana\\\", 3], [\\\"Bia\\\", 1], [\\\"Caio\\\", 5]], {{por_vez}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"por_vez\",\n        \"label\": \"Páginas por vez\",\n        \"min\": 1,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "from collections import deque\n\n\ndef ordem_de_conclusao(trabalhos, por_vez):\n    fila = deque(trabalhos)\n    concluidos = []\n    return concluidos\n",
+      "solution_code": "from collections import deque\n\n\ndef ordem_de_conclusao(trabalhos, por_vez):\n    fila = deque((nome, paginas) for nome, paginas in trabalhos)\n    concluidos = []\n    while fila:\n        nome, paginas = fila.popleft()\n        restante = paginas - por_vez\n        if restante > 0:\n            fila.append((nome, restante))\n        else:\n            concluidos.append(nome)\n    return concluidos\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Fila: o primeiro que entra é o primeiro que sai. `deque` tira do começo com `popleft()` sem mover a lista inteira."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Repita enquanto a fila tiver trabalhos: tire o primeiro e desconte `por_vez` páginas."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Se ainda sobrar página, `fila.append((nome, restante))` manda o trabalho para o fim. Se não, ele entra em `concluidos`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Rodízio de 2 em 2",
+          "expression": "ordem_de_conclusao([[\"Ana\", 3], [\"Bia\", 1], [\"Caio\", 5]], 2)",
+          "expected": [
+            "Bia",
+            "Ana",
+            "Caio"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Uma página por vez",
+          "expression": "ordem_de_conclusao([[\"Ana\", 3], [\"Bia\", 1]], 1)",
+          "expected": [
+            "Bia",
+            "Ana"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Cabe tudo de uma vez",
+          "expression": "ordem_de_conclusao([[\"Ana\", 3], [\"Bia\", 1]], 10)",
+          "expected": [
+            "Ana",
+            "Bia"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Trabalho sem páginas",
+          "expression": "ordem_de_conclusao([[\"Vazio\", 0], [\"Ana\", 1]], 1)",
+          "expected": [
+            "Vazio",
+            "Ana"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Fila vazia",
+          "expression": "ordem_de_conclusao([], 2)",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "filas",
+        "deque",
+        "simulação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-recursao-arvore-familia",
+      "title": "A árvore da família",
+      "summary": "Percorra uma árvore guardada em dicionário com recursão.",
+      "content_md": "### Desafio\nA Vó Lia montou a árvore da família num dicionário `{pessoa: [filhos]}`. Escreva `descendentes(arvore, pessoa)`, com todos os descendentes em ordem alfabética, e `geracoes(arvore, pessoa)`, com quantas gerações existem abaixo dela.\n\n### Regras\n- Quem não tem filhos, ou não está na árvore, não tem descendentes: `[]` e `0`.\n- Filhos, netos, bisnetos... todos contam como descendentes.\n\n### Exemplo\n```python\narvore = {\"Vó Lia\": [\"Rita\", \"Paulo\"], \"Rita\": [\"Bia\", \"Caio\"], \"Paulo\": [\"Duda\"], \"Bia\": [\"Teo\"]}\ngeracoes(arvore, \"Vó Lia\")  # 3: filhos, netos e bisneto\n```\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A árvore cresce a cada geração encontrada.\",\n    \"success\": \"Árvore completa, do bisneto à Vó Lia!\",\n    \"fail\": \"Um galho da família sumiu.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha alguém da família.\",\n    \"expression\": \"\\\", \\\".join(descendentes({\\\"Vó Lia\\\": [\\\"Rita\\\", \\\"Paulo\\\"], \\\"Rita\\\": [\\\"Bia\\\", \\\"Caio\\\"], \\\"Paulo\\\": [\\\"Duda\\\"], \\\"Bia\\\": [\\\"Teo\\\"]}, {{pessoa}})) or \\\"ninguém\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"pessoa\",\n        \"label\": \"Pessoa\",\n        \"options\": [\n          {\n            \"label\": \"Vó Lia\",\n            \"value\": \"Vó Lia\"\n          },\n          {\n            \"label\": \"Rita\",\n            \"value\": \"Rita\"\n          },\n          {\n            \"label\": \"Paulo\",\n            \"value\": \"Paulo\"\n          },\n          {\n            \"label\": \"Teo\",\n            \"value\": \"Teo\"\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def descendentes(arvore, pessoa):\n    return []\n\n\ndef geracoes(arvore, pessoa):\n    return 0\n",
+      "solution_code": "def descendentes(arvore, pessoa):\n    resultado = []\n    for filho in arvore.get(pessoa, []):\n        resultado.append(filho)\n        resultado.extend(descendentes(arvore, filho))\n    return sorted(resultado)\n\n\ndef geracoes(arvore, pessoa):\n    filhos = arvore.get(pessoa, [])\n    if not filhos:\n        return 0\n    return 1 + max(geracoes(arvore, filho) for filho in filhos)\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Os descendentes de alguém são os filhos mais os descendentes de cada filho. A função se define usando ela mesma."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`arvore.get(pessoa, [])` devolve `[]` para quem não tem filhos: esse é o caso base, e o laço nem roda."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Em `geracoes`: sem filhos é 0; com filhos é `1 + max(geracoes(arvore, f) for f in filhos)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Todos os descendentes da Vó Lia",
+          "expression": "descendentes({\"Vó Lia\": [\"Rita\", \"Paulo\"], \"Rita\": [\"Bia\", \"Caio\"], \"Paulo\": [\"Duda\"], \"Bia\": [\"Teo\"]}, \"Vó Lia\")",
+          "expected": [
+            "Bia",
+            "Caio",
+            "Duda",
+            "Paulo",
+            "Rita",
+            "Teo"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Descendentes da Rita",
+          "expression": "descendentes({\"Vó Lia\": [\"Rita\", \"Paulo\"], \"Rita\": [\"Bia\", \"Caio\"], \"Paulo\": [\"Duda\"], \"Bia\": [\"Teo\"]}, \"Rita\")",
+          "expected": [
+            "Bia",
+            "Caio",
+            "Teo"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Quem não tem filhos",
+          "expression": "descendentes({\"Vó Lia\": [\"Rita\", \"Paulo\"], \"Rita\": [\"Bia\", \"Caio\"], \"Paulo\": [\"Duda\"], \"Bia\": [\"Teo\"]}, \"Teo\")",
+          "expected": []
+        },
+        {
+          "id": "t4",
+          "label": "Quem não está na árvore",
+          "expression": "[descendentes({\"Vó Lia\": [\"Rita\", \"Paulo\"], \"Rita\": [\"Bia\", \"Caio\"], \"Paulo\": [\"Duda\"], \"Bia\": [\"Teo\"]}, \"Zé\"), geracoes({\"Vó Lia\": [\"Rita\", \"Paulo\"], \"Rita\": [\"Bia\", \"Caio\"], \"Paulo\": [\"Duda\"], \"Bia\": [\"Teo\"]}, \"Zé\")]",
+          "expected": [
+            [],
+            0
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Três gerações abaixo da Vó Lia",
+          "expression": "geracoes({\"Vó Lia\": [\"Rita\", \"Paulo\"], \"Rita\": [\"Bia\", \"Caio\"], \"Paulo\": [\"Duda\"], \"Bia\": [\"Teo\"]}, \"Vó Lia\")",
+          "expected": 3
+        },
+        {
+          "id": "t6",
+          "label": "Uma geração abaixo do Paulo",
+          "expression": "geracoes({\"Vó Lia\": [\"Rita\", \"Paulo\"], \"Rita\": [\"Bia\", \"Caio\"], \"Paulo\": [\"Duda\"], \"Bia\": [\"Teo\"]}, \"Paulo\")",
+          "expected": 1
+        }
+      ],
+      "concepts": [
+        "recursão",
+        "árvores",
+        "dicionários"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-capsula-boletim",
+      "title": "Projeto: o boletim da turma",
+      "summary": "Leia linhas de texto, calcule médias e monte o ranking com empates.",
+      "content_md": "### Desafio\nA secretaria exportou as notas como linhas `\"nome;nota1;nota2;...\"`. Escreva `boletim(linhas)` que devolve o ranking no formato `\"1. Ana - 8.0 - aprovado\"`.\n\n### Regras\n- Nota `-` (faltou na prova) vale 0. A vírgula decimal também vale: `\"7,5\"`.\n- Média arredondada em 1 casa (`round(media, 1)`) e mostrada com 1 casa: `8.0`.\n- Situação: média 7 ou mais é `aprovado`; 5 ou mais, `recuperação`; abaixo disso, `reprovado`.\n- Ranking pela média, da maior para a menor. Empate: ordem alfabética e **mesma posição** (1, 1, 3...).\n- Ignore linhas em branco e espaços em volta do nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"O aquário enche a cada aluno no lugar certo.\",\n    \"success\": \"Boletim publicado sem nenhum erro!\",\n    \"fail\": \"Alguém ficou na posição errada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma linha do boletim.\",\n    \"expression\": \"boletim([{{linha}}])[0]\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"linha\",\n        \"label\": \"Linha\",\n        \"default\": \"Bia;7,5;8;-\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def boletim(linhas):\n    return []\n",
+      "solution_code": "def ler_nota(texto):\n    texto = texto.strip()\n    return 0.0 if texto == \"-\" else float(texto.replace(\",\", \".\"))\n\n\ndef situacao(media):\n    if media >= 7:\n        return \"aprovado\"\n    if media >= 5:\n        return \"recuperação\"\n    return \"reprovado\"\n\n\ndef boletim(linhas):\n    alunos = []\n    for linha in linhas:\n        if not linha.strip():\n            continue\n        nome, *notas = linha.split(\";\")\n        media = round(sum(ler_nota(nota) for nota in notas) / len(notas), 1)\n        alunos.append((nome.strip(), media))\n    alunos.sort(key=lambda aluno: (-aluno[1], aluno[0]))\n\n    resultado = []\n    media_anterior = None\n    posicao = 0\n    for indice, (nome, media) in enumerate(alunos, start=1):\n        if media != media_anterior:\n            posicao = indice\n        media_anterior = media\n        resultado.append(f\"{posicao}. {nome} - {media:.1f} - {situacao(media)}\")\n    return resultado\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 20,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Divida o problema: uma função para ler uma nota, outra para a situação, e a principal só junta as peças."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`nome, *notas = linha.split(\";\")` guarda o primeiro item em `nome` e o resto numa lista. Ordene com a chave `(-media, nome)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para a posição com empate, guarde a média anterior: se a média mudou, a posição vira o número da linha (`enumerate(..., start=1)`); se não mudou, repete."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Ranking com empate",
+          "expression": "boletim([\"Ana;8;9;7\", \"Bia;6;7;5\", \"Caio;9;9;6\", \"Duda;4;-;5\"])",
+          "expected": [
+            "1. Ana - 8.0 - aprovado",
+            "1. Caio - 8.0 - aprovado",
+            "3. Bia - 6.0 - recuperação",
+            "4. Duda - 3.0 - reprovado"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Vírgula decimal e arredondamento",
+          "expression": "boletim([\"Eli;7,5;8;9\"])",
+          "expected": [
+            "1. Eli - 8.2 - aprovado"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Linhas em branco e espaços no nome",
+          "expression": "boletim([\"\", \" Leo ;5;5;5\", \"   \"])",
+          "expected": [
+            "1. Leo - 5.0 - recuperação"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Limites da situação",
+          "expression": "boletim([\"Rui;5;5;4.7\", \"Mia;7;7;7\"])",
+          "expected": [
+            "1. Mia - 7.0 - aprovado",
+            "2. Rui - 4.9 - reprovado"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Uma nota só",
+          "expression": "boletim([\"Sol;10\"])",
+          "expected": [
+            "1. Sol - 10.0 - aprovado"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Sem alunos",
+          "expression": "boletim([])",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "strings",
+        "sorted com key",
+        "desempacotamento"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyi-capsula-estoque",
+      "title": "Projeto: o controle de estoque",
+      "summary": "Classe com estado, exceções próprias e relatório de erros.",
+      "content_md": "### Desafio\nA papelaria quer processar o dia de uma vez. Crie a classe `Estoque` (com `adicionar`, `retirar` e `relatorio`) e a função `processar(operacoes)`, que aplica tudo e devolve `{\"estoque\": [...], \"erros\": [...]}` sem parar no primeiro erro.\n\n### Regras\n- Operação: `[\"entrada\" | \"saida\", nome, quantidade]`. Nomes valem em minúsculas e sem espaços nas pontas.\n- `adicionar` e `retirar` devolvem a quantidade nova do produto. Quantidade zero ou negativa em `adicionar`: `ValueError`.\n- `retirar` lança `ProdutoInexistente` ou `EstoqueInsuficiente` (exceções suas). Produto que chega a 0 sai do estoque.\n- `relatorio()`: `[\"caneta: 7\", ...]` em ordem alfabética.\n- Erros, com o número da operação (a partir de 1): `\"linha 2: cola não existe\"`, `\"linha 3: falta cola\"`, `\"linha 4: quantidade inválida\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada caixa passa pela esteira e é contada.\",\n    \"success\": \"Dia processado, com cada erro no relatório!\",\n    \"fail\": \"O estoque e as caixas não batem.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Entraram 10 canetas. Quantas você tenta vender?\",\n    \"expression\": \"(lambda r: (\\\"; \\\".join(r[\\\"estoque\\\"]) or \\\"estoque vazio\\\") + \\\" | \\\" + (\\\"; \\\".join(r[\\\"erros\\\"]) or \\\"sem erros\\\"))(processar([[\\\"entrada\\\", \\\"caneta\\\", 10], [\\\"saida\\\", \\\"caneta\\\", {{venda}}]]))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"venda\",\n        \"label\": \"Canetas vendidas\",\n        \"min\": 1,\n        \"max\": 15,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "class ProdutoInexistente(Exception):\n    pass\n\n\nclass EstoqueInsuficiente(Exception):\n    pass\n\n\nclass Estoque:\n    def __init__(self):\n        self._itens = {}\n\n\ndef processar(operacoes):\n    return {\"estoque\": [], \"erros\": []}\n",
+      "solution_code": "class ProdutoInexistente(Exception):\n    pass\n\n\nclass EstoqueInsuficiente(Exception):\n    pass\n\n\nclass Estoque:\n    def __init__(self):\n        self._itens = {}\n\n    def adicionar(self, nome, quantidade):\n        if quantidade <= 0:\n            raise ValueError(\"quantidade precisa ser positiva\")\n        chave = nome.strip().lower()\n        self._itens[chave] = self._itens.get(chave, 0) + quantidade\n        return self._itens[chave]\n\n    def retirar(self, nome, quantidade):\n        chave = nome.strip().lower()\n        if chave not in self._itens:\n            raise ProdutoInexistente(chave)\n        if quantidade > self._itens[chave]:\n            raise EstoqueInsuficiente(chave)\n        self._itens[chave] -= quantidade\n        if self._itens[chave] == 0:\n            del self._itens[chave]\n        return self._itens.get(chave, 0)\n\n    def relatorio(self):\n        return [f\"{nome}: {qtd}\" for nome, qtd in sorted(self._itens.items())]\n\n\ndef processar(operacoes):\n    estoque = Estoque()\n    erros = []\n    for numero, (tipo, nome, quantidade) in enumerate(operacoes, start=1):\n        produto = nome.strip().lower()\n        try:\n            if tipo == \"entrada\":\n                estoque.adicionar(nome, quantidade)\n            else:\n                estoque.retirar(nome, quantidade)\n        except ProdutoInexistente:\n            erros.append(f\"linha {numero}: {produto} não existe\")\n        except EstoqueInsuficiente:\n            erros.append(f\"linha {numero}: falta {produto}\")\n        except ValueError:\n            erros.append(f\"linha {numero}: quantidade inválida\")\n    return {\"estoque\": estoque.relatorio(), \"erros\": erros}\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 22,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A classe guarda o estado (um dicionário) e cada método mexe nele. As exceções próprias são classes vazias que herdam de `Exception`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Normalize o nome no começo de cada método. Em `retirar`, confira primeiro se o produto existe, depois se há quantidade."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Em `processar`, coloque o `try` dentro do laço: um erro vira uma mensagem na lista e o laço segue para a próxima operação."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Entradas e saída",
+          "expression": "processar([[\"entrada\", \"Caneta\", 10], [\"saida\", \"caneta\", 3], [\"entrada\", \"Caderno\", 2]])",
+          "expected": {
+            "estoque": [
+              "caderno: 2",
+              "caneta: 7"
+            ],
+            "erros": []
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Retirar o que não existe",
+          "expression": "processar([[\"saida\", \"cola\", 1]])",
+          "expected": {
+            "estoque": [],
+            "erros": [
+              "linha 1: cola não existe"
+            ]
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Retirar mais do que tem",
+          "expression": "processar([[\"entrada\", \"cola\", 2], [\"saida\", \"Cola\", 5]])",
+          "expected": {
+            "estoque": [
+              "cola: 2"
+            ],
+            "erros": [
+              "linha 2: falta cola"
+            ]
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Produto zerado sai do relatório",
+          "expression": "processar([[\"entrada\", \"lápis\", 3], [\"saida\", \"Lápis \", 3]])",
+          "expected": {
+            "estoque": [],
+            "erros": []
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Quantidade inválida",
+          "expression": "processar([[\"entrada\", \"giz\", 0], [\"entrada\", \"giz\", -2], [\"entrada\", \"giz\", 1]])",
+          "expected": {
+            "estoque": [
+              "giz: 1"
+            ],
+            "erros": [
+              "linha 1: quantidade inválida",
+              "linha 2: quantidade inválida"
+            ]
+          }
+        },
+        {
+          "id": "t6",
+          "label": "Métodos devolvem a quantidade nova",
+          "expression": "(lambda e: [e.adicionar(\"Régua\", 2), e.adicionar(\"régua \", 3), e.retirar(\"RÉGUA\", 1)])(Estoque())",
+          "expected": [
+            2,
+            5,
+            4
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "classes",
+        "exceções",
+        "dicionários"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

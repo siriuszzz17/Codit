@@ -1,0 +1,785 @@
+{
+  "slug": "javascript-primeiros-programas",
+  "title": "JavaScript: primeiros programas",
+  "description": "Os blocos básicos do JavaScript em situações do dia a dia: textos com template strings, decisões com if e switch, repetições com for e while, arrays, objetos e funções. Fecha com o caixa da cantina, que calcula até as moedas do troco.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "javascript",
+  "estimated_minutes": 106,
+  "order_index": 4,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "jsb-ingresso-cinema",
+      "title": "O ingresso com meia-entrada",
+      "summary": "const, operador || e template strings.",
+      "content_md": "### Desafio\nO cinema do bairro cobra R$ 30, e menores de 18 anos ou pessoas a partir de 60 pagam meia. Complete `ingresso(nome, idade)`.\n\n### Regras\n- Formato: `\"Ingresso de Bia: R$ 15 (meia)\"` ou `\"Ingresso de Caio: R$ 30\"`.\n- Quem tem exatamente 18 paga inteira; quem tem exatamente 60 paga meia.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A luz da bilheteria acende quando o ingresso sai certo.\",\n    \"success\": \"Ingressos vendidos com o preço certo!\",\n    \"fail\": \"Alguém pagou o preço errado.\"\n  },\n  \"blocks\": {\n    \"template\": \"function ingresso(nome, idade) {\\n  {{0}} meia = idade < 18 {{1}} idade >= 60;\\n  const preco = meia {{2}} 15 : 30;\\n  const texto = `Ingresso de ${nome}: R$ ${preco}`;\\n  return meia ? texto + \\\" (meia)\\\" : {{3}};\\n}\\n\",\n    \"chips\": [\n      \"const\",\n      \"||\",\n      \"?\",\n      \"texto\",\n      \"&&\",\n      \"=>\",\n      \"nome\",\n      \"!\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude a idade e veja o ingresso.\",\n    \"expression\": \"ingresso(\\\"Bia\\\", {{idade}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"idade\",\n        \"label\": \"Idade\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 1,\n        \"default\": 15\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function ingresso(nome, idade) {\n  ___ meia = idade < 18 ___ idade >= 60;\n  const preco = meia ___ 15 : 30;\n  const texto = `Ingresso de ${nome}: R$ ${preco}`;\n  return meia ? texto + \" (meia)\" : ___;\n}\n",
+      "solution_code": "function ingresso(nome, idade) {\n  const meia = idade < 18 || idade >= 60;\n  const preco = meia ? 15 : 30;\n  const texto = `Ingresso de ${nome}: R$ ${preco}`;\n  return meia ? texto + \" (meia)\" : texto;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`const` cria uma variável que não muda mais. `a || b` é verdadeiro quando pelo menos um dos dois é verdadeiro."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`condicao ? valorSeVerdadeiro : valorSeFalso` escolhe entre dois valores numa linha."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Na última linha, quem paga inteira recebe só o `texto`, sem o `\" (meia)\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Criança paga meia",
+          "expression": "ingresso(\"Bia\", 15)",
+          "expected": "Ingresso de Bia: R$ 15 (meia)"
+        },
+        {
+          "id": "t2",
+          "label": "Adulto paga inteira",
+          "expression": "ingresso(\"Caio\", 30)",
+          "expected": "Ingresso de Caio: R$ 30"
+        },
+        {
+          "id": "t3",
+          "label": "Exatamente 18",
+          "expression": "ingresso(\"Teo\", 18)",
+          "expected": "Ingresso de Teo: R$ 30"
+        },
+        {
+          "id": "t4",
+          "label": "Exatamente 60",
+          "expression": "ingresso(\"Vó Lia\", 60)",
+          "expected": "Ingresso de Vó Lia: R$ 15 (meia)"
+        }
+      ],
+      "concepts": [
+        "variáveis",
+        "operadores lógicos",
+        "template strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsb-conceito-nota",
+      "title": "Da nota ao conceito",
+      "summary": "if, else if e else na ordem certa.",
+      "content_md": "### Desafio\nA escola troca as notas por conceitos no boletim. Complete `conceito(nota)`.\n\n### Regras\n- 9 ou mais: `\"A\"`. 7 ou mais: `\"B\"`. 5 ou mais: `\"C\"`. Abaixo de 5: `\"D\"`.\n- Os limites contam para o conceito de cima: 7 é `\"B\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Cada conceito acende uma cor do semáforo.\",\n    \"success\": \"Boletim convertido sem erro!\",\n    \"fail\": \"Uma nota virou o conceito errado.\"\n  },\n  \"blocks\": {\n    \"template\": \"function conceito(nota) {\\n  if (nota {{0}} 9) {\\n    return \\\"A\\\";\\n  } {{1}} (nota >= 7) {\\n    return \\\"B\\\";\\n  } else if (nota >= 5) {\\n    return \\\"C\\\";\\n  } {{2}} {\\n    return {{3}};\\n  }\\n}\\n\",\n    \"chips\": [\n      \">=\",\n      \"else if\",\n      \"else\",\n      \"\\\"D\\\"\",\n      \">\",\n      \"if\",\n      \"\\\"A\\\"\",\n      \"<=\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Arraste a nota.\",\n    \"expression\": \"conceito({{nota}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"nota\",\n        \"label\": \"Nota\",\n        \"min\": 0,\n        \"max\": 10,\n        \"step\": 0.1,\n        \"default\": 7\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function conceito(nota) {\n  if (nota ___ 9) {\n    return \"A\";\n  } ___ (nota >= 7) {\n    return \"B\";\n  } else if (nota >= 5) {\n    return \"C\";\n  } ___ {\n    return ___;\n  }\n}\n",
+      "solution_code": "function conceito(nota) {\n  if (nota >= 9) {\n    return \"A\";\n  } else if (nota >= 7) {\n    return \"B\";\n  } else if (nota >= 5) {\n    return \"C\";\n  } else {\n    return \"D\";\n  }\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `if` testa as condições de cima para baixo e para na primeira verdadeira. Por isso a maior nota vem primeiro."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`>=` inclui o próprio limite: `9 >= 9` é verdadeiro. Cada teste seguinte é um `else if`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O último caso, que pega todo o resto, é um `else` sem condição, devolvendo `\"D\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Nota 9",
+          "expression": "conceito(9)",
+          "expected": "A"
+        },
+        {
+          "id": "t2",
+          "label": "Nota 10",
+          "expression": "conceito(10)",
+          "expected": "A"
+        },
+        {
+          "id": "t3",
+          "label": "Quase A",
+          "expression": "conceito(8.9)",
+          "expected": "B"
+        },
+        {
+          "id": "t4",
+          "label": "Limite do B",
+          "expression": "conceito(7)",
+          "expected": "B"
+        },
+        {
+          "id": "t5",
+          "label": "Limite do C",
+          "expression": "conceito(5)",
+          "expected": "C"
+        },
+        {
+          "id": "t6",
+          "label": "Abaixo de 5",
+          "expression": "conceito(4.9)",
+          "expected": "D"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "operadores de comparação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsb-cardapio-semana",
+      "title": "O cardápio da semana",
+      "summary": "switch com casos agrupados e default.",
+      "content_md": "### Desafio\nO restaurante tem um prato por dia. Ordene as linhas de `cardapioDoDia(dia)` usando `switch`.\n\n### Regras\n- Segunda e quarta: `\"Feijoada\"`. Terça: `\"Macarronada\"`. Sexta: `\"Peixe\"`. Nos outros dias: `\"Cozinha fechada\"`.\n- O dia pode vir em maiúsculas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"A cozinha prepara o prato do dia.\",\n    \"success\": \"Cardápio da semana certinho!\",\n    \"fail\": \"Saiu feijoada na sexta.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"function cardapioDoDia(dia) {\",\n      \"  switch (dia.toLowerCase()) {\",\n      \"    case \\\"segunda\\\":\",\n      \"    case \\\"quarta\\\":\",\n      \"      return \\\"Feijoada\\\";\",\n      \"    case \\\"terça\\\":\",\n      \"      return \\\"Macarronada\\\";\",\n      \"    case \\\"sexta\\\":\",\n      \"      return \\\"Peixe\\\";\",\n      \"    default:\",\n      \"      return \\\"Cozinha fechada\\\";\",\n      \"  }\",\n      \"}\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha o dia.\",\n    \"expression\": \"cardapioDoDia({{dia}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"dia\",\n        \"label\": \"Dia\",\n        \"options\": [\n          {\n            \"label\": \"Segunda\",\n            \"value\": \"segunda\"\n          },\n          {\n            \"label\": \"Terça\",\n            \"value\": \"terça\"\n          },\n          {\n            \"label\": \"Quarta\",\n            \"value\": \"QUARTA\"\n          },\n          {\n            \"label\": \"Sexta\",\n            \"value\": \"sexta\"\n          },\n          {\n            \"label\": \"Domingo\",\n            \"value\": \"domingo\"\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "  }\n    case \"segunda\":\n    case \"terça\":\n      return \"Macarronada\";\n  switch (dia.toLowerCase()) {\n      return \"Peixe\";\n    default:\nfunction cardapioDoDia(dia) {\n      return \"Feijoada\";\n      return \"Cozinha fechada\";\n    case \"sexta\":\n    case \"quarta\":\n}\n",
+      "solution_code": "function cardapioDoDia(dia) {\n  switch (dia.toLowerCase()) {\n    case \"segunda\":\n    case \"quarta\":\n      return \"Feijoada\";\n    case \"terça\":\n      return \"Macarronada\";\n    case \"sexta\":\n      return \"Peixe\";\n    default:\n      return \"Cozinha fechada\";\n  }\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `switch` compara o valor com cada `case`. Um `return` dentro do caso já sai da função."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Dois `case` seguidos sem nada entre eles levam ao mesmo código: é assim que segunda e quarta dividem a feijoada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O `default` pega qualquer dia que não teve `case`. As chaves de fechamento são do `switch` e da função, nessa ordem."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Segunda",
+          "expression": "cardapioDoDia(\"segunda\")",
+          "expected": "Feijoada"
+        },
+        {
+          "id": "t2",
+          "label": "Quarta em maiúsculas",
+          "expression": "cardapioDoDia(\"QUARTA\")",
+          "expected": "Feijoada"
+        },
+        {
+          "id": "t3",
+          "label": "Terça",
+          "expression": "cardapioDoDia(\"terça\")",
+          "expected": "Macarronada"
+        },
+        {
+          "id": "t4",
+          "label": "Sexta",
+          "expression": "cardapioDoDia(\"Sexta\")",
+          "expected": "Peixe"
+        },
+        {
+          "id": "t5",
+          "label": "Domingo",
+          "expression": "cardapioDoDia(\"domingo\")",
+          "expected": "Cozinha fechada"
+        }
+      ],
+      "concepts": [
+        "switch",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsb-tabuada",
+      "title": "A tabuada que se escreve sozinha",
+      "summary": "Um laço for que monta um array de textos.",
+      "content_md": "### Desafio\nMonte a função `tabuada(numero, ate)` que devolve as linhas da tabuada, como `\"3 x 1 = 3\"`.\n\n### Regras\n- Começa no 1 e vai até `ate`, incluindo ele.\n- Sem `ate`, a tabuada vai até 10.\n- `ate` menor que 1 devolve um array vazio.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô recita a tabuada.\",\n    \"success\": \"Tabuada completa!\",\n    \"fail\": \"O robô pulou uma linha.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha o número e até onde vai.\",\n    \"expression\": \"tabuada({{numero}}, {{ate}}).join(\\\" | \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"numero\",\n        \"label\": \"Número\",\n        \"min\": -10,\n        \"max\": 20,\n        \"step\": 1,\n        \"default\": 7\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"ate\",\n        \"label\": \"Até\",\n        \"min\": 0,\n        \"max\": 12,\n        \"step\": 1,\n        \"default\": 5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function tabuada(numero, ate) {\n  return [];\n}\n",
+      "solution_code": "function tabuada(numero, ate = 10) {\n  const linhas = [];\n  for (let i = 1; i <= ate; i++) {\n    linhas.push(`${numero} x ${i} = ${numero * i}`);\n  }\n  return linhas;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `for (let i = 1; i <= ate; i++)` repete com `i` valendo 1, 2, 3... até `ate`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Comece com um array vazio e use `push` para adicionar cada linha no fim."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para o valor padrão, escreva `ate = 10` direto nos parâmetros: `function tabuada(numero, ate = 10)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Tabuada do 3 até 3",
+          "expression": "tabuada(3, 3)",
+          "expected": [
+            "3 x 1 = 3",
+            "3 x 2 = 6",
+            "3 x 3 = 9"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Vai até 10 sem o segundo número",
+          "expression": "[tabuada(7).length, tabuada(7)[9]]",
+          "expected": [
+            10,
+            "7 x 10 = 70"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Número negativo",
+          "expression": "tabuada(-2, 2)",
+          "expected": [
+            "-2 x 1 = -2",
+            "-2 x 2 = -4"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Até zero",
+          "expression": "tabuada(5, 0)",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "laço for",
+        "arrays",
+        "parâmetros padrão"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsb-poupanca-meta",
+      "title": "Quantos meses até a bicicleta?",
+      "summary": "while para repetir até alcançar uma meta.",
+      "content_md": "### Desafio\nA Duda guarda o mesmo valor todo mês e a poupança rende 0,5% ao mês. Escreva `mesesAteMeta(meta, deposito)`, que diz quantos meses faltam e com quanto ela vai ficar.\n\n### Regras\n- Todo mês: o saldo rende 0,5% e depois entra o depósito. Arredonde o saldo para centavos ao fim de cada mês.\n- Devolva `{ meses, saldo }` do primeiro mês em que o saldo chega na meta.\n- Meta 0 ou menor: `{ meses: 0, saldo: 0 }`. Depósito 0 ou menor (com meta positiva): `null`, porque nunca chega.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A planta cresce a cada mês de economia.\",\n    \"success\": \"Meta alcançada!\",\n    \"fail\": \"A conta dos meses não bateu.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A bicicleta custa R$ 1.000. Quanto a Duda guarda por mês?\",\n    \"expression\": \"(r => r ? r.meses + ' meses, saldo R$ ' + r.saldo.toFixed(2) : 'nunca')(mesesAteMeta(1000, {{deposito}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"deposito\",\n        \"label\": \"Depósito mensal\",\n        \"min\": 0,\n        \"max\": 500,\n        \"step\": 25,\n        \"default\": 100\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function mesesAteMeta(meta, deposito) {\n  return { meses: 0, saldo: 0 };\n}\n",
+      "solution_code": "function mesesAteMeta(meta, deposito) {\n  if (meta <= 0) return { meses: 0, saldo: 0 };\n  if (deposito <= 0) return null;\n  let saldo = 0;\n  let meses = 0;\n  while (saldo < meta) {\n    saldo = Math.round((saldo * 1.005 + deposito) * 100) / 100;\n    meses += 1;\n  }\n  return { meses, saldo };\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `while (condição)` repete enquanto a condição for verdadeira. Aqui: enquanto o saldo for menor que a meta."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Render 0,5% é multiplicar por `1.005`. Para arredondar em centavos: `Math.round(valor * 100) / 100`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Antes do laço, trate os dois casos especiais com `return`. Sem isso, um depósito 0 faria o `while` rodar para sempre."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Meta de mil",
+          "expression": "mesesAteMeta(1000, 100)",
+          "expected": {
+            "meses": 10,
+            "saldo": 1022.81
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Chega no primeiro mês",
+          "expression": "mesesAteMeta(500, 500)",
+          "expected": {
+            "meses": 1,
+            "saldo": 500
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Um real a mais",
+          "expression": "mesesAteMeta(501, 500)",
+          "expected": {
+            "meses": 2,
+            "saldo": 1002.5
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Um ano",
+          "expression": "mesesAteMeta(3000, 250)",
+          "expected": {
+            "meses": 12,
+            "saldo": 3083.9
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Meta zero",
+          "expression": "mesesAteMeta(0, 100)",
+          "expected": {
+            "meses": 0,
+            "saldo": 0
+          }
+        },
+        {
+          "id": "t6",
+          "label": "Sem depósito",
+          "expression": "mesesAteMeta(100, 0)",
+          "expected": null
+        }
+      ],
+      "concepts": [
+        "while",
+        "arredondamento",
+        "objetos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsb-fila-lanche",
+      "title": "A fila do lanche",
+      "summary": "Copie um array, separe prioridades e atenda sem mexer no original.",
+      "content_md": "### Desafio\nNa fila da cantina, quem tem prioridade aparece com `*` antes do nome. Escreva `atender(fila, quantos)`, que diz quem vai ser atendido agora e quem continua esperando.\n\n### Regras\n- Prioridades são atendidas primeiro, na ordem em que estão na fila. Depois, os outros, também na ordem.\n- O `*` não aparece nos nomes devolvidos.\n- Devolva `{ atendidos: [...], esperando: [...] }`, os dois na ordem de atendimento.\n- O array `fila` original não pode mudar.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"A esteira da cantina anda na ordem certa.\",\n    \"success\": \"Fila andando sem confusão!\",\n    \"fail\": \"Alguém furou a fila.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A fila é: Bia, *Vó Lia, Caio, *Rui. Quantos o caixa atende agora?\",\n    \"expression\": \"(r => \\\"atendidos: \\\" + r.atendidos.join(\\\", \\\") + \\\" | esperando: \\\" + (r.esperando.join(\\\", \\\") || \\\"ninguém\\\"))(atender([\\\"Bia\\\", \\\"*Vó Lia\\\", \\\"Caio\\\", \\\"*Rui\\\"], {{quantos}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"quantos\",\n        \"label\": \"Atender quantos\",\n        \"min\": 0,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function atender(fila, quantos) {\n  return { atendidos: [], esperando: [] };\n}\n",
+      "solution_code": "function atender(fila, quantos) {\n  const prioridade = [];\n  const comum = [];\n  for (const pessoa of fila) {\n    if (pessoa.startsWith(\"*\")) {\n      prioridade.push(pessoa.slice(1));\n    } else {\n      comum.push(pessoa);\n    }\n  }\n  const ordem = [...prioridade, ...comum];\n  return { atendidos: ordem.slice(0, quantos), esperando: ordem.slice(quantos) };\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Percorra a fila com `for (const pessoa of fila)` e separe em dois arrays novos com `push`: assim a fila original não muda."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`pessoa.startsWith(\"*\")` diz se é prioridade, e `pessoa.slice(1)` devolve o nome sem o primeiro caractere."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Junte com `[...prioridade, ...comum]` e corte com `slice(0, quantos)` e `slice(quantos)`. O `slice` não altera o array."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Prioridades primeiro",
+          "expression": "atender([\"Bia\", \"*Vó Lia\", \"Caio\", \"*Rui\"], 3)",
+          "expected": {
+            "atendidos": [
+              "Vó Lia",
+              "Rui",
+              "Bia"
+            ],
+            "esperando": [
+              "Caio"
+            ]
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Sem prioridades",
+          "expression": "atender([\"Ana\", \"Teo\"], 1)",
+          "expected": {
+            "atendidos": [
+              "Ana"
+            ],
+            "esperando": [
+              "Teo"
+            ]
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Atende mais do que tem",
+          "expression": "atender([\"*Eva\"], 5)",
+          "expected": {
+            "atendidos": [
+              "Eva"
+            ],
+            "esperando": []
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Atende ninguém",
+          "expression": "atender([\"Ana\", \"*Rui\"], 0)",
+          "expected": {
+            "atendidos": [],
+            "esperando": [
+              "Rui",
+              "Ana"
+            ]
+          }
+        },
+        {
+          "id": "t5",
+          "label": "A fila original não muda",
+          "expression": "(() => { const f = [\"Caio\", \"*Bia\", \"Ana\"]; atender(f, 2); return f; })()",
+          "expected": [
+            "Caio",
+            "*Bia",
+            "Ana"
+          ]
+        }
+      ],
+      "concepts": [
+        "arrays",
+        "for...of",
+        "spread",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsb-ficha-pet",
+      "title": "A ficha do pet",
+      "summary": "Objetos com propriedades opcionais e o operador ??.",
+      "content_md": "### Desafio\nO pet shop guarda os animais como objetos, mas nem toda ficha está completa. Escreva `descreverPet(pet)`.\n\n### Regras\n- Formato: `\"Thor (cachorro, 3 anos), sem raça definida.\"`.\n- Idade 1: `\"1 ano\"`. Idade 0: `\"menos de 1 ano\"`.\n- Com `raca`: `\"da raça Poodle\"`; sem `raca`: `\"sem raça definida\"`.\n- Com `vacinado: true`, acrescente `\" Vacinas em dia.\"`; com `false`, `\" Precisa vacinar.\"`. Sem o campo, nada.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"Cada ficha certinha é um pet bem cuidado.\",\n    \"success\": \"Fichas do pet shop completas!\",\n    \"fail\": \"A ficha de um pet saiu errada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Monte a ficha do Thor.\",\n    \"expression\": \"descreverPet({ nome: \\\"Thor\\\", especie: \\\"cachorro\\\", idade: {{idade}}, raca: {{raca}}, vacinado: {{vacinado}} })\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"idade\",\n        \"label\": \"Idade\",\n        \"min\": 0,\n        \"max\": 20,\n        \"step\": 1,\n        \"default\": 3\n      },\n      {\n        \"type\": \"text\",\n        \"id\": \"raca\",\n        \"label\": \"Raça (vazio = sem)\",\n        \"default\": \"\"\n      },\n      {\n        \"type\": \"toggle\",\n        \"id\": \"vacinado\",\n        \"label\": \"Vacinado\",\n        \"default\": true\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function descreverPet(pet) {\n  return \"\";\n}\n",
+      "solution_code": "function descreverPet(pet) {\n  let idade;\n  if (pet.idade === 0) {\n    idade = \"menos de 1 ano\";\n  } else if (pet.idade === 1) {\n    idade = \"1 ano\";\n  } else {\n    idade = `${pet.idade} anos`;\n  }\n  const raca = pet.raca ? `da raça ${pet.raca}` : \"sem raça definida\";\n  let texto = `${pet.nome} (${pet.especie}, ${idade}), ${raca}.`;\n  if (pet.vacinado === true) texto += \" Vacinas em dia.\";\n  if (pet.vacinado === false) texto += \" Precisa vacinar.\";\n  return texto;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Acesse as propriedades com `pet.nome`. Uma propriedade que não existe vale `undefined`, que conta como falso num `if`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Monte a idade antes, com `if`/`else if`/`else`, e a raça com o operador `? :`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para a vacina, compare com `=== true` e `=== false`: assim o campo ausente (`undefined`) não entra em nenhum dos dois."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Ficha básica",
+          "expression": "descreverPet({ nome: \"Thor\", especie: \"cachorro\", idade: 3 })",
+          "expected": "Thor (cachorro, 3 anos), sem raça definida."
+        },
+        {
+          "id": "t2",
+          "label": "Com raça e vacina",
+          "expression": "descreverPet({ nome: \"Mel\", especie: \"cachorro\", idade: 1, raca: \"Poodle\", vacinado: true })",
+          "expected": "Mel (cachorro, 1 ano), da raça Poodle. Vacinas em dia."
+        },
+        {
+          "id": "t3",
+          "label": "Filhote sem vacina",
+          "expression": "descreverPet({ nome: \"Nina\", especie: \"gato\", idade: 0, vacinado: false })",
+          "expected": "Nina (gato, menos de 1 ano), sem raça definida. Precisa vacinar."
+        },
+        {
+          "id": "t4",
+          "label": "Raça vazia",
+          "expression": "descreverPet({ nome: \"Bob\", especie: \"coelho\", idade: 2, raca: \"\" })",
+          "expected": "Bob (coelho, 2 anos), sem raça definida."
+        }
+      ],
+      "concepts": [
+        "objetos",
+        "condicionais",
+        "template strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsb-cupom-frete",
+      "title": "Desconto antes do frete",
+      "summary": "A ordem das instruções muda o resultado.",
+      "content_md": "### Desafio\nNa loja virtual, o cupom `\"METADE\"` corta o preço pela metade e compras abaixo de R$ 100 pagam R$ 15 de frete. O frete é calculado **depois** do desconto. Ordene as linhas de `precoFinal(preco, cupom)`.\n\n### Regras\n- O resultado é arredondado em centavos.\n- Qualquer outro cupom (ou nenhum) não dá desconto.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa aplica o cupom e depois o frete.\",\n    \"success\": \"Preço final certo!\",\n    \"fail\": \"O frete foi cobrado antes do desconto.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"function precoFinal(preco, cupom) {\",\n      \"  let valor = preco;\",\n      \"  if (cupom === \\\"METADE\\\") {\",\n      \"    valor = valor / 2;\",\n      \"  }\",\n      \"  if (valor < 100) {\",\n      \"    valor = valor + 15;\",\n      \"  }\",\n      \"  return Math.round(valor * 100) / 100;\",\n      \"}\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude o preço e o cupom.\",\n    \"expression\": \"precoFinal({{preco}}, {{cupom}})\",\n    \"output\": \"number\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"preco\",\n        \"label\": \"Preço\",\n        \"min\": 0,\n        \"max\": 300,\n        \"step\": 10,\n        \"default\": 150\n      },\n      {\n        \"type\": \"select\",\n        \"id\": \"cupom\",\n        \"label\": \"Cupom\",\n        \"options\": [\n          {\n            \"label\": \"METADE\",\n            \"value\": \"METADE\"\n          },\n          {\n            \"label\": \"Nenhum\",\n            \"value\": \"\"\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function precoFinal(preco, cupom) {\n  }\n  }\n    valor = valor / 2;\n    valor = valor + 15;\n}\n  let valor = preco;\n  return Math.round(valor * 100) / 100;\n  if (cupom === \"METADE\") {\n  if (valor < 100) {\n",
+      "solution_code": "function precoFinal(preco, cupom) {\n  let valor = preco;\n  if (cupom === \"METADE\") {\n    valor = valor / 2;\n  }\n  if (valor < 100) {\n    valor = valor + 15;\n  }\n  return Math.round(valor * 100) / 100;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O código roda de cima para baixo, e cada linha usa o `valor` como ele está naquele momento."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O frete depende do valor **com** desconto, então o `if` do cupom vem antes do `if` do frete."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Comece criando `let valor = preco`; termine com o `return` arredondado."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Desconto faz cair abaixo de 100",
+          "expression": "precoFinal(150, \"METADE\")",
+          "expected": 90
+        },
+        {
+          "id": "t2",
+          "label": "Sem cupom, com frete",
+          "expression": "precoFinal(80, \"\")",
+          "expected": 95
+        },
+        {
+          "id": "t3",
+          "label": "Desconto e sem frete",
+          "expression": "precoFinal(250, \"METADE\")",
+          "expected": 125
+        },
+        {
+          "id": "t4",
+          "label": "Centavos",
+          "expression": "precoFinal(99.99, null)",
+          "expected": 114.99
+        }
+      ],
+      "concepts": [
+        "sequência",
+        "condicionais",
+        "variáveis"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsb-gerar-usuario",
+      "title": "O usuário da escola",
+      "summary": "Métodos de string: split, at, normalize e replace.",
+      "content_md": "### Desafio\nCada aluno ganha um usuário: a primeira letra do primeiro nome, o último sobrenome e os dois últimos dígitos do ano de entrada. `\"Bia Souza\"` em 2026 vira `\"bsouza26\"`. Escreva `gerarUsuario(nome, ano)`.\n\n### Regras\n- Tudo em minúsculas, sem acentos e só com letras de `a` a `z` (apóstrofos e hífens somem).\n- Espaços sobrando não atrapalham.\n- Nome com uma palavra só: a primeira letra mais o próprio nome (`\"Xuxa\"` vira `\"xxuxa26\"`).\n\n### Tirando os acentos\n`texto.normalize(\"NFD\")` separa cada letra do seu acento (`\"á\"` vira `\"a\"` mais um acento solto). Depois, `replace(/[\\u0300-\\u036f]/g, \"\")` apaga os acentos soltos.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O usuário certo abre o armário do aluno.\",\n    \"success\": \"Usuários criados para a turma toda!\",\n    \"fail\": \"O usuário não abriu o armário.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite o nome e o ano.\",\n    \"expression\": \"gerarUsuario({{nome}}, {{ano}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nome\",\n        \"label\": \"Nome\",\n        \"default\": \"Caio D'Ávila\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"ano\",\n        \"label\": \"Ano\",\n        \"min\": 2000,\n        \"max\": 2099,\n        \"step\": 1,\n        \"default\": 2026\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function gerarUsuario(nome, ano) {\n  return \"\";\n}\n",
+      "solution_code": "function limpar(texto) {\n  return texto.normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase().replace(/[^a-z]/g, \"\");\n}\n\nfunction gerarUsuario(nome, ano) {\n  const partes = nome.trim().split(/\\s+/);\n  const primeira = limpar(partes[0])[0];\n  const ultimo = limpar(partes.at(-1));\n  return primeira + ultimo + String(ano).slice(-2);\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`nome.trim().split(/\\s+/)` separa por um ou mais espaços. `partes.at(-1)` é o último item do array."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Escreva uma função `limpar(texto)` que tira acentos, põe em minúsculas e apaga tudo que não é de `a` a `z` com `replace(/[^a-z]/g, \"\")`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Os dois últimos dígitos do ano: `String(ano).slice(-2)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Nome comum",
+          "expression": "gerarUsuario(\"Bia Souza\", 2026)",
+          "expected": "bsouza26"
+        },
+        {
+          "id": "t2",
+          "label": "Vários sobrenomes",
+          "expression": "gerarUsuario(\"Ana Clara de Lima\", 2025)",
+          "expected": "alima25"
+        },
+        {
+          "id": "t3",
+          "label": "Acentos e apóstrofo",
+          "expression": "gerarUsuario(\"Élio D'Ávila\", 2030)",
+          "expected": "edavila30"
+        },
+        {
+          "id": "t4",
+          "label": "Espaços e hífen",
+          "expression": "gerarUsuario(\"  joão   Silva-Neto \", 2009)",
+          "expected": "jsilvaneto09"
+        },
+        {
+          "id": "t5",
+          "label": "Uma palavra só",
+          "expression": "gerarUsuario(\"Xuxa\", 2026)",
+          "expected": "xxuxa26"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "expressões regulares",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsb-capsula-cantina",
+      "title": "Projeto: o caixa da cantina",
+      "summary": "Some em centavos, valide o pedido e calcule as moedas do troco.",
+      "content_md": "### Desafio\nMonte o caixa da cantina: `fecharCompra(itens, pago)` recebe os nomes dos itens e quanto o aluno entregou, e devolve o total, o troco e quais notas e moedas dar.\n\n### Regras\n- Os preços estão em `CARDAPIO`. O nome do item pode vir com maiúsculas e espaços nas pontas. Item fora do cardápio: `{ erro: \"Item desconhecido: pizza\" }`, com o nome como veio, sem os espaços.\n- Dinheiro insuficiente: `{ erro: \"Faltam R$ 2,50\" }`.\n- Senão: `{ total: \"R$ 15,75\", troco: \"R$ 4,25\", partes: [\"2x R$ 2,00\", \"1x R$ 0,25\"] }`.\n- Use as notas e moedas `20, 10, 5, 2, 1, 0.50, 0.25, 0.10, 0.05`, sempre a maior possível. Troco zero: `partes` vazio.\n- Faça as contas em centavos para não cair nos erros de `0.1 + 0.2`.\n\n### Por que centavos?\nO computador guarda `0.1` de um jeito aproximado, e `0.1 + 0.2` dá `0.30000000000000004`. Com números inteiros de centavos (`10 + 20 = 30`), a conta é sempre exata.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A gaveta do caixa abre com o troco certo.\",\n    \"success\": \"Caixa fechado sem faltar um centavo!\",\n    \"fail\": \"O troco não bateu.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Dois pães de queijo e um suco. Quanto o aluno entregou?\",\n    \"expression\": \"JSON.stringify(fecharCompra([\\\"pão de queijo\\\", \\\"Pão de Queijo\\\", \\\"suco\\\"], {{pago}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"pago\",\n        \"label\": \"Valor entregue\",\n        \"min\": 0,\n        \"max\": 50,\n        \"step\": 0.5,\n        \"default\": 20\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "const CARDAPIO = { \"pão de queijo\": 4.5, suco: 6, bolo: 5.25, \"água\": 3 };\n\nfunction fecharCompra(itens, pago) {\n  return {};\n}\n",
+      "solution_code": "const CARDAPIO = { \"pão de queijo\": 4.5, suco: 6, bolo: 5.25, \"água\": 3 };\n\nconst VALORES = [2000, 1000, 500, 200, 100, 50, 25, 10, 5];\n\nfunction reais(centavos) {\n  const inteiro = Math.floor(centavos / 100);\n  const resto = String(centavos % 100).padStart(2, \"0\");\n  return `R$ ${inteiro},${resto}`;\n}\n\nfunction fecharCompra(itens, pago) {\n  let total = 0;\n  for (const item of itens) {\n    const nome = item.trim();\n    const preco = CARDAPIO[nome.toLowerCase()];\n    if (preco === undefined) return { erro: `Item desconhecido: ${nome}` };\n    total += Math.round(preco * 100);\n  }\n  const entregue = Math.round(pago * 100);\n  if (entregue < total) return { erro: `Faltam ${reais(total - entregue)}` };\n  let troco = entregue - total;\n  const partes = [];\n  for (const valor of VALORES) {\n    const quantidade = Math.floor(troco / valor);\n    if (quantidade > 0) {\n      partes.push(`${quantidade}x ${reais(valor)}`);\n      troco -= quantidade * valor;\n    }\n  }\n  return { total: reais(total), troco: reais(entregue - total), partes };\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 24,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Converta cada preço e o valor pago para centavos com `Math.round(valor * 100)`. Daí em diante, só números inteiros."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`CARDAPIO[nome.toLowerCase()]` dá `undefined` quando o item não existe: devolva o erro na hora, com `return`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para o troco, percorra os valores do maior para o menor: `Math.floor(troco / valor)` diz quantas, e o que sobra continua para o próximo. Formate com `padStart(2, \"0\")` nos centavos."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Compra com troco",
+          "expression": "fecharCompra([\"pão de queijo\", \"pão de queijo\", \"suco\"], 20)",
+          "expected": {
+            "total": "R$ 15,00",
+            "troco": "R$ 5,00",
+            "partes": [
+              "1x R$ 5,00"
+            ]
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Troco com moedas",
+          "expression": "fecharCompra([\"bolo\", \"Água \", \" SUCO\", \"bolo\"], 25)",
+          "expected": {
+            "total": "R$ 19,50",
+            "troco": "R$ 5,50",
+            "partes": [
+              "1x R$ 5,00",
+              "1x R$ 0,50"
+            ]
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Várias moedas",
+          "expression": "fecharCompra([\"bolo\"], 10)",
+          "expected": {
+            "total": "R$ 5,25",
+            "troco": "R$ 4,75",
+            "partes": [
+              "2x R$ 2,00",
+              "1x R$ 0,50",
+              "1x R$ 0,25"
+            ]
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Troco zero",
+          "expression": "fecharCompra([\"suco\"], 6)",
+          "expected": {
+            "total": "R$ 6,00",
+            "troco": "R$ 0,00",
+            "partes": []
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Falta dinheiro",
+          "expression": "fecharCompra([\"bolo\", \"suco\"], 8.75)",
+          "expected": {
+            "erro": "Faltam R$ 2,50"
+          }
+        },
+        {
+          "id": "t6",
+          "label": "Item desconhecido",
+          "expression": "fecharCompra([\"suco\", \" Pizza \"], 50)",
+          "expected": {
+            "erro": "Item desconhecido: Pizza"
+          }
+        },
+        {
+          "id": "t7",
+          "label": "Centavos que enganam",
+          "expression": "fecharCompra([\"água\", \"água\", \"água\"], 9.1)",
+          "expected": {
+            "total": "R$ 9,00",
+            "troco": "R$ 0,10",
+            "partes": [
+              "1x R$ 0,10"
+            ]
+          }
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "objetos",
+        "laços",
+        "dinheiro em centavos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

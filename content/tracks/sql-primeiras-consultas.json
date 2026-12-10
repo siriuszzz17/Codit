@@ -1,0 +1,840 @@
+{
+  "slug": "sql-primeiras-consultas",
+  "title": "SQL: primeiras consultas",
+  "description": "Perguntas para o banco de dados, uma ideia por vez: escolher colunas, filtrar com AND e OR, ordenar e paginar, buscar com LIKE, lidar com NULL, calcular colunas, classificar com CASE, agrupar e tirar repetidos. Fecha com o relatório do mês da cantina.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "sql",
+  "estimated_minutes": 91,
+  "order_index": 33,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "sqb-select-cardapio",
+      "title": "O cardápio da cantina",
+      "summary": "SELECT, FROM, AS e ORDER BY: a consulta mais básica.",
+      "content_md": "### Desafio\nA tabela `cantina_lab (id, nome, preco, categoria)` guarda o cardápio. Complete a consulta que mostra só o nome e o preço (com a coluna chamada `valor`), em ordem alfabética.\n\n### Regras\n- Duas colunas: `nome` e `valor`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"O cardápio aparece no quadro da cantina.\",\n    \"success\": \"Cardápio na tela!\",\n    \"fail\": \"O cardápio saiu bagunçado.\"\n  },\n  \"blocks\": {\n    \"template\": \"{{0}} nome, preco {{1}} valor\\n{{2}} cantina_lab\\n{{3}} BY nome;\\n\",\n    \"chips\": [\n      \"SELECT\",\n      \"AS\",\n      \"FROM\",\n      \"ORDER\",\n      \"WHERE\",\n      \"GROUP\",\n      \"INTO\",\n      \"IS\"\n    ]\n  }\n}\n```",
+      "starter_code": "___ nome, preco ___ valor\n___ cantina_lab\n___ BY nome;\n",
+      "solution_code": "SELECT nome, preco AS valor\nFROM cantina_lab\nORDER BY nome;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 5,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Toda consulta começa com `SELECT` (quais colunas) e `FROM` (de qual tabela)."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`AS` dá outro nome para a coluna no resultado."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`ORDER BY` ordena; sem `DESC`, a ordem é crescente (alfabética, para textos)."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cardápio em ordem",
+          "expression": "CREATE TABLE cantina_lab (id INTEGER, nome TEXT, preco REAL, categoria TEXT); INSERT INTO cantina_lab VALUES (1, 'Suco', 6, 'bebida'), (2, 'Coxinha', 5.5, 'salgado'), (3, 'Bolo', 4, 'doce');",
+          "expected": [
+            [
+              "Bolo",
+              "4"
+            ],
+            [
+              "Coxinha",
+              "5.5"
+            ],
+            [
+              "Suco",
+              "6"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Outro cardápio",
+          "expression": "CREATE TABLE cantina_lab (id INTEGER, nome TEXT, preco REAL, categoria TEXT); INSERT INTO cantina_lab VALUES (1, 'Pastel', 7, 'salgado'), (2, 'Empada', 5, 'salgado');",
+          "expected": [
+            [
+              "Empada",
+              "5"
+            ],
+            [
+              "Pastel",
+              "7"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Um item só",
+          "expression": "CREATE TABLE cantina_lab (id INTEGER, nome TEXT, preco REAL, categoria TEXT); INSERT INTO cantina_lab VALUES (1, 'Pão', 2, 'salgado');",
+          "expected": [
+            [
+              "Pão",
+              "2"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "SELECT",
+        "ORDER BY",
+        "alias"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqb-livros-and-or",
+      "title": "Que livro dá para pegar?",
+      "summary": "WHERE com AND, OR e parênteses.",
+      "content_md": "### Desafio\nA biblioteca quer listar os livros **disponíveis** que são de 2000 em diante **ou** do Machado de Assis. Use `livros_lab (titulo, autor, ano, disponivel)`, em que `disponivel` é 1 ou 0.\n\n### Regras\n- Colunas: `titulo` e `ano`. Ordem: título.\n- Os parênteses decidem o que é avaliado primeiro, como na matemática.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô bibliotecário separa os livros da lista.\",\n    \"success\": \"Lista de empréstimo pronta!\",\n    \"fail\": \"Entrou um livro emprestado na lista.\"\n  },\n  \"blocks\": {\n    \"template\": \"SELECT titulo, ano\\nFROM livros_lab\\nWHERE disponivel = 1 {{0}} (ano {{1}} 2000 {{2}} autor {{3}} 'Machado de Assis')\\nORDER BY titulo;\\n\",\n    \"chips\": [\n      \"AND\",\n      \">=\",\n      \"OR\",\n      \"=\",\n      \">\",\n      \"NOT\",\n      \"LIKE\",\n      \"IN\"\n    ]\n  }\n}\n```",
+      "starter_code": "SELECT titulo, ano\nFROM livros_lab\nWHERE disponivel = 1 ___ (ano ___ 2000 ___ autor ___ 'Machado de Assis')\nORDER BY titulo;\n",
+      "solution_code": "SELECT titulo, ano\nFROM livros_lab\nWHERE disponivel = 1 AND (ano >= 2000 OR autor = 'Machado de Assis')\nORDER BY titulo;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`AND` exige as duas condições; `OR` aceita qualquer uma das duas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "\"2000 em diante\" inclui o próprio 2000: `>=`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Fora dos parênteses, o livro precisa estar disponível **e** atender a condição de dentro."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Machado ou recente",
+          "expression": "CREATE TABLE livros_lab (titulo TEXT, autor TEXT, ano INTEGER, disponivel INTEGER); INSERT INTO livros_lab VALUES ('Dom Casmurro', 'Machado de Assis', 1899, 1), ('Torto Arado', 'Itamar Vieira Junior', 2019, 1), ('O Cortiço', 'Aluísio Azevedo', 1890, 1), ('Quarto de Despejo', 'Carolina Maria de Jesus', 1960, 1);",
+          "expected": [
+            [
+              "Dom Casmurro",
+              "1899"
+            ],
+            [
+              "Torto Arado",
+              "2019"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Indisponível fica fora",
+          "expression": "CREATE TABLE livros_lab (titulo TEXT, autor TEXT, ano INTEGER, disponivel INTEGER); INSERT INTO livros_lab VALUES ('Memórias Póstumas', 'Machado de Assis', 1881, 0), ('Livro Novo', 'Ana', 2024, 0), ('Livro de 2000', 'Bia', 2000, 1);",
+          "expected": [
+            [
+              "Livro de 2000",
+              "2000"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Nenhum livro serve",
+          "expression": "CREATE TABLE livros_lab (titulo TEXT, autor TEXT, ano INTEGER, disponivel INTEGER); INSERT INTO livros_lab VALUES ('Velho', 'Ana', 1990, 1);",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "WHERE",
+        "AND e OR",
+        "parênteses"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqb-ranking-pagina",
+      "title": "A segunda página do ranking",
+      "summary": "A ordem das cláusulas: WHERE, ORDER BY, LIMIT e OFFSET.",
+      "content_md": "### Desafio\nO ranking do jogo mostra 3 jogadores por página. Ordene as linhas da consulta que mostra a **segunda** página (do 4º ao 6º lugar) entre os jogadores ativos.\n\n### Regras\n- Tabela `jogadores_lab (nome, pontos, ativo)`. Mais pontos primeiro; empate pelo nome.\n- `OFFSET 3` pula as 3 primeiras linhas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O ranking sobe página por página.\",\n    \"success\": \"Segunda página no ar!\",\n    \"fail\": \"A página mostrou os jogadores errados.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"SELECT nome, pontos\",\n      \"FROM jogadores_lab\",\n      \"WHERE ativo = 1\",\n      \"ORDER BY pontos DESC, nome\",\n      \"LIMIT 3 OFFSET 3;\"\n    ]\n  }\n}\n```",
+      "starter_code": "WHERE ativo = 1\nSELECT nome, pontos\nFROM jogadores_lab\nLIMIT 3 OFFSET 3;\nORDER BY pontos DESC, nome\n",
+      "solution_code": "SELECT nome, pontos\nFROM jogadores_lab\nWHERE ativo = 1\nORDER BY pontos DESC, nome\nLIMIT 3 OFFSET 3;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "As cláusulas têm uma ordem fixa: `SELECT`, `FROM`, `WHERE`, `ORDER BY`, `LIMIT`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O filtro (`WHERE`) acontece antes de ordenar, e o corte (`LIMIT`) acontece depois."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O ponto e vírgula fecha a consulta, então fica na última linha."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Do 4º ao 6º",
+          "expression": "CREATE TABLE jogadores_lab (nome TEXT, pontos INTEGER, ativo INTEGER); INSERT INTO jogadores_lab VALUES ('Ana', 90, 1), ('Bia', 80, 1), ('Caio', 70, 1), ('Duda', 60, 1), ('Eva', 50, 1), ('Rui', 40, 1), ('Teo', 30, 1);",
+          "expected": [
+            [
+              "Duda",
+              "60"
+            ],
+            [
+              "Eva",
+              "50"
+            ],
+            [
+              "Rui",
+              "40"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Inativos não contam",
+          "expression": "CREATE TABLE jogadores_lab (nome TEXT, pontos INTEGER, ativo INTEGER); INSERT INTO jogadores_lab VALUES ('Ana', 90, 0), ('Bia', 80, 1), ('Caio', 70, 1), ('Duda', 60, 1), ('Eva', 60, 1), ('Lia', 55, 0), ('Rui', 10, 1);",
+          "expected": [
+            [
+              "Eva",
+              "60"
+            ],
+            [
+              "Rui",
+              "10"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Página incompleta",
+          "expression": "CREATE TABLE jogadores_lab (nome TEXT, pontos INTEGER, ativo INTEGER); INSERT INTO jogadores_lab VALUES ('A', 40, 1), ('B', 30, 1), ('C', 20, 1), ('D', 10, 1);",
+          "expected": [
+            [
+              "D",
+              "10"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "ORDER BY",
+        "LIMIT e OFFSET",
+        "paginação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqb-like-agenda",
+      "title": "Procurando na agenda",
+      "summary": "LIKE com % para buscar pedaços de texto.",
+      "content_md": "### Desafio\nNa agenda `contatos_lab (nome, telefone, email)`, ache as pessoas com **Silva** em qualquer parte do nome, de telefone que começa com `81` e e-mail que termina em `@escola.com`.\n\n### Regras\n- Colunas: `nome` e `telefone`, em ordem de nome.\n- No SQLite, `LIKE` não diferencia maiúsculas de minúsculas (para letras sem acento).\n\n### Coringas do LIKE\n`%` vale qualquer sequência de caracteres (até nenhuma). `'%silva%'` acha \"silva\" em qualquer lugar; `'81%'` acha o que **começa** com 81; `'%@escola.com'`, o que **termina** assim.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô folheia a agenda atrás dos contatos.\",\n    \"success\": \"Contatos encontrados!\",\n    \"fail\": \"A busca trouxe gente demais.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT nome, telefone\nFROM contatos_lab\nWHERE nome LIKE '%silva%'\n  AND telefone LIKE '81%'\n  AND email LIKE '%@escola.com'\nORDER BY nome;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`coluna LIKE 'padrão'` compara com um padrão em que `%` é coringa."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Uma condição para cada coluna, ligadas por `AND`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Telefone **começa** com 81: o `%` vai só no fim. E-mail **termina** com o domínio: o `%` vai só no começo."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três filtros",
+          "expression": "CREATE TABLE contatos_lab (nome TEXT, telefone TEXT, email TEXT); INSERT INTO contatos_lab VALUES ('Ana Silva', '81999990000', 'ana@escola.com'), ('Bia SILVA Lima', '81988887777', 'bia@escola.com'), ('Caio Silva', '11977776666', 'caio@escola.com'), ('Duda Souza', '81966665555', 'duda@escola.com'), ('Eva Silveira', '81955554444', 'eva@escola.com');",
+          "expected": [
+            [
+              "Ana Silva",
+              "81999990000"
+            ],
+            [
+              "Bia SILVA Lima",
+              "81988887777"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Domínio parecido",
+          "expression": "CREATE TABLE contatos_lab (nome TEXT, telefone TEXT, email TEXT); INSERT INTO contatos_lab VALUES ('Rui da Silva', '8133334444', 'rui@escola.com.br'), ('Teo Silva', '813', 'teo@ESCOLA.com'), ('Lia Silva', '5581999999999', 'lia@escola.com');",
+          "expected": [
+            [
+              "Teo Silva",
+              "813"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém encontrado",
+          "expression": "CREATE TABLE contatos_lab (nome TEXT, telefone TEXT, email TEXT); INSERT INTO contatos_lab VALUES ('Ana Souza', '81999990000', 'ana@escola.com');",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "LIKE",
+        "WHERE",
+        "texto"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqb-null-contato",
+      "title": "Quem está sem e-mail?",
+      "summary": "IS NULL e COALESCE para dados que faltam.",
+      "content_md": "### Desafio\nA secretaria quer ligar para os alunos que **não têm e-mail cadastrado**. Use `alunos_lab (nome, email, telefone)` e mostre o nome e um contato.\n\n### Regras\n- E-mail não cadastrado é `NULL`. Um e-mail vazio (`''`) conta como cadastrado (errado, mas cadastrado).\n- Coluna `contato`: o telefone, ou `'sem contato'` quando o telefone também é `NULL`.\n- Ordem: nome.\n\n### Por que não `= NULL`?\n`NULL` quer dizer \"não sei\". Comparar qualquer coisa com `NULL` usando `=` dá \"não sei\" também, e o `WHERE` descarta. Para perguntar se falta o dado, use `IS NULL`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"Ninguém fica sem notícia da escola.\",\n    \"success\": \"Lista de ligações pronta!\",\n    \"fail\": \"Um aluno sem e-mail ficou de fora.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT nome, COALESCE(telefone, 'sem contato') AS contato\nFROM alunos_lab\nWHERE email IS NULL\nORDER BY nome;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Para testar se um valor está faltando, use `coluna IS NULL`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`COALESCE(a, b)` devolve `a`, ou `b` se `a` for `NULL`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`WHERE email IS NULL` e `COALESCE(telefone, 'sem contato') AS contato`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Sem e-mail",
+          "expression": "CREATE TABLE alunos_lab (nome TEXT, email TEXT, telefone TEXT); INSERT INTO alunos_lab VALUES ('Bia', NULL, '81999990000'), ('Ana', 'ana@x.com', NULL), ('Caio', NULL, NULL), ('Duda', '', '81911112222');",
+          "expected": [
+            [
+              "Bia",
+              "81999990000"
+            ],
+            [
+              "Caio",
+              "sem contato"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Todos com e-mail",
+          "expression": "CREATE TABLE alunos_lab (nome TEXT, email TEXT, telefone TEXT); INSERT INTO alunos_lab VALUES ('Eva', 'eva@x.com', NULL);",
+          "expected": []
+        },
+        {
+          "id": "t3",
+          "label": "Telefone vazio não é nulo",
+          "expression": "CREATE TABLE alunos_lab (nome TEXT, email TEXT, telefone TEXT); INSERT INTO alunos_lab VALUES ('Ivo', NULL, '');",
+          "expected": [
+            [
+              "Ivo",
+              ""
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "NULL",
+        "COALESCE",
+        "WHERE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqb-colunas-calculadas",
+      "title": "O total de cada item do pedido",
+      "summary": "Contas nas colunas, ROUND e a divisão de inteiros.",
+      "content_md": "### Desafio\nA tabela `itens_lab (produto, qtd, preco, desconto)` tem o desconto em porcentagem inteira (10 quer dizer 10%). Mostre `produto` e `total` (quantidade vezes preço, menos o desconto) com 2 casas.\n\n### Regras\n- Ordem: maior total primeiro; empate pelo produto.\n- Cuidado: no SQLite, `10 / 100` dá `0`, porque os dois são inteiros. Escreva `100.0`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa calcula cada linha do pedido.\",\n    \"success\": \"Totais certos, com desconto!\",\n    \"fail\": \"O desconto sumiu da conta.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT produto, ROUND(qtd * preco * (1 - desconto / 100.0), 2) AS total\nFROM itens_lab\nORDER BY total DESC, produto;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Dá para fazer contas direto no `SELECT`: `qtd * preco` é uma coluna nova."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O preço com desconto é `preco * (1 - desconto / 100.0)`. O `.0` força a divisão com casas decimais."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Envolva tudo em `ROUND(..., 2)`, dê o nome `total` com `AS` e ordene por ele."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Com e sem desconto",
+          "expression": "CREATE TABLE itens_lab (produto TEXT, qtd INTEGER, preco REAL, desconto INTEGER); INSERT INTO itens_lab VALUES ('Caderno', 3, 12.5, 10), ('Caneta', 10, 2, 0), ('Mochila', 1, 89.9, 25);",
+          "expected": [
+            [
+              "Mochila",
+              "67.43"
+            ],
+            [
+              "Caderno",
+              "33.75"
+            ],
+            [
+              "Caneta",
+              "20"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate no total",
+          "expression": "CREATE TABLE itens_lab (produto TEXT, qtd INTEGER, preco REAL, desconto INTEGER); INSERT INTO itens_lab VALUES ('Régua', 2, 5, 0), ('Borracha', 4, 2.5, 0), ('Lápis', 5, 1, 50);",
+          "expected": [
+            [
+              "Borracha",
+              "10"
+            ],
+            [
+              "Régua",
+              "10"
+            ],
+            [
+              "Lápis",
+              "2.5"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Desconto de 100%",
+          "expression": "CREATE TABLE itens_lab (produto TEXT, qtd INTEGER, preco REAL, desconto INTEGER); INSERT INTO itens_lab VALUES ('Brinde', 3, 4, 100);",
+          "expected": [
+            [
+              "Brinde",
+              "0"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "expressões",
+        "ROUND",
+        "divisão inteira"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqb-case-faixas",
+      "title": "As faixas de idade do museu",
+      "summary": "CASE para classificar cada linha.",
+      "content_md": "### Desafio\nO museu registra a idade dos visitantes em `visitantes_lab (nome, idade)`. Mostre o nome, a idade e a `faixa` de cada um.\n\n### Regras\n- Menos de 12: `criança`. De 12 a 17: `adolescente`. De 18 a 59: `adulto`. 60 ou mais: `idoso`.\n- Idade não informada (`NULL`): `não informada`.\n- Ordem: idade (os `NULL` primeiro, que é o padrão do SQLite) e depois o nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Cada visitante recebe a pulseira da cor certa.\",\n    \"success\": \"Pulseiras distribuídas!\",\n    \"fail\": \"Alguém recebeu a pulseira errada.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT nome, idade,\n  CASE\n    WHEN idade IS NULL THEN 'não informada'\n    WHEN idade < 12 THEN 'criança'\n    WHEN idade < 18 THEN 'adolescente'\n    WHEN idade < 60 THEN 'adulto'\n    ELSE 'idoso'\n  END AS faixa\nFROM visitantes_lab\nORDER BY idade, nome;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`CASE WHEN condição THEN valor ... ELSE valor END` funciona como um `if` dentro do `SELECT`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Os `WHEN` são testados em ordem e o primeiro verdadeiro ganha. Por isso basta `idade < 18` depois de `idade < 12`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Teste o `NULL` primeiro: `WHEN idade IS NULL THEN 'não informada'`. Senão ele cairia no `ELSE`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Uma de cada",
+          "expression": "CREATE TABLE visitantes_lab (nome TEXT, idade INTEGER); INSERT INTO visitantes_lab VALUES ('Vó Lia', 72), ('Teo', 8), ('Bia', 15), ('Caio', 30), ('Rui', NULL);",
+          "expected": [
+            [
+              "Rui",
+              "NULL",
+              "não informada"
+            ],
+            [
+              "Teo",
+              "8",
+              "criança"
+            ],
+            [
+              "Bia",
+              "15",
+              "adolescente"
+            ],
+            [
+              "Caio",
+              "30",
+              "adulto"
+            ],
+            [
+              "Vó Lia",
+              "72",
+              "idoso"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Limites",
+          "expression": "CREATE TABLE visitantes_lab (nome TEXT, idade INTEGER); INSERT INTO visitantes_lab VALUES ('A', 12), ('B', 11), ('C', 18), ('D', 17), ('E', 60), ('F', 59);",
+          "expected": [
+            [
+              "B",
+              "11",
+              "criança"
+            ],
+            [
+              "A",
+              "12",
+              "adolescente"
+            ],
+            [
+              "D",
+              "17",
+              "adolescente"
+            ],
+            [
+              "C",
+              "18",
+              "adulto"
+            ],
+            [
+              "F",
+              "59",
+              "adulto"
+            ],
+            [
+              "E",
+              "60",
+              "idoso"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Mesma idade, ordem pelo nome",
+          "expression": "CREATE TABLE visitantes_lab (nome TEXT, idade INTEGER); INSERT INTO visitantes_lab VALUES ('Zé', 30), ('Ana', 30);",
+          "expected": [
+            [
+              "Ana",
+              "30",
+              "adulto"
+            ],
+            [
+              "Zé",
+              "30",
+              "adulto"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "CASE",
+        "NULL",
+        "ORDER BY"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqb-group-by-acervo",
+      "title": "O acervo por categoria",
+      "summary": "GROUP BY com COUNT(*), COUNT(coluna), AVG e MAX.",
+      "content_md": "### Desafio\nA biblioteca quer um resumo de `acervo_lab (titulo, categoria, paginas, nota)` por categoria. A `nota` é a avaliação dos leitores e é `NULL` em livros que ninguém avaliou.\n\n### Regras\n- Colunas: `categoria`, `livros` (quantos), `avaliados` (quantos têm nota), `media_paginas` (1 casa) e `maior` (mais páginas).\n- Ordem: mais livros primeiro; empate pela categoria.\n\n### COUNT(*) ou COUNT(coluna)?\n`COUNT(*)` conta as linhas. `COUNT(nota)` conta só as linhas em que `nota` **não é** `NULL`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Os livros passam pela esteira e vão para a prateleira certa.\",\n    \"success\": \"Acervo resumido!\",\n    \"fail\": \"A contagem de uma prateleira não bateu.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT categoria,\n  COUNT(*) AS livros,\n  COUNT(nota) AS avaliados,\n  ROUND(AVG(paginas), 1) AS media_paginas,\n  MAX(paginas) AS maior\nFROM acervo_lab\nGROUP BY categoria\nORDER BY livros DESC, categoria;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`GROUP BY categoria` cria um grupo por categoria; as funções de agregação calculam um valor por grupo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`COUNT(*)` conta todos os livros do grupo; `COUNT(nota)` ignora as notas `NULL`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`ROUND(AVG(paginas), 1)` e `MAX(paginas)`. Ordene com `livros DESC, categoria`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas categorias",
+          "expression": "CREATE TABLE acervo_lab (titulo TEXT, categoria TEXT, paginas INTEGER, nota REAL); INSERT INTO acervo_lab VALUES ('A', 'romance', 300, 4.5), ('B', 'romance', 200, NULL), ('C', 'poesia', 90, 5), ('D', 'romance', 251, 3), ('E', 'poesia', 120, NULL);",
+          "expected": [
+            [
+              "romance",
+              "3",
+              "2",
+              "250.3",
+              "300"
+            ],
+            [
+              "poesia",
+              "2",
+              "1",
+              "105",
+              "120"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate pela categoria",
+          "expression": "CREATE TABLE acervo_lab (titulo TEXT, categoria TEXT, paginas INTEGER, nota REAL); INSERT INTO acervo_lab VALUES ('X', 'teatro', 80, NULL), ('Y', 'contos', 150, NULL);",
+          "expected": [
+            [
+              "contos",
+              "1",
+              "0",
+              "150",
+              "150"
+            ],
+            [
+              "teatro",
+              "1",
+              "0",
+              "80",
+              "80"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Todos avaliados",
+          "expression": "CREATE TABLE acervo_lab (titulo TEXT, categoria TEXT, paginas INTEGER, nota REAL); INSERT INTO acervo_lab VALUES ('A', 'x', 100, 1), ('B', 'x', 101, 2);",
+          "expected": [
+            [
+              "x",
+              "2",
+              "2",
+              "100.5",
+              "101"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "GROUP BY",
+        "COUNT",
+        "AVG e MAX"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqb-distinct-cidades",
+      "title": "De quais cidades vieram os inscritos",
+      "summary": "DISTINCT com TRIM e UPPER para juntar o que foi digitado diferente.",
+      "content_md": "### Desafio\nAs inscrições da olimpíada estão em `inscritos_lab (nome, cidade)`, com as cidades digitadas de vários jeitos: `\" recife\"`, `\"RECIFE\"`, `\"Recife \"`. Liste cada cidade uma vez, em maiúsculas.\n\n### Regras\n- Uma coluna, `cidade`, em ordem alfabética.\n- Cidades `NULL` ou vazias (mesmo que só com espaços) não aparecem.\n\n### Um aviso sobre acentos\nO `UPPER` do SQLite só converte letras sem acento: `'são'` vira `'SãO'`. Em bancos de verdade isso se resolve com configuração; aqui, as cidades do exercício não têm acento.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O mapa acende cada cidade uma vez.\",\n    \"success\": \"Mapa das inscrições pronto!\",\n    \"fail\": \"Uma cidade apareceu duas vezes.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT DISTINCT UPPER(TRIM(cidade)) AS cidade\nFROM inscritos_lab\nWHERE cidade IS NOT NULL AND TRIM(cidade) <> ''\nORDER BY cidade;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`DISTINCT` logo depois do `SELECT` tira as linhas repetidas do resultado."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Antes de comparar, normalize: `TRIM` tira os espaços das pontas e `UPPER` põe em maiúsculas. Só depois o `DISTINCT` enxerga que são iguais."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para tirar as vazias: `cidade IS NOT NULL AND TRIM(cidade) <> ''`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Mesma cidade digitada diferente",
+          "expression": "CREATE TABLE inscritos_lab (nome TEXT, cidade TEXT); INSERT INTO inscritos_lab VALUES ('Ana', ' recife'), ('Bia', 'RECIFE'), ('Caio', 'Olinda'), ('Duda', 'recife '), ('Eva', 'olinda');",
+          "expected": [
+            [
+              "OLINDA"
+            ],
+            [
+              "RECIFE"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Vazias e nulas",
+          "expression": "CREATE TABLE inscritos_lab (nome TEXT, cidade TEXT); INSERT INTO inscritos_lab VALUES ('Rui', NULL), ('Teo', '   '), ('Lia', 'Natal'), ('Ivo', '');",
+          "expected": [
+            [
+              "NATAL"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Uma cidade só",
+          "expression": "CREATE TABLE inscritos_lab (nome TEXT, cidade TEXT); INSERT INTO inscritos_lab VALUES ('A', 'caruaru'), ('B', 'CARUARU ');",
+          "expected": [
+            [
+              "CARUARU"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "DISTINCT",
+        "funções de texto",
+        "NULL"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqb-capsula-cantina",
+      "title": "Projeto: o relatório do mês da cantina",
+      "summary": "BETWEEN, IN, GROUP BY e HAVING num relatório só.",
+      "content_md": "### Desafio\nFeche o relatório de março da cantina a partir de `vendas_lab (data, produto, categoria, qtd, preco, status)`. A data está no formato `'2026-03-15'`.\n\n### Regras\n- Só vendas de 1º a 31 de março de 2026 (com as duas pontas) e com `status` `'paga'` ou `'entregue'`.\n- Por categoria: `categoria`, `itens` (soma das quantidades) e `faturamento` (soma de quantidade vezes preço, 2 casas).\n- Só as categorias com faturamento de pelo menos 50.\n- Ordem: maior faturamento primeiro.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa fecha o mês.\",\n    \"success\": \"Relatório do mês entregue!\",\n    \"fail\": \"Entrou uma venda cancelada no relatório.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT categoria,\n  SUM(qtd) AS itens,\n  ROUND(SUM(qtd * preco), 2) AS faturamento\nFROM vendas_lab\nWHERE data BETWEEN '2026-03-01' AND '2026-03-31'\n  AND status IN ('paga', 'entregue')\nGROUP BY categoria\nHAVING SUM(qtd * preco) >= 50\nORDER BY faturamento DESC;\n",
+      "language": "sql",
+      "difficulty": "beginner",
+      "estimated_minutes": 18,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`BETWEEN a AND b` inclui as duas pontas. Datas no formato ano-mês-dia podem ser comparadas como texto."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`status IN ('paga', 'entregue')` é um jeito curto de escrever dois `OR`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois do `GROUP BY`, o filtro pelo faturamento vai no `HAVING`, porque usa uma soma."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Mês de março",
+          "expression": "CREATE TABLE vendas_lab (data TEXT, produto TEXT, categoria TEXT, qtd INTEGER, preco REAL, status TEXT); INSERT INTO vendas_lab VALUES ('2026-03-01', 'Suco', 'bebida', 10, 6, 'paga'), ('2026-03-31', 'Coxinha', 'salgado', 12, 5.5, 'entregue'), ('2026-03-10', 'Bolo', 'doce', 5, 4, 'paga'), ('2026-04-01', 'Suco', 'bebida', 50, 6, 'paga'), ('2026-02-28', 'Coxinha', 'salgado', 30, 5.5, 'paga'), ('2026-03-15', 'Água', 'bebida', 4, 3, 'cancelada'), ('2026-03-20', 'Pastel', 'salgado', 2, 7.25, 'paga');",
+          "expected": [
+            [
+              "salgado",
+              "14",
+              "80.5"
+            ],
+            [
+              "bebida",
+              "10",
+              "60"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Exatamente 50",
+          "expression": "CREATE TABLE vendas_lab (data TEXT, produto TEXT, categoria TEXT, qtd INTEGER, preco REAL, status TEXT); INSERT INTO vendas_lab VALUES ('2026-03-05', 'Bolo', 'doce', 10, 5, 'entregue'), ('2026-03-06', 'Suco', 'bebida', 8, 6, 'paga');",
+          "expected": [
+            [
+              "doce",
+              "10",
+              "50"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Só canceladas",
+          "expression": "CREATE TABLE vendas_lab (data TEXT, produto TEXT, categoria TEXT, qtd INTEGER, preco REAL, status TEXT); INSERT INTO vendas_lab VALUES ('2026-03-05', 'Bolo', 'doce', 100, 5, 'cancelada');",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "BETWEEN e IN",
+        "GROUP BY",
+        "HAVING"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

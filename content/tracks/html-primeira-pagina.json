@@ -1,0 +1,823 @@
+{
+  "slug": "html-primeira-pagina",
+  "title": "HTML: a primeira página",
+  "description": "Do zero até uma página completa: títulos e listas, links e imagens, tabelas, formulários com os tipos certos de campo, glossários, figuras com legenda, perguntas que abrem e fecham e código mostrado na tela. Fecha com a página de um evento da escola.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "html",
+  "estimated_minutes": 101,
+  "order_index": 43,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "htb-receita-titulos-listas",
+      "title": "A receita do bolo de cenoura",
+      "summary": "Títulos h1 e h2, lista com marcadores e lista numerada.",
+      "content_md": "### Desafio\nA receita da avó vai para o site da turma. Complete as tags: o nome do bolo é o título principal, cada seção tem um subtítulo, os ingredientes não têm ordem e os passos têm.\n\n### Regras\n- `h1`: o título da página, um só. `h2`: os títulos das seções.\n- `ul`: lista sem ordem (marcadores). `ol`: lista em ordem (números).\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"O bolo cresce a cada tag no lugar.\",\n    \"success\": \"Receita publicada!\",\n    \"fail\": \"A receita saiu sem organização.\"\n  },\n  \"blocks\": {\n    \"template\": \"<{{0}}>Bolo de cenoura</{{1}}>\\n<p>Rende <strong>12 fatias</strong>.</p>\\n<{{2}}>Ingredientes</{{3}}>\\n<{{4}}>\\n  <li>3 cenouras</li>\\n  <li>2 xícaras de farinha</li>\\n</{{5}}>\\n<h2>Modo de preparo</h2>\\n<{{6}}>\\n  <li>Bata a cenoura com os ovos.</li>\\n  <li>Misture a farinha.</li>\\n  <li>Asse por 40 minutos.</li>\\n</{{7}}>\\n\",\n    \"chips\": [\n      \"h1\",\n      \"h1\",\n      \"h2\",\n      \"h2\",\n      \"ul\",\n      \"ul\",\n      \"ol\",\n      \"ol\",\n      \"h3\",\n      \"div\",\n      \"li\",\n      \"p\"\n    ]\n  }\n}\n```",
+      "starter_code": "<___>Bolo de cenoura</___>\n<p>Rende <strong>12 fatias</strong>.</p>\n<___>Ingredientes</___>\n<___>\n  <li>3 cenouras</li>\n  <li>2 xícaras de farinha</li>\n</___>\n<h2>Modo de preparo</h2>\n<___>\n  <li>Bata a cenoura com os ovos.</li>\n  <li>Misture a farinha.</li>\n  <li>Asse por 40 minutos.</li>\n</___>\n",
+      "solution_code": "<h1>Bolo de cenoura</h1>\n<p>Rende <strong>12 fatias</strong>.</p>\n<h2>Ingredientes</h2>\n<ul>\n  <li>3 cenouras</li>\n  <li>2 xícaras de farinha</li>\n</ul>\n<h2>Modo de preparo</h2>\n<ol>\n  <li>Bata a cenoura com os ovos.</li>\n  <li>Misture a farinha.</li>\n  <li>Asse por 40 minutos.</li>\n</ol>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Toda tag que abre fecha com o mesmo nome e uma barra: `<h1>` ... `</h1>`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Os ingredientes podem ser comprados em qualquer ordem: lista sem ordem. Os passos não: lista numerada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`h1`, `h2`, `ul` para os ingredientes e `ol` para o modo de preparo."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Título principal",
+          "expression": "Array.from(document.querySelectorAll(\"h1\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Bolo de cenoura"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Subtítulos das seções",
+          "expression": "Array.from(document.querySelectorAll(\"h2\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Ingredientes",
+            "Modo de preparo"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ingredientes com marcadores",
+          "expression": "Array.from(document.querySelectorAll(\"ul > li\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "3 cenouras",
+            "2 xícaras de farinha"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Passos numerados",
+          "expression": "document.querySelectorAll(\"ol > li\").length",
+          "expected": 3
+        },
+        {
+          "id": "t5",
+          "label": "Destaque no rendimento",
+          "expression": "(document.querySelector(\"p strong\") || {}).textContent",
+          "expected": "12 fatias"
+        }
+      ],
+      "concepts": [
+        "títulos",
+        "listas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "htb-portfolio-links-imagem",
+      "title": "O cartão do portfólio",
+      "summary": "img com alt, link para outra página, link de e-mail e âncora na mesma página.",
+      "content_md": "### Desafio\nA Ana montou o cartão do portfólio dela. Complete as tags e os atributos: a imagem precisa de descrição, um link leva para a galeria, outro abre o e-mail e o último pula para a seção de contato da própria página.\n\n### Regras\n- `alt` descreve a imagem para quem não pode vê-la.\n- Um link para `#contato` pula para o elemento com `id=\"contato\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"Cada link certo acende a vitrine.\",\n    \"success\": \"Portfólio no ar!\",\n    \"fail\": \"Um link leva para lugar nenhum.\"\n  },\n  \"blocks\": {\n    \"template\": \"<{{0}} src=\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\\\" {{1}}=\\\"Desenho de um gato laranja dormindo no sofá\\\" width=\\\"160\\\" />\\n<p><a {{2}}=\\\"https://exemplo.com/galeria\\\">Ver a galeria completa</a></p>\\n<p><a href=\\\"{{3}}ana@exemplo.com\\\">Mande um e-mail</a></p>\\n<p><a href=\\\"#contato\\\">Fale comigo</a></p>\\n<section {{4}}=\\\"contato\\\">\\n  <h2>Contato</h2>\\n  <p>Respondo em até dois dias.</p>\\n</section>\\n\",\n    \"chips\": [\n      \"img\",\n      \"alt\",\n      \"href\",\n      \"mailto:\",\n      \"id\",\n      \"src\",\n      \"title\",\n      \"email:\",\n      \"class\",\n      \"a\"\n    ]\n  }\n}\n```",
+      "starter_code": "<___ src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" ___=\"Desenho de um gato laranja dormindo no sofá\" width=\"160\" />\n<p><a ___=\"https://exemplo.com/galeria\">Ver a galeria completa</a></p>\n<p><a href=\"___ana@exemplo.com\">Mande um e-mail</a></p>\n<p><a href=\"#contato\">Fale comigo</a></p>\n<section ___=\"contato\">\n  <h2>Contato</h2>\n  <p>Respondo em até dois dias.</p>\n</section>\n",
+      "solution_code": "<img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" alt=\"Desenho de um gato laranja dormindo no sofá\" width=\"160\" />\n<p><a href=\"https://exemplo.com/galeria\">Ver a galeria completa</a></p>\n<p><a href=\"mailto:ana@exemplo.com\">Mande um e-mail</a></p>\n<p><a href=\"#contato\">Fale comigo</a></p>\n<section id=\"contato\">\n  <h2>Contato</h2>\n  <p>Respondo em até dois dias.</p>\n</section>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A tag de imagem é `<img>` e não tem fechamento. O texto alternativo vai no atributo `alt`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O destino de um link fica no `href`. Para abrir o programa de e-mail, o endereço começa com `mailto:`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O `#contato` procura um elemento com `id=\"contato\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Imagem descrita",
+          "expression": "(document.querySelector(\"img\") || {}).alt",
+          "expected": "Desenho de um gato laranja dormindo no sofá"
+        },
+        {
+          "id": "t2",
+          "label": "Link da galeria",
+          "expression": "Boolean(document.querySelector(\"a[href='https://exemplo.com/galeria']\"))",
+          "expected": true
+        },
+        {
+          "id": "t3",
+          "label": "Link de e-mail",
+          "expression": "(document.querySelector(\"a[href^='mailto:']\") || {}).getAttribute(\"href\")",
+          "expected": "mailto:ana@exemplo.com"
+        },
+        {
+          "id": "t4",
+          "label": "A âncora tem destino",
+          "expression": "(function () { var a = document.querySelector(\"a[href='#contato']\"); return Boolean(a && document.getElementById(\"contato\")); })()",
+          "expected": true
+        },
+        {
+          "id": "t5",
+          "label": "O destino é a seção de contato",
+          "expression": "(document.querySelector(\"#contato h2\") || {}).textContent",
+          "expected": "Contato"
+        }
+      ],
+      "concepts": [
+        "links",
+        "imagens",
+        "alt"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "htb-tabela-horario",
+      "title": "O horário da turma",
+      "summary": "table, caption, thead, tbody, th e td na ordem certa.",
+      "content_md": "### Desafio\nOrdene as linhas para montar a tabela com o horário da 8ª A: a legenda primeiro, depois o cabeçalho com os dias e, por fim, as aulas em ordem de horário.\n\n### Regras\n- `caption` é a legenda e fica logo depois de abrir a `table`.\n- `th` é célula de título; `td` é célula de dado.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"Cada linha no lugar toca a sirene da aula certa.\",\n    \"success\": \"Horário montado!\",\n    \"fail\": \"As aulas saíram fora de ordem.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"<table>\",\n      \"  <caption>Horário da 8ª A</caption>\",\n      \"  <thead>\",\n      \"    <tr><th scope=\\\"col\\\">Horário</th><th scope=\\\"col\\\">Segunda</th><th scope=\\\"col\\\">Terça</th></tr>\",\n      \"  </thead>\",\n      \"  <tbody>\",\n      \"    <tr><th scope=\\\"row\\\">7h30</th><td>Matemática</td><td>Português</td></tr>\",\n      \"    <tr><th scope=\\\"row\\\">8h20</th><td>História</td><td>Ciências</td></tr>\",\n      \"  </tbody>\",\n      \"</table>\"\n    ]\n  }\n}\n```",
+      "starter_code": "    <tr><th scope=\"row\">7h30</th><td>Matemática</td><td>Português</td></tr>\n    <tr><th scope=\"row\">8h20</th><td>História</td><td>Ciências</td></tr>\n  <thead>\n  <tbody>\n    <tr><th scope=\"col\">Horário</th><th scope=\"col\">Segunda</th><th scope=\"col\">Terça</th></tr>\n  <caption>Horário da 8ª A</caption>\n<table>\n  </thead>\n  </tbody>\n</table>\n",
+      "solution_code": "<table>\n  <caption>Horário da 8ª A</caption>\n  <thead>\n    <tr><th scope=\"col\">Horário</th><th scope=\"col\">Segunda</th><th scope=\"col\">Terça</th></tr>\n  </thead>\n  <tbody>\n    <tr><th scope=\"row\">7h30</th><td>Matemática</td><td>Português</td></tr>\n    <tr><th scope=\"row\">8h20</th><td>História</td><td>Ciências</td></tr>\n  </tbody>\n</table>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A tabela abre com `<table>` e a legenda vem logo em seguida."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`<thead>` vem antes de `<tbody>`. Cada um abre, recebe as suas linhas (`<tr>`) e fecha."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "As aulas seguem a ordem do relógio: 7h30 antes de 8h20."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Legenda da tabela",
+          "expression": "(document.querySelector(\"table > caption\") || {}).textContent",
+          "expected": "Horário da 8ª A"
+        },
+        {
+          "id": "t2",
+          "label": "Dias no cabeçalho",
+          "expression": "Array.from(document.querySelectorAll(\"thead th\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Horário",
+            "Segunda",
+            "Terça"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Horários em ordem",
+          "expression": "Array.from(document.querySelectorAll(\"tbody th\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "7h30",
+            "8h20"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Terça às 8h20",
+          "expression": "(function () { var l = document.querySelectorAll(\"tbody tr\"); return l.length === 2 ? l[1].cells[2].textContent : null; })()",
+          "expected": "Ciências"
+        },
+        {
+          "id": "t5",
+          "label": "Cabeçalho antes do corpo",
+          "expression": "(function () { var t = document.querySelector(\"table\"); return t ? Array.from(t.children).map(function (c) { return c.tagName.toLowerCase(); }) : []; })()",
+          "expected": [
+            "caption",
+            "thead",
+            "tbody"
+          ]
+        }
+      ],
+      "concepts": [
+        "tabelas",
+        "cabeçalhos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "htb-formulario-tipos",
+      "title": "A ficha de inscrição do campeonato",
+      "summary": "label, tipos de input, required, min e max.",
+      "content_md": "### Desafio\nA ficha do campeonato aceita qualquer coisa em qualquer campo. Arrume: cada campo com o seu rótulo e o tipo certo, para o navegador mostrar o teclado adequado no celular e conferir os dados.\n\n### Regras\n- `#nome`: texto, obrigatório. `#email`: e-mail, obrigatório.\n- `#idade`: número, obrigatório, de 10 a 17.\n- `#telefone`: telefone, opcional.\n- Cada campo tem um `<label>` ligado a ele. Mantenha `id=\"ficha\"` no formulário.\n\n### Por que o tipo importa\n`type=\"email\"` faz o navegador conferir se há um `@`; `type=\"number\"` mostra o teclado numérico e respeita `min` e `max`; `type=\"tel\"` mostra o teclado de telefone. Tudo isso sem uma linha de JavaScript.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô juiz confere cada ficha.\",\n    \"success\": \"Fichas conferidas pelo navegador!\",\n    \"fail\": \"Uma ficha errada passou.\"\n  }\n}\n```",
+      "starter_code": "<form id=\"ficha\">\n  Nome <input id=\"nome\" />\n  E-mail <input id=\"email\" />\n  Idade <input id=\"idade\" />\n  Telefone <input id=\"telefone\" />\n  <button>Inscrever</button>\n</form>\n",
+      "solution_code": "<form id=\"ficha\">\n  <label for=\"nome\">Nome</label>\n  <input id=\"nome\" name=\"nome\" type=\"text\" required />\n  <label for=\"email\">E-mail</label>\n  <input id=\"email\" name=\"email\" type=\"email\" required />\n  <label for=\"idade\">Idade</label>\n  <input id=\"idade\" name=\"idade\" type=\"number\" min=\"10\" max=\"17\" required />\n  <label for=\"telefone\">Telefone</label>\n  <input id=\"telefone\" name=\"telefone\" type=\"tel\" />\n  <button type=\"submit\">Inscrever</button>\n</form>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`<label for=\"nome\">` se liga ao campo com `id=\"nome\"`. Clicar no rótulo passa a focar o campo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O tipo vai no atributo `type`: `text`, `email`, `number` e `tel`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`required` torna o campo obrigatório; `min=\"10\"` e `max=\"17\"` limitam o número."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cada campo tem rótulo",
+          "expression": "[\"nome\", \"email\", \"idade\", \"telefone\"].map(function (id) { var c = document.getElementById(id); return c ? c.labels.length : 0; })",
+          "expected": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Tipos certos",
+          "expression": "[\"nome\", \"email\", \"idade\", \"telefone\"].map(function (id) { var c = document.getElementById(id); return c ? c.type : null; })",
+          "expected": [
+            "text",
+            "email",
+            "number",
+            "tel"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Obrigatórios",
+          "expression": "[\"nome\", \"email\", \"idade\", \"telefone\"].map(function (id) { var c = document.getElementById(id); return c ? c.required : null; })",
+          "expected": [
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Ficha válida passa",
+          "expression": "(function () { var g = function (i) { return document.getElementById(i); }; g(\"nome\").value = \"Bia\"; g(\"email\").value = \"bia@escola.com\"; g(\"idade\").value = \"13\"; var ok = g(\"ficha\").checkValidity(); g(\"ficha\").reset(); return ok; })()",
+          "expected": true
+        },
+        {
+          "id": "t5",
+          "label": "E-mail sem @ não passa",
+          "expression": "(function () { var g = function (i) { return document.getElementById(i); }; g(\"nome\").value = \"Bia\"; g(\"email\").value = \"bia.escola.com\"; g(\"idade\").value = \"13\"; var ok = g(\"ficha\").checkValidity(); g(\"ficha\").reset(); return ok; })()",
+          "expected": false
+        },
+        {
+          "id": "t6",
+          "label": "Idade fora da faixa não passa",
+          "expression": "(function () { var g = function (i) { return document.getElementById(i); }; g(\"nome\").value = \"Bia\"; g(\"email\").value = \"bia@escola.com\"; var r = [\"9\", \"10\", \"17\", \"18\"].map(function (v) { g(\"idade\").value = v; return g(\"ficha\").checkValidity(); }); g(\"ficha\").reset(); return r; })()",
+          "expected": [
+            false,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "concepts": [
+        "formulários",
+        "label",
+        "validação nativa"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "htb-glossario-feira",
+      "title": "O glossário da feira de ciências",
+      "summary": "Lista de definições com dl, dt e dd, e siglas com abbr.",
+      "content_md": "### Desafio\nO estande de biologia quer um glossário no cartaz digital. Hoje são parágrafos soltos. Transforme em uma lista de definições e explique a sigla DNA.\n\n### Regras\n- Um `<dl>` com três termos (`<dt>`), cada um seguido da sua definição (`<dd>`): Célula, DNA e Fotossíntese, nessa ordem.\n- Dentro do termo DNA, a sigla fica num `<abbr>` com `title=\"Ácido desoxirribonucleico\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A planta cresce a cada termo explicado.\",\n    \"success\": \"Glossário pronto para a feira!\",\n    \"fail\": \"Uma definição ficou longe do seu termo.\"\n  }\n}\n```",
+      "starter_code": "<h2>Glossário</h2>\n<p><b>Célula</b>: a menor parte viva de um organismo.</p>\n<p><b>DNA</b>: a molécula que guarda as instruções genéticas.</p>\n<p><b>Fotossíntese</b>: o jeito que as plantas fazem alimento com luz.</p>\n",
+      "solution_code": "<h2>Glossário</h2>\n<dl>\n  <dt>Célula</dt>\n  <dd>A menor parte viva de um organismo.</dd>\n  <dt><abbr title=\"Ácido desoxirribonucleico\">DNA</abbr></dt>\n  <dd>A molécula que guarda as instruções genéticas.</dd>\n  <dt>Fotossíntese</dt>\n  <dd>O jeito que as plantas fazem alimento com luz.</dd>\n</dl>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 9,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`<dl>` é a lista; `<dt>` é o termo; `<dd>` é a definição, logo depois do termo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A ordem dentro do `<dl>` é termo, definição, termo, definição..."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`<abbr title=\"Ácido desoxirribonucleico\">DNA</abbr>` mostra o nome completo ao passar o mouse e para leitores de tela."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três termos",
+          "expression": "Array.from(document.querySelectorAll(\"dl > dt\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Célula",
+            "DNA",
+            "Fotossíntese"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Cada termo seguido da definição",
+          "expression": "Array.from(document.querySelectorAll(\"dl > dt\")).map(function (t) { var d = t.nextElementSibling; return d ? d.tagName.toLowerCase() : null; })",
+          "expected": [
+            "dd",
+            "dd",
+            "dd"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Definição da fotossíntese",
+          "expression": "(function () { var d = document.querySelectorAll(\"dl > dd\"); return d.length === 3 ? d[2].textContent.trim().toLowerCase() : null; })()",
+          "expected": "o jeito que as plantas fazem alimento com luz."
+        },
+        {
+          "id": "t4",
+          "label": "Sigla explicada",
+          "expression": "(document.querySelector(\"dt abbr\") || {}).title",
+          "expected": "Ácido desoxirribonucleico"
+        },
+        {
+          "id": "t5",
+          "label": "Sem parágrafos soltos",
+          "expression": "document.querySelectorAll(\"p\").length",
+          "expected": 0
+        }
+      ],
+      "concepts": [
+        "listas de definição",
+        "abbr"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "htb-galeria-figuras",
+      "title": "As fotos do passeio",
+      "summary": "figure com figcaption, e alt vazio para imagem decorativa.",
+      "content_md": "### Desafio\nA turma postou duas fotos do passeio ao museu, com uma linha decorativa entre elas. Cada foto precisa de uma legenda visível e de uma descrição para leitores de tela; a linha decorativa não deve ser anunciada.\n\n### Regras\n- Cada foto fica num `<figure>` com a `<img>` e uma `<figcaption>`.\n- Legendas: \"Turma na entrada do museu\" e \"O esqueleto do dinossauro\".\n- O `alt` descreve o que se vê na foto e é diferente da legenda.\n- A imagem decorativa (`class=\"divisor\"`) fica fora das figuras, com `alt=\"\"`.\n\n### alt vazio não é alt faltando\n`alt=\"\"` avisa ao leitor de tela que a imagem é enfeite e pode ser pulada. Sem o atributo `alt`, muitos leitores anunciam o nome do arquivo.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O sol aparece quando cada foto tem a sua descrição.\",\n    \"success\": \"Galeria acessível!\",\n    \"fail\": \"Uma foto ficou sem descrição.\"\n  }\n}\n```",
+      "starter_code": "<img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" />\n<p>Turma na entrada do museu</p>\n<img class=\"divisor\" src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" />\n<img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" />\n<p>O esqueleto do dinossauro</p>\n",
+      "solution_code": "<figure>\n  <img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" alt=\"Vinte alunos de uniforme azul sorrindo na escadaria do museu\" />\n  <figcaption>Turma na entrada do museu</figcaption>\n</figure>\n<img class=\"divisor\" src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" alt=\"\" />\n<figure>\n  <img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" alt=\"Esqueleto de dinossauro de pescoço comprido no salão principal\" />\n  <figcaption>O esqueleto do dinossauro</figcaption>\n</figure>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 9,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`<figure>` agrupa a imagem com a sua legenda, a `<figcaption>`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O `alt` conta o que a foto mostra; a legenda dá o contexto. Repetir a legenda no `alt` faz o leitor de tela falar a mesma coisa duas vezes."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para o divisor, escreva `alt=\"\"` (vazio), não apague o atributo."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas figuras com legenda",
+          "expression": "Array.from(document.querySelectorAll(\"figure > figcaption\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Turma na entrada do museu",
+            "O esqueleto do dinossauro"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Cada figura tem a sua imagem",
+          "expression": "Array.from(document.querySelectorAll(\"figure\")).map(function (f) { return f.querySelectorAll(\"img\").length; })",
+          "expected": [
+            1,
+            1
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Fotos descritas, sem repetir a legenda",
+          "expression": "Array.from(document.querySelectorAll(\"figure\")).map(function (f) { var i = f.querySelector(\"img\"), c = f.querySelector(\"figcaption\"); return Boolean(i && c && i.alt.trim().length >= 10 && i.alt.trim() !== c.textContent.trim()); })",
+          "expected": [
+            true,
+            true
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Divisor fora das figuras, com alt vazio",
+          "expression": "(function () { var d = document.querySelector(\"img.divisor\"); return d ? [d.closest(\"figure\") === null, d.getAttribute(\"alt\")] : null; })()",
+          "expected": [
+            true,
+            ""
+          ]
+        }
+      ],
+      "concepts": [
+        "figure",
+        "alt",
+        "imagens decorativas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "htb-faq-details",
+      "title": "As dúvidas da colônia de férias",
+      "summary": "details e summary: perguntas que abrem e fecham sem JavaScript.",
+      "content_md": "### Desafio\nA página da colônia de férias tem três perguntas frequentes. Faça cada uma abrir e fechar ao clique, usando só HTML. A primeira já começa aberta.\n\n### Regras\n- Cada pergunta é um `<details>` com a pergunta no `<summary>` e a resposta num `<p>`.\n- Perguntas: \"Qual a idade mínima?\", \"Precisa levar lanche?\" e \"Tem transporte?\".\n- Só a primeira começa aberta.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"Cada resposta acende quando alguém pergunta.\",\n    \"success\": \"Perguntas que abrem e fecham!\",\n    \"fail\": \"Uma resposta não abre.\"\n  }\n}\n```",
+      "starter_code": "<h2>Dúvidas frequentes</h2>\n<h3>Qual a idade mínima?</h3>\n<p>A partir de 6 anos.</p>\n<h3>Precisa levar lanche?</h3>\n<p>Não, o lanche está incluído.</p>\n<h3>Tem transporte?</h3>\n<p>Sim, saindo da escola às 8h.</p>\n",
+      "solution_code": "<h2>Dúvidas frequentes</h2>\n<details open>\n  <summary>Qual a idade mínima?</summary>\n  <p>A partir de 6 anos.</p>\n</details>\n<details>\n  <summary>Precisa levar lanche?</summary>\n  <p>Não, o lanche está incluído.</p>\n</details>\n<details>\n  <summary>Tem transporte?</summary>\n  <p>Sim, saindo da escola às 8h.</p>\n</details>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`<details>` guarda um conteúdo que abre e fecha; o `<summary>` é a parte que fica sempre visível e recebe o clique."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A resposta fica dentro do `<details>`, depois do `<summary>`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O atributo `open` (sem valor) faz o `<details>` começar aberto."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três perguntas",
+          "expression": "Array.from(document.querySelectorAll(\"details > summary\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Qual a idade mínima?",
+            "Precisa levar lanche?",
+            "Tem transporte?"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Respostas dentro das perguntas",
+          "expression": "Array.from(document.querySelectorAll(\"details > p\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "A partir de 6 anos.",
+            "Não, o lanche está incluído.",
+            "Sim, saindo da escola às 8h."
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Só a primeira aberta",
+          "expression": "Array.from(document.querySelectorAll(\"details\")).map(function (d) { return d.open; })",
+          "expected": [
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "O clique abre",
+          "expression": "(function () { var d = document.querySelectorAll(\"details\")[2]; if (!d) return null; d.querySelector(\"summary\").click(); var r = d.open; d.open = false; return r; })()",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "details e summary",
+        "conteúdo expansível"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "htb-codigo-na-tela",
+      "title": "Mostrando código no tutorial",
+      "summary": "pre, code, kbd, mark e as entidades &lt; e &gt;.",
+      "content_md": "### Desafio\nO tutorial de HTML do grêmio quer mostrar o código `<p>Olá, mundo!</p>` na tela, mas o navegador entende como um parágrafo de verdade. Conserte e aproveite para marcar as teclas e o aviso importante.\n\n### Regras\n- Dentro de `<pre><code>`, apareça o texto `<p>Olá, mundo!</p>` exatamente assim, sem criar um parágrafo.\n- As teclas Ctrl e C ficam cada uma num `<kbd>`.\n- A palavra \"nunca\" fica num `<mark>`.\n\n### Entidades\nPara o navegador não confundir texto com tag, escreva `&lt;` no lugar de `<` e `&gt;` no lugar de `>`. Na tela aparecem os sinais normais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô mostra o código sem executar.\",\n    \"success\": \"Código na tela, do jeito que é!\",\n    \"fail\": \"O código virou parte da página.\"\n  }\n}\n```",
+      "starter_code": "<p>Para copiar, aperte Ctrl + C.</p>\n<p>Você nunca deve compartilhar sua senha.</p>\n<pre><code><p>Olá, mundo!</p></code></pre>\n",
+      "solution_code": "<p>Para copiar, aperte <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>\n<p>Você <mark>nunca</mark> deve compartilhar sua senha.</p>\n<pre><code>&lt;p&gt;Olá, mundo!&lt;/p&gt;</code></pre>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 9,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O navegador lê `<p>` como uma tag, mesmo dentro de `<code>`. Por isso o texto some e vira um parágrafo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Troque cada `<` por `&lt;` e cada `>` por `&gt;` dentro do `<code>`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`<kbd>` marca teclas; `<mark>` destaca um trecho como um marca-texto."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "O código aparece como texto",
+          "expression": "(document.querySelector(\"pre > code\") || {}).textContent",
+          "expected": "<p>Olá, mundo!</p>"
+        },
+        {
+          "id": "t2",
+          "label": "Nenhum parágrafo dentro do código",
+          "expression": "document.querySelectorAll(\"pre p, code p\").length",
+          "expected": 0
+        },
+        {
+          "id": "t3",
+          "label": "Teclas marcadas",
+          "expression": "Array.from(document.querySelectorAll(\"kbd\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Ctrl",
+            "C"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Aviso destacado",
+          "expression": "Array.from(document.querySelectorAll(\"mark\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "nunca"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Frases mantidas",
+          "expression": "Array.from(document.querySelectorAll(\"body > p\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Para copiar, aperte Ctrl + C.",
+            "Você nunca deve compartilhar sua senha."
+          ]
+        }
+      ],
+      "concepts": [
+        "entidades",
+        "code e pre",
+        "kbd e mark"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "htb-boletim-colspan",
+      "title": "O boletim com dois semestres",
+      "summary": "colspan, rowspan e scope em cabeçalhos agrupados.",
+      "content_md": "### Desafio\nO boletim da Bia tem 4 bimestres agrupados em 2 semestres. Hoje o cabeçalho repete \"1º semestre\" em duas células e deixa um buraco em cima de \"Matéria\". Faça as células ocuparem o espaço certo.\n\n### Regras\n- \"Matéria\" ocupa as duas linhas do cabeçalho.\n- \"1º semestre\" e \"2º semestre\" ocupam duas colunas cada, com `scope=\"colgroup\"`.\n- Na segunda linha do cabeçalho ficam B1, B2, B3 e B4.\n- O corpo não muda.\n\n### Contando colunas\nCada linha da tabela precisa somar a mesma largura. Com `colspan=\"2\"`, uma célula vale por duas; com `rowspan=\"2\"`, ela também ocupa o lugar dela na linha de baixo.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"As colunas sustentam a ponte do boletim.\",\n    \"success\": \"Boletim alinhado!\",\n    \"fail\": \"As colunas ficaram tortas.\"\n  }\n}\n```",
+      "starter_code": "<table>\n  <caption>Boletim da Bia</caption>\n  <thead>\n    <tr><th></th><th>1º semestre</th><th>1º semestre</th><th>2º semestre</th><th>2º semestre</th></tr>\n    <tr><th>Matéria</th><th>B1</th><th>B2</th><th>B3</th><th>B4</th></tr>\n  </thead>\n  <tbody>\n    <tr><th scope=\"row\">Matemática</th><td>7</td><td>8</td><td>6</td><td>9</td></tr>\n    <tr><th scope=\"row\">Português</th><td>9</td><td>9</td><td>8</td><td>10</td></tr>\n  </tbody>\n</table>\n",
+      "solution_code": "<table>\n  <caption>Boletim da Bia</caption>\n  <thead>\n    <tr>\n      <th rowspan=\"2\" scope=\"col\">Matéria</th>\n      <th colspan=\"2\" scope=\"colgroup\">1º semestre</th>\n      <th colspan=\"2\" scope=\"colgroup\">2º semestre</th>\n    </tr>\n    <tr><th scope=\"col\">B1</th><th scope=\"col\">B2</th><th scope=\"col\">B3</th><th scope=\"col\">B4</th></tr>\n  </thead>\n  <tbody>\n    <tr><th scope=\"row\">Matemática</th><td>7</td><td>8</td><td>6</td><td>9</td></tr>\n    <tr><th scope=\"row\">Português</th><td>9</td><td>9</td><td>8</td><td>10</td></tr>\n  </tbody>\n</table>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Apague a célula vazia e uma das cópias de cada semestre: as que sobrarem vão se esticar."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`rowspan=\"2\"` em \"Matéria\" faz a célula descer para a segunda linha, que então só tem B1 a B4."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`colspan=\"2\"` em cada semestre, com `scope=\"colgroup\"` para dizer que ele é título de um grupo de colunas."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Primeira linha do cabeçalho",
+          "expression": "(function () { var r = document.querySelector(\"thead tr\"); return r ? Array.from(r.cells).map(function (c) { return c.textContent.trim() + \":\" + c.colSpan + \"x\" + c.rowSpan; }) : []; })()",
+          "expected": [
+            "Matéria:1x2",
+            "1º semestre:2x1",
+            "2º semestre:2x1"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Segunda linha só com bimestres",
+          "expression": "(function () { var r = document.querySelectorAll(\"thead tr\")[1]; return r ? Array.from(r.cells).map(function (c) { return c.textContent.trim(); }) : []; })()",
+          "expected": [
+            "B1",
+            "B2",
+            "B3",
+            "B4"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Semestres como grupo de colunas",
+          "expression": "Array.from(document.querySelectorAll(\"thead th[colspan]\")).map(function (c) { return c.getAttribute(\"scope\"); })",
+          "expected": [
+            "colgroup",
+            "colgroup"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Corpo intacto",
+          "expression": "Array.from(document.querySelectorAll(\"tbody tr\")).map(function (r) { return r.cells.length; })",
+          "expected": [
+            5,
+            5
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Nenhuma célula vazia",
+          "expression": "Array.from(document.querySelectorAll(\"th, td\")).filter(function (c) { return c.textContent.trim() === \"\"; }).length",
+          "expected": 0
+        }
+      ],
+      "concepts": [
+        "tabelas",
+        "colspan e rowspan",
+        "scope"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "htb-capsula-pagina-evento",
+      "title": "Projeto: a página da gincana",
+      "summary": "Uma página completa: estrutura, navegação, programação, local e inscrição.",
+      "content_md": "### Desafio\nMonte a página da Gincana da Primavera do zero, juntando tudo o que você viu na trilha.\n\n### Regras\n- `header` com o `h1` \"Gincana da Primavera\" e um `nav` com três links: `#programacao`, `#local` e `#inscricao`.\n- `main` com três `section`, com esses `id`, cada uma com um `h2`: \"Programação\", \"Local\" e \"Inscrição\".\n- Programação: uma lista numerada com as provas \"Corrida do saco\", \"Caça ao tesouro\" e \"Cabo de guerra\".\n- Local: o endereço \"Rua das Flores, 120\" num `<address>`.\n- Inscrição: um formulário `id=\"inscricao-form\"` com o nome do time (`#time`, obrigatório) e o e-mail do responsável (`#email`, tipo e-mail, obrigatório), cada um com rótulo, e um botão \"Inscrever time\".\n- `footer` com o texto \"Grêmio Estudantil\".\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"Cada parte da página é um estágio do foguete.\",\n    \"success\": \"Página da gincana no ar!\",\n    \"fail\": \"Uma parte da página ficou faltando.\"\n  }\n}\n```",
+      "starter_code": "<!-- monte a página da gincana -->\n",
+      "solution_code": "<header>\n  <h1>Gincana da Primavera</h1>\n  <nav aria-label=\"Seções\">\n    <a href=\"#programacao\">Programação</a>\n    <a href=\"#local\">Local</a>\n    <a href=\"#inscricao\">Inscrição</a>\n  </nav>\n</header>\n<main>\n  <section id=\"programacao\">\n    <h2>Programação</h2>\n    <ol>\n      <li>Corrida do saco</li>\n      <li>Caça ao tesouro</li>\n      <li>Cabo de guerra</li>\n    </ol>\n  </section>\n  <section id=\"local\">\n    <h2>Local</h2>\n    <address>Rua das Flores, 120</address>\n  </section>\n  <section id=\"inscricao\">\n    <h2>Inscrição</h2>\n    <form id=\"inscricao-form\">\n      <label for=\"time\">Nome do time</label>\n      <input id=\"time\" name=\"time\" type=\"text\" required />\n      <label for=\"email\">E-mail do responsável</label>\n      <input id=\"email\" name=\"email\" type=\"email\" required />\n      <button type=\"submit\">Inscrever time</button>\n    </form>\n  </section>\n</main>\n<footer>Grêmio Estudantil</footer>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 22,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Comece pelo esqueleto: `header`, `main` e `footer`. Depois encha cada parte."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Os links do `nav` apontam para os `id` das seções: `href=\"#local\"` leva até `<section id=\"local\">`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No formulário, cada campo tem `id`, um `<label for>` e o `type` certo; os dois são `required`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Título no cabeçalho",
+          "expression": "(document.querySelector(\"header h1\") || {}).textContent",
+          "expected": "Gincana da Primavera"
+        },
+        {
+          "id": "t2",
+          "label": "Navegação aponta para as seções",
+          "expression": "Array.from(document.querySelectorAll(\"header nav a\")).map(function (a) { var alvo = document.getElementById(a.getAttribute(\"href\").slice(1)); return alvo && alvo.tagName === \"SECTION\" ? alvo.id : null; })",
+          "expected": [
+            "programacao",
+            "local",
+            "inscricao"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Seções com títulos",
+          "expression": "Array.from(document.querySelectorAll(\"main > section > h2\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Programação",
+            "Local",
+            "Inscrição"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Provas em ordem",
+          "expression": "Array.from(document.querySelectorAll(\"#programacao ol > li\")).map(function (e) { return e.textContent.trim(); })",
+          "expected": [
+            "Corrida do saco",
+            "Caça ao tesouro",
+            "Cabo de guerra"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Endereço marcado",
+          "expression": "(document.querySelector(\"#local address\") || {}).textContent",
+          "expected": "Rua das Flores, 120"
+        },
+        {
+          "id": "t6",
+          "label": "Campos com rótulo e tipo",
+          "expression": "[\"time\", \"email\"].map(function (id) { var c = document.querySelector(\"#inscricao-form #\" + id); return c ? [c.labels.length, c.type, c.required] : null; })",
+          "expected": [
+            [
+              1,
+              "text",
+              true
+            ],
+            [
+              1,
+              "email",
+              true
+            ]
+          ]
+        },
+        {
+          "id": "t7",
+          "label": "Inscrição confere o e-mail",
+          "expression": "(function () { var f = document.getElementById(\"inscricao-form\"); if (!f) return null; f.querySelector(\"#time\").value = \"Raios\"; f.querySelector(\"#email\").value = \"raios\"; var a = f.checkValidity(); f.querySelector(\"#email\").value = \"raios@escola.com\"; var b = f.checkValidity(); f.reset(); return [a, b]; })()",
+          "expected": [
+            false,
+            true
+          ]
+        },
+        {
+          "id": "t8",
+          "label": "Rodapé",
+          "expression": "(document.querySelector(\"body > footer\") || {}).textContent",
+          "expected": "Grêmio Estudantil"
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "HTML semântico",
+        "formulários",
+        "links internos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

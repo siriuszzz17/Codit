@@ -1,0 +1,729 @@
+{
+  "slug": "typescript-primeiros-tipos",
+  "title": "TypeScript: primeiros tipos",
+  "description": "Os tipos do dia a dia no TypeScript, um de cada vez: anotações em parâmetros, uniões de textos, arrays e tuplas, propriedades opcionais, as const, Record e tipos de função. Fecha com o boletim tipado da turma.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "typescript",
+  "estimated_minutes": 112,
+  "order_index": 29,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "tsb-frete-tipado",
+      "title": "O frete com tipos",
+      "summary": "Anote os parâmetros e o retorno de uma função.",
+      "content_md": "### Desafio\nA transportadora cobra R$ 10 fixos mais R$ 2 por quilo, e o expresso custa o dobro. Complete os tipos e a conta de `calcularFrete(peso, expresso)`.\n\n### Regras\n- `peso` é um número e `expresso` é verdadeiro ou falso. A função devolve um número.\n- Peso 0 ou negativo dá frete 0.\n\n### Para que servem os tipos\nCom `peso: number`, o editor avisa na hora se alguém chamar `calcularFrete(\"3kg\", true)`. O código que roda é o mesmo JavaScript: os tipos só existem enquanto você escreve.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"As caixas passam pela balança da transportadora.\",\n    \"success\": \"Frete calculado com os tipos certos!\",\n    \"fail\": \"A balança leu o peso errado.\"\n  },\n  \"blocks\": {\n    \"template\": \"function calcularFrete(peso: {{0}}, expresso: {{1}}): {{2}} {\\n  if (peso <= 0) return 0;\\n  const normal = 10 + 2 * peso;\\n  return expresso {{3}} normal * 2 : normal;\\n}\\n\",\n    \"chips\": [\n      \"number\",\n      \"boolean\",\n      \"number\",\n      \"?\",\n      \"string\",\n      \"void\",\n      \":\",\n      \"any\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude o peso e o tipo de entrega.\",\n    \"expression\": \"calcularFrete({{peso}}, {{expresso}})\",\n    \"output\": \"number\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"peso\",\n        \"label\": \"Peso (kg)\",\n        \"min\": 0,\n        \"max\": 30,\n        \"step\": 0.5,\n        \"default\": 3\n      },\n      {\n        \"type\": \"toggle\",\n        \"id\": \"expresso\",\n        \"label\": \"Expresso\",\n        \"default\": false\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function calcularFrete(peso: ___, expresso: ___): ___ {\n  if (peso <= 0) return 0;\n  const normal = 10 + 2 * peso;\n  return expresso ___ normal * 2 : normal;\n}\n",
+      "solution_code": "function calcularFrete(peso: number, expresso: boolean): number {\n  if (peso <= 0) return 0;\n  const normal = 10 + 2 * peso;\n  return expresso ? normal * 2 : normal;\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Depois do nome de cada parâmetro vem `: tipo`. O tipo do retorno fica depois dos parênteses: `function f(x: number): number`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Os tipos básicos são `number`, `string` e `boolean`. `void` é para funções que não devolvem nada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O último espaço é o `?` do operador ternário: `condicao ? valorSim : valorNao`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Normal",
+          "expression": "calcularFrete(3, false)",
+          "expected": 16
+        },
+        {
+          "id": "t2",
+          "label": "Expresso",
+          "expression": "calcularFrete(3, true)",
+          "expected": 32
+        },
+        {
+          "id": "t3",
+          "label": "Meio quilo",
+          "expression": "calcularFrete(0.5, false)",
+          "expected": 11
+        },
+        {
+          "id": "t4",
+          "label": "Peso zero",
+          "expression": "calcularFrete(0, true)",
+          "expected": 0
+        }
+      ],
+      "concepts": [
+        "tipos básicos",
+        "funções",
+        "anotações de tipo"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsb-tamanho-acai",
+      "title": "Os tamanhos do açaí",
+      "summary": "União de textos e Record com uma chave para cada opção.",
+      "content_md": "### Desafio\nA loja de açaí tem só três tamanhos. Complete o tipo `Tamanho`, a tabela de preços e `precoAcai(tamanho, adicionais)`.\n\n### Regras\n- P custa 12, M custa 16 e G custa 20. Cada adicional custa 2,50.\n- O resultado é o preço total.\n\n### União de textos\n`type Tamanho = \"P\" | \"M\" | \"G\"` diz que só esses três textos valem. `Record<Tamanho, number>` obriga a tabela a ter um preço para cada um: esquecer o `\"G\"` vira erro no editor.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"O copo enche conforme o tamanho.\",\n    \"success\": \"Açaí no tamanho certo!\",\n    \"fail\": \"Saiu um copo do tamanho errado.\"\n  },\n  \"blocks\": {\n    \"template\": \"type Tamanho = \\\"P\\\" {{0}} \\\"M\\\" | \\\"G\\\";\\n\\nconst PRECOS: {{1}}<Tamanho, number> = { P: 12, M: 16, G: 20 };\\n\\nfunction precoAcai(tamanho: {{2}}, adicionais: number): number {\\n  return PRECOS[{{3}}] + adicionais * 2.5;\\n}\\n\",\n    \"chips\": [\n      \"|\",\n      \"Record\",\n      \"Tamanho\",\n      \"tamanho\",\n      \"&\",\n      \"Array\",\n      \"string\",\n      \"PRECOS\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Monte o seu açaí.\",\n    \"expression\": \"precoAcai({{tamanho}}, {{adicionais}})\",\n    \"output\": \"number\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"tamanho\",\n        \"label\": \"Tamanho\",\n        \"options\": [\n          {\n            \"label\": \"P\",\n            \"value\": \"P\"\n          },\n          {\n            \"label\": \"M\",\n            \"value\": \"M\"\n          },\n          {\n            \"label\": \"G\",\n            \"value\": \"G\"\n          }\n        ],\n        \"default\": 1\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"adicionais\",\n        \"label\": \"Adicionais\",\n        \"min\": 0,\n        \"max\": 6,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "type Tamanho = \"P\" ___ \"M\" | \"G\";\n\nconst PRECOS: ___<Tamanho, number> = { P: 12, M: 16, G: 20 };\n\nfunction precoAcai(tamanho: ___, adicionais: number): number {\n  return PRECOS[___] + adicionais * 2.5;\n}\n",
+      "solution_code": "type Tamanho = \"P\" | \"M\" | \"G\";\n\nconst PRECOS: Record<Tamanho, number> = { P: 12, M: 16, G: 20 };\n\nfunction precoAcai(tamanho: Tamanho, adicionais: number): number {\n  return PRECOS[tamanho] + adicionais * 2.5;\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A barra `|` lê-se \"ou\": `\"P\" | \"M\" | \"G\"`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`Record<Chave, Valor>` descreve um objeto com aquelas chaves e valores daquele tipo."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O parâmetro usa o tipo `Tamanho` e o preço vem da tabela pela variável `tamanho` (com minúscula)."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Pequeno sem nada",
+          "expression": "precoAcai(\"P\", 0)",
+          "expected": 12
+        },
+        {
+          "id": "t2",
+          "label": "Médio com dois",
+          "expression": "precoAcai(\"M\", 2)",
+          "expected": 21
+        },
+        {
+          "id": "t3",
+          "label": "Grande com três",
+          "expression": "precoAcai(\"G\", 3)",
+          "expected": 27.5
+        }
+      ],
+      "concepts": [
+        "uniões de literais",
+        "Record",
+        "type"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsb-media-tipada",
+      "title": "A média com arrays tipados",
+      "summary": "number[], retorno que pode ser null e a ordem das instruções.",
+      "content_md": "### Desafio\nOrdene as linhas de `resumoNotas(notas)`, que devolve a média com uma casa decimal e quantas notas ficaram abaixo de 6. Sem notas, a função devolve `null`.\n\n### Regras\n- O retorno tem o tipo `{ media: number; abaixo: number } | null`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O termômetro marca a média da turma.\",\n    \"success\": \"Média calculada!\",\n    \"fail\": \"A média saiu antes de somar tudo.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"function resumoNotas(notas: number[]): { media: number; abaixo: number } | null {\",\n      \"  if (notas.length === 0) return null;\",\n      \"  let soma = 0;\",\n      \"  let abaixo = 0;\",\n      \"  for (const nota of notas) {\",\n      \"    soma += nota;\",\n      \"    if (nota < 6) abaixo += 1;\",\n      \"  }\",\n      \"  const media = Math.round((soma / notas.length) * 10) / 10;\",\n      \"  return { media, abaixo };\",\n      \"}\"\n    ]\n  }\n}\n```",
+      "starter_code": "    if (nota < 6) abaixo += 1;\n  return { media, abaixo };\n    soma += nota;\n  for (const nota of notas) {\n  }\n  let abaixo = 0;\n  let soma = 0;\n  const media = Math.round((soma / notas.length) * 10) / 10;\n}\nfunction resumoNotas(notas: number[]): { media: number; abaixo: number } | null {\n  if (notas.length === 0) return null;\n",
+      "solution_code": "function resumoNotas(notas: number[]): { media: number; abaixo: number } | null {\n  if (notas.length === 0) return null;\n  let soma = 0;\n  let abaixo = 0;\n  for (const nota of notas) {\n    soma += nota;\n    if (nota < 6) abaixo += 1;\n  }\n  const media = Math.round((soma / notas.length) * 10) / 10;\n  return { media, abaixo };\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`number[]` é um array só de números. O `| null` no retorno avisa quem chama que pode não vir resultado."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O caso sem notas sai primeiro, antes de criar as variáveis. Os acumuladores começam em 0 antes do laço."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A média só pode ser calculada depois do `for`, quando a soma está completa."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três notas",
+          "expression": "resumoNotas([7, 5.5, 9])",
+          "expected": {
+            "media": 7.2,
+            "abaixo": 1
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Arredonda",
+          "expression": "resumoNotas([6, 6, 7])",
+          "expected": {
+            "media": 6.3,
+            "abaixo": 0
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Todas abaixo",
+          "expression": "resumoNotas([2, 3])",
+          "expected": {
+            "media": 2.5,
+            "abaixo": 2
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Sem notas",
+          "expression": "resumoNotas([])",
+          "expected": null
+        }
+      ],
+      "concepts": [
+        "arrays tipados",
+        "union com null",
+        "laços"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsb-tupla-paradas",
+      "title": "A parada de ônibus mais perto",
+      "summary": "Tuplas [número, número] para guardar coordenadas.",
+      "content_md": "### Desafio\nO app de transporte guarda cada ponto como uma tupla `[x, y]` em quarteirões. Escreva `maisPerto(voce, paradas)`, que devolve o índice da parada mais próxima.\n\n### Regras\n- Use a distância em linha reta: `Math.hypot(x2 - x1, y2 - y1)`.\n- Empate: a parada que vem primeiro. Sem paradas: `-1`.\n- Declare o tipo `type Ponto = [number, number]`.\n\n### Tupla ou array?\n`number[]` aceita qualquer quantidade de números. A tupla `[number, number]` diz que são **exatamente dois**, e que cada posição tem um significado: aqui, x e y.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"O caminho mais curto até a parada.\",\n    \"success\": \"Parada mais perto encontrada!\",\n    \"fail\": \"O app mandou você para a parada longe.\"\n  },\n  \"playground\": {\n    \"prompt\": \"As paradas ficam em [0, 5], [4, 4] e [6, 0]. Onde você está?\",\n    \"expression\": \"\\\"parada \\\" + maisPerto([{{x}}, {{y}}], [[0, 5], [4, 4], [6, 0]])\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"x\",\n        \"label\": \"x\",\n        \"min\": 0,\n        \"max\": 8,\n        \"step\": 1,\n        \"default\": 2\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"y\",\n        \"label\": \"y\",\n        \"min\": 0,\n        \"max\": 8,\n        \"step\": 1,\n        \"default\": 1\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "type Ponto = [number, number];\n\nfunction maisPerto(voce: Ponto, paradas: Ponto[]): number {\n  return -1;\n}\n",
+      "solution_code": "type Ponto = [number, number];\n\nfunction distancia([x1, y1]: Ponto, [x2, y2]: Ponto): number {\n  return Math.hypot(x2 - x1, y2 - y1);\n}\n\nfunction maisPerto(voce: Ponto, paradas: Ponto[]): number {\n  let melhor = -1;\n  let menor = Infinity;\n  paradas.forEach((parada, i) => {\n    const d = distancia(voce, parada);\n    if (d < menor) {\n      menor = d;\n      melhor = i;\n    }\n  });\n  return melhor;\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Dá para desestruturar a tupla direto no parâmetro: `function distancia([x1, y1]: Ponto, [x2, y2]: Ponto)`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Guarde a menor distância até agora (comece com `Infinity`) e o índice dela (comece com `-1`)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Troque só quando a distância for **menor** (`<`), assim o empate fica com a primeira parada."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "A do meio",
+          "expression": "maisPerto([3, 3], [[0, 0], [4, 4], [9, 9]])",
+          "expected": 1
+        },
+        {
+          "id": "t2",
+          "label": "Empate fica com a primeira",
+          "expression": "maisPerto([0, 0], [[3, 4], [4, 3], [0, 6]])",
+          "expected": 0
+        },
+        {
+          "id": "t3",
+          "label": "Em cima da parada",
+          "expression": "maisPerto([2, 2], [[5, 5], [2, 2]])",
+          "expected": 1
+        },
+        {
+          "id": "t4",
+          "label": "Sem paradas",
+          "expression": "maisPerto([1, 1], [])",
+          "expected": -1
+        }
+      ],
+      "concepts": [
+        "tuplas",
+        "desestruturação",
+        "type"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsb-endereco-opcional",
+      "title": "A etiqueta de entrega",
+      "summary": "Propriedades opcionais com ? e valores padrão com ??.",
+      "content_md": "### Desafio\nA etiqueta da entrega é montada a partir de um `Endereco`. Alguns campos são opcionais. Declare a interface e escreva `etiqueta(e)`.\n\n### Regras\n- `rua`, `numero`, `cidade` e `uf` sempre existem. `complemento` e `cep` são opcionais.\n- Formato: `\"Rua das Flores, 12 - apto 3 | Recife/PE | CEP 50000-000\"`.\n- Sem complemento, a parte `\" - apto 3\"` some. Sem CEP: `\"CEP não informado\"`. Número 0: `\"s/n\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô cola a etiqueta na caixa.\",\n    \"success\": \"Etiquetas impressas!\",\n    \"fail\": \"A entrega foi para o endereço errado.\"\n  }\n}\n```",
+      "starter_code": "interface Endereco {\n  rua: string;\n}\n\nfunction etiqueta(e: Endereco): string {\n  return \"\";\n}\n",
+      "solution_code": "interface Endereco {\n  rua: string;\n  numero: number;\n  complemento?: string;\n  cidade: string;\n  uf: string;\n  cep?: string;\n}\n\nfunction etiqueta(e: Endereco): string {\n  const numero = e.numero === 0 ? \"s/n\" : String(e.numero);\n  const complemento = e.complemento ? ` - ${e.complemento}` : \"\";\n  const cep = e.cep ?? \"não informado\";\n  return `${e.rua}, ${numero}${complemento} | ${e.cidade}/${e.uf} | CEP ${cep}`;\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Com `complemento?: string`, o campo pode faltar: dentro da função ele é `string | undefined`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`e.cep ?? \"não informado\"` usa o texto padrão só quando o CEP é `undefined` ou `null`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Monte cada pedaço numa variável antes (número, complemento, CEP) e junte tudo numa template string no fim."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Completo",
+          "expression": "etiqueta({ rua: \"Rua das Flores\", numero: 12, complemento: \"apto 3\", cidade: \"Recife\", uf: \"PE\", cep: \"50000-000\" })",
+          "expected": "Rua das Flores, 12 - apto 3 | Recife/PE | CEP 50000-000"
+        },
+        {
+          "id": "t2",
+          "label": "Sem complemento",
+          "expression": "etiqueta({ rua: \"Av. Brasil\", numero: 900, cidade: \"Rio de Janeiro\", uf: \"RJ\", cep: \"20000-000\" })",
+          "expected": "Av. Brasil, 900 | Rio de Janeiro/RJ | CEP 20000-000"
+        },
+        {
+          "id": "t3",
+          "label": "Sem CEP e sem número",
+          "expression": "etiqueta({ rua: \"Travessa do Sol\", numero: 0, cidade: \"Olinda\", uf: \"PE\" })",
+          "expected": "Travessa do Sol, s/n | Olinda/PE | CEP não informado"
+        },
+        {
+          "id": "t4",
+          "label": "Complemento vazio",
+          "expression": "etiqueta({ rua: \"Rua A\", numero: 1, complemento: \"\", cidade: \"Natal\", uf: \"RN\", cep: \"59000-000\" })",
+          "expected": "Rua A, 1 | Natal/RN | CEP 59000-000"
+        }
+      ],
+      "concepts": [
+        "interfaces",
+        "propriedades opcionais",
+        "operador ??"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsb-as-const-niveis",
+      "title": "Os níveis do jogo",
+      "summary": "Um array as const vira um tipo e uma função que confere textos.",
+      "content_md": "### Desafio\nO jogo de matemática tem níveis com nome. O nível vem digitado pelo jogador e precisa ser conferido. Escreva `ehNivel(texto)` e `proximoNivel(nivel)`.\n\n### Regras\n- Os níveis, em ordem: `\"bronze\"`, `\"prata\"`, `\"ouro\"`, `\"diamante\"`. Guarde-os em `const NIVEIS = [...] as const`.\n- `ehNivel` diz se o texto é um dos níveis (exatamente igual).\n- `proximoNivel` devolve o nível seguinte; o último continua no último.\n\n### as const\nCom `as const`, o TypeScript entende que o array não muda e guarda cada texto como tipo. Então `type Nivel = (typeof NIVEIS)[number]` vira `\"bronze\" | \"prata\" | \"ouro\" | \"diamante\"`, sem repetir a lista.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O foguete sobe um nível de cada vez.\",\n    \"success\": \"Subindo de nível!\",\n    \"fail\": \"Um nível que não existe passou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite um nível.\",\n    \"expression\": \"ehNivel({{nivel}}) ? \\\"próximo: \\\" + proximoNivel({{nivel}}) : \\\"não é um nível\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nivel\",\n        \"label\": \"Nível\",\n        \"default\": \"prata\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "const NIVEIS = [\"bronze\", \"prata\", \"ouro\", \"diamante\"] as const;\ntype Nivel = (typeof NIVEIS)[number];\n\nfunction ehNivel(texto: string): texto is Nivel {\n  return false;\n}\n\nfunction proximoNivel(nivel: Nivel): Nivel {\n  return nivel;\n}\n",
+      "solution_code": "const NIVEIS = [\"bronze\", \"prata\", \"ouro\", \"diamante\"] as const;\ntype Nivel = (typeof NIVEIS)[number];\n\nfunction ehNivel(texto: string): texto is Nivel {\n  return (NIVEIS as readonly string[]).includes(texto);\n}\n\nfunction proximoNivel(nivel: Nivel): Nivel {\n  const i = NIVEIS.indexOf(nivel);\n  return NIVEIS[Math.min(i + 1, NIVEIS.length - 1)];\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O retorno `texto is Nivel` é um \"guarda de tipo\": quando a função dá `true`, o TypeScript passa a tratar o texto como `Nivel`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`includes` resolve o `ehNivel`. Como o array é de tipos literais, converta para `readonly string[]` antes de passar um texto qualquer."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para o próximo, ache o índice com `indexOf` e use `Math.min(i + 1, NIVEIS.length - 1)` para não passar do último."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Níveis válidos",
+          "expression": "[ehNivel(\"bronze\"), ehNivel(\"diamante\")]",
+          "expected": [
+            true,
+            true
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Não são níveis",
+          "expression": "[ehNivel(\"Ouro\"), ehNivel(\"platina\"), ehNivel(\"\")]",
+          "expected": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Próximo nível",
+          "expression": "[proximoNivel(\"bronze\"), proximoNivel(\"prata\"), proximoNivel(\"ouro\")]",
+          "expected": [
+            "prata",
+            "ouro",
+            "diamante"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "O último continua",
+          "expression": "proximoNivel(\"diamante\")",
+          "expected": "diamante"
+        }
+      ],
+      "concepts": [
+        "as const",
+        "guarda de tipo",
+        "uniões de literais"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsb-status-pedido",
+      "title": "O caminho do pedido",
+      "summary": "Um Record que descreve a ordem dos status.",
+      "content_md": "### Desafio\nO pedido da lanchonete passa por etapas. Escreva `avancar(status)`, que devolve o próximo status, e `descrever(status)`, que devolve o texto mostrado ao cliente.\n\n### Regras\n- Ordem: `\"recebido\"`, `\"preparando\"`, `\"saiu\"`, `\"entregue\"`. Depois de `\"entregue\"`, continua `\"entregue\"`.\n- `\"cancelado\"` não avança: continua `\"cancelado\"`.\n- Textos: recebido `\"Pedido recebido\"`, preparando `\"Na cozinha\"`, saiu `\"Saiu para entrega\"`, entregue `\"Entregue. Bom apetite!\"`, cancelado `\"Pedido cancelado\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"O pedido anda pela esteira da cozinha até a porta.\",\n    \"success\": \"Pedido acompanhado do começo ao fim!\",\n    \"fail\": \"O pedido pulou uma etapa.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Quantas vezes o pedido avançou?\",\n    \"expression\": \"descrever(Array.from({ length: {{passos}} }).reduce((s) => avancar(s), \\\"recebido\\\"))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"passos\",\n        \"label\": \"Avanços\",\n        \"min\": 0,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "type Status = \"recebido\" | \"preparando\" | \"saiu\" | \"entregue\" | \"cancelado\";\n\nfunction avancar(status: Status): Status {\n  return status;\n}\n\nfunction descrever(status: Status): string {\n  return \"\";\n}\n",
+      "solution_code": "type Status = \"recebido\" | \"preparando\" | \"saiu\" | \"entregue\" | \"cancelado\";\n\nconst PROXIMO: Record<Status, Status> = {\n  recebido: \"preparando\",\n  preparando: \"saiu\",\n  saiu: \"entregue\",\n  entregue: \"entregue\",\n  cancelado: \"cancelado\",\n};\n\nconst TEXTO: Record<Status, string> = {\n  recebido: \"Pedido recebido\",\n  preparando: \"Na cozinha\",\n  saiu: \"Saiu para entrega\",\n  entregue: \"Entregue. Bom apetite!\",\n  cancelado: \"Pedido cancelado\",\n};\n\nfunction avancar(status: Status): Status {\n  return PROXIMO[status];\n}\n\nfunction descrever(status: Status): string {\n  return TEXTO[status];\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Em vez de uma pilha de `if`, use um objeto que diz o próximo status de cada status. `Record<Status, Status>` garante que nenhum ficou de fora."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O mesmo vale para os textos: um `Record<Status, string>`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "As funções ficam de uma linha só: `return PROXIMO[status]` e `return TEXTO[status]`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Caminho completo",
+          "expression": "[avancar(\"recebido\"), avancar(\"preparando\"), avancar(\"saiu\")]",
+          "expected": [
+            "preparando",
+            "saiu",
+            "entregue"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Fim do caminho",
+          "expression": "[avancar(\"entregue\"), avancar(\"cancelado\")]",
+          "expected": [
+            "entregue",
+            "cancelado"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Textos",
+          "expression": "[descrever(\"recebido\"), descrever(\"preparando\"), descrever(\"saiu\"), descrever(\"entregue\"), descrever(\"cancelado\")]",
+          "expected": [
+            "Pedido recebido",
+            "Na cozinha",
+            "Saiu para entrega",
+            "Entregue. Bom apetite!",
+            "Pedido cancelado"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Avançar várias vezes",
+          "expression": "descrever(avancar(avancar(avancar(avancar(\"recebido\")))))",
+          "expected": "Entregue. Bom apetite!"
+        }
+      ],
+      "concepts": [
+        "Record",
+        "uniões de literais",
+        "objetos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsb-votacao-record",
+      "title": "A votação do grêmio",
+      "summary": "Conte votos num Record<string, number> e decida o vencedor.",
+      "content_md": "### Desafio\nA eleição do grêmio recebe os votos como uma lista de nomes. Escreva `apurar(votos)`, que devolve a contagem e o resultado.\n\n### Regras\n- Votos em branco (`\"\"` ou só espaços) contam em `brancos` e não entram na contagem.\n- Os nomes são contados como vieram, sem os espaços das pontas.\n- Devolva `{ contagem: Record<string, number>, brancos: number, resultado: string }`.\n- `resultado`: `\"Vitória de Bia\"`, `\"Empate entre Bia e Caio\"` (nomes em ordem alfabética) ou `\"Sem votos\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"A banda toca para quem ganhar.\",\n    \"success\": \"Apuração encerrada!\",\n    \"fail\": \"A contagem dos votos não bateu.\"\n  }\n}\n```",
+      "starter_code": "function apurar(votos: string[]): { contagem: Record<string, number>; brancos: number; resultado: string } {\n  return { contagem: {}, brancos: 0, resultado: \"Sem votos\" };\n}\n",
+      "solution_code": "function apurar(votos: string[]): { contagem: Record<string, number>; brancos: number; resultado: string } {\n  const contagem: Record<string, number> = {};\n  let brancos = 0;\n  for (const voto of votos) {\n    const nome = voto.trim();\n    if (nome === \"\") {\n      brancos += 1;\n      continue;\n    }\n    contagem[nome] = (contagem[nome] ?? 0) + 1;\n  }\n  const maior = Math.max(0, ...Object.values(contagem));\n  const lideres = Object.keys(contagem)\n    .filter((nome) => contagem[nome] === maior)\n    .sort((a, b) => a.localeCompare(b, \"pt-BR\"));\n  let resultado = \"Sem votos\";\n  if (lideres.length === 1) resultado = `Vitória de ${lideres[0]}`;\n  if (lideres.length > 1) resultado = `Empate entre ${lideres.join(\" e \")}`;\n  return { contagem, brancos, resultado };\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`Record<string, number>` é um objeto cujas chaves são textos e os valores, números. `(contagem[nome] ?? 0) + 1` conta começando do zero."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`Object.values(contagem)` dá os números e `Math.max(0, ...lista)` o maior (o `0` evita `-Infinity` quando não há votos)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Filtre os nomes com a contagem máxima, ordene com `localeCompare` e decida o texto pela quantidade de líderes."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Vitória",
+          "expression": "apurar([\"Bia\", \"Caio\", \"Bia\", \" \", \"Bia \"])",
+          "expected": {
+            "contagem": {
+              "Bia": 3,
+              "Caio": 1
+            },
+            "brancos": 1,
+            "resultado": "Vitória de Bia"
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Empate em ordem alfabética",
+          "expression": "apurar([\"Caio\", \"Bia\", \"Duda\", \"Caio\", \"Bia\"]).resultado",
+          "expected": "Empate entre Bia e Caio"
+        },
+        {
+          "id": "t3",
+          "label": "Empate triplo",
+          "expression": "apurar([\"Teo\", \"Ana\", \"Rui\"]).resultado",
+          "expected": "Empate entre Ana e Rui e Teo"
+        },
+        {
+          "id": "t4",
+          "label": "Só brancos",
+          "expression": "apurar([\"\", \"  \"])",
+          "expected": {
+            "contagem": {},
+            "brancos": 2,
+            "resultado": "Sem votos"
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Nenhum voto",
+          "expression": "apurar([]).resultado",
+          "expected": "Sem votos"
+        }
+      ],
+      "concepts": [
+        "Record",
+        "objetos",
+        "spread"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsb-validadores",
+      "title": "As regras da senha",
+      "summary": "Um tipo de função e uma lista de regras reutilizáveis.",
+      "content_md": "### Desafio\nO cadastro tem várias regras para a senha, e cada regra é uma função. Declare o tipo `Regra` e escreva as regras e `validar(valor, regras)`.\n\n### Regras\n- `type Regra = (valor: string) => string | null`: devolve a mensagem de erro ou `null` se está tudo certo.\n- `minimo(n)` cria uma regra: `\"Use pelo menos 8 caracteres\"`. `temNumero`: `\"Inclua um número\"`. `temMaiuscula`: `\"Inclua uma letra maiúscula\"`.\n- `validar` devolve a lista de mensagens das regras que falharam, na ordem das regras.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre só aceita senhas que passam em todas as regras.\",\n    \"success\": \"Senha forte cadastrada!\",\n    \"fail\": \"Uma regra deixou passar uma senha fraca.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma senha.\",\n    \"expression\": \"validar({{senha}}, [minimo(8), temNumero, temMaiuscula]).join(\\\"; \\\") || \\\"senha forte\\\"\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"senha forte\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"senha\",\n        \"label\": \"Senha\",\n        \"default\": \"segredo\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "type Regra = (valor: string) => string | null;\n\nfunction validar(valor: string, regras: Regra[]): string[] {\n  return [];\n}\n",
+      "solution_code": "type Regra = (valor: string) => string | null;\n\nconst minimo = (n: number): Regra => (valor) => (valor.length >= n ? null : `Use pelo menos ${n} caracteres`);\nconst temNumero: Regra = (valor) => (/\\d/.test(valor) ? null : \"Inclua um número\");\nconst temMaiuscula: Regra = (valor) => (/[A-Z]/.test(valor) ? null : \"Inclua uma letra maiúscula\");\n\nfunction validar(valor: string, regras: Regra[]): string[] {\n  const erros: string[] = [];\n  for (const regra of regras) {\n    const erro = regra(valor);\n    if (erro !== null) erros.push(erro);\n  }\n  return erros;\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um tipo de função descreve parâmetros e retorno: `(valor: string) => string | null`. Toda variável do tipo `Regra` precisa seguir esse formato."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`minimo(n)` é uma função que **devolve** uma regra: `(n: number): Regra => (valor) => ...`. Assim dá para criar `minimo(8)` e `minimo(12)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Em `validar`, chame cada regra com o valor e guarde só os resultados que não são `null`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Senha fraca",
+          "expression": "validar(\"abc\", [minimo(8), temNumero, temMaiuscula])",
+          "expected": [
+            "Use pelo menos 8 caracteres",
+            "Inclua um número",
+            "Inclua uma letra maiúscula"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Senha forte",
+          "expression": "validar(\"Segredo123\", [minimo(8), temNumero, temMaiuscula])",
+          "expected": []
+        },
+        {
+          "id": "t3",
+          "label": "Mínimo diferente",
+          "expression": "validar(\"Abc12345\", [minimo(12)])",
+          "expected": [
+            "Use pelo menos 12 caracteres"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Exatamente o mínimo",
+          "expression": "validar(\"Abcdefg1\", [minimo(8), temNumero, temMaiuscula])",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "Ordem das regras",
+          "expression": "validar(\"abcdefgh\", [temMaiuscula, temNumero])",
+          "expected": [
+            "Inclua uma letra maiúscula",
+            "Inclua um número"
+          ]
+        }
+      ],
+      "concepts": [
+        "tipos de função",
+        "funções que criam funções",
+        "arrays"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsb-capsula-boletim",
+      "title": "Projeto: o boletim tipado",
+      "summary": "Interface, união de situações e ordenação em um só fechamento.",
+      "content_md": "### Desafio\nFeche o boletim da turma. Declare a interface `Aluno` (`nome`, `notas`, `faltas`), o tipo `Situacao` e escreva `fecharBoletim(alunos, aulas)`.\n\n### Regras\n- Média com uma casa decimal. Sem notas, a média é 0.\n- Faltas acima de 25% das aulas: `\"reprovado por falta\"`, qualquer que seja a média.\n- Senão: média 7 ou mais `\"aprovado\"`, 5 ou mais `\"recuperação\"`, abaixo de 5 `\"reprovado\"`.\n- Devolva `[{ nome, media, situacao }]`, da maior média para a menor; empate pelo nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Cada aluno recebe a sua cor no boletim.\",\n    \"success\": \"Boletim fechado!\",\n    \"fail\": \"Alguém recebeu a situação errada.\"\n  }\n}\n```",
+      "starter_code": "type Situacao = \"aprovado\" | \"recuperação\" | \"reprovado\" | \"reprovado por falta\";\n\nfunction fecharBoletim(alunos: unknown[], aulas: number) {\n  return [];\n}\n",
+      "solution_code": "interface Aluno {\n  nome: string;\n  notas: number[];\n  faltas: number;\n}\n\ntype Situacao = \"aprovado\" | \"recuperação\" | \"reprovado\" | \"reprovado por falta\";\n\ninterface Linha {\n  nome: string;\n  media: number;\n  situacao: Situacao;\n}\n\nfunction situacaoDe(media: number, faltas: number, aulas: number): Situacao {\n  if (faltas > aulas * 0.25) return \"reprovado por falta\";\n  if (media >= 7) return \"aprovado\";\n  if (media >= 5) return \"recuperação\";\n  return \"reprovado\";\n}\n\nfunction fecharBoletim(alunos: Aluno[], aulas: number): Linha[] {\n  const linhas = alunos.map((aluno): Linha => {\n    const soma = aluno.notas.reduce((total, nota) => total + nota, 0);\n    const media = aluno.notas.length ? Math.round((soma / aluno.notas.length) * 10) / 10 : 0;\n    return { nome: aluno.nome, media, situacao: situacaoDe(media, aluno.faltas, aulas) };\n  });\n  return linhas.sort((a, b) => b.media - a.media || a.nome.localeCompare(b.nome, \"pt-BR\"));\n}\n",
+      "language": "typescript",
+      "difficulty": "beginner",
+      "estimated_minutes": 22,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Separe a regra da situação numa função `situacaoDe(media, faltas, aulas): Situacao`. A falta é testada primeiro, porque vale mais que a média."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Com `map`, transforme cada `Aluno` numa `Linha`. Cuidado com a lista de notas vazia: dividir por zero dá `NaN`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ordene com `b.media - a.media || a.nome.localeCompare(b.nome, \"pt-BR\")`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Turma inteira",
+          "expression": "fecharBoletim([{ nome: \"Bia\", notas: [8, 9, 7.5], faltas: 2 }, { nome: \"Caio\", notas: [5, 6, 4], faltas: 0 }, { nome: \"Duda\", notas: [10, 9], faltas: 11 }, { nome: \"Eva\", notas: [3, 4], faltas: 1 }, { nome: \"Ana\", notas: [8, 8.5, 7], faltas: 10 }], 40)",
+          "expected": [
+            {
+              "nome": "Duda",
+              "media": 9.5,
+              "situacao": "reprovado por falta"
+            },
+            {
+              "nome": "Bia",
+              "media": 8.2,
+              "situacao": "aprovado"
+            },
+            {
+              "nome": "Ana",
+              "media": 7.8,
+              "situacao": "aprovado"
+            },
+            {
+              "nome": "Caio",
+              "media": 5,
+              "situacao": "recuperação"
+            },
+            {
+              "nome": "Eva",
+              "media": 3.5,
+              "situacao": "reprovado"
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Exatamente 25% de faltas",
+          "expression": "fecharBoletim([{ nome: \"Rui\", notas: [7], faltas: 10 }], 40)[0].situacao",
+          "expected": "aprovado"
+        },
+        {
+          "id": "t3",
+          "label": "Sem notas",
+          "expression": "fecharBoletim([{ nome: \"Teo\", notas: [], faltas: 0 }], 40)",
+          "expected": [
+            {
+              "nome": "Teo",
+              "media": 0,
+              "situacao": "reprovado"
+            }
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Empate pelo nome",
+          "expression": "fecharBoletim([{ nome: \"Lia\", notas: [6], faltas: 0 }, { nome: \"Ivo\", notas: [6], faltas: 0 }], 40).map((l) => l.nome)",
+          "expected": [
+            "Ivo",
+            "Lia"
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "interfaces",
+        "uniões de literais",
+        "map e sort"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

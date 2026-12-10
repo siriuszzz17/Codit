@@ -1,0 +1,1181 @@
+{
+  "slug": "javascript-alem-do-basico",
+  "title": "JavaScript além do básico",
+  "description": "Para quem já sabe laços e funções: desestruturação, map/filter/reduce encadeados, imutabilidade, ordenação com critério de desempate, Set e Map, closures, recursão, memoização, datas e validação. Fecha com uma agenda sem conflitos e o checkout de uma loja.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "javascript",
+  "estimated_minutes": 180,
+  "order_index": 5,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "jsi-desestruturar-pedido",
+      "title": "O pedido que chega pela metade",
+      "summary": "Desestruture objetos aninhados com valores padrão.",
+      "content_md": "### Desafio\nO app de entregas recebe pedidos incompletos: às vezes falta a lista de itens, às vezes o frete. Monte `resumoPedido(pedido)` tirando os dados do objeto com desestruturação e valores padrão.\n\n### Regras\n- `pedido.cliente.nome` sempre existe.\n- Sem `itens`, conte 0 itens. Sem `frete`, o frete é 0.\n- Frete 0 vira `\"frete grátis\"`; senão, `\"frete R$ 5\"`.\n- Formato: `\"Ana: 2 item(ns), frete R$ 5\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada pedido resumido segue pela esteira de entregas.\",\n    \"success\": \"Todos os pedidos saíram com o resumo certo!\",\n    \"fail\": \"Um pedido travou na esteira: faltou algum dado.\"\n  },\n  \"blocks\": {\n    \"template\": \"function resumoPedido(pedido) {\\n  const { cliente: { {{0}} }, itens = {{1}}, frete = {{2}} } = pedido;\\n  const textoFrete = frete === 0 ? \\\"frete grátis\\\" : `frete R$ ${frete}`;\\n  return `${nome}: ${itens.{{3}}} item(ns), ${textoFrete}`;\\n}\\n\",\n    \"chips\": [\n      \"nome\",\n      \"[]\",\n      \"0\",\n      \"length\",\n      \"cliente\",\n      \"{}\",\n      \"null\",\n      \"size\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Monte um pedido e veja o resumo.\",\n    \"expression\": \"resumoPedido({ cliente: { nome: {{nome}} }, itens: Array({{itens}}).fill(\\\"item\\\"), frete: {{frete}} })\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nome\",\n        \"label\": \"Cliente\",\n        \"default\": \"Ana\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"itens\",\n        \"label\": \"Itens\",\n        \"min\": 0,\n        \"max\": 10,\n        \"step\": 1,\n        \"default\": 2\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"frete\",\n        \"label\": \"Frete (R$)\",\n        \"min\": 0,\n        \"max\": 20,\n        \"step\": 1,\n        \"default\": 5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function resumoPedido(pedido) {\n  const { cliente: { ___ }, itens = ___, frete = ___ } = pedido;\n  const textoFrete = frete === 0 ? \"frete grátis\" : `frete R$ ${frete}`;\n  return `${nome}: ${itens.___} item(ns), ${textoFrete}`;\n}\n",
+      "solution_code": "function resumoPedido(pedido) {\n  const { cliente: { nome }, itens = [], frete = 0 } = pedido;\n  const textoFrete = frete === 0 ? \"frete grátis\" : `frete R$ ${frete}`;\n  return `${nome}: ${itens.length} item(ns), ${textoFrete}`;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Desestruturar é tirar propriedades de um objeto e criar variáveis com o mesmo nome: `const { a } = obj`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para entrar num objeto dentro de outro, repita as chaves: `const { cliente: { nome } } = pedido`. O `= valor` define o padrão quando a propriedade não existe."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Itens começa como lista vazia (`[]`), frete começa em `0`, e o total de itens é o `length` da lista."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Pedido completo",
+          "expression": "resumoPedido({ cliente: { nome: \"Ana\" }, itens: [\"pão\", \"café\"], frete: 5 })",
+          "expected": "Ana: 2 item(ns), frete R$ 5"
+        },
+        {
+          "id": "t2",
+          "label": "Sem frete: é grátis",
+          "expression": "resumoPedido({ cliente: { nome: \"Bia\" }, itens: [\"bolo\"] })",
+          "expected": "Bia: 1 item(ns), frete grátis"
+        },
+        {
+          "id": "t3",
+          "label": "Sem itens conta zero",
+          "expression": "resumoPedido({ cliente: { nome: \"Caio\" }, frete: 8 })",
+          "expected": "Caio: 0 item(ns), frete R$ 8"
+        },
+        {
+          "id": "t4",
+          "label": "Frete zero informado",
+          "expression": "resumoPedido({ cliente: { nome: \"Duda\" }, itens: [\"a\", \"b\", \"c\"], frete: 0 })",
+          "expected": "Duda: 3 item(ns), frete grátis"
+        },
+        {
+          "id": "t5",
+          "label": "Ignora campos extras",
+          "expression": "resumoPedido({ id: 99, cliente: { nome: \"Eli\", telefone: \"9999\" }, itens: [\"x\"], frete: 12, pago: true })",
+          "expected": "Eli: 1 item(ns), frete R$ 12"
+        }
+      ],
+      "concepts": [
+        "desestruturação",
+        "valores padrão",
+        "objetos aninhados"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-encadear-filter-map-reduce",
+      "title": "Quanto rendeu cada vitrine",
+      "summary": "Encadeie filter, map e reduce na ordem certa.",
+      "content_md": "### Desafio\nA cafeteria quer saber quanto cada categoria vendeu no dia. Cada venda tem `categoria`, `preco` e `quantidade`. Monte `totalDaCategoria(vendas, categoria)` encadeando `filter`, `map` e `reduce`.\n\n### Regras\n- A ordem importa: depois do `map`, a categoria já sumiu.\n- Categoria sem vendas, ou lista vazia, devolve `0`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"A xícara enche conforme as vendas são somadas.\",\n    \"success\": \"Caixa fechado! A conta de cada vitrine bateu.\",\n    \"fail\": \"A soma misturou categorias. A xícara derramou.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"function totalDaCategoria(vendas, categoria) {\",\n      \"  return vendas\",\n      \"    .filter((venda) => venda.categoria === categoria)\",\n      \"    .map((venda) => venda.preco * venda.quantidade)\",\n      \"    .reduce((soma, valor) => soma + valor, 0);\",\n      \"}\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha a vitrine. Vendas: 3 cafés a R$ 5, 2 brigadeiros a R$ 4, 1 cappuccino a R$ 7.\",\n    \"expression\": \"totalDaCategoria([{ categoria: \\\"bebidas\\\", preco: 5, quantidade: 3 }, { categoria: \\\"doces\\\", preco: 4, quantidade: 2 }, { categoria: \\\"bebidas\\\", preco: 7, quantidade: 1 }], {{categoria}})\",\n    \"output\": \"number\",\n    \"max\": 30,\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"categoria\",\n        \"label\": \"Vitrine\",\n        \"options\": [\n          {\n            \"label\": \"Bebidas\",\n            \"value\": \"bebidas\"\n          },\n          {\n            \"label\": \"Doces\",\n            \"value\": \"doces\"\n          },\n          {\n            \"label\": \"Salgados\",\n            \"value\": \"salgados\"\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "    .map((venda) => venda.preco * venda.quantidade)\n    .reduce((soma, valor) => soma + valor, 0);\n  return vendas\n    .filter((venda) => venda.categoria === categoria)\nfunction totalDaCategoria(vendas, categoria) {\n}\n",
+      "solution_code": "function totalDaCategoria(vendas, categoria) {\n  return vendas\n    .filter((venda) => venda.categoria === categoria)\n    .map((venda) => venda.preco * venda.quantidade)\n    .reduce((soma, valor) => soma + valor, 0);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`filter` escolhe linhas, `map` transforma cada linha e `reduce` junta tudo num valor só."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Primeiro jogue fora as vendas das outras categorias. Só depois troque cada venda pelo valor dela."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`reduce((soma, valor) => soma + valor, 0)`: o `0` no fim garante o resultado da lista vazia."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Soma só as bebidas",
+          "expression": "totalDaCategoria([{ categoria: \"bebidas\", preco: 5, quantidade: 3 }, { categoria: \"doces\", preco: 4, quantidade: 2 }, { categoria: \"bebidas\", preco: 7, quantidade: 1 }], \"bebidas\")",
+          "expected": 22
+        },
+        {
+          "id": "t2",
+          "label": "Soma só os doces",
+          "expression": "totalDaCategoria([{ categoria: \"bebidas\", preco: 5, quantidade: 3 }, { categoria: \"doces\", preco: 4, quantidade: 2 }], \"doces\")",
+          "expected": 8
+        },
+        {
+          "id": "t3",
+          "label": "Categoria sem vendas",
+          "expression": "totalDaCategoria([{ categoria: \"doces\", preco: 4, quantidade: 2 }], \"salgados\")",
+          "expected": 0
+        },
+        {
+          "id": "t4",
+          "label": "Lista vazia",
+          "expression": "totalDaCategoria([], \"bebidas\")",
+          "expected": 0
+        },
+        {
+          "id": "t5",
+          "label": "Quantidade multiplica o preço",
+          "expression": "totalDaCategoria([{ categoria: \"x\", preco: 2.5, quantidade: 4 }], \"x\")",
+          "expected": 10
+        }
+      ],
+      "concepts": [
+        "filter",
+        "map",
+        "reduce",
+        "encadeamento"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-carrinho-imutavel",
+      "title": "O carrinho que mudava sozinho",
+      "summary": "Devolva um carrinho novo em vez de alterar o antigo.",
+      "content_md": "### Desafio\nNa confeitaria online, o histórico mostrava o carrinho errado: a função `adicionarAoCarrinho` alterava a lista original. Conserte o código para devolver **um carrinho novo** sem tocar no antigo.\n\n### Regras\n- Produto novo entra no fim com `qtd: 1`.\n- Produto que já está no carrinho (mesmo `id`) ganha `qtd + 1`.\n- Nem a lista nem os itens originais podem mudar. Use `...` (espalhamento) e `map`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"Cada teste certo coloca uma camada no bolo.\",\n    \"success\": \"Carrinho certinho, e o histórico ficou intacto!\",\n    \"fail\": \"O carrinho antigo foi alterado. O bolo desabou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"O carrinho já tem pão. Adicione pão de novo ou um café.\",\n    \"expression\": \"adicionarAoCarrinho([{ id: 1, nome: \\\"pão\\\", qtd: {{qtd}} }], { id: {{produto}}, nome: {{produto}} === 1 ? \\\"pão\\\" : \\\"café\\\" }).map((i) => i.nome + \\\" x\\\" + i.qtd).join(\\\", \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"qtd\",\n        \"label\": \"Pães no carrinho\",\n        \"min\": 1,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 1\n      },\n      {\n        \"type\": \"select\",\n        \"id\": \"produto\",\n        \"label\": \"Adicionar\",\n        \"options\": [\n          {\n            \"label\": \"Pão (já está)\",\n            \"value\": 1\n          },\n          {\n            \"label\": \"Café (novo)\",\n            \"value\": 2\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function adicionarAoCarrinho(carrinho, produto) {\n  // Este código altera o carrinho original. Conserte!\n  const item = carrinho.find((i) => i.id === produto.id);\n  if (item) {\n    item.qtd += 1;\n  } else {\n    carrinho.push({ ...produto, qtd: 1 });\n  }\n  return carrinho;\n}\n",
+      "solution_code": "function adicionarAoCarrinho(carrinho, produto) {\n  const existe = carrinho.some((item) => item.id === produto.id);\n  if (!existe) {\n    return [...carrinho, { ...produto, qtd: 1 }];\n  }\n  return carrinho.map((item) =>\n    item.id === produto.id ? { ...item, qtd: item.qtd + 1 } : item\n  );\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Em JS, objetos e listas são passados por referência: `item.qtd += 1` muda o item que está no carrinho de quem chamou."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`[...lista, novo]` cria uma lista nova com um item a mais. `{ ...item, qtd: 2 }` cria um objeto novo com `qtd` trocada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Se o produto existe, use `carrinho.map` e devolva `{ ...item, qtd: item.qtd + 1 }` só para o item com o mesmo `id`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Produto novo entra com qtd 1",
+          "expression": "adicionarAoCarrinho([], { id: 1, nome: \"pão\" })",
+          "expected": [
+            {
+              "id": 1,
+              "nome": "pão",
+              "qtd": 1
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Produto repetido soma 1",
+          "expression": "adicionarAoCarrinho([{ id: 1, nome: \"pão\", qtd: 2 }], { id: 1, nome: \"pão\" })",
+          "expected": [
+            {
+              "id": 1,
+              "nome": "pão",
+              "qtd": 3
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Os outros itens não mudam",
+          "expression": "adicionarAoCarrinho([{ id: 1, nome: \"pão\", qtd: 1 }, { id: 2, nome: \"café\", qtd: 1 }], { id: 2, nome: \"café\" })",
+          "expected": [
+            {
+              "id": 1,
+              "nome": "pão",
+              "qtd": 1
+            },
+            {
+              "id": 2,
+              "nome": "café",
+              "qtd": 2
+            }
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "A lista original continua igual",
+          "expression": "(() => { const c = [{ id: 1, nome: \"pão\", qtd: 1 }]; adicionarAoCarrinho(c, { id: 2, nome: \"café\" }); return c.length; })()",
+          "expected": 1
+        },
+        {
+          "id": "t5",
+          "label": "O item original continua igual",
+          "expression": "(() => { const item = { id: 1, nome: \"pão\", qtd: 1 }; adicionarAoCarrinho([item], { id: 1, nome: \"pão\" }); return item.qtd; })()",
+          "expected": 1
+        },
+        {
+          "id": "t6",
+          "label": "Devolve uma lista nova",
+          "expression": "(() => { const c = []; return adicionarAoCarrinho(c, { id: 1, nome: \"pão\" }) !== c; })()",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "imutabilidade",
+        "espalhamento",
+        "referências"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-tabela-do-campeonato",
+      "title": "Tabela do campeonato do bairro",
+      "summary": "Ordene com comparador e critérios de desempate.",
+      "content_md": "### Desafio\nO campeonato de futsal do bairro precisa da tabela. Escreva `classificacao(times)` que devolve os nomes na ordem: mais pontos, depois maior saldo de gols e, no empate total, ordem alfabética.\n\n### Regras\n- Cada time: `{ nome, pontos, saldo }`.\n- A ordem alfabética respeita acentos: \"Água Fria\" vem antes de \"Zumbi\".\n- Não altere a lista recebida (`sort` ordena no lugar!).\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O foguete do líder sobe a cada critério certo.\",\n    \"success\": \"Tabela oficial publicada. O líder decolou!\",\n    \"fail\": \"A tabela saiu fora de ordem e o foguete não ligou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Barra e Centro têm 7 pontos. Quantos pontos o Vila precisa para liderar?\",\n    \"expression\": \"classificacao([{ nome: \\\"Vila\\\", pontos: {{pontos}}, saldo: 2 }, { nome: \\\"Barra\\\", pontos: 7, saldo: 5 }, { nome: \\\"Centro\\\", pontos: 7, saldo: 1 }]).join(\\\" > \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"pontos\",\n        \"label\": \"Pontos do Vila\",\n        \"min\": 0,\n        \"max\": 12,\n        \"step\": 1,\n        \"default\": 7\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function classificacao(times) {\n  // devolva os nomes na ordem da tabela\n  return [];\n}\n",
+      "solution_code": "function classificacao(times) {\n  return [...times]\n    .sort((a, b) =>\n      b.pontos - a.pontos ||\n      b.saldo - a.saldo ||\n      a.nome.localeCompare(b.nome, \"pt-BR\")\n    )\n    .map((time) => time.nome);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O comparador do `sort` devolve um número: negativo põe `a` antes, positivo põe `b` antes, zero mantém."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`b.pontos - a.pontos` ordena do maior para o menor. Quando dá 0 (empate), o `||` passa para o próximo critério."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Copie antes com `[...times]`, encadeie `pontos || saldo || a.nome.localeCompare(b.nome, \"pt-BR\")` e termine com `.map((t) => t.nome)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Mais pontos na frente",
+          "expression": "classificacao([{ nome: \"Vila\", pontos: 4, saldo: 0 }, { nome: \"Barra\", pontos: 9, saldo: 1 }, { nome: \"Centro\", pontos: 6, saldo: 3 }])",
+          "expected": [
+            "Barra",
+            "Centro",
+            "Vila"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate em pontos: saldo decide",
+          "expression": "classificacao([{ nome: \"Vila\", pontos: 7, saldo: 2 }, { nome: \"Barra\", pontos: 7, saldo: 5 }])",
+          "expected": [
+            "Barra",
+            "Vila"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Saldo negativo também conta",
+          "expression": "classificacao([{ nome: \"Leste\", pontos: 5, saldo: -3 }, { nome: \"Oeste\", pontos: 5, saldo: -1 }])",
+          "expected": [
+            "Oeste",
+            "Leste"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Empate total: ordem alfabética",
+          "expression": "classificacao([{ nome: \"Ypiranga\", pontos: 3, saldo: 1 }, { nome: \"Bela Vista\", pontos: 3, saldo: 1 }])",
+          "expected": [
+            "Bela Vista",
+            "Ypiranga"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Acento não joga o time para o fim",
+          "expression": "classificacao([{ nome: \"Zumbi\", pontos: 1, saldo: 0 }, { nome: \"Água Fria\", pontos: 1, saldo: 0 }])",
+          "expected": [
+            "Água Fria",
+            "Zumbi"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Não reordena a lista original",
+          "expression": "(() => { const t = [{ nome: \"B\", pontos: 1, saldo: 0 }, { nome: \"A\", pontos: 2, saldo: 0 }]; classificacao(t); return t[0].nome; })()",
+          "expected": "B"
+        }
+      ],
+      "concepts": [
+        "ordenação",
+        "comparador",
+        "localeCompare"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-set-oficinas",
+      "title": "Quem foi às duas oficinas",
+      "summary": "Use Set para cruzar listas sem repetição.",
+      "content_md": "### Desafio\nA horta comunitária fez duas oficinas: plantio e compostagem. As listas de presença foram digitadas à mão, com maiúsculas e espaços diferentes. Escreva `emComum(turmaA, turmaB)` com quem foi às duas.\n\n### Regras\n- Compare ignorando maiúsculas e espaços nas pontas: `\" bia \"` é a mesma pessoa que `\"BIA\"`.\n- Devolva o nome como está na turma A (sem os espaços das pontas), na ordem da turma A.\n- Cada pessoa aparece uma vez só.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"Cada pessoa encontrada nas duas listas rega a horta.\",\n    \"success\": \"Lista cruzada! A horta floresceu.\",\n    \"fail\": \"Alguém ficou de fora (ou apareceu duas vezes).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite as listas separadas por vírgula.\",\n    \"expression\": \"emComum({{plantio}}.split(\\\",\\\"), {{compostagem}}.split(\\\",\\\")).join(\\\", \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"plantio\",\n        \"label\": \"Plantio\",\n        \"default\": \"Ana, Bia, Caio, Ana\"\n      },\n      {\n        \"type\": \"text\",\n        \"id\": \"compostagem\",\n        \"label\": \"Compostagem\",\n        \"default\": \"caio,ANA , Duda\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function emComum(turmaA, turmaB) {\n  const resultado = [];\n  return resultado;\n}\n",
+      "solution_code": "function emComum(turmaA, turmaB) {\n  const normalizar = (nome) => nome.trim().toLowerCase();\n  const naTurmaB = new Set(turmaB.map(normalizar));\n  const vistos = new Set();\n  const resultado = [];\n  for (const nome of turmaA) {\n    const chave = normalizar(nome);\n    if (naTurmaB.has(chave) && !vistos.has(chave)) {\n      vistos.add(chave);\n      resultado.push(nome.trim());\n    }\n  }\n  return resultado;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um `Set` guarda valores sem repetição, e `set.has(x)` responde na hora, sem percorrer a lista."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Normalize os dois lados com a mesma função (`trim` + `toLowerCase`) antes de comparar. Guarde a turma B normalizada num `Set`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Percorra a turma A. Se a chave está no `Set` da B e ainda não está num segundo `Set` de vistos, adicione `nome.trim()` ao resultado."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Quem está nas duas, na ordem da turma A",
+          "expression": "emComum([\"Ana\", \"Bia\", \"Caio\"], [\"Caio\", \"Duda\", \"Ana\"])",
+          "expected": [
+            "Ana",
+            "Caio"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Maiúsculas e espaços não importam",
+          "expression": "emComum([\"  bia \", \"Leo\"], [\"BIA\"])",
+          "expected": [
+            "bia"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Repetido aparece uma vez",
+          "expression": "emComum([\"Ana\", \"ana\", \"Ana\"], [\"ANA\"])",
+          "expected": [
+            "Ana"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Ninguém em comum",
+          "expression": "emComum([\"Ana\"], [\"Bia\"])",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "Turma vazia",
+          "expression": "emComum([], [\"Ana\"])",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "Set",
+        "normalização de texto"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-map-radio-da-escola",
+      "title": "Os pedidos da rádio da escola",
+      "summary": "Conte com Map e monte um top N com desempate estável.",
+      "content_md": "### Desafio\nA rádio da escola recebe pedidos de gênero musical no intervalo. Escreva `maisPedidos(pedidos, n)` com os `n` gêneros mais pedidos, no formato `\"forró (3)\"`.\n\n### Regras\n- Mais pedidos primeiro.\n- Empate: fica na frente quem foi pedido primeiro.\n- Se `n` for maior que a quantidade de gêneros, devolva todos. `n = 0` devolve `[]`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"O som aumenta a cada contagem certa.\",\n    \"success\": \"Top do intervalo no ar!\",\n    \"fail\": \"A rádio tocou o gênero errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite os pedidos separados por vírgula.\",\n    \"expression\": \"maisPedidos({{pedidos}}.split(\\\",\\\").map((p) => p.trim()), {{n}}).join(\\\" · \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"pedidos\",\n        \"label\": \"Pedidos\",\n        \"default\": \"samba, rock, samba, forró, rock, samba\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"n\",\n        \"label\": \"Tamanho do top\",\n        \"min\": 0,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function maisPedidos(pedidos, n) {\n  const contagem = new Map();\n  return [];\n}\n",
+      "solution_code": "function maisPedidos(pedidos, n) {\n  const contagem = new Map();\n  for (const pedido of pedidos) {\n    contagem.set(pedido, (contagem.get(pedido) ?? 0) + 1);\n  }\n  return [...contagem.entries()]\n    .sort((a, b) => b[1] - a[1])\n    .slice(0, n)\n    .map(([genero, total]) => `${genero} (${total})`);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um `Map` guarda pares chave → valor e lembra a ordem em que cada chave entrou."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`contagem.get(g) ?? 0` dá 0 para gênero novo. Depois, `[...contagem.entries()]` vira uma lista de `[genero, total]` que dá para ordenar."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ordene por `b[1] - a[1]`. O `sort` do JS é estável: no empate, a ordem de entrada no `Map` se mantém. Termine com `slice(0, n)` e `map`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Top 2",
+          "expression": "maisPedidos([\"samba\", \"rock\", \"samba\", \"forró\", \"rock\", \"samba\"], 2)",
+          "expected": [
+            "samba (3)",
+            "rock (2)"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate: quem foi pedido primeiro",
+          "expression": "maisPedidos([\"forró\", \"rock\", \"rock\", \"forró\"], 2)",
+          "expected": [
+            "forró (2)",
+            "rock (2)"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "n maior que a lista",
+          "expression": "maisPedidos([\"pagode\"], 5)",
+          "expected": [
+            "pagode (1)"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Nomes compostos contam inteiros",
+          "expression": "maisPedidos([\"música clássica\", \"rock\", \"música clássica\"], 1)",
+          "expected": [
+            "música clássica (2)"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Sem pedidos",
+          "expression": "maisPedidos([], 3)",
+          "expected": []
+        },
+        {
+          "id": "t6",
+          "label": "n igual a zero",
+          "expression": "maisPedidos([\"rock\"], 0)",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "Map",
+        "ordenação estável",
+        "contagem"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-cofrinho-closure",
+      "title": "O cofrinho que ninguém abre",
+      "summary": "Esconda o saldo numa closure com depósito e saque.",
+      "content_md": "### Desafio\nO app de mesada da família tem um cofrinho por criança. Escreva `criarCofrinho(saldoInicial)` que devolve um objeto com `depositar(valor)`, `sacar(valor)` e `saldo()`. O saldo fica guardado numa closure: ninguém mexe nele por fora.\n\n### Regras\n- `depositar` e `sacar` devolvem `true` se deu certo e `false` se recusaram.\n- Valores zero ou negativos são recusados.\n- Saque maior que o saldo é recusado e o saldo não muda.\n- O objeto tem só as três funções.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre só abre pelas três funções.\",\n    \"success\": \"Cofrinho seguro: o saldo só muda pelas regras.\",\n    \"fail\": \"O saldo mudou quando não devia.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Começa com R$ 10. Deposite e depois tente sacar.\",\n    \"expression\": \"(() => { const c = criarCofrinho(10); c.depositar({{deposito}}); c.sacar({{saque}}); return c.saldo(); })()\",\n    \"output\": \"number\",\n    \"max\": 40,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"deposito\",\n        \"label\": \"Depósito\",\n        \"min\": 0,\n        \"max\": 20,\n        \"step\": 1,\n        \"default\": 5\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"saque\",\n        \"label\": \"Saque\",\n        \"min\": 0,\n        \"max\": 40,\n        \"step\": 1,\n        \"default\": 8\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function criarCofrinho(saldoInicial) {\n  // guarde o saldo numa variável que só estas funções enxergam\n  return {\n    depositar(valor) {},\n    sacar(valor) {},\n    saldo() {},\n  };\n}\n",
+      "solution_code": "function criarCofrinho(saldoInicial) {\n  let saldo = saldoInicial;\n  return {\n    depositar(valor) {\n      if (valor <= 0) return false;\n      saldo += valor;\n      return true;\n    },\n    sacar(valor) {\n      if (valor <= 0 || valor > saldo) return false;\n      saldo -= valor;\n      return true;\n    },\n    saldo() {\n      return saldo;\n    },\n  };\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma closure é uma função que lembra as variáveis de onde foi criada, mesmo depois que essa função de fora terminou."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Crie `let saldo = saldoInicial` dentro de `criarCofrinho`. As três funções do objeto enxergam essa variável; quem recebe o objeto, não."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Em `sacar`: `if (valor <= 0 || valor > saldo) return false;` antes de subtrair. `saldo()` só faz `return saldo`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Começa com o saldo inicial",
+          "expression": "criarCofrinho(10).saldo()",
+          "expected": 10
+        },
+        {
+          "id": "t2",
+          "label": "Depósito soma",
+          "expression": "(() => { const c = criarCofrinho(10); c.depositar(5); return c.saldo(); })()",
+          "expected": 15
+        },
+        {
+          "id": "t3",
+          "label": "Saque maior que o saldo é recusado",
+          "expression": "(() => { const c = criarCofrinho(10); return [c.sacar(50), c.saldo()]; })()",
+          "expected": [
+            false,
+            10
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Valores negativos são recusados",
+          "expression": "(() => { const c = criarCofrinho(10); return [c.depositar(-5), c.sacar(-5), c.saldo()]; })()",
+          "expected": [
+            false,
+            false,
+            10
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Cada cofrinho tem o seu saldo",
+          "expression": "(() => { const a = criarCofrinho(10); const b = criarCofrinho(10); a.sacar(4); return [a.saldo(), b.saldo()]; })()",
+          "expected": [
+            6,
+            10
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Expõe só as três funções",
+          "expression": "Object.keys(criarCofrinho(10)).sort()",
+          "expected": [
+            "depositar",
+            "sacar",
+            "saldo"
+          ]
+        }
+      ],
+      "concepts": [
+        "closures",
+        "encapsulamento"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-recursao-pastas",
+      "title": "Quanto ocupa o backup",
+      "summary": "Some arquivos em pastas aninhadas com recursão.",
+      "content_md": "### Desafio\nO robô de backup precisa saber quantos arquivos há numa pasta e quanto espaço eles ocupam, contando todas as subpastas, em qualquer profundidade. Escreva `resumoPasta(pasta)` que devolve `{ arquivos, tamanho }`.\n\n### Regras\n- Pasta: `{ nome, arquivos?: [{ nome, tamanho }], subpastas?: [pasta] }`.\n- `arquivos` e `subpastas` podem não existir.\n- Pasta vazia devolve `{ arquivos: 0, tamanho: 0 }`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô desce em cada subpasta e volta com a conta.\",\n    \"success\": \"Backup medido até a última subpasta!\",\n    \"fail\": \"O robô se perdeu numa subpasta.\"\n  }\n}\n```",
+      "starter_code": "function resumoPasta(pasta) {\n  let arquivos = 0;\n  let tamanho = 0;\n  // some os arquivos desta pasta e o resumo de cada subpasta\n  return { arquivos, tamanho };\n}\n",
+      "solution_code": "function resumoPasta(pasta) {\n  let arquivos = 0;\n  let tamanho = 0;\n  for (const arquivo of pasta.arquivos ?? []) {\n    arquivos += 1;\n    tamanho += arquivo.tamanho;\n  }\n  for (const sub of pasta.subpastas ?? []) {\n    const resumo = resumoPasta(sub);\n    arquivos += resumo.arquivos;\n    tamanho += resumo.tamanho;\n  }\n  return { arquivos, tamanho };\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Recursão: a função chama a si mesma num pedaço menor do problema. Aqui, o pedaço menor é cada subpasta."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O caso base é a pasta sem subpastas: o laço de subpastas não roda e a recursão para sozinha. Use `?? []` para o que não existe."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para cada `sub`, chame `resumoPasta(sub)` e some `.arquivos` e `.tamanho` do resultado nos totais desta pasta."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Pasta sem subpastas",
+          "expression": "resumoPasta({ nome: \"fotos\", arquivos: [{ nome: \"a.jpg\", tamanho: 300 }, { nome: \"b.jpg\", tamanho: 200 }] })",
+          "expected": {
+            "arquivos": 2,
+            "tamanho": 500
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Uma subpasta",
+          "expression": "resumoPasta({ nome: \"docs\", arquivos: [{ nome: \"cv.pdf\", tamanho: 80 }], subpastas: [{ nome: \"2026\", arquivos: [{ nome: \"nota.pdf\", tamanho: 20 }] }] })",
+          "expected": {
+            "arquivos": 2,
+            "tamanho": 100
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Três níveis",
+          "expression": "resumoPasta({ nome: \"a\", subpastas: [{ nome: \"b\", arquivos: [{ nome: \"1\", tamanho: 1 }], subpastas: [{ nome: \"c\", arquivos: [{ nome: \"2\", tamanho: 10 }, { nome: \"3\", tamanho: 100 }] }] }, { nome: \"d\", arquivos: [{ nome: \"4\", tamanho: 1000 }] }] })",
+          "expected": {
+            "arquivos": 4,
+            "tamanho": 1111
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Pasta vazia",
+          "expression": "resumoPasta({ nome: \"nova\" })",
+          "expected": {
+            "arquivos": 0,
+            "tamanho": 0
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Só subpastas vazias",
+          "expression": "resumoPasta({ nome: \"x\", subpastas: [{ nome: \"y\", subpastas: [{ nome: \"z\", arquivos: [] }] }] })",
+          "expected": {
+            "arquivos": 0,
+            "tamanho": 0
+          }
+        }
+      ],
+      "concepts": [
+        "recursão",
+        "objetos aninhados"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-memoizar",
+      "title": "A conta que não precisa repetir",
+      "summary": "Crie uma função de ordem superior com cache.",
+      "content_md": "### Desafio\nO app de frete faz uma conta lenta para cada CEP. Escreva `memoizar(funcao)`: ela devolve uma versão da função que guarda os resultados e, para o mesmo valor, não chama a função lenta de novo.\n\n### Regras\n- A função memoizada recebe um único argumento.\n- Resultados \"falsos\" (`0`, `\"\"`, `undefined`) também ficam guardados.\n- Cada função memoizada tem o seu próprio cache.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A lâmpada acende quando a conta vem do cache.\",\n    \"success\": \"Cache funcionando: cada conta lenta rodou uma vez só.\",\n    \"fail\": \"A conta lenta rodou de novo à toa.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Chame a mesma conta várias vezes e veja quantas vezes a parte lenta rodou.\",\n    \"expression\": \"(() => { let lentas = 0; const f = memoizar((x) => { lentas += 1; return x * x; }); for (let i = 0; i < {{vezes}}; i += 1) f({{n}}); return lentas; })()\",\n    \"output\": \"number\",\n    \"max\": 5,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"n\",\n        \"label\": \"Valor\",\n        \"min\": 0,\n        \"max\": 10,\n        \"step\": 1,\n        \"default\": 4\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"vezes\",\n        \"label\": \"Chamadas\",\n        \"min\": 1,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function memoizar(funcao) {\n  return funcao;\n}\n",
+      "solution_code": "function memoizar(funcao) {\n  const cache = new Map();\n  return (valor) => {\n    if (!cache.has(valor)) {\n      cache.set(valor, funcao(valor));\n    }\n    return cache.get(valor);\n  };\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Função de ordem superior: recebe uma função e devolve outra. A função devolvida pode usar uma variável criada fora dela (closure)."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Crie um `Map` dentro de `memoizar`, fora da função devolvida. Assim cada `memoizar(...)` ganha um cache novo."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Teste com `cache.has(valor)`, não com `if (cache.get(valor))`: um resultado `0` é falso e faria a conta rodar de novo."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Devolve o mesmo resultado",
+          "expression": "memoizar((n) => n * 2)(21)",
+          "expected": 42
+        },
+        {
+          "id": "t2",
+          "label": "Segunda chamada usa o cache",
+          "expression": "(() => { let chamadas = 0; const f = memoizar((n) => { chamadas += 1; return n + 1; }); f(5); f(5); f(5); return chamadas; })()",
+          "expected": 1
+        },
+        {
+          "id": "t3",
+          "label": "Valor novo calcula de novo",
+          "expression": "(() => { let chamadas = 0; const f = memoizar((n) => { chamadas += 1; return n; }); f(1); f(2); f(1); return chamadas; })()",
+          "expected": 2
+        },
+        {
+          "id": "t4",
+          "label": "Resultado zero também fica guardado",
+          "expression": "(() => { let chamadas = 0; const f = memoizar((n) => { chamadas += 1; return n * 0; }); f(7); f(7); return chamadas; })()",
+          "expected": 1
+        },
+        {
+          "id": "t5",
+          "label": "Resultado undefined também fica guardado",
+          "expression": "(() => { let chamadas = 0; const f = memoizar(() => { chamadas += 1; }); f(1); f(1); return chamadas; })()",
+          "expected": 1
+        },
+        {
+          "id": "t6",
+          "label": "Cada função tem o seu cache",
+          "expression": "(() => { const dobro = memoizar((n) => n * 2); const triplo = memoizar((n) => n * 3); dobro(2); return triplo(2); })()",
+          "expected": 6
+        }
+      ],
+      "concepts": [
+        "memoização",
+        "funções de ordem superior",
+        "Map"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-dias-ate-as-ferias",
+      "title": "Quantos dias até as férias",
+      "summary": "Converta datas DD/MM/AAAA e calcule a diferença em dias.",
+      "content_md": "### Desafio\nO mural da turma mostra quantos dias faltam para as férias. Escreva `diasEntre(inicio, fim)` com as datas no formato brasileiro `\"DD/MM/AAAA\"`.\n\n### Regras\n- Se `fim` for antes de `inicio`, o resultado é negativo.\n- Mesmo dia devolve `0`.\n- Cuidado: no `Date` do JS os meses começam em 0, e o horário de verão pode tirar uma hora do dia. Use `Date.UTC`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O céu muda conforme os dias passam.\",\n    \"success\": \"Contagem certa. Férias à vista!\",\n    \"fail\": \"A contagem pulou (ou perdeu) um dia.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite as datas no formato DD/MM/AAAA.\",\n    \"expression\": \"diasEntre({{inicio}}, {{fim}})\",\n    \"output\": \"number\",\n    \"max\": 365,\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"inicio\",\n        \"label\": \"Hoje\",\n        \"default\": \"09/12/2026\"\n      },\n      {\n        \"type\": \"text\",\n        \"id\": \"fim\",\n        \"label\": \"Férias\",\n        \"default\": \"02/01/2027\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function diasEntre(inicio, fim) {\n  return 0;\n}\n",
+      "solution_code": "function diasEntre(inicio, fim) {\n  const paraUTC = (texto) => {\n    const [dia, mes, ano] = texto.split(\"/\").map(Number);\n    return Date.UTC(ano, mes - 1, dia);\n  };\n  const UM_DIA = 24 * 60 * 60 * 1000;\n  return Math.round((paraUTC(fim) - paraUTC(inicio)) / UM_DIA);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Datas viram números: `Date.UTC(ano, mes, dia)` devolve os milissegundos desde 1970, sem fuso horário."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Separe com `split(\"/\")` e converta com `map(Number)`. O mês do `Date` vai de 0 a 11, então use `mes - 1`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Subtraia os dois números e divida por `24 * 60 * 60 * 1000`. Use `Math.round` para não errar por causa de arredondamento."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Mesmo dia",
+          "expression": "diasEntre(\"09/12/2026\", \"09/12/2026\")",
+          "expected": 0
+        },
+        {
+          "id": "t2",
+          "label": "Dentro do mês",
+          "expression": "diasEntre(\"01/03/2026\", \"15/03/2026\")",
+          "expected": 14
+        },
+        {
+          "id": "t3",
+          "label": "Virada de ano",
+          "expression": "diasEntre(\"09/12/2026\", \"02/01/2027\")",
+          "expected": 24
+        },
+        {
+          "id": "t4",
+          "label": "Fevereiro de ano bissexto",
+          "expression": "diasEntre(\"28/02/2028\", \"01/03/2028\")",
+          "expected": 2
+        },
+        {
+          "id": "t5",
+          "label": "Fevereiro de ano comum",
+          "expression": "diasEntre(\"28/02/2027\", \"01/03/2027\")",
+          "expected": 1
+        },
+        {
+          "id": "t6",
+          "label": "Data final antes da inicial",
+          "expression": "diasEntre(\"10/01/2027\", \"05/01/2027\")",
+          "expected": -5
+        }
+      ],
+      "concepts": [
+        "datas",
+        "parsing de strings",
+        "Date.UTC"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-validar-cadastro",
+      "title": "O cadastro do clube de leitura",
+      "summary": "Valide nome, e-mail e data de nascimento e junte os erros.",
+      "content_md": "### Desafio\nO clube de leitura da biblioteca aceita sócios a partir de 13 anos. Escreva `validarCadastro(dados, hoje)` que devolve a lista de erros encontrados, na ordem: nome, e-mail, data. Cadastro certo devolve `[]`.\n\n### Regras\n- `\"nome curto\"`: o nome, sem espaços nas pontas, tem menos de 2 letras.\n- `\"e-mail inválido\"`: não segue o formato `algo@dominio.ext`.\n- `\"data inválida\"`: não está em `DD/MM/AAAA` ou é uma data que não existe (31/02).\n- `\"menor de 13 anos\"`: a data é válida, mas a pessoa ainda não fez 13 anos em `hoje`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O sinal só fica verde para cadastros válidos.\",\n    \"success\": \"Cadastro conferido: sinal verde para a leitura!\",\n    \"fail\": \"Um cadastro errado passou (ou um certo foi barrado).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Hoje é 09/12/2026. Teste um e-mail e uma data.\",\n    \"expression\": \"validarCadastro({ nome: \\\"Bia\\\", email: {{email}}, nascimento: {{nascimento}} }, \\\"09/12/2026\\\").join(\\\", \\\") || \\\"tudo certo\\\"\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"tudo certo\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"email\",\n        \"label\": \"E-mail\",\n        \"default\": \"bia@codit.dev\"\n      },\n      {\n        \"type\": \"text\",\n        \"id\": \"nascimento\",\n        \"label\": \"Nascimento\",\n        \"default\": \"10/12/2013\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function validarCadastro(dados, hoje) {\n  const erros = [];\n  return erros;\n}\n",
+      "solution_code": "function lerData(texto) {\n  const partes = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(texto);\n  if (!partes) return null;\n  const [dia, mes, ano] = partes.slice(1).map(Number);\n  const data = new Date(Date.UTC(ano, mes - 1, dia));\n  const existe = data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia;\n  return existe ? { dia, mes, ano } : null;\n}\n\nfunction idadeEm(nascimento, hoje) {\n  let idade = hoje.ano - nascimento.ano;\n  if (hoje.mes < nascimento.mes || (hoje.mes === nascimento.mes && hoje.dia < nascimento.dia)) {\n    idade -= 1;\n  }\n  return idade;\n}\n\nfunction validarCadastro(dados, hoje) {\n  const erros = [];\n  if ((dados.nome ?? \"\").trim().length < 2) erros.push(\"nome curto\");\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(dados.email ?? \"\")) erros.push(\"e-mail inválido\");\n  const nascimento = lerData(dados.nascimento ?? \"\");\n  if (!nascimento) {\n    erros.push(\"data inválida\");\n  } else if (idadeEm(nascimento, lerData(hoje)) < 13) {\n    erros.push(\"menor de 13 anos\");\n  }\n  return erros;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Valide cada campo separado e vá empurrando mensagens numa lista. No fim, devolva a lista inteira, mesmo vazia."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para saber se uma data existe, crie o `Date` e confira se dia, mês e ano voltaram iguais: `31/02` vira `03/03`, e aí você sabe que é inválida."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Idade: `hoje.ano - nascimento.ano`, menos 1 se o aniversário deste ano ainda não chegou (mês menor, ou mesmo mês e dia menor)."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cadastro certo",
+          "expression": "validarCadastro({ nome: \"Bia\", email: \"bia@codit.dev\", nascimento: \"15/04/2008\" }, \"09/12/2026\")",
+          "expected": []
+        },
+        {
+          "id": "t2",
+          "label": "E-mail sem domínio",
+          "expression": "validarCadastro({ nome: \"Bia\", email: \"bia@codit\", nascimento: \"15/04/2008\" }, \"09/12/2026\")",
+          "expected": [
+            "e-mail inválido"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "31 de fevereiro não existe",
+          "expression": "validarCadastro({ nome: \"Bia\", email: \"bia@codit.dev\", nascimento: \"31/02/2010\" }, \"09/12/2026\")",
+          "expected": [
+            "data inválida"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "29 de fevereiro de ano bissexto vale",
+          "expression": "validarCadastro({ nome: \"Bia\", email: \"bia@codit.dev\", nascimento: \"29/02/2012\" }, \"09/12/2026\")",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "Faz 13 anos só amanhã",
+          "expression": "validarCadastro({ nome: \"Bia\", email: \"bia@codit.dev\", nascimento: \"10/12/2013\" }, \"09/12/2026\")",
+          "expected": [
+            "menor de 13 anos"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Vários erros de uma vez",
+          "expression": "validarCadastro({ nome: \" A \", email: \"x\", nascimento: \"1/1/2000\" }, \"09/12/2026\")",
+          "expected": [
+            "nome curto",
+            "e-mail inválido",
+            "data inválida"
+          ]
+        }
+      ],
+      "concepts": [
+        "validação de dados",
+        "expressões regulares",
+        "datas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-extrato-por-mes",
+      "title": "O extrato da república",
+      "summary": "Agrupe lançamentos em um objeto por mês com reduce.",
+      "content_md": "### Desafio\nOs moradores da república anotam entradas e saídas de dinheiro. Escreva `resumoPorMes(lancamentos)` que agrupa tudo por mês (`\"AAAA-MM\"`) com o total de entradas, de saídas e o saldo.\n\n### Regras\n- Lançamento: `{ data: \"2026-03-15\", tipo: \"entrada\" | \"saida\", valor }`.\n- Resultado: `{ \"2026-03\": { entradas, saidas, saldo } }`, com `saldo = entradas - saidas`.\n- Sem lançamentos, devolva `{}`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"O aquário enche com o saldo do mês.\",\n    \"success\": \"Extrato fechado, mês a mês!\",\n    \"fail\": \"Algum lançamento caiu no mês errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Um mês com uma entrada e um gasto. Qual o saldo?\",\n    \"expression\": \"resumoPorMes([{ data: \\\"2026-05-01\\\", tipo: \\\"entrada\\\", valor: {{entrada}} }, { data: \\\"2026-05-20\\\", tipo: \\\"saida\\\", valor: {{gasto}} }])[\\\"2026-05\\\"].saldo\",\n    \"output\": \"number\",\n    \"max\": 2000,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"entrada\",\n        \"label\": \"Entrada (R$)\",\n        \"min\": 0,\n        \"max\": 2000,\n        \"step\": 50,\n        \"default\": 1200\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"gasto\",\n        \"label\": \"Gasto (R$)\",\n        \"min\": 0,\n        \"max\": 2000,\n        \"step\": 50,\n        \"default\": 450\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function resumoPorMes(lancamentos) {\n  return {};\n}\n",
+      "solution_code": "function resumoPorMes(lancamentos) {\n  return lancamentos.reduce((meses, { data, tipo, valor }) => {\n    const mes = data.slice(0, 7);\n    const atual = meses[mes] ?? { entradas: 0, saidas: 0, saldo: 0 };\n    const entradas = atual.entradas + (tipo === \"entrada\" ? valor : 0);\n    const saidas = atual.saidas + (tipo === \"saida\" ? valor : 0);\n    return { ...meses, [mes]: { entradas, saidas, saldo: entradas - saidas } };\n  }, {});\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`reduce` pode acumular um objeto: o valor inicial é `{}` e cada passo devolve o objeto atualizado."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O mês é o começo da data: `data.slice(0, 7)`. Use `meses[mes] ?? { entradas: 0, saidas: 0, saldo: 0 }` para o primeiro lançamento do mês."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Some o valor em `entradas` ou `saidas` conforme o `tipo`, recalcule `saldo` e devolva `{ ...meses, [mes]: { entradas, saidas, saldo } }`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Um mês",
+          "expression": "resumoPorMes([{ data: \"2026-03-02\", tipo: \"entrada\", valor: 1000 }, { data: \"2026-03-10\", tipo: \"saida\", valor: 350 }])",
+          "expected": {
+            "2026-03": {
+              "entradas": 1000,
+              "saidas": 350,
+              "saldo": 650
+            }
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Dois meses separados",
+          "expression": "resumoPorMes([{ data: \"2026-03-31\", tipo: \"entrada\", valor: 100 }, { data: \"2026-04-01\", tipo: \"saida\", valor: 40 }])",
+          "expected": {
+            "2026-03": {
+              "entradas": 100,
+              "saidas": 0,
+              "saldo": 100
+            },
+            "2026-04": {
+              "entradas": 0,
+              "saidas": 40,
+              "saldo": -40
+            }
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Vários gastos no mesmo mês",
+          "expression": "resumoPorMes([{ data: \"2026-06-01\", tipo: \"saida\", valor: 50 }, { data: \"2026-06-15\", tipo: \"saida\", valor: 30 }])",
+          "expected": {
+            "2026-06": {
+              "entradas": 0,
+              "saidas": 80,
+              "saldo": -80
+            }
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Centavos",
+          "expression": "resumoPorMes([{ data: \"2026-07-01\", tipo: \"entrada\", valor: 10.1 }, { data: \"2026-07-02\", tipo: \"saida\", valor: 0.2 }])",
+          "expected": {
+            "2026-07": {
+              "entradas": 10.1,
+              "saidas": 0.2,
+              "saldo": 9.9
+            }
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Sem lançamentos",
+          "expression": "resumoPorMes([])",
+          "expected": {}
+        }
+      ],
+      "concepts": [
+        "reduce",
+        "objetos aninhados",
+        "agrupamento"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-capsula-agenda",
+      "title": "Projeto: agenda sem conflitos",
+      "summary": "Combine parsing de horas, intervalos, ordenação e imutabilidade.",
+      "content_md": "### Desafio\nA Bia coordena as reuniões do grêmio. Escreva `encaixarReuniao(agenda, nova)`: se a reunião nova cabe, devolva **uma agenda nova** ordenada por horário de início. Se bate com alguma, devolva `null`.\n\n### Regras\n- Reunião: `{ titulo, inicio: \"09:00\", fim: \"10:30\" }`. A hora pode vir sem o zero: `\"9:00\"`.\n- Uma reunião pode começar exatamente quando a outra termina.\n- Se `fim` não for depois de `inicio`, devolva `null`.\n- Não altere a agenda recebida.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Cada reunião encaixada vira uma tábua da ponte.\",\n    \"success\": \"Agenda sem nenhum choque de horário!\",\n    \"fail\": \"Duas reuniões caíram no mesmo horário.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A agenda tem Daily (09:00–09:15) e Almoço (12:00–13:00). A nova reunião cabe?\",\n    \"expression\": \"encaixarReuniao([{ titulo: \\\"Daily\\\", inicio: \\\"09:00\\\", fim: \\\"09:15\\\" }, { titulo: \\\"Almoço\\\", inicio: \\\"12:00\\\", fim: \\\"13:00\\\" }], { titulo: \\\"Nova\\\", inicio: {{inicio}}, fim: {{fim}} }) !== null\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"inicio\",\n        \"label\": \"Início\",\n        \"default\": \"10:00\"\n      },\n      {\n        \"type\": \"text\",\n        \"id\": \"fim\",\n        \"label\": \"Fim\",\n        \"default\": \"11:30\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function encaixarReuniao(agenda, nova) {\n  return null;\n}\n",
+      "solution_code": "function paraMinutos(hora) {\n  const [h, m] = hora.split(\":\").map(Number);\n  return h * 60 + m;\n}\n\nfunction encaixarReuniao(agenda, nova) {\n  const inicio = paraMinutos(nova.inicio);\n  const fim = paraMinutos(nova.fim);\n  if (fim <= inicio) return null;\n  const conflito = agenda.some(\n    (r) => inicio < paraMinutos(r.fim) && paraMinutos(r.inicio) < fim\n  );\n  if (conflito) return null;\n  return [...agenda, nova].sort((a, b) => paraMinutos(a.inicio) - paraMinutos(b.inicio));\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Comparar `\"9:00\"` com `\"10:00\"` como texto dá errado. Converta tudo para minutos desde a meia-noite."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Dois intervalos se sobrepõem quando `inicioA < fimB` e `inicioB < fimA`. Se só encostam (um termina quando o outro começa), não há conflito."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Confira `fim <= inicio`, depois `agenda.some(...)` com a regra da sobreposição. Se passar, `[...agenda, nova].sort(...)` pelos minutos de início."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Encaixa e ordena",
+          "expression": "encaixarReuniao([{ titulo: \"Daily\", inicio: \"9:00\", fim: \"9:15\" }, { titulo: \"Almoço\", inicio: \"12:00\", fim: \"13:00\" }], { titulo: \"1:1\", inicio: \"10:00\", fim: \"10:30\" }).map((r) => r.titulo)",
+          "expected": [
+            "Daily",
+            "1:1",
+            "Almoço"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Encostar no fim da outra pode",
+          "expression": "encaixarReuniao([{ titulo: \"Daily\", inicio: \"09:00\", fim: \"09:15\" }], { titulo: \"Café\", inicio: \"09:15\", fim: \"09:30\" }).map((r) => r.titulo)",
+          "expected": [
+            "Daily",
+            "Café"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sobreposição é recusada",
+          "expression": "encaixarReuniao([{ titulo: \"Almoço\", inicio: \"12:00\", fim: \"13:00\" }], { titulo: \"Aula\", inicio: \"12:30\", fim: \"13:30\" })",
+          "expected": null
+        },
+        {
+          "id": "t4",
+          "label": "Reunião que engole outra",
+          "expression": "encaixarReuniao([{ titulo: \"Daily\", inicio: \"09:00\", fim: \"09:15\" }], { titulo: \"Oficina\", inicio: \"08:00\", fim: \"18:00\" })",
+          "expected": null
+        },
+        {
+          "id": "t5",
+          "label": "Fim antes do início",
+          "expression": "encaixarReuniao([], { titulo: \"Erro\", inicio: \"15:00\", fim: \"14:00\" })",
+          "expected": null
+        },
+        {
+          "id": "t6",
+          "label": "Não altera a agenda original",
+          "expression": "(() => { const a = [{ titulo: \"Daily\", inicio: \"09:00\", fim: \"09:15\" }]; encaixarReuniao(a, { titulo: \"Café\", inicio: \"10:00\", fim: \"10:15\" }); return a.length; })()",
+          "expected": 1
+        }
+      ],
+      "concepts": [
+        "intervalos",
+        "parsing de strings",
+        "ordenação",
+        "imutabilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsi-capsula-checkout",
+      "title": "Projeto: o checkout da loja",
+      "summary": "Calcule subtotal, cupom, frete por região e total arredondado.",
+      "content_md": "### Desafio\nA loja de camisetas do grêmio vai vender online. Escreva `fecharPedido(itens, cupom, cep)` que devolve `{ subtotal, desconto, frete, total }`, todos arredondados em centavos.\n\n### Regras\n- Item: `{ preco, qtd }`. Subtotal é a soma de `preco * qtd`.\n- Cupons (maiúsculas ou minúsculas): `DEZ` dá 10% de desconto; `MENOS20` tira R$ 20 se o subtotal for de pelo menos R$ 100; `FRETEGRATIS` zera o frete. Cupom desconhecido ou `null` não faz nada.\n- Frete: R$ 10 se o CEP começa com 0 ou 1 (SP), R$ 20 nos outros.\n- Frete grátis também se o valor **já com desconto** for de pelo menos R$ 200, ou se o carrinho estiver vazio.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa registra cada parte da conta.\",\n    \"success\": \"Pedido fechado, centavo por centavo!\",\n    \"fail\": \"A conta não bateu. O caixa travou.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Camisetas a R$ 49,90. Escolha quantidade, cupom e CEP e veja o total.\",\n    \"expression\": \"fecharPedido([{ preco: 49.9, qtd: {{qtd}} }], {{cupom}}, {{cep}}).total\",\n    \"output\": \"number\",\n    \"max\": 350,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"qtd\",\n        \"label\": \"Camisetas\",\n        \"min\": 0,\n        \"max\": 6,\n        \"step\": 1,\n        \"default\": 2\n      },\n      {\n        \"type\": \"select\",\n        \"id\": \"cupom\",\n        \"label\": \"Cupom\",\n        \"options\": [\n          {\n            \"label\": \"Nenhum\",\n            \"value\": \"\"\n          },\n          {\n            \"label\": \"DEZ\",\n            \"value\": \"DEZ\"\n          },\n          {\n            \"label\": \"MENOS20\",\n            \"value\": \"MENOS20\"\n          },\n          {\n            \"label\": \"FRETEGRATIS\",\n            \"value\": \"FRETEGRATIS\"\n          }\n        ],\n        \"default\": 0\n      },\n      {\n        \"type\": \"select\",\n        \"id\": \"cep\",\n        \"label\": \"Entrega\",\n        \"options\": [\n          {\n            \"label\": \"São Paulo (01310-100)\",\n            \"value\": \"01310-100\"\n          },\n          {\n            \"label\": \"Belo Horizonte (30140-000)\",\n            \"value\": \"30140-000\"\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function fecharPedido(itens, cupom, cep) {\n  return { subtotal: 0, desconto: 0, frete: 0, total: 0 };\n}\n",
+      "solution_code": "const CUPONS = {\n  DEZ: { tipo: \"porcentagem\", valor: 10 },\n  MENOS20: { tipo: \"fixo\", valor: 20, minimo: 100 },\n  FRETEGRATIS: { tipo: \"frete\" },\n};\n\nfunction arredondar(valor) {\n  return Math.round(valor * 100) / 100;\n}\n\nfunction fecharPedido(itens, cupom, cep) {\n  const subtotal = arredondar(itens.reduce((soma, item) => soma + item.preco * item.qtd, 0));\n  const regra = CUPONS[(cupom ?? \"\").toUpperCase()];\n  let desconto = 0;\n  if (regra?.tipo === \"porcentagem\") desconto = arredondar((subtotal * regra.valor) / 100);\n  if (regra?.tipo === \"fixo\" && subtotal >= regra.minimo) desconto = regra.valor;\n  const comDesconto = subtotal - desconto;\n  let frete = cep.startsWith(\"0\") || cep.startsWith(\"1\") ? 10 : 20;\n  if (regra?.tipo === \"frete\" || comDesconto >= 200 || itens.length === 0) frete = 0;\n  return { subtotal, desconto, frete, total: arredondar(comDesconto + frete) };\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 20,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Quebre em passos com nomes: subtotal, desconto, valor com desconto, frete, total. Um objeto com as regras dos cupons deixa os `if` mais simples."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Dinheiro em ponto flutuante dá `87.94999…`. Arredonde em centavos com `Math.round(valor * 100) / 100` em cada valor que devolver."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A ordem importa: calcule o desconto antes do frete, porque o frete grátis de R$ 200 olha o valor já com desconto."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Sem cupom, entrega em SP",
+          "expression": "fecharPedido([{ preco: 30, qtd: 2 }, { preco: 15.5, qtd: 1 }], null, \"01310-100\")",
+          "expected": {
+            "subtotal": 75.5,
+            "desconto": 0,
+            "frete": 10,
+            "total": 85.5
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Cupom em minúsculas, desconto arredondado",
+          "expression": "fecharPedido([{ preco: 19.99, qtd: 3 }], \"dez\", \"30140-000\")",
+          "expected": {
+            "subtotal": 59.97,
+            "desconto": 6,
+            "frete": 20,
+            "total": 73.97
+          }
+        },
+        {
+          "id": "t3",
+          "label": "MENOS20 abaixo de R$ 100 não vale",
+          "expression": "fecharPedido([{ preco: 45, qtd: 2 }], \"MENOS20\", \"40000-000\")",
+          "expected": {
+            "subtotal": 90,
+            "desconto": 0,
+            "frete": 20,
+            "total": 110
+          }
+        },
+        {
+          "id": "t4",
+          "label": "MENOS20 a partir de R$ 100",
+          "expression": "fecharPedido([{ preco: 60, qtd: 2 }], \"MENOS20\", \"40000-000\")",
+          "expected": {
+            "subtotal": 120,
+            "desconto": 20,
+            "frete": 20,
+            "total": 120
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Frete grátis olha o valor já com desconto",
+          "expression": "fecharPedido([{ preco: 110, qtd: 2 }], \"DEZ\", \"20000-000\")",
+          "expected": {
+            "subtotal": 220,
+            "desconto": 22,
+            "frete": 20,
+            "total": 218
+          }
+        },
+        {
+          "id": "t6",
+          "label": "Cupom de frete grátis",
+          "expression": "fecharPedido([{ preco: 49.9, qtd: 1 }], \"FRETEGRATIS\", \"90000-000\")",
+          "expected": {
+            "subtotal": 49.9,
+            "desconto": 0,
+            "frete": 0,
+            "total": 49.9
+          }
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "reduce",
+        "arredondamento",
+        "regras de negócio"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

@@ -1,0 +1,1327 @@
+{
+  "slug": "javascript-avancado",
+  "title": "JavaScript avançado",
+  "description": "Construa as ferramentas que as bibliotecas escondem: iteradores, geradores preguiçosos, cache LRU, debounce, Proxy, trie de autocompletar, tokenizador e parser de expressões, máquina de estados e diff profundo. Fecha com uma planilha que calcula fórmulas e um motor de templates.",
+  "category": "programming",
+  "level": "advanced",
+  "difficulty": "advanced",
+  "language": "javascript",
+  "estimated_minutes": 218,
+  "order_index": 6,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "jsa-iterador-intervalo",
+      "title": "Um intervalo que funciona no for...of",
+      "summary": "Torne uma classe iterável com Symbol.iterator e yield.",
+      "content_md": "### Desafio\nA turma quer escrever `for (const n of new Intervalo(1, 10, 3))` como no Python. Complete a classe para que ela funcione no `for...of`, no espalhamento `[...]` e no `Array.from`.\n\n### Regras\n- O intervalo inclui o fim quando ele cai num passo: `Intervalo(0, 6, 2)` dá 0, 2, 4, 6.\n- Início depois do fim: nada.\n- O mesmo intervalo pode ser percorrido mais de uma vez.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Os números passam pela esteira um de cada vez.\",\n    \"success\": \"O intervalo virou um iterável de verdade!\",\n    \"fail\": \"Faltou ou sobrou número no intervalo.\"\n  },\n  \"blocks\": {\n    \"template\": \"class Intervalo {\\n  constructor(inicio, fim, passo = 1) {\\n    this.inicio = inicio;\\n    this.fim = fim;\\n    this.passo = passo;\\n  }\\n\\n  *[{{0}}.iterator]() {\\n    for (let n = this.inicio; n {{1}} this.fim; n += this.passo) {\\n      {{2}} n;\\n    }\\n  }\\n}\\n\",\n    \"chips\": [\n      \"Symbol\",\n      \"<=\",\n      \"yield\",\n      \"<\",\n      \"return\",\n      \"Object\",\n      \"await\",\n      \">=\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude o começo, o fim e o passo.\",\n    \"expression\": \"[...new Intervalo({{inicio}}, {{fim}}, {{passo}})].join(\\\", \\\") || \\\"vazio\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"inicio\",\n        \"label\": \"Início\",\n        \"min\": 0,\n        \"max\": 20,\n        \"step\": 1,\n        \"default\": 1\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"fim\",\n        \"label\": \"Fim\",\n        \"min\": 0,\n        \"max\": 30,\n        \"step\": 1,\n        \"default\": 10\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"passo\",\n        \"label\": \"Passo\",\n        \"min\": 1,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "class Intervalo {\n  constructor(inicio, fim, passo = 1) {\n    this.inicio = inicio;\n    this.fim = fim;\n    this.passo = passo;\n  }\n\n  *[___.iterator]() {\n    for (let n = this.inicio; n ___ this.fim; n += this.passo) {\n      ___ n;\n    }\n  }\n}\n",
+      "solution_code": "class Intervalo {\n  constructor(inicio, fim, passo = 1) {\n    this.inicio = inicio;\n    this.fim = fim;\n    this.passo = passo;\n  }\n\n  *[Symbol.iterator]() {\n    for (let n = this.inicio; n <= this.fim; n += this.passo) {\n      yield n;\n    }\n  }\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 8,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `for...of` procura um método com a chave especial `Symbol.iterator`. Se ele existe, o objeto é iterável."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Com um asterisco na frente (`*[Symbol.iterator]()`), o método vira um gerador: cada `yield` entrega um valor e pausa."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para incluir o fim, a condição do laço é `n <= this.fim`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "De 1 a 5",
+          "expression": "[...new Intervalo(1, 5)]",
+          "expected": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Fim cai no passo",
+          "expression": "[...new Intervalo(0, 6, 2)]",
+          "expected": [
+            0,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Fim fora do passo",
+          "expression": "Array.from(new Intervalo(0, 5, 2))",
+          "expected": [
+            0,
+            2,
+            4
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Início depois do fim",
+          "expression": "[...new Intervalo(5, 1)]",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "Percorre duas vezes",
+          "expression": "(() => { const r = new Intervalo(1, 3); return [[...r], [...r]]; })()",
+          "expected": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              1,
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Funciona no Math.max",
+          "expression": "Math.max(...new Intervalo(3, 9, 3))",
+          "expected": 9
+        }
+      ],
+      "concepts": [
+        "iteradores",
+        "geradores",
+        "Symbol.iterator",
+        "classes"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-geradores-senhas",
+      "title": "A fila de senhas que nunca acaba",
+      "summary": "Geradores preguiçosos que funcionam com sequências infinitas.",
+      "content_md": "### Desafio\nA secretaria da escola gera senhas de atendimento sem parar e pula os múltiplos de 13 (ninguém quer a senha 13). Escreva os geradores `contarDesde(inicio)`, `filtrar(iteravel, teste)`, `mapear(iteravel, transformar)` e `primeiros(iteravel, n)`, que se encaixam como peças.\n\n### Regras\n- `contarDesde` nunca termina. Os outros funcionam com qualquer iterável: arrays, textos e geradores infinitos.\n- Nada é calculado antes da hora: `primeiros(fonte, n)` pega exatamente `n` itens da fonte, nem um a mais.\n- `primeiros(fonte, 0)` não pega nenhum item.\n\n### Exemplo\n```js\nconst senhas = mapear(\n  filtrar(contarDesde(11), (n) => n % 13 !== 0),\n  (n) => \"A\" + String(n).padStart(3, \"0\"),\n);\n[...primeiros(senhas, 4)]; // [\"A011\", \"A012\", \"A014\", \"A015\"]\n```\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada senha só é impressa quando alguém pede.\",\n    \"success\": \"Senhas sob demanda, sem travar a fila!\",\n    \"fail\": \"O gerador puxou senhas demais (ou travou).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Quantas senhas imprimir, e de quais múltiplos fugir?\",\n    \"expression\": \"[...primeiros(mapear(filtrar(contarDesde(1), (n) => n % {{pular}} !== 0), (n) => \\\"A\\\" + String(n).padStart(3, \\\"0\\\")), {{quantidade}})].join(\\\" \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"quantidade\",\n        \"label\": \"Senhas\",\n        \"min\": 1,\n        \"max\": 15,\n        \"step\": 1,\n        \"default\": 8\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"pular\",\n        \"label\": \"Pular múltiplos de\",\n        \"min\": 2,\n        \"max\": 13,\n        \"step\": 1,\n        \"default\": 4\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function* contarDesde(inicio) {}\n\nfunction* filtrar(iteravel, teste) {}\n\nfunction* mapear(iteravel, transformar) {}\n\nfunction* primeiros(iteravel, n) {}\n",
+      "solution_code": "function* contarDesde(inicio) {\n  for (let n = inicio; ; n += 1) yield n;\n}\n\nfunction* filtrar(iteravel, teste) {\n  for (const item of iteravel) {\n    if (teste(item)) yield item;\n  }\n}\n\nfunction* mapear(iteravel, transformar) {\n  for (const item of iteravel) yield transformar(item);\n}\n\nfunction* primeiros(iteravel, n) {\n  if (n <= 0) return;\n  let entregues = 0;\n  for (const item of iteravel) {\n    yield item;\n    entregues += 1;\n    if (entregues === n) return;\n  }\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um gerador (`function*`) só roda até o próximo `yield` quando alguém pede o próximo valor. Por isso dá para ter um laço infinito dentro dele."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`filtrar` e `mapear` percorrem a fonte com `for...of` e fazem `yield` do que interessa. Nada de `[...iteravel]`: com uma fonte infinita, isso nunca termina."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Em `primeiros`, confira a contagem **logo depois** do `yield`. Se conferir só na volta do laço, o `for...of` já pediu um item a mais. E trate `n <= 0` antes de começar."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Contar a partir de 5",
+          "expression": "[...primeiros(contarDesde(5), 3)]",
+          "expected": [
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Senhas pulando o 13",
+          "expression": "[...primeiros(mapear(filtrar(contarDesde(11), (n) => n % 13 !== 0), (n) => \"A\" + String(n).padStart(3, \"0\")), 4)]",
+          "expected": [
+            "A011",
+            "A012",
+            "A014",
+            "A015"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Não puxa item a mais",
+          "expression": "(() => { let lidos = 0; function* fonte() { while (true) { lidos += 1; yield lidos; } } const r = [...primeiros(filtrar(fonte(), (n) => n % 2 === 0), 2)]; return [r, lidos]; })()",
+          "expected": [
+            [
+              2,
+              4
+            ],
+            4
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Zero itens",
+          "expression": "(() => { let lidos = 0; function* fonte() { while (true) { lidos += 1; yield lidos; } } return [[...primeiros(fonte(), 0)], lidos]; })()",
+          "expected": [
+            [],
+            0
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Funciona com texto e array",
+          "expression": "[[...mapear(\"abc\", (c) => c.toUpperCase())], [...filtrar([3, 8, 1, 9], (n) => n > 2)], [...primeiros([1, 2], 5)]]",
+          "expected": [
+            [
+              "A",
+              "B",
+              "C"
+            ],
+            [
+              3,
+              8,
+              9
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "São geradores",
+          "expression": "[filtrar([], Boolean), mapear([], String), primeiros([], 1)].map((g) => typeof g.next)",
+          "expected": [
+            "function",
+            "function",
+            "function"
+          ]
+        }
+      ],
+      "concepts": [
+        "geradores",
+        "avaliação preguiçosa",
+        "iteradores"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-cache-lru-fotos",
+      "title": "As fotos recentes do app",
+      "summary": "Cache LRU com Map: tudo em tempo constante.",
+      "content_md": "### Desafio\nO app guarda na memória as miniaturas das fotos abertas por último. Quando enche, descarta a que ficou mais tempo sem uso. Escreva a classe `CacheLRU(capacidade)` com `ler(chave)`, `guardar(chave, valor)`, `tamanho` e `chaves()`.\n\n### Regras\n- `ler` devolve o valor (ou `undefined`) e conta como uso.\n- `guardar` uma chave que já existe troca o valor e também conta como uso.\n- Passou da capacidade: sai a chave usada há mais tempo.\n- `chaves()` lista da menos recente para a mais recente. Valores como `0` e `\"\"` são guardados normalmente.\n- O app faz centenas de milhares de operações com 50 mil fotos: procurar numa lista a cada operação demora demais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"Quando o aquário enche, sai o peixe mais esquecido.\",\n    \"success\": \"Cache rápido e sempre com as fotos certas!\",\n    \"fail\": \"Saiu a foto errada do cache.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite as fotos abertas, em ordem, separadas por vírgula.\",\n    \"expression\": \"((c) => { for (const f of {{abertas}}.split(\\\",\\\")) c.guardar(f.trim(), true); return c.chaves().join(\\\", \\\"); })(new CacheLRU({{capacidade}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"abertas\",\n        \"label\": \"Fotos abertas\",\n        \"default\": \"praia, festa, praia, gato, bolo\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"capacidade\",\n        \"label\": \"Capacidade\",\n        \"min\": 1,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "class CacheLRU {\n  constructor(capacidade) {\n    this.capacidade = capacidade;\n  }\n}\n",
+      "solution_code": "class CacheLRU {\n  #capacidade;\n  #dados = new Map();\n\n  constructor(capacidade) {\n    this.#capacidade = capacidade;\n  }\n\n  get tamanho() {\n    return this.#dados.size;\n  }\n\n  ler(chave) {\n    if (!this.#dados.has(chave)) return undefined;\n    const valor = this.#dados.get(chave);\n    this.#dados.delete(chave);\n    this.#dados.set(chave, valor);\n    return valor;\n  }\n\n  guardar(chave, valor) {\n    this.#dados.delete(chave);\n    this.#dados.set(chave, valor);\n    if (this.#dados.size > this.#capacidade) {\n      this.#dados.delete(this.#dados.keys().next().value);\n    }\n  }\n\n  chaves() {\n    return [...this.#dados.keys()];\n  }\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um `Map` lembra a ordem em que as chaves entraram. Se toda vez que uma chave é usada você a apaga e coloca de novo, a primeira chave do `Map` é sempre a menos usada."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para descartar, pegue a primeira chave com `this.#dados.keys().next().value`. Tudo isso é tempo constante, sem percorrer nada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Use `has` para saber se a chave existe: testar o valor (`if (!valor)`) confunde `0` com \"não tem\"."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Descarta a mais antiga",
+          "expression": "(() => { const c = new CacheLRU(2); c.guardar(\"a\", 1); c.guardar(\"b\", 2); c.guardar(\"c\", 3); return [c.chaves(), c.ler(\"a\") ?? \"sumiu\"]; })()",
+          "expected": [
+            [
+              "b",
+              "c"
+            ],
+            "sumiu"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Ler conta como uso",
+          "expression": "(() => { const c = new CacheLRU(2); c.guardar(\"a\", 1); c.guardar(\"b\", 2); c.ler(\"a\"); c.guardar(\"c\", 3); return c.chaves(); })()",
+          "expected": [
+            "a",
+            "c"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Guardar de novo troca o valor",
+          "expression": "(() => { const c = new CacheLRU(2); c.guardar(\"a\", 1); c.guardar(\"b\", 2); c.guardar(\"a\", 10); c.guardar(\"c\", 3); return [c.chaves(), c.ler(\"a\"), c.tamanho]; })()",
+          "expected": [
+            [
+              "a",
+              "c"
+            ],
+            10,
+            2
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Valores que parecem falsos",
+          "expression": "(() => { const c = new CacheLRU(3); c.guardar(\"zero\", 0); c.guardar(\"vazio\", \"\"); c.guardar(\"x\", 1); c.ler(\"zero\"); c.guardar(\"y\", 2); return [c.chaves(), c.ler(\"zero\"), c.ler(\"nada\") ?? \"sem\"]; })()",
+          "expected": [
+            [
+              "x",
+              "zero",
+              "y"
+            ],
+            0,
+            "sem"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Capacidade zero",
+          "expression": "(() => { const c = new CacheLRU(0); c.guardar(\"a\", 1); return [c.tamanho, c.ler(\"a\") ?? \"sem\"]; })()",
+          "expected": [
+            0,
+            "sem"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "400 mil operações",
+          "expression": "(() => { const c = new CacheLRU(50000); for (let i = 0; i < 200000; i += 1) { c.guardar(i % 50000, i); c.ler((i * 7) % 50000); } for (let i = 0; i < 2000; i += 1) c.guardar(\"nova\" + i, i); const k = c.chaves(); return [c.tamanho, k[0], k[49999]]; })()",
+          "expected": [
+            50000,
+            6000,
+            "nova1999"
+          ]
+        }
+      ],
+      "concepts": [
+        "Map",
+        "classes",
+        "estruturas de dados",
+        "complexidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-debounce-busca",
+      "title": "A busca que espera você parar de digitar",
+      "summary": "Debounce com cancelar e executar já, testado com um relógio falso.",
+      "content_md": "### Desafio\nO campo de busca do app não pode chamar o servidor a cada letra. Escreva `debounce(funcao, espera, relogio)`: a função devolvida só chama `funcao` quando passa `espera` milissegundos sem nova chamada, com os argumentos da **última** chamada.\n\n### Regras\n- Use `relogio.agendar(ms, fn)` (devolve um id) e `relogio.cancelar(id)` no lugar de `setTimeout` e `clearTimeout`.\n- A função devolvida tem `cancelar()`, que descarta a chamada pendente, e `executarJa()`, que dispara agora a pendente (se houver) e não deixa nada para depois.\n- Cada `debounce` é independente dos outros.\n- O `Relogio` no fim do arquivo é usado pelos testes: não apague.\n\n### Exemplo\n```js\nconst buscar = debounce(chamarServidor, 300, relogio);\nbuscar(\"c\"); buscar(\"co\"); buscar(\"cod\");\nrelogio.avancar(300); // chamarServidor(\"cod\"), uma vez só\n```\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O sinal só abre quando o trânsito de teclas para.\",\n    \"success\": \"Uma busca só, na hora certa!\",\n    \"fail\": \"A busca disparou cedo demais (ou vezes demais).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Alguém digita \\\"codit\\\", uma letra a cada X ms. A busca espera 300 ms.\",\n    \"expression\": \"(() => { const r = new Relogio(); const log = []; const b = debounce((t) => log.push(t), 300, r); for (const t of [\\\"c\\\", \\\"co\\\", \\\"cod\\\", \\\"codi\\\", \\\"codit\\\"]) { b(t); r.avancar({{intervalo}}); } r.avancar(1000); return log.join(\\\" | \\\"); })()\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"intervalo\",\n        \"label\": \"Entre letras (ms)\",\n        \"min\": 50,\n        \"max\": 600,\n        \"step\": 50,\n        \"default\": 150\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function debounce(funcao, espera, relogio) {\n  return (...args) => funcao(...args);\n}\n\n\n// --- Apoio para os testes (não precisa mexer) ---\n// Um relógio de mentira: o tempo só anda quando alguém chama avancar(ms).\nclass Relogio {\n  #agora = 0;\n  #tarefas = [];\n  #proximoId = 1;\n\n  get agora() {\n    return this.#agora;\n  }\n\n  agendar(ms, funcao) {\n    const id = this.#proximoId;\n    this.#proximoId += 1;\n    this.#tarefas.push({ id, quando: this.#agora + ms, funcao });\n    return id;\n  }\n\n  cancelar(id) {\n    this.#tarefas = this.#tarefas.filter((tarefa) => tarefa.id !== id);\n  }\n\n  avancar(ms) {\n    const fim = this.#agora + ms;\n    for (;;) {\n      const prontas = this.#tarefas\n        .filter((tarefa) => tarefa.quando <= fim)\n        .sort((a, b) => a.quando - b.quando || a.id - b.id);\n      if (prontas.length === 0) break;\n      const proxima = prontas[0];\n      this.#tarefas = this.#tarefas.filter((tarefa) => tarefa !== proxima);\n      this.#agora = proxima.quando;\n      proxima.funcao();\n    }\n    this.#agora = fim;\n  }\n}\n",
+      "solution_code": "function debounce(funcao, espera, relogio) {\n  let agendada = null;\n  let ultimosArgs = [];\n\n  function disparar() {\n    agendada = null;\n    funcao(...ultimosArgs);\n  }\n\n  function chamar(...args) {\n    ultimosArgs = args;\n    if (agendada !== null) relogio.cancelar(agendada);\n    agendada = relogio.agendar(espera, disparar);\n  }\n\n  chamar.cancelar = () => {\n    if (agendada !== null) relogio.cancelar(agendada);\n    agendada = null;\n  };\n\n  chamar.executarJa = () => {\n    if (agendada === null) return;\n    relogio.cancelar(agendada);\n    disparar();\n  };\n\n  return chamar;\n}\n\n\n// --- Apoio para os testes (não precisa mexer) ---\n// Um relógio de mentira: o tempo só anda quando alguém chama avancar(ms).\nclass Relogio {\n  #agora = 0;\n  #tarefas = [];\n  #proximoId = 1;\n\n  get agora() {\n    return this.#agora;\n  }\n\n  agendar(ms, funcao) {\n    const id = this.#proximoId;\n    this.#proximoId += 1;\n    this.#tarefas.push({ id, quando: this.#agora + ms, funcao });\n    return id;\n  }\n\n  cancelar(id) {\n    this.#tarefas = this.#tarefas.filter((tarefa) => tarefa.id !== id);\n  }\n\n  avancar(ms) {\n    const fim = this.#agora + ms;\n    for (;;) {\n      const prontas = this.#tarefas\n        .filter((tarefa) => tarefa.quando <= fim)\n        .sort((a, b) => a.quando - b.quando || a.id - b.id);\n      if (prontas.length === 0) break;\n      const proxima = prontas[0];\n      this.#tarefas = this.#tarefas.filter((tarefa) => tarefa !== proxima);\n      this.#agora = proxima.quando;\n      proxima.funcao();\n    }\n    this.#agora = fim;\n  }\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Guarde, na closure, o id da chamada agendada e os últimos argumentos. Cada nova chamada cancela o agendamento anterior e agenda outro."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Funções são objetos: dá para pendurar métodos nelas com `chamar.cancelar = () => { ... }`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Crie uma função interna `disparar()` que zera o agendamento e chama `funcao(...ultimosArgs)`. O `executarJa` cancela o agendado e chama `disparar()` na hora."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Só a última busca",
+          "expression": "(() => { const r = new Relogio(); const log = []; const buscar = debounce((t) => log.push(t), 300, r); buscar(\"a\"); r.avancar(100); buscar(\"ab\"); r.avancar(100); buscar(\"abc\"); r.avancar(299); const antes = [...log]; r.avancar(1); return [antes, log]; })()",
+          "expected": [
+            [],
+            [
+              "abc"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Duas rajadas, duas buscas",
+          "expression": "(() => { const r = new Relogio(); const log = []; const buscar = debounce((t) => log.push(t), 300, r); buscar(\"o\"); buscar(\"ola\"); r.avancar(500); buscar(\"ola m\"); buscar(\"ola mundo\"); r.avancar(300); return log; })()",
+          "expected": [
+            "ola",
+            "ola mundo"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Cancelar",
+          "expression": "(() => { const r = new Relogio(); const log = []; const buscar = debounce((t) => log.push(t), 300, r); buscar(\"x\"); buscar.cancelar(); r.avancar(1000); return log; })()",
+          "expected": []
+        },
+        {
+          "id": "t4",
+          "label": "Executar já",
+          "expression": "(() => { const r = new Relogio(); const log = []; const buscar = debounce((t) => log.push(t), 300, r); buscar(\"x\"); buscar(\"xy\"); buscar.executarJa(); const agora = [...log]; r.avancar(1000); buscar.executarJa(); return [agora, log]; })()",
+          "expected": [
+            [
+              "xy"
+            ],
+            [
+              "xy"
+            ]
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Vários argumentos",
+          "expression": "(() => { const r = new Relogio(); const log = []; const salvar = debounce((a, b) => log.push([a, b]), 50, r); salvar(1, 2); salvar(3, 4); r.avancar(50); return log; })()",
+          "expected": [
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Independentes",
+          "expression": "(() => { const r = new Relogio(); const log = []; const a = debounce(() => log.push(\"a\"), 100, r); const b = debounce(() => log.push(\"b\"), 200, r); a(); b(); r.avancar(150); a.cancelar(); b.cancelar(); a(); r.avancar(100); return log; })()",
+          "expected": [
+            "a",
+            "a"
+          ]
+        }
+      ],
+      "concepts": [
+        "closures",
+        "funções de ordem superior",
+        "tempo"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-proxy-ficha",
+      "title": "A ficha que não aceita dado errado",
+      "summary": "Proxy que valida cada campo na hora de gravar.",
+      "content_md": "### Desafio\nA ficha de inscrição da feira de ciências tem campos com tipos fixos. Escreva `criarFicha(esquema)`, que devolve um objeto vazio protegido por um `Proxy`: cada gravação confere o campo e o tipo antes de aceitar.\n\n### Regras\n- Esquema: `{ nome: \"string\", idade: \"number\", notas: \"array\", confirmada: \"boolean\" }`. O tipo `\"array\"` aceita só arrays; `\"number\"` não aceita `NaN`.\n- Campo fora do esquema: `Error` com a mensagem `campo desconhecido: <campo>`.\n- Tipo errado: `TypeError` com a mensagem `<campo> precisa ser <tipo>`, e o valor anterior continua lá.\n- Ler um campo do esquema que ainda não foi preenchido dá `null`.\n- Cuidado com nomes herdados: `toString` não é campo do esquema.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre confere cada dado antes de guardar.\",\n    \"success\": \"Ficha blindada contra dado errado!\",\n    \"fail\": \"Um dado inválido entrou na ficha.\"\n  },\n  \"playground\": {\n    \"prompt\": \"O campo idade é do tipo number. Tente gravar valores diferentes.\",\n    \"expression\": \"(() => { const f = criarFicha({ idade: \\\"number\\\" }); try { f.idade = {{valor}}; return \\\"aceitou: \\\" + f.idade; } catch (e) { return e.name + \\\": \\\" + e.message; } })()\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"valor\",\n        \"label\": \"Valor\",\n        \"options\": [\n          {\n            \"label\": \"15 (número)\",\n            \"value\": 15\n          },\n          {\n            \"label\": \"\\\"15\\\" (texto)\",\n            \"value\": \"15\"\n          },\n          {\n            \"label\": \"true\",\n            \"value\": true\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function criarFicha(esquema) {\n  return {};\n}\n",
+      "solution_code": "function criarFicha(esquema) {\n  const confere = (tipo, valor) => {\n    if (tipo === \"array\") return Array.isArray(valor);\n    if (tipo === \"number\") return typeof valor === \"number\" && !Number.isNaN(valor);\n    return typeof valor === tipo;\n  };\n\n  return new Proxy({}, {\n    set(alvo, campo, valor) {\n      if (!Object.hasOwn(esquema, campo)) {\n        throw new Error(`campo desconhecido: ${String(campo)}`);\n      }\n      if (!confere(esquema[campo], valor)) {\n        throw new TypeError(`${campo} precisa ser ${esquema[campo]}`);\n      }\n      alvo[campo] = valor;\n      return true;\n    },\n    get(alvo, campo) {\n      if (Object.hasOwn(esquema, campo) && !Object.hasOwn(alvo, campo)) return null;\n      return Reflect.get(alvo, campo);\n    },\n  });\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`new Proxy(alvo, { set, get })` intercepta gravações e leituras. O `set` recebe `(alvo, campo, valor)`, grava em `alvo[campo]` e devolve `true`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para saber se o campo é do esquema, use `Object.hasOwn(esquema, campo)`. O operador `in` também acha o que vem herdado, como `toString`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No `get`, devolva `null` para campo do esquema ainda vazio; o resto segue normal com `Reflect.get(alvo, campo)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Grava e lê",
+          "expression": "(() => { const f = criarFicha({ nome: \"string\", idade: \"number\" }); f.nome = \"Bia\"; f.idade = 15; return [f.nome, f.idade, Object.keys(f)]; })()",
+          "expected": [
+            "Bia",
+            15,
+            [
+              "nome",
+              "idade"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Campo ainda vazio",
+          "expression": "criarFicha({ nome: \"string\" }).nome",
+          "expected": null
+        },
+        {
+          "id": "t3",
+          "label": "Tipo errado mantém o valor",
+          "expression": "(() => { const f = criarFicha({ idade: \"number\" }); f.idade = 15; let erro; try { f.idade = \"16\"; } catch (e) { erro = [e.name, e.message]; } return [erro, f.idade]; })()",
+          "expected": [
+            [
+              "TypeError",
+              "idade precisa ser number"
+            ],
+            15
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "NaN não é número",
+          "expression": "(() => { try { const f = criarFicha({ idade: \"number\" }); f.idade = Number(\"quinze\"); return \"sem erro\"; } catch (e) { return [e.name, e.message]; } })()",
+          "expected": [
+            "TypeError",
+            "idade precisa ser number"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Campo desconhecido",
+          "expression": "(() => { try { const f = criarFicha({ nome: \"string\" }); f.email = \"bia@escola.com\"; return \"sem erro\"; } catch (e) { return [e.name, e.message]; } })()",
+          "expected": [
+            "Error",
+            "campo desconhecido: email"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Nome herdado não é campo",
+          "expression": "(() => { try { const f = criarFicha({ nome: \"string\" }); f.toString = \"oi\"; return \"sem erro\"; } catch (e) { return [e.name, e.message]; } })()",
+          "expected": [
+            "Error",
+            "campo desconhecido: toString"
+          ]
+        },
+        {
+          "id": "t7",
+          "label": "Arrays e booleanos",
+          "expression": "(() => { const f = criarFicha({ notas: \"array\", confirmada: \"boolean\" }); f.notas = [7, 8]; f.confirmada = false; const erros = []; for (const v of [\"7,8\", { 0: 7 }]) { try { f.notas = v; } catch (e) { erros.push(e.message); } } return [f.notas, f.confirmada, erros]; })()",
+          "expected": [
+            [
+              7,
+              8
+            ],
+            false,
+            [
+              "notas precisa ser array",
+              "notas precisa ser array"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "Proxy",
+        "validação",
+        "exceções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-trie-autocompletar",
+      "title": "O autocompletar do teclado",
+      "summary": "Trie: uma árvore de letras para buscar por prefixo.",
+      "content_md": "### Desafio\nO teclado do app de redação sugere palavras enquanto você digita. Escreva a classe `Trie` com `inserir(palavra, peso = 1)`, `tem(palavra)` e `sugerir(prefixo, limite = 3)`.\n\n### Regras\n- Inserir a mesma palavra de novo soma o peso.\n- `sugerir` devolve palavras que começam com o prefixo (incluindo o próprio prefixo, se for palavra), do maior peso para o menor; empate em ordem alfabética.\n- `tem` só é verdadeiro para palavras inseridas, não para prefixos.\n- O dicionário tem 50 mil palavras e chegam 10 mil buscas: comparar cada palavra a cada busca demora demais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"Cada letra é um galho; as palavras são as folhas.\",\n    \"success\": \"Sugestões instantâneas a cada letra!\",\n    \"fail\": \"A sugestão veio fora de ordem (ou faltou palavra).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Dicionário: cama (9), casa (5), casaco (5), carro (4), caso (2), bola (1).\",\n    \"expression\": \"((t) => { for (const [p, n] of [[\\\"casa\\\", 5], [\\\"caso\\\", 2], [\\\"casaco\\\", 5], [\\\"cama\\\", 9], [\\\"carro\\\", 4], [\\\"bola\\\", 1]]) t.inserir(p, n); return t.sugerir({{prefixo}}).join(\\\", \\\") || \\\"nada\\\"; })(new Trie())\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"prefixo\",\n        \"label\": \"Digitado\",\n        \"default\": \"cas\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "class Trie {\n  inserir(palavra, peso = 1) {}\n\n  tem(palavra) {\n    return false;\n  }\n\n  sugerir(prefixo, limite = 3) {\n    return [];\n  }\n}\n",
+      "solution_code": "class Trie {\n  #raiz = { filhos: new Map(), peso: 0 };\n\n  inserir(palavra, peso = 1) {\n    let no = this.#raiz;\n    for (const letra of palavra) {\n      if (!no.filhos.has(letra)) no.filhos.set(letra, { filhos: new Map(), peso: 0 });\n      no = no.filhos.get(letra);\n    }\n    no.peso += peso;\n  }\n\n  tem(palavra) {\n    const no = this.#achar(palavra);\n    return no !== null && no.peso > 0;\n  }\n\n  sugerir(prefixo, limite = 3) {\n    const inicio = this.#achar(prefixo);\n    if (inicio === null) return [];\n    const achadas = [];\n    const pilha = [[inicio, prefixo]];\n    while (pilha.length > 0) {\n      const [no, palavra] = pilha.pop();\n      if (no.peso > 0) achadas.push([palavra, no.peso]);\n      for (const [letra, filho] of no.filhos) pilha.push([filho, palavra + letra]);\n    }\n    achadas.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));\n    return achadas.slice(0, limite).map(([palavra]) => palavra);\n  }\n\n  #achar(prefixo) {\n    let no = this.#raiz;\n    for (const letra of prefixo) {\n      no = no.filhos.get(letra);\n      if (!no) return null;\n    }\n    return no;\n  }\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Cada nó guarda um `Map` de letra para nó filho e um peso (0 quando o caminho até ali ainda não é palavra). Palavras com o mesmo começo dividem os mesmos nós."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para sugerir, desça letra por letra até o nó do prefixo. Dali, uma pilha percorre só aquele galho juntando as palavras com peso."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ordene por `b[1] - a[1]` (peso) e, no empate, pelo texto. Depois corte com `slice(0, limite)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Peso e empate alfabético",
+          "expression": "(() => { const t = new Trie(); for (const [p, n] of [[\"casa\", 5], [\"caso\", 2], [\"casaco\", 5], [\"cama\", 9], [\"bola\", 1]]) t.inserir(p, n); return t; })().sugerir(\"cas\")",
+          "expected": [
+            "casa",
+            "casaco",
+            "caso"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Limite e prefixo vazio",
+          "expression": "(() => { const t = (() => { const t = new Trie(); for (const [p, n] of [[\"casa\", 5], [\"caso\", 2], [\"casaco\", 5], [\"cama\", 9], [\"bola\", 1]]) t.inserir(p, n); return t; })(); return [t.sugerir(\"ca\", 2), t.sugerir(\"\")]; })()",
+          "expected": [
+            [
+              "cama",
+              "casa"
+            ],
+            [
+              "cama",
+              "casa",
+              "casaco"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Prefixo que já é palavra",
+          "expression": "(() => { const t = new Trie(); for (const [p, n] of [[\"casa\", 5], [\"caso\", 2], [\"casaco\", 5], [\"cama\", 9], [\"bola\", 1]]) t.inserir(p, n); return t; })().sugerir(\"casa\")",
+          "expected": [
+            "casa",
+            "casaco"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Peso acumulado",
+          "expression": "(() => { const t = new Trie(); t.inserir(\"pastel\"); t.inserir(\"pão\"); t.inserir(\"pão\"); return [t.sugerir(\"p\"), t.sugerir(\"pa\")]; })()",
+          "expected": [
+            [
+              "pão",
+              "pastel"
+            ],
+            [
+              "pastel"
+            ]
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "tem e nada encontrado",
+          "expression": "(() => { const t = (() => { const t = new Trie(); for (const [p, n] of [[\"casa\", 5], [\"caso\", 2], [\"casaco\", 5], [\"cama\", 9], [\"bola\", 1]]) t.inserir(p, n); return t; })(); return [t.tem(\"cas\"), t.tem(\"casa\"), t.tem(\"\"), t.sugerir(\"x\")]; })()",
+          "expected": [
+            false,
+            true,
+            false,
+            []
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "50 mil palavras, 10 mil buscas",
+          "expression": "(() => { const L = (n, k) => n.toString(8).padStart(k, \"0\").replace(/[0-7]/g, (d) => \"abcdefgh\"[d]); const t = new Trie(); for (let i = 0; i < 50000; i += 1) t.inserir(L((i * 7919) % 16777216, 8), (i % 5) + 1); let total = 0; for (let q = 0; q < 10000; q += 1) total += t.sugerir(L((q * 104729) % 4096, 4)).length; return [total, t.sugerir(\"abcd\")]; })()",
+          "expected": [
+            30000,
+            [
+              "abcdafad",
+              "abcdeacb",
+              "abcdgcfc"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "árvores",
+        "Map",
+        "classes",
+        "complexidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-tokenizador",
+      "title": "Quebrando a conta em pedaços",
+      "summary": "Um tokenizador: o primeiro passo de qualquer calculadora.",
+      "content_md": "### Desafio\nAntes de calcular `\"(1.5 + 2) * 4\"`, a calculadora do app quebra o texto em **tokens**. Escreva `tokenizar(expressao)`, que devolve a lista de tokens `{ tipo, valor }`.\n\n### Regras\n- Tipos: `\"numero\"` (valor numérico), `\"operador\"` (`+ - * / ^`), `\"abre\"` e `\"fecha\"` (valor `\"(\"` e `\")\"`).\n- Números são inteiros ou decimais com ponto (`3`, `12.75`). Espaços e tabs são ignorados.\n- Número malformado, como `\"1.2.3\"` ou `\".5\"`: `SyntaxError` com `número inválido \"<texto>\" na posição <i>`.\n- Qualquer outro caractere: `SyntaxError` com `caractere inesperado \"<c>\" na posição <i>`. A posição conta a partir de 0.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"A esteira separa números, operadores e parênteses.\",\n    \"success\": \"Expressão quebrada em tokens certinhos!\",\n    \"fail\": \"Um pedaço da conta foi cortado no lugar errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma conta. Números aparecem soltos; o resto, entre colchetes.\",\n    \"expression\": \"(() => { try { return tokenizar({{expressao}}).map((t) => (t.tipo === \\\"numero\\\" ? t.valor : \\\"[\\\" + t.valor + \\\"]\\\")).join(\\\" \\\"); } catch (e) { return e.message; } })()\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"expressao\",\n        \"label\": \"Conta\",\n        \"default\": \"(1.5 + 2) * 4\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function tokenizar(expressao) {\n  return [];\n}\n",
+      "solution_code": "function tokenizar(expressao) {\n  const tokens = [];\n  let i = 0;\n  while (i < expressao.length) {\n    const c = expressao[i];\n    if (/\\s/.test(c)) {\n      i += 1;\n    } else if (/[0-9.]/.test(c)) {\n      let fim = i;\n      while (fim < expressao.length && /[0-9.]/.test(expressao[fim])) fim += 1;\n      const texto = expressao.slice(i, fim);\n      if (!/^\\d+(\\.\\d+)?$/.test(texto)) {\n        throw new SyntaxError(`número inválido \"${texto}\" na posição ${i}`);\n      }\n      tokens.push({ tipo: \"numero\", valor: Number(texto) });\n      i = fim;\n    } else if (\"+-*/^\".includes(c)) {\n      tokens.push({ tipo: \"operador\", valor: c });\n      i += 1;\n    } else if (c === \"(\" || c === \")\") {\n      tokens.push({ tipo: c === \"(\" ? \"abre\" : \"fecha\", valor: c });\n      i += 1;\n    } else {\n      throw new SyntaxError(`caractere inesperado \"${c}\" na posição ${i}`);\n    }\n  }\n  return tokens;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Ande pelo texto com um índice `i`. Olhe o caractere atual e decida: espaço, começo de número, operador, parêntese ou erro."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para números, avance um segundo índice enquanto houver dígitos ou pontos. Depois confira o pedaço inteiro com `/^\\d+(\\.\\d+)?$/` antes de converter."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`parseFloat(\"1.2.3\")` devolve `1.2` sem reclamar: por isso a conferência com expressão regular é necessária."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Conta simples",
+          "expression": "tokenizar(\"2 + 35\")",
+          "expected": [
+            {
+              "tipo": "numero",
+              "valor": 2
+            },
+            {
+              "tipo": "operador",
+              "valor": "+"
+            },
+            {
+              "tipo": "numero",
+              "valor": 35
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Parênteses e decimal",
+          "expression": "tokenizar(\"(1.5 * 2)\")",
+          "expected": [
+            {
+              "tipo": "abre",
+              "valor": "("
+            },
+            {
+              "tipo": "numero",
+              "valor": 1.5
+            },
+            {
+              "tipo": "operador",
+              "valor": "*"
+            },
+            {
+              "tipo": "numero",
+              "valor": 2
+            },
+            {
+              "tipo": "fecha",
+              "valor": ")"
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem espaços",
+          "expression": "tokenizar(\"10/2-3^2\").map((t) => t.valor)",
+          "expected": [
+            10,
+            "/",
+            2,
+            "-",
+            3,
+            "^",
+            2
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Espaços, tabs e vazio",
+          "expression": "[tokenizar(\"\\t7 \"), tokenizar(\"\")]",
+          "expected": [
+            [
+              {
+                "tipo": "numero",
+                "valor": 7
+              }
+            ],
+            []
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Caractere inesperado",
+          "expression": "(() => { try { tokenizar(\"2 $ 3\"); return \"sem erro\"; } catch (e) { return [e.name, e.message]; } })()",
+          "expected": [
+            "SyntaxError",
+            "caractere inesperado \"$\" na posição 2"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Número malformado",
+          "expression": "[(() => { try { tokenizar(\"1.2.3 + 1\"); return \"sem erro\"; } catch (e) { return [e.name, e.message]; } })(), (() => { try { tokenizar(\"4 * .5\"); return \"sem erro\"; } catch (e) { return [e.name, e.message]; } })()]",
+          "expected": [
+            [
+              "SyntaxError",
+              "número inválido \"1.2.3\" na posição 0"
+            ],
+            [
+              "SyntaxError",
+              "número inválido \".5\" na posição 4"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "strings",
+        "expressões regulares",
+        "parsers",
+        "exceções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-parser-calculadora",
+      "title": "A calculadora que respeita a precedência",
+      "summary": "Parser descendente recursivo: uma função por nível de precedência.",
+      "content_md": "### Desafio\nCom os tokens prontos (o `tokenizar` da lição anterior já está no código), escreva `calcular(expressao)`, que respeita a ordem das operações. Sem `eval` e sem `Function`: você vai escrever o parser.\n\n### Regras\n- Precedência, da mais forte para a mais fraca: parênteses; `^` (potência, da direita para a esquerda); menos unário (`-2`); `*` e `/`; `+` e `-` (da esquerda para a direita).\n- Por isso `-2 ^ 2` é `-4` e `2 ^ 3 ^ 2` é `512`.\n- Divisão por zero: `RangeError`. Expressão incompleta, parêntese sem par ou token sobrando: `SyntaxError`.\n\n### A gramática\n```\nsoma     = produto ((\"+\" | \"-\") produto)*\nproduto  = unario ((\"*\" | \"/\") unario)*\nunario   = \"-\" unario | potencia\npotencia = primario (\"^\" unario)?\nprimario = numero | \"(\" soma \")\"\n```\nCada linha vira uma função. Quem está mais embaixo junta os pedaços primeiro: é isso que dá a precedência.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"Cada nível da gramática é um estágio do foguete.\",\n    \"success\": \"Calculadora com precedência perfeita!\",\n    \"fail\": \"A conta saiu na ordem errada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma conta.\",\n    \"expression\": \"(() => { try { return String(calcular({{expressao}})); } catch (e) { return e.name + \\\": \\\" + e.message; } })()\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"expressao\",\n        \"label\": \"Conta\",\n        \"default\": \"2 + 3 * (4 - 1) ^ 2\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function tokenizar(expressao) {\n  const tokens = [];\n  let i = 0;\n  while (i < expressao.length) {\n    const c = expressao[i];\n    if (/\\s/.test(c)) {\n      i += 1;\n    } else if (/[0-9.]/.test(c)) {\n      let fim = i;\n      while (fim < expressao.length && /[0-9.]/.test(expressao[fim])) fim += 1;\n      const texto = expressao.slice(i, fim);\n      if (!/^\\d+(\\.\\d+)?$/.test(texto)) {\n        throw new SyntaxError(`número inválido \"${texto}\" na posição ${i}`);\n      }\n      tokens.push({ tipo: \"numero\", valor: Number(texto) });\n      i = fim;\n    } else if (\"+-*/^\".includes(c)) {\n      tokens.push({ tipo: \"operador\", valor: c });\n      i += 1;\n    } else if (c === \"(\" || c === \")\") {\n      tokens.push({ tipo: c === \"(\" ? \"abre\" : \"fecha\", valor: c });\n      i += 1;\n    } else {\n      throw new SyntaxError(`caractere inesperado \"${c}\" na posição ${i}`);\n    }\n  }\n  return tokens;\n}\n\nfunction calcular(expressao) {\n  const tokens = tokenizar(expressao);\n  let pos = 0;\n  // Escreva uma função para cada linha da gramática.\n  return 0;\n}\n",
+      "solution_code": "function tokenizar(expressao) {\n  const tokens = [];\n  let i = 0;\n  while (i < expressao.length) {\n    const c = expressao[i];\n    if (/\\s/.test(c)) {\n      i += 1;\n    } else if (/[0-9.]/.test(c)) {\n      let fim = i;\n      while (fim < expressao.length && /[0-9.]/.test(expressao[fim])) fim += 1;\n      const texto = expressao.slice(i, fim);\n      if (!/^\\d+(\\.\\d+)?$/.test(texto)) {\n        throw new SyntaxError(`número inválido \"${texto}\" na posição ${i}`);\n      }\n      tokens.push({ tipo: \"numero\", valor: Number(texto) });\n      i = fim;\n    } else if (\"+-*/^\".includes(c)) {\n      tokens.push({ tipo: \"operador\", valor: c });\n      i += 1;\n    } else if (c === \"(\" || c === \")\") {\n      tokens.push({ tipo: c === \"(\" ? \"abre\" : \"fecha\", valor: c });\n      i += 1;\n    } else {\n      throw new SyntaxError(`caractere inesperado \"${c}\" na posição ${i}`);\n    }\n  }\n  return tokens;\n}\n\nfunction calcular(expressao) {\n  const tokens = tokenizar(expressao);\n  let pos = 0;\n\n  const olhar = () => tokens[pos];\n  const ehOperador = (valor) => olhar()?.tipo === \"operador\" && olhar().valor === valor;\n\n  function pegar() {\n    const token = tokens[pos];\n    if (!token) throw new SyntaxError(\"expressão incompleta\");\n    pos += 1;\n    return token;\n  }\n\n  function soma() {\n    let valor = produto();\n    while (ehOperador(\"+\") || ehOperador(\"-\")) {\n      const op = pegar().valor;\n      const direita = produto();\n      valor = op === \"+\" ? valor + direita : valor - direita;\n    }\n    return valor;\n  }\n\n  function produto() {\n    let valor = unario();\n    while (ehOperador(\"*\") || ehOperador(\"/\")) {\n      const op = pegar().valor;\n      const direita = unario();\n      if (op === \"/\" && direita === 0) throw new RangeError(\"divisão por zero\");\n      valor = op === \"*\" ? valor * direita : valor / direita;\n    }\n    return valor;\n  }\n\n  function unario() {\n    if (ehOperador(\"-\")) {\n      pegar();\n      return -unario();\n    }\n    return potencia();\n  }\n\n  function potencia() {\n    const base = primario();\n    if (ehOperador(\"^\")) {\n      pegar();\n      return base ** unario();\n    }\n    return base;\n  }\n\n  function primario() {\n    const token = pegar();\n    if (token.tipo === \"numero\") return token.valor;\n    if (token.tipo === \"abre\") {\n      const valor = soma();\n      if (pegar().tipo !== \"fecha\") throw new SyntaxError(\"faltou fechar o parêntese\");\n      return valor;\n    }\n    throw new SyntaxError(`não esperava \"${token.valor}\"`);\n  }\n\n  const resultado = soma();\n  if (pos < tokens.length) throw new SyntaxError(`sobrou \"${olhar().valor}\"`);\n  return resultado;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 24,
+      "xp_reward": 55,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Guarde a posição atual numa variável `pos` e escreva duas ajudas: `olhar()` (o token atual) e `pegar()` (devolve e avança; sem token, `SyntaxError`)."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`soma` chama `produto`, que chama `unario`, que chama `potencia`, que chama `primario`. O parêntese faz `primario` chamar `soma` de novo: é aí que entra a recursão."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Na potência, o expoente é um `unario()` (e não um `primario()`): isso deixa `2 ^ 3 ^ 2` associar pela direita e aceita `2 ^ -1`. No fim, se sobrou token, é erro."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Multiplicação primeiro",
+          "expression": "[calcular(\"2 + 3 * 4\"), calcular(\"(2 + 3) * 4\")]",
+          "expected": [
+            14,
+            20
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Esquerda para a direita",
+          "expression": "[calcular(\"10 - 4 - 3\"), calcular(\"100 / 10 / 2\")]",
+          "expected": [
+            3,
+            5
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Potência pela direita",
+          "expression": "[calcular(\"2 ^ 3 ^ 2\"), calcular(\"2 ^ -1\")]",
+          "expected": [
+            512,
+            0.5
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Menos unário",
+          "expression": "[calcular(\"-2 ^ 2\"), calcular(\"2 * -3\"), calcular(\"--4\"), calcular(\"-(1 + 2)\")]",
+          "expected": [
+            -4,
+            -6,
+            4,
+            -3
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Decimais e parênteses de sobra",
+          "expression": "[calcular(\"100 / 8\"), calcular(\"((7))\"), calcular(\"0.1 * 3\")]",
+          "expected": [
+            12.5,
+            7,
+            0.3
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Divisão por zero",
+          "expression": "[(() => { try { calcular(\"1 / 0\"); return \"sem erro\"; } catch (e) { return e.name; } })(), (() => { try { calcular(\"8 / (3 - 3)\"); return \"sem erro\"; } catch (e) { return e.name; } })()]",
+          "expected": [
+            "RangeError",
+            "RangeError"
+          ]
+        },
+        {
+          "id": "t7",
+          "label": "Expressões quebradas",
+          "expression": "[\"2 +\", \"(1 + 2\", \"1 2\", \")\", \"* 3\", \"\"].map((e) => { try { calcular(e); return \"sem erro\"; } catch (erro) { return erro.name; } })",
+          "expected": [
+            "SyntaxError",
+            "SyntaxError",
+            "SyntaxError",
+            "SyntaxError",
+            "SyntaxError",
+            "SyntaxError"
+          ]
+        }
+      ],
+      "concepts": [
+        "parsers",
+        "recursão",
+        "gramáticas",
+        "exceções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-maquina-estados-pedido",
+      "title": "O caminho de um pedido",
+      "summary": "Máquina de estados guiada por uma tabela de transições.",
+      "content_md": "### Desafio\nUm pedido da loja da escola começa `aberto` e muda de estado com eventos como `pagar` e `enviar`. Ordene as linhas de `processarPedido(eventos)`, que aplica os eventos em ordem e para no primeiro evento que não vale.\n\n### Regras\n- A tabela `TRANSICOES` diz, para cada estado, qual evento leva a qual estado.\n- Devolve `{ historico, erro }`: os estados visitados e `null`, ou a mensagem do evento inválido.\n- Eventos com nomes estranhos (como `toString`) não podem quebrar a máquina.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Cada evento é um sinal: verde se a transição existe.\",\n    \"success\": \"O pedido seguiu o caminho certo!\",\n    \"fail\": \"O pedido pulou uma etapa.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"const TRANSICOES = {\",\n      \"  aberto: { pagar: \\\"pago\\\", cancelar: \\\"cancelado\\\" },\",\n      \"  pago: { enviar: \\\"enviado\\\", estornar: \\\"estornado\\\" },\",\n      \"  enviado: { entregar: \\\"entregue\\\" },\",\n      \"};\",\n      \"function processarPedido(eventos) {\",\n      \"  const historico = [\\\"aberto\\\"];\",\n      \"  for (const evento of eventos) {\",\n      \"    const atual = historico[historico.length - 1];\",\n      \"    const saidas = TRANSICOES[atual] ?? {};\",\n      \"    if (!Object.hasOwn(saidas, evento)) return { historico, erro: `\\\"${evento}\\\" não vale em \\\"${atual}\\\"` };\",\n      \"    historico.push(saidas[evento]);\",\n      \"  }\",\n      \"  return { historico, erro: null };\",\n      \"}\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Digite os eventos separados por vírgula.\",\n    \"expression\": \"((r) => r.historico.join(\\\" > \\\") + (r.erro ? \\\" · \\\" + r.erro : \\\"\\\"))(processarPedido({{eventos}}.split(\\\",\\\").map((e) => e.trim()).filter(Boolean)))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"eventos\",\n        \"label\": \"Eventos\",\n        \"default\": \"pagar, enviar, entregar\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "    const atual = historico[historico.length - 1];\n};\n}\nfunction processarPedido(eventos) {\n  return { historico, erro: null };\nconst TRANSICOES = {\n  enviado: { entregar: \"entregue\" },\n    historico.push(saidas[evento]);\n  }\n  for (const evento of eventos) {\n  pago: { enviar: \"enviado\", estornar: \"estornado\" },\n  aberto: { pagar: \"pago\", cancelar: \"cancelado\" },\n  const historico = [\"aberto\"];\n    if (!Object.hasOwn(saidas, evento)) return { historico, erro: `\"${evento}\" não vale em \"${atual}\"` };\n    const saidas = TRANSICOES[atual] ?? {};\n",
+      "solution_code": "const TRANSICOES = {\n  aberto: { pagar: \"pago\", cancelar: \"cancelado\" },\n  pago: { enviar: \"enviado\", estornar: \"estornado\" },\n  enviado: { entregar: \"entregue\" },\n};\nfunction processarPedido(eventos) {\n  const historico = [\"aberto\"];\n  for (const evento of eventos) {\n    const atual = historico[historico.length - 1];\n    const saidas = TRANSICOES[atual] ?? {};\n    if (!Object.hasOwn(saidas, evento)) return { historico, erro: `\"${evento}\" não vale em \"${atual}\"` };\n    historico.push(saidas[evento]);\n  }\n  return { historico, erro: null };\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 10,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A tabela começa o arquivo. A função guarda o histórico começando em `\"aberto\"`; o estado atual é sempre o último item."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para cada evento, pegue as saídas do estado atual (`?? {}` cobre estados finais) e confira se o evento existe ali."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`Object.hasOwn(saidas, evento)` não se engana com `toString`. Se não vale, devolva o erro na hora; senão, empilhe o novo estado."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Caminho completo",
+          "expression": "processarPedido([\"pagar\", \"enviar\", \"entregar\"])",
+          "expected": {
+            "historico": [
+              "aberto",
+              "pago",
+              "enviado",
+              "entregue"
+            ],
+            "erro": null
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Evento fora de hora",
+          "expression": "processarPedido([\"enviar\"])",
+          "expected": {
+            "historico": [
+              "aberto"
+            ],
+            "erro": "\"enviar\" não vale em \"aberto\""
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Depois de cancelado",
+          "expression": "processarPedido([\"cancelar\", \"pagar\"])",
+          "expected": {
+            "historico": [
+              "aberto",
+              "cancelado"
+            ],
+            "erro": "\"pagar\" não vale em \"cancelado\""
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Estorno e lista vazia",
+          "expression": "[processarPedido([\"pagar\", \"estornar\"]).historico, processarPedido([])]",
+          "expected": [
+            [
+              "aberto",
+              "pago",
+              "estornado"
+            ],
+            {
+              "historico": [
+                "aberto"
+              ],
+              "erro": null
+            }
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Nome herdado",
+          "expression": "processarPedido([\"toString\"]).erro",
+          "expected": "\"toString\" não vale em \"aberto\""
+        }
+      ],
+      "concepts": [
+        "máquinas de estado",
+        "objetos",
+        "laços"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-diff-perfil",
+      "title": "O que mudou no perfil",
+      "summary": "Diff recursivo entre dois objetos.",
+      "content_md": "### Desafio\nO histórico do perfil mostra o que mudou entre duas versões. Escreva `diferencas(antes, depois)`, que compara os dois valores em profundidade e devolve a lista de mudanças.\n\n### Regras\n- Cada mudança tem `caminho` (como `\"endereco.cidade\"` ou `\"tags.1\"`) e `tipo`: `\"adicionado\"` (com `para`), `\"removido\"` (com `de`) ou `\"alterado\"` (com `de` e `para`).\n- Objetos e arrays são comparados campo a campo; arrays usam o índice no caminho.\n- Se um lado é objeto e o outro não (ou um é array e o outro não), é uma alteração do valor inteiro. Lembre: `typeof null` é `\"object\"`.\n- A lista sai em ordem alfabética de caminho (comparação simples de texto). Sem diferenças: `[]`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"A previsão mostra o que mudou desde a última versão.\",\n    \"success\": \"Todas as mudanças encontradas!\",\n    \"fail\": \"Uma mudança passou despercebida.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Antes: { nome: \\\"Bia\\\", idade: 15 }. Mude o depois.\",\n    \"expression\": \"diferencas({ nome: \\\"Bia\\\", idade: 15 }, { nome: {{nome}}, idade: {{idade}} }).map((m) => m.caminho + \\\": \\\" + JSON.stringify(m.de) + \\\" para \\\" + JSON.stringify(m.para)).join(\\\" · \\\") || \\\"nada mudou\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nome\",\n        \"label\": \"Nome\",\n        \"default\": \"Beatriz\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"idade\",\n        \"label\": \"Idade\",\n        \"min\": 10,\n        \"max\": 20,\n        \"step\": 1,\n        \"default\": 15\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function diferencas(antes, depois) {\n  return [];\n}\n",
+      "solution_code": "function diferencas(antes, depois, caminho = \"\") {\n  const ehObjeto = (valor) => typeof valor === \"object\" && valor !== null;\n  if (!ehObjeto(antes) || !ehObjeto(depois) || Array.isArray(antes) !== Array.isArray(depois)) {\n    return Object.is(antes, depois) ? [] : [{ caminho, tipo: \"alterado\", de: antes, para: depois }];\n  }\n  const mudancas = [];\n  const chaves = new Set([...Object.keys(antes), ...Object.keys(depois)]);\n  for (const chave of chaves) {\n    const aqui = caminho ? `${caminho}.${chave}` : chave;\n    if (!Object.hasOwn(depois, chave)) {\n      mudancas.push({ caminho: aqui, tipo: \"removido\", de: antes[chave] });\n    } else if (!Object.hasOwn(antes, chave)) {\n      mudancas.push({ caminho: aqui, tipo: \"adicionado\", para: depois[chave] });\n    } else {\n      mudancas.push(...diferencas(antes[chave], depois[chave], aqui));\n    }\n  }\n  return mudancas.sort((a, b) => (a.caminho < b.caminho ? -1 : a.caminho > b.caminho ? 1 : 0));\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Quando os dois lados são objetos (ou os dois são arrays), junte as chaves dos dois e olhe uma por uma. Senão, compare os valores direto."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Uma chave só em `antes` foi removida; só em `depois`, adicionada; nos dois, chame `diferencas` de novo com o caminho aumentado."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Teste `valor !== null` junto com `typeof valor === \"object\"`, senão `Object.keys(null)` quebra. Ordene a lista no fim."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Mudanças aninhadas",
+          "expression": "diferencas({ nome: \"Bia\", endereco: { cidade: \"Recife\", cep: \"50000\" }, idade: 15 }, { nome: \"Bia\", endereco: { cidade: \"Olinda\", cep: \"50000\" }, idade: 16, email: \"bia@x.com\" })",
+          "expected": [
+            {
+              "caminho": "email",
+              "tipo": "adicionado",
+              "para": "bia@x.com"
+            },
+            {
+              "caminho": "endereco.cidade",
+              "tipo": "alterado",
+              "de": "Recife",
+              "para": "Olinda"
+            },
+            {
+              "caminho": "idade",
+              "tipo": "alterado",
+              "de": 15,
+              "para": 16
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Campo removido",
+          "expression": "diferencas({ a: 1, b: 2 }, { a: 1 })",
+          "expected": [
+            {
+              "caminho": "b",
+              "tipo": "removido",
+              "de": 2
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Arrays pelo índice",
+          "expression": "diferencas({ tags: [\"js\", \"css\"] }, { tags: [\"js\", \"html\", \"sql\"] })",
+          "expected": [
+            {
+              "caminho": "tags.1",
+              "tipo": "alterado",
+              "de": "css",
+              "para": "html"
+            },
+            {
+              "caminho": "tags.2",
+              "tipo": "adicionado",
+              "para": "sql"
+            }
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Nulo virou objeto",
+          "expression": "diferencas({ foto: null }, { foto: { url: \"a.png\" } })",
+          "expected": [
+            {
+              "caminho": "foto",
+              "tipo": "alterado",
+              "de": null,
+              "para": {
+                "url": "a.png"
+              }
+            }
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Array virou objeto",
+          "expression": "diferencas({ x: [] }, { x: {} })",
+          "expected": [
+            {
+              "caminho": "x",
+              "tipo": "alterado",
+              "de": [],
+              "para": {}
+            }
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Nada mudou",
+          "expression": "diferencas({ a: { b: [1, { c: 2 }] } }, { a: { b: [1, { c: 2 }] } })",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "recursão",
+        "objetos",
+        "arrays"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-capsula-planilha",
+      "title": "Projeto: a planilha que calcula sozinha",
+      "summary": "Fórmulas, referências entre células, erros e ciclos.",
+      "content_md": "### Desafio\nEscreva `calcularPlanilha(celulas)`. A entrada tem o conteúdo de cada célula (`{ A1: \"10\", A2: \"=A1*2\" }`) e a saída, o valor de cada uma.\n\n### Regras\n- Conteúdo sem `=` é número (`\" 7 \"` vira `7`) ou, se não for número, fica como texto.\n- Fórmula: `=` seguido de números, referências (`A1`, `B12`, também em minúsculas), `+ - * /`, menos unário e parênteses, com a precedência de sempre.\n- Referência a célula que não existe vale `0`. Referência a célula de texto dá `\"#VALOR\"`.\n- Divisão por zero: `\"#DIV/0\"`. Fórmula malformada: `\"#ERRO\"`. Células que dependem umas das outras em círculo: `\"#CICLO\"`.\n- Fórmula que usa uma célula com erro recebe o mesmo erro.\n\n### Exemplo\n```js\ncalcularPlanilha({ A1: \"10\", A2: \"4\", A3: \"=(A1+A2)*2\", B1: \"=B2\", B2: \"=B1\" })\n// { A1: 10, A2: 4, A3: 28, B1: \"#CICLO\", B2: \"#CICLO\" }\n```\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"Cada célula fecha a conta com as vizinhas.\",\n    \"success\": \"Planilha calculada, erros e ciclos no lugar!\",\n    \"fail\": \"Uma célula ficou com o valor errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A1 vale 10 e A2 vale 4. Escreva a fórmula de A3.\",\n    \"expression\": \"String(calcularPlanilha({ A1: \\\"10\\\", A2: \\\"4\\\", A3: {{formula}} }).A3)\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"formula\",\n        \"label\": \"A3\",\n        \"default\": \"=(A1+A2)*2\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function calcularPlanilha(celulas) {\n  return {};\n}\n",
+      "solution_code": "class ErroDePlanilha extends Error {\n  constructor(codigo) {\n    super(codigo);\n    this.codigo = codigo;\n  }\n}\n\nfunction lerTokens(formula) {\n  const tokens = formula.toUpperCase().match(/\\s*([A-Z]+\\d+|\\d+(?:\\.\\d+)?|[-+*\\/()]|\\S)/g) ?? [];\n  return tokens.map((token) => token.trim());\n}\n\nfunction calcularPlanilha(celulas) {\n  const valores = {};\n  const calculando = new Set();\n\n  function valorDaCelula(nome) {\n    if (!Object.hasOwn(celulas, nome)) return 0;\n    if (Object.hasOwn(valores, nome)) return valores[nome];\n    if (calculando.has(nome)) throw new ErroDePlanilha(\"#CICLO\");\n    calculando.add(nome);\n    let valor;\n    try {\n      valor = avaliar(celulas[nome]);\n    } catch (erro) {\n      if (!(erro instanceof ErroDePlanilha)) throw erro;\n      valor = erro.codigo;\n    }\n    calculando.delete(nome);\n    valores[nome] = valor;\n    return valor;\n  }\n\n  function avaliar(conteudo) {\n    if (!conteudo.startsWith(\"=\")) {\n      const numero = Number(conteudo);\n      return conteudo.trim() !== \"\" && Number.isFinite(numero) ? numero : conteudo;\n    }\n    const tokens = lerTokens(conteudo.slice(1));\n    let pos = 0;\n    const pegar = () => {\n      if (pos >= tokens.length) throw new ErroDePlanilha(\"#ERRO\");\n      return tokens[pos++];\n    };\n\n    function soma() {\n      let valor = produto();\n      while (tokens[pos] === \"+\" || tokens[pos] === \"-\") {\n        const op = pegar();\n        const direita = produto();\n        valor = op === \"+\" ? valor + direita : valor - direita;\n      }\n      return valor;\n    }\n\n    function produto() {\n      let valor = unario();\n      while (tokens[pos] === \"*\" || tokens[pos] === \"/\") {\n        const op = pegar();\n        const direita = unario();\n        if (op === \"/\" && direita === 0) throw new ErroDePlanilha(\"#DIV/0\");\n        valor = op === \"*\" ? valor * direita : valor / direita;\n      }\n      return valor;\n    }\n\n    function unario() {\n      if (tokens[pos] === \"-\") {\n        pegar();\n        return -unario();\n      }\n      return primario();\n    }\n\n    function primario() {\n      const token = pegar();\n      if (/^\\d/.test(token)) return Number(token);\n      if (/^[A-Z]+\\d+$/.test(token)) {\n        const valor = valorDaCelula(token);\n        if (typeof valor === \"number\") return valor;\n        throw new ErroDePlanilha(valor.startsWith(\"#\") ? valor : \"#VALOR\");\n      }\n      if (token === \"(\") {\n        const valor = soma();\n        if (pegar() !== \")\") throw new ErroDePlanilha(\"#ERRO\");\n        return valor;\n      }\n      throw new ErroDePlanilha(\"#ERRO\");\n    }\n\n    const resultado = soma();\n    if (pos < tokens.length) throw new ErroDePlanilha(\"#ERRO\");\n    return resultado;\n  }\n\n  for (const nome of Object.keys(celulas)) valorDaCelula(nome);\n  return valores;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 30,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Divida em três partes: quebrar a fórmula em tokens (números, referências, operadores, parênteses), um parser com precedência (como o da calculadora) e uma função `valorDaCelula(nome)` com memória."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para achar ciclos, guarde num `Set` as células que estão sendo calculadas agora. Se uma delas for pedida de novo antes de terminar, é ciclo."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Represente os erros com uma classe própria (`class ErroDePlanilha extends Error`) e lance-a de qualquer ponto do parser. Quem calcula a célula captura e guarda o código, como `\"#DIV/0\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Fórmulas simples",
+          "expression": "calcularPlanilha({ A1: \"10\", A2: \"20\", A3: \"=A1+A2*2\", B1: \"=(A1+A2)*2\" })",
+          "expected": {
+            "A1": 10,
+            "A2": 20,
+            "A3": 50,
+            "B1": 60
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Qualquer ordem e célula vazia",
+          "expression": "calcularPlanilha({ C1: \"=B1*2\", B1: \"=A1+1\", A1: \"4\", D1: \"=Z9+1\" })",
+          "expected": {
+            "C1": 10,
+            "B1": 5,
+            "A1": 4,
+            "D1": 1
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Texto na planilha",
+          "expression": "calcularPlanilha({ A1: \"Total\", B1: \"=A1+1\", C1: \" 7 \" })",
+          "expected": {
+            "A1": "Total",
+            "B1": "#VALOR",
+            "C1": 7
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Erros se espalham",
+          "expression": "calcularPlanilha({ A1: \"=1/0\", A2: \"=A1+1\", A3: \"=2+\", A4: \"=(1\", A5: \"=1 2\", A6: \"=A3*0\" })",
+          "expected": {
+            "A1": "#DIV/0",
+            "A2": "#DIV/0",
+            "A3": "#ERRO",
+            "A4": "#ERRO",
+            "A5": "#ERRO",
+            "A6": "#ERRO"
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Ciclos",
+          "expression": "calcularPlanilha({ A1: \"=B1\", B1: \"=A1\", C1: \"=A1+1\", D1: \"=5\", E1: \"=E1\" })",
+          "expected": {
+            "A1": "#CICLO",
+            "B1": "#CICLO",
+            "C1": "#CICLO",
+            "D1": 5,
+            "E1": "#CICLO"
+          }
+        },
+        {
+          "id": "t6",
+          "label": "Menos unário e minúsculas",
+          "expression": "calcularPlanilha({ A1: \"=-a2*-3\", A2: \"2\", A3: \"=10-4-3\", A4: \"=7/2\" })",
+          "expected": {
+            "A1": 6,
+            "A2": 2,
+            "A3": 3,
+            "A4": 3.5
+          }
+        },
+        {
+          "id": "t7",
+          "label": "Corrente de 500 células",
+          "expression": "(() => { const c = { A1: \"1\" }; for (let i = 2; i <= 500; i += 1) c[\"A\" + i] = \"=A\" + (i - 1) + \"+1\"; return calcularPlanilha(c).A500; })()",
+          "expected": 500
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "parsers",
+        "recursão",
+        "grafos",
+        "exceções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsa-capsula-templates",
+      "title": "Projeto: o motor de templates",
+      "summary": "Interpolação com escape, seções, listas e seções invertidas.",
+      "content_md": "### Desafio\nOs e-mails do app são montados a partir de modelos. Escreva `renderizar(modelo, dados)`, um motor de templates no estilo Mustache.\n\n### Regras\n- `{{caminho}}` troca pelo valor (caminhos com ponto, como `{{endereco.cidade}}`), escapando `& < > \" '` para HTML. `{{{caminho}}}` troca sem escapar.\n- Valor que não existe vira `\"\"`; `0` aparece como `\"0\"`. Só valem campos próprios do objeto (`{{constructor}}` dá `\"\"`).\n- `{{#nome}}...{{/nome}}`: com array, repete o bloco para cada item; com objeto ou outro valor verdadeiro, mostra uma vez; com valor falso ou array vazio, some.\n- `{{^nome}}...{{/nome}}` mostra o bloco só quando o valor é falso ou array vazio.\n- Dentro de uma seção, `{{.}}` é o item atual e os nomes são procurados primeiro no item, depois por fora. Seção aberta sem fechar (ou fechada sem abrir): `SyntaxError`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"O modelo é a partitura; os dados, as notas.\",\n    \"success\": \"E-mail montado, sem tag quebrada!\",\n    \"fail\": \"Sobrou uma marcação (ou o texto saiu sem escape).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Dados: { nome: \\\"Bia\\\", notas: [7, 9.5, 10] }. Edite o modelo.\",\n    \"expression\": \"renderizar({{modelo}}, { nome: \\\"Bia\\\", notas: [7, 9.5, 10] })\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"modelo\",\n        \"label\": \"Modelo\",\n        \"default\": \"Olá, {{nome}}! Notas:{{#notas}} {{.}}{{/notas}}\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function renderizar(modelo, dados) {\n  return modelo;\n}\n",
+      "solution_code": "const ESCAPES = { \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" };\n\nfunction analisar(modelo) {\n  const raiz = { nome: null, filhos: [] };\n  const pilha = [raiz];\n  const marca = /\\{\\{\\{\\s*([\\w.]+)\\s*\\}\\}\\}|\\{\\{\\s*([#^\\/]?)\\s*([\\w.]+)\\s*\\}\\}/g;\n  let ultimo = 0;\n  for (const achou of modelo.matchAll(marca)) {\n    const atual = pilha[pilha.length - 1];\n    if (achou.index > ultimo) atual.filhos.push({ tipo: \"texto\", valor: modelo.slice(ultimo, achou.index) });\n    ultimo = achou.index + achou[0].length;\n    const [, cru, sinal, nome] = achou;\n    if (cru) {\n      atual.filhos.push({ tipo: \"cru\", nome: cru });\n    } else if (sinal === \"#\" || sinal === \"^\") {\n      const secao = { tipo: sinal === \"#\" ? \"secao\" : \"invertida\", nome, filhos: [] };\n      atual.filhos.push(secao);\n      pilha.push(secao);\n    } else if (sinal === \"/\") {\n      if (atual.nome !== nome) throw new SyntaxError(`{{/${nome}}} sem abertura`);\n      pilha.pop();\n    } else {\n      atual.filhos.push({ tipo: \"valor\", nome });\n    }\n  }\n  if (pilha.length > 1) throw new SyntaxError(`{{${pilha[pilha.length - 1].nome}}} sem fechamento`);\n  if (ultimo < modelo.length) raiz.filhos.push({ tipo: \"texto\", valor: modelo.slice(ultimo) });\n  return raiz.filhos;\n}\n\nfunction buscar(nome, contextos) {\n  if (nome === \".\") return contextos[contextos.length - 1];\n  const [primeiro, ...resto] = nome.split(\".\");\n  for (let i = contextos.length - 1; i >= 0; i -= 1) {\n    const contexto = contextos[i];\n    if (typeof contexto === \"object\" && contexto !== null && Object.hasOwn(contexto, primeiro)) {\n      let valor = contexto[primeiro];\n      for (const parte of resto) {\n        valor = typeof valor === \"object\" && valor !== null && Object.hasOwn(valor, parte) ? valor[parte] : undefined;\n      }\n      return valor;\n    }\n  }\n  return undefined;\n}\n\nfunction montar(nos, contextos) {\n  let saida = \"\";\n  for (const no of nos) {\n    if (no.tipo === \"texto\") {\n      saida += no.valor;\n    } else if (no.tipo === \"valor\" || no.tipo === \"cru\") {\n      const valor = buscar(no.nome, contextos);\n      const texto = valor === undefined || valor === null ? \"\" : String(valor);\n      saida += no.tipo === \"cru\" ? texto : texto.replace(/[&<>\"']/g, (c) => ESCAPES[c]);\n    } else {\n      const valor = buscar(no.nome, contextos);\n      const vazio = !valor || (Array.isArray(valor) && valor.length === 0);\n      if (no.tipo === \"invertida\") {\n        if (vazio) saida += montar(no.filhos, contextos);\n      } else if (!vazio) {\n        const itens = Array.isArray(valor) ? valor : [valor];\n        for (const item of itens) saida += montar(no.filhos, [...contextos, item]);\n      }\n    }\n  }\n  return saida;\n}\n\nfunction renderizar(modelo, dados) {\n  return montar(analisar(modelo), [dados]);\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 28,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Separe em duas fases: analisar o modelo numa árvore (texto, valor, seção com filhos) usando uma pilha para as seções abertas, e depois montar o texto percorrendo a árvore."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Uma expressão regular acha as marcas: `{{{...}}}` primeiro, depois `{{#...}}`, `{{^...}}`, `{{/...}}` e `{{...}}`. Entre uma marca e outra, tudo é texto."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Na montagem, guarde uma pilha de contextos: a seção empilha o item atual, e a busca de um nome começa pelo contexto de dentro. Use `Object.hasOwn` para não achar `constructor`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Escape e texto cru",
+          "expression": "renderizar(\"<p>{{nome}}</p>{{{html}}}\", { nome: \"<Bia & 'Caio'>\", html: \"<b>oi</b>\" })",
+          "expected": "<p>&lt;Bia &amp; &#39;Caio&#39;&gt;</p><b>oi</b>"
+        },
+        {
+          "id": "t2",
+          "label": "Lista com zero",
+          "expression": "renderizar(\"{{#itens}}- {{nome}}: R$ {{preco}}\\n{{/itens}}\", { itens: [{ nome: \"Suco\", preco: 5 }, { nome: \"Bolo\", preco: 0 }] })",
+          "expected": "- Suco: R$ 5\n- Bolo: R$ 0\n"
+        },
+        {
+          "id": "t3",
+          "label": "Item atual e contexto de fora",
+          "expression": "renderizar(\"{{#alunos}}{{.}} da {{turma}}; {{/alunos}}\", { turma: \"8A\", alunos: [\"Bia\", \"Caio\"] })",
+          "expected": "Bia da 8A; Caio da 8A; "
+        },
+        {
+          "id": "t4",
+          "label": "Seção invertida",
+          "expression": "[renderizar(\"{{#pedidos}}x{{/pedidos}}{{^pedidos}}Nenhum pedido{{/pedidos}}\", { pedidos: [] }), renderizar(\"{{^ok}}não{{/ok}}{{#ok}}sim{{/ok}}\", { ok: true })]",
+          "expected": [
+            "Nenhum pedido",
+            "sim"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Objeto, caminhos e ausentes",
+          "expression": "renderizar(\"{{#usuario}}{{nome}} ({{endereco.cidade}}){{/usuario}}{{^admin}} · aluno{{/admin}}{{sobrenome}}{{constructor}}\", { usuario: { nome: \"Bia\", endereco: { cidade: \"Recife\" } }, admin: false })",
+          "expected": "Bia (Recife) · aluno"
+        },
+        {
+          "id": "t6",
+          "label": "Seções dentro de seções",
+          "expression": "renderizar(\"{{#turmas}}[{{nome}}:{{#alunos}} {{.}}{{/alunos}}]{{/turmas}}\", { turmas: [{ nome: \"8A\", alunos: [\"Bia\", \"Caio\"] }, { nome: \"8B\", alunos: [] }] })",
+          "expected": "[8A: Bia Caio][8B:]"
+        },
+        {
+          "id": "t7",
+          "label": "Marcas quebradas",
+          "expression": "[\"{{#a}}sem fim\", \"{{/a}}\", \"{{#a}}{{/b}}\"].map((m) => { try { renderizar(m, {}); return \"sem erro\"; } catch (e) { return e.name; } })",
+          "expected": [
+            "SyntaxError",
+            "SyntaxError",
+            "SyntaxError"
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "parsers",
+        "recursão",
+        "expressões regulares",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

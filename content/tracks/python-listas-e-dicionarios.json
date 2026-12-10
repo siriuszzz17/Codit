@@ -1,0 +1,771 @@
+{
+  "slug": "python-listas-e-dicionarios",
+  "title": "Python: listas e dicionários",
+  "description": "As duas coleções que você mais vai usar em Python. Listas de compras, notas, rankings, assentos de cinema e filmes; dicionários de estoque, boletim e contagem de palavras. Fecha com uma agenda de contatos que entende comandos.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "python",
+  "estimated_minutes": 112,
+  "order_index": 8,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "pyl-lista-compras",
+      "title": "A lista de compras sem repetir",
+      "summary": "append, in e not in para cuidar de uma lista.",
+      "content_md": "### Desafio\nA lista de compras da casa é compartilhada e todo mundo adiciona coisas. Complete `adicionar(lista, item)` para colocar o item no fim da lista, sem deixar repetir.\n\n### Regras\n- O item é guardado sem espaços nas pontas e em minúsculas: `\"Feijão \"` vira `\"feijão\"`.\n- Item que já está na lista, ou vazio, não entra.\n- A função devolve a própria lista.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"Cada item novo é uma folha na planta.\",\n    \"success\": \"Lista de compras em dia, sem repetidos!\",\n    \"fail\": \"Um item entrou duas vezes.\"\n  },\n  \"blocks\": {\n    \"template\": \"def adicionar(lista, item):\\n    item = item.strip().lower()\\n    if item {{0}} {{1}} lista and item {{2}} \\\"\\\":\\n        lista.{{3}}(item)\\n    return lista\\n\",\n    \"chips\": [\n      \"not\",\n      \"in\",\n      \"!=\",\n      \"append\",\n      \"remove\",\n      \"==\",\n      \"insert\",\n      \"pop\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"A lista já tem arroz e feijão. O que você quer adicionar?\",\n    \"expression\": \"\\\", \\\".join(adicionar([\\\"arroz\\\", \\\"feijão\\\"], {{item}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"item\",\n        \"label\": \"Item\",\n        \"default\": \"  Macarrão\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def adicionar(lista, item):\n    item = item.strip().lower()\n    if item ___ ___ lista and item ___ \"\":\n        lista.___(item)\n    return lista\n",
+      "solution_code": "def adicionar(lista, item):\n    item = item.strip().lower()\n    if item not in lista and item != \"\":\n        lista.append(item)\n    return lista\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`x in lista` é verdadeiro quando `x` está na lista. `x not in lista` é o contrário."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Duas condições precisam valer ao mesmo tempo: não estar na lista e não ser vazio. Isso é um `and`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`lista.append(item)` coloca o item no fim. Complete com `not`, `in`, `!=` e `append`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Item novo entra no fim",
+          "expression": "adicionar([\"arroz\"], \"Feijão \")",
+          "expected": [
+            "arroz",
+            "feijão"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Repetido não entra",
+          "expression": "adicionar([\"arroz\", \"feijão\"], \"ARROZ\")",
+          "expected": [
+            "arroz",
+            "feijão"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Vazio não entra",
+          "expression": "adicionar([\"arroz\"], \"   \")",
+          "expected": [
+            "arroz"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Lista vazia",
+          "expression": "adicionar([], \"ovos\")",
+          "expected": [
+            "ovos"
+          ]
+        }
+      ],
+      "concepts": [
+        "listas",
+        "operador in",
+        "condicionais"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyl-resumo-notas",
+      "title": "O resumo do boletim",
+      "summary": "len, min, max e sum: as funções prontas para listas de números.",
+      "content_md": "### Desafio\nO professor quer um resumo rápido das notas da turma. Complete `resumo(notas)`.\n\n### Regras\n- Formato: `\"menor 6, maior 9.5, média 7.5\"`, com a média em uma casa decimal.\n- Sem notas, devolva `\"sem notas\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O termômetro mostra a menor, a maior e a média.\",\n    \"success\": \"Resumo do boletim pronto!\",\n    \"fail\": \"Uma das contas saiu errada.\"\n  },\n  \"blocks\": {\n    \"template\": \"def resumo(notas):\\n    if {{0}}(notas) == 0:\\n        return \\\"sem notas\\\"\\n    menor = {{1}}(notas)\\n    maior = {{2}}(notas)\\n    media = {{3}}(notas) / len(notas)\\n    return f\\\"menor {menor}, maior {maior}, média {media:.1f}\\\"\\n\",\n    \"chips\": [\n      \"len\",\n      \"min\",\n      \"max\",\n      \"sum\",\n      \"round\",\n      \"sorted\",\n      \"abs\",\n      \"list\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude a nota da Duda. As outras são 7, 9.5 e 6.\",\n    \"expression\": \"resumo([7, 9.5, 6, {{nota}}])\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"nota\",\n        \"label\": \"Nota da Duda\",\n        \"min\": 0,\n        \"max\": 10,\n        \"step\": 0.5,\n        \"default\": 8\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def resumo(notas):\n    if ___(notas) == 0:\n        return \"sem notas\"\n    menor = ___(notas)\n    maior = ___(notas)\n    media = ___(notas) / len(notas)\n    return f\"menor {menor}, maior {maior}, média {media:.1f}\"\n",
+      "solution_code": "def resumo(notas):\n    if len(notas) == 0:\n        return \"sem notas\"\n    menor = min(notas)\n    maior = max(notas)\n    media = sum(notas) / len(notas)\n    return f\"menor {menor}, maior {maior}, média {media:.1f}\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Python já tem funções prontas para listas: `len` conta, `min` e `max` acham os extremos, `sum` soma."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A média é a soma dividida pela quantidade. O `:.1f` da f-string cuida da casa decimal."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Na ordem: `len`, `min`, `max`, `sum`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três notas",
+          "expression": "resumo([7, 9.5, 6])",
+          "expected": "menor 6, maior 9.5, média 7.5"
+        },
+        {
+          "id": "t2",
+          "label": "Média com dízima",
+          "expression": "resumo([5, 5, 6])",
+          "expected": "menor 5, maior 6, média 5.3"
+        },
+        {
+          "id": "t3",
+          "label": "Uma nota só",
+          "expression": "resumo([10])",
+          "expected": "menor 10, maior 10, média 10.0"
+        },
+        {
+          "id": "t4",
+          "label": "Sem notas",
+          "expression": "resumo([])",
+          "expected": "sem notas"
+        }
+      ],
+      "concepts": [
+        "listas",
+        "funções prontas",
+        "f-strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyl-ranking-gincana",
+      "title": "Pódio e o resto da gincana",
+      "summary": "Ordene do maior para o menor e fatie a lista em duas partes.",
+      "content_md": "### Desafio\nA gincana mostra o pódio em destaque e, abaixo, quantas equipes ficaram de fora e a média delas. Coloque as linhas em ordem para `dividir_ranking(pontos)` funcionar.\n\n### Regras\n- O pódio são as 3 maiores pontuações, da maior para a menor.\n- Sem equipes fora do pódio, a média delas é `0`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"Os três primeiros sobem no foguete.\",\n    \"success\": \"Pódio montado!\",\n    \"fail\": \"Alguém subiu no pódio sem merecer.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"def dividir_ranking(pontos):\",\n      \"    ordenados = sorted(pontos, reverse=True)\",\n      \"    podio = ordenados[:3]\",\n      \"    resto = ordenados[3:]\",\n      \"    media_resto = sum(resto) / len(resto) if resto else 0\",\n      \"    return {\\\"podio\\\": podio, \\\"outros\\\": len(resto), \\\"media_outros\\\": round(media_resto, 1)}\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude a pontuação da equipe azul. As outras fizeram 50, 80, 65 e 90.\",\n    \"expression\": \"str(dividir_ranking([50, 80, 65, 90, {{azul}}]))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"azul\",\n        \"label\": \"Equipe azul\",\n        \"min\": 0,\n        \"max\": 100,\n        \"step\": 5,\n        \"default\": 70\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "    ordenados = sorted(pontos, reverse=True)\n    podio = ordenados[:3]\n    return {\"podio\": podio, \"outros\": len(resto), \"media_outros\": round(media_resto, 1)}\n    resto = ordenados[3:]\n    media_resto = sum(resto) / len(resto) if resto else 0\ndef dividir_ranking(pontos):\n",
+      "solution_code": "def dividir_ranking(pontos):\n    ordenados = sorted(pontos, reverse=True)\n    podio = ordenados[:3]\n    resto = ordenados[3:]\n    media_resto = sum(resto) / len(resto) if resto else 0\n    return {\"podio\": podio, \"outros\": len(resto), \"media_outros\": round(media_resto, 1)}\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`sorted(lista, reverse=True)` devolve uma lista nova, do maior para o menor, sem mexer na original."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`lista[:3]` pega os 3 primeiros e `lista[3:]` pega do quarto em diante. Os dois precisam da lista já ordenada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A média do resto usa `resto`, então vem depois dele. O `return` é sempre a última linha."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cinco equipes",
+          "expression": "dividir_ranking([50, 80, 65, 90, 70])",
+          "expected": {
+            "podio": [
+              90,
+              80,
+              70
+            ],
+            "outros": 2,
+            "media_outros": 57.5
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Duas equipes",
+          "expression": "dividir_ranking([10, 20])",
+          "expected": {
+            "podio": [
+              20,
+              10
+            ],
+            "outros": 0,
+            "media_outros": 0
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Empates",
+          "expression": "dividir_ranking([30, 30, 30, 30])",
+          "expected": {
+            "podio": [
+              30,
+              30,
+              30
+            ],
+            "outros": 1,
+            "media_outros": 30
+          }
+        }
+      ],
+      "concepts": [
+        "listas",
+        "sorted",
+        "fatiamento"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyl-estoque-receita",
+      "title": "Dá para fazer o bolo?",
+      "summary": "Percorra um dicionário e use get com valor padrão.",
+      "content_md": "### Desafio\nA confeitaria guarda o estoque num dicionário `{ingrediente: quantidade}` e cada receita também é um dicionário. Escreva `o_que_falta(estoque, receita)` com a lista do que precisa comprar.\n\n### Regras\n- Formato de cada item: `\"farinha: faltam 200\"`.\n- Ingrediente que não está no estoque conta como `0`.\n- Quantidade exata não falta. A lista sai em ordem alfabética.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"O bolo só sai do forno com todos os ingredientes.\",\n    \"success\": \"Lista de compras certinha!\",\n    \"fail\": \"A conta de algum ingrediente não bateu.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Quantos ovos tem no estoque? A receita pede 3 ovos, 500 de farinha e 200 de leite.\",\n    \"expression\": \"\\\", \\\".join(o_que_falta({\\\"farinha\\\": 300, \\\"ovos\\\": {{ovos}}}, {\\\"farinha\\\": 500, \\\"ovos\\\": 3, \\\"leite\\\": 200})) or \\\"nada\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"ovos\",\n        \"label\": \"Ovos\",\n        \"min\": 0,\n        \"max\": 12,\n        \"step\": 1,\n        \"default\": 6\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def o_que_falta(estoque, receita):\n    return []\n",
+      "solution_code": "def o_que_falta(estoque, receita):\n    faltando = []\n    for ingrediente, precisa in receita.items():\n        tem = estoque.get(ingrediente, 0)\n        if tem < precisa:\n            faltando.append(f\"{ingrediente}: faltam {precisa - tem}\")\n    return sorted(faltando)\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`for chave, valor in dicionario.items()` passa por cada par do dicionário."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`estoque[\"leite\"]` dá erro se não existir. `estoque.get(\"leite\", 0)` devolve `0` nesse caso."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Se o que tem é menor do que o que precisa, adicione a diferença. No fim, `sorted(faltando)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Falta farinha e leite",
+          "expression": "o_que_falta({\"farinha\": 300, \"ovos\": 6}, {\"farinha\": 500, \"ovos\": 3, \"leite\": 200})",
+          "expected": [
+            "farinha: faltam 200",
+            "leite: faltam 200"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Tem tudo",
+          "expression": "o_que_falta({\"açúcar\": 100, \"ovos\": 4}, {\"ovos\": 4, \"açúcar\": 50})",
+          "expected": []
+        },
+        {
+          "id": "t3",
+          "label": "Estoque vazio",
+          "expression": "o_que_falta({}, {\"ovos\": 2, \"chocolate\": 100})",
+          "expected": [
+            "chocolate: faltam 100",
+            "ovos: faltam 2"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Receita vazia",
+          "expression": "o_que_falta({\"ovos\": 2}, {})",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "dicionários",
+        "get",
+        "laços"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyl-chamada-numerada",
+      "title": "A lista de chamada",
+      "summary": "sorted com key e enumerate para numerar a partir do 1.",
+      "content_md": "### Desafio\nA professora quer a chamada em ordem alfabética e numerada: `\"01. Ana\"`, `\"02. bruno\"`. Escreva `chamada(nomes)`.\n\n### Regras\n- Ordem alfabética sem diferenciar maiúsculas de minúsculas: `\"bruno\"` vem antes de `\"Caio\"`.\n- Os nomes saem como foram escritos, só sem os espaços das pontas.\n- O número tem sempre dois dígitos e começa em `01`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô chama cada aluno pela ordem.\",\n    \"success\": \"Chamada feita, todo mundo presente!\",\n    \"fail\": \"O robô chamou alguém fora da ordem.\"\n  }\n}\n```",
+      "starter_code": "def chamada(nomes):\n    return []\n",
+      "solution_code": "def chamada(nomes):\n    limpos = [nome.strip() for nome in nomes]\n    ordenados = sorted(limpos, key=str.lower)\n    linhas = []\n    for numero, nome in enumerate(ordenados, start=1):\n        linhas.append(f\"{numero:02d}. {nome}\")\n    return linhas\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 9,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`sorted(lista)` põe as maiúsculas antes das minúsculas. Com `key=str.lower`, ele compara as versões em minúsculas, mas devolve os nomes originais."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`enumerate(lista, start=1)` entrega pares `(número, item)` começando do 1."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`f\"{numero:02d}\"` completa com zero à esquerda até ter dois dígitos."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Maiúsculas misturadas",
+          "expression": "chamada([\"caio\", \"Ana\", \"bruno\", \"Duda\"])",
+          "expected": [
+            "01. Ana",
+            "02. bruno",
+            "03. caio",
+            "04. Duda"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Espaços nas pontas",
+          "expression": "chamada([\" Teo \", \"Rui\"])",
+          "expected": [
+            "01. Rui",
+            "02. Teo"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Dez alunos",
+          "expression": "chamada([\"j\", \"i\", \"h\", \"g\", \"f\", \"e\", \"d\", \"c\", \"b\", \"a\"])[-1]",
+          "expected": "10. j"
+        },
+        {
+          "id": "t4",
+          "label": "Ninguém",
+          "expression": "chamada([])",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "listas",
+        "enumerate",
+        "sorted"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyl-cinema-assentos",
+      "title": "Os assentos livres do cinema",
+      "summary": "Percorra uma lista de listas com dois for e enumerate.",
+      "content_md": "### Desafio\nO mapa da sala é uma lista de fileiras, e cada fileira é uma lista com `\"L\"` (livre) ou `\"X\"` (ocupado). Escreva `assentos_livres(sala)` e `fileira_mais_vazia(sala)`.\n\n### Regras\n- As fileiras são `A`, `B`, `C`... e os assentos começam em 1: o primeiro livre da sala de exemplo é `\"A1\"`.\n- `assentos_livres` devolve os nomes na ordem do mapa, fileira por fileira.\n- `fileira_mais_vazia` devolve a letra da fileira com mais lugares livres. Empate: a que vem primeiro. Sala lotada: `None`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"As luzes acendem nos lugares livres.\",\n    \"success\": \"Mapa de assentos certinho!\",\n    \"fail\": \"Um assento ocupado apareceu como livre.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Ocupe ou libere o assento B2 e veja os livres.\",\n    \"expression\": \"\\\", \\\".join(assentos_livres([[\\\"L\\\", \\\"X\\\", \\\"L\\\"], [\\\"X\\\", {{b2}}, \\\"X\\\"], [\\\"L\\\", \\\"L\\\", \\\"X\\\"]]))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"b2\",\n        \"label\": \"Assento B2\",\n        \"options\": [\n          {\n            \"label\": \"Ocupado\",\n            \"value\": \"X\"\n          },\n          {\n            \"label\": \"Livre\",\n            \"value\": \"L\"\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def assentos_livres(sala):\n    return []\n\ndef fileira_mais_vazia(sala):\n    return None\n",
+      "solution_code": "def assentos_livres(sala):\n    livres = []\n    for i, fileira in enumerate(sala):\n        letra = chr(ord(\"A\") + i)\n        for j, assento in enumerate(fileira):\n            if assento == \"L\":\n                livres.append(f\"{letra}{j + 1}\")\n    return livres\n\ndef fileira_mais_vazia(sala):\n    melhor = None\n    mais_livres = 0\n    for i, fileira in enumerate(sala):\n        livres = fileira.count(\"L\")\n        if livres > mais_livres:\n            mais_livres = livres\n            melhor = chr(ord(\"A\") + i)\n    return melhor\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um `for` dentro do outro: o de fora passa pelas fileiras e o de dentro pelos assentos de cada fileira. `enumerate` dá a posição de cada um."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A letra da fileira `i` é `chr(ord(\"A\") + i)`. O número do assento é `j + 1`, porque a contagem começa no 0."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para a mais vazia, `fileira.count(\"L\")` conta os livres. Troque a melhor só quando achar uma **maior** (`>`): assim o empate fica com a primeira."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Assentos livres",
+          "expression": "assentos_livres([[\"L\", \"X\", \"L\"], [\"X\", \"X\", \"X\"], [\"L\", \"L\", \"X\"]])",
+          "expected": [
+            "A1",
+            "A3",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate fica com a primeira",
+          "expression": "fileira_mais_vazia([[\"L\", \"X\", \"L\"], [\"X\", \"X\", \"X\"], [\"L\", \"L\", \"X\"]])",
+          "expected": "A"
+        },
+        {
+          "id": "t3",
+          "label": "Fileira mais vazia no fim",
+          "expression": "fileira_mais_vazia([[\"X\", \"L\"], [\"X\", \"X\"], [\"L\", \"L\"]])",
+          "expected": "C"
+        },
+        {
+          "id": "t4",
+          "label": "Sala lotada",
+          "expression": "[assentos_livres([[\"X\", \"X\"], [\"X\", \"X\"]]), fileira_mais_vazia([[\"X\", \"X\"], [\"X\", \"X\"]])]",
+          "expected": [
+            [],
+            null
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Fileira longa",
+          "expression": "assentos_livres([[\"X\"] * 11 + [\"L\"]])",
+          "expected": [
+            "A12"
+          ]
+        }
+      ],
+      "concepts": [
+        "listas aninhadas",
+        "enumerate",
+        "laços"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyl-boletim-recuperacao",
+      "title": "Quem precisa de recuperação",
+      "summary": "Junte duas listas com zip e guarde a maior nota num dicionário.",
+      "content_md": "### Desafio\nA planilha de provas tem duas listas na mesma ordem: `nomes` e `notas`. Quem fez mais de uma prova aparece mais de uma vez, e vale a maior nota. Escreva `situacao(nomes, notas)`.\n\n### Regras\n- Devolva um dicionário `{nome: \"aprovado (8.5)\"}`.\n- Com 7 ou mais: `aprovado`. De 5 até menos de 7: `recuperação`. Abaixo de 5: `reprovado`.\n- A nota aparece entre parênteses como veio na planilha.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Verde, amarelo ou vermelho para cada aluno.\",\n    \"success\": \"Boletim fechado com a nota certa de cada um!\",\n    \"fail\": \"Valeu a nota errada para alguém.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A Bia fez duas provas: a primeira deu 6. Mude a segunda.\",\n    \"expression\": \"situacao([\\\"Bia\\\", \\\"Caio\\\", \\\"Bia\\\"], [6, 4.5, {{segunda}}])[\\\"Bia\\\"]\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"segunda\",\n        \"label\": \"Segunda prova da Bia\",\n        \"min\": 0,\n        \"max\": 10,\n        \"step\": 0.5,\n        \"default\": 7.5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def situacao(nomes, notas):\n    return {}\n",
+      "solution_code": "def situacao(nomes, notas):\n    melhores = {}\n    for nome, nota in zip(nomes, notas):\n        if nome not in melhores or nota > melhores[nome]:\n            melhores[nome] = nota\n    resultado = {}\n    for nome, nota in melhores.items():\n        if nota >= 7:\n            texto = \"aprovado\"\n        elif nota >= 5:\n            texto = \"recuperação\"\n        else:\n            texto = \"reprovado\"\n        resultado[nome] = f\"{texto} ({nota})\"\n    return resultado\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`zip(nomes, notas)` caminha pelas duas listas juntas, entregando pares `(nome, nota)`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Guarde a maior nota de cada nome num dicionário: só troque se o nome ainda não está lá ou se a nota nova é maior."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois, percorra esse dicionário e monte o texto com `if`, `elif` e `else`, testando do maior limite para o menor."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três situações",
+          "expression": "situacao([\"Ana\", \"Rui\", \"Teo\"], [8.5, 6, 3])",
+          "expected": {
+            "Ana": "aprovado (8.5)",
+            "Rui": "recuperação (6)",
+            "Teo": "reprovado (3)"
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Limites exatos",
+          "expression": "situacao([\"Bia\", \"Caio\"], [7, 5])",
+          "expected": {
+            "Bia": "aprovado (7)",
+            "Caio": "recuperação (5)"
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Vale a maior nota",
+          "expression": "situacao([\"Duda\", \"Duda\", \"Duda\"], [4, 7.5, 6])",
+          "expected": {
+            "Duda": "aprovado (7.5)"
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Logo abaixo do limite",
+          "expression": "situacao([\"Eva\"], [4.9])",
+          "expected": {
+            "Eva": "reprovado (4.9)"
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Planilha vazia",
+          "expression": "situacao([], [])",
+          "expected": {}
+        }
+      ],
+      "concepts": [
+        "dicionários",
+        "zip",
+        "condicionais"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyl-filmes-sessao",
+      "title": "Qual filme a turma pode ver",
+      "summary": "Filtre uma lista de dicionários e ordene por dois critérios.",
+      "content_md": "### Desafio\nO cinema guarda cada filme como um dicionário com `titulo`, `genero`, `classificacao` (idade mínima) e `nota`. Escreva `filmes_para(filmes, idade, genero=None)` com os títulos que dá para ver.\n\n### Regras\n- Só entram filmes com `classificacao` menor ou igual à idade.\n- Se `genero` for informado, só filmes desse gênero, sem diferenciar maiúsculas.\n- Ordem: da maior nota para a menor. Empate: título em ordem alfabética.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"A sessão começa com o filme certo.\",\n    \"success\": \"Programação da sessão pronta!\",\n    \"fail\": \"Entrou um filme que não podia.\"\n  }\n}\n```",
+      "starter_code": "def filmes_para(filmes, idade, genero=None):\n    return []\n",
+      "solution_code": "def filmes_para(filmes, idade, genero=None):\n    escolhidos = []\n    for filme in filmes:\n        if filme[\"classificacao\"] > idade:\n            continue\n        if genero is not None and filme[\"genero\"].lower() != genero.lower():\n            continue\n        escolhidos.append(filme)\n    escolhidos.sort(key=lambda filme: (-filme[\"nota\"], filme[\"titulo\"]))\n    return [filme[\"titulo\"] for filme in escolhidos]\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Acesse os campos de cada filme com `filme[\"nota\"]`. Um `continue` pula para o próximo filme sem executar o resto do laço."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`genero=None` deixa o parâmetro opcional. Só filtre por gênero quando `genero is not None`, comparando os dois em minúsculas."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para ordenar por nota decrescente e título crescente: `key=lambda filme: (-filme[\"nota\"], filme[\"titulo\"])`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Doze anos, qualquer gênero",
+          "expression": "filmes_para([{\"titulo\": \"Robôs do Mar\", \"genero\": \"animação\", \"classificacao\": 0, \"nota\": 8.1}, {\"titulo\": \"Noite Fria\", \"genero\": \"terror\", \"classificacao\": 16, \"nota\": 7.4}, {\"titulo\": \"A Corrida\", \"genero\": \"aventura\", \"classificacao\": 10, \"nota\": 8.1}, {\"titulo\": \"Pixel\", \"genero\": \"Animação\", \"classificacao\": 10, \"nota\": 9.0}, {\"titulo\": \"O Cofre\", \"genero\": \"aventura\", \"classificacao\": 14, \"nota\": 6.8}], 12)",
+          "expected": [
+            "Pixel",
+            "A Corrida",
+            "Robôs do Mar"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Gênero sem diferenciar maiúsculas",
+          "expression": "filmes_para([{\"titulo\": \"Robôs do Mar\", \"genero\": \"animação\", \"classificacao\": 0, \"nota\": 8.1}, {\"titulo\": \"Noite Fria\", \"genero\": \"terror\", \"classificacao\": 16, \"nota\": 7.4}, {\"titulo\": \"A Corrida\", \"genero\": \"aventura\", \"classificacao\": 10, \"nota\": 8.1}, {\"titulo\": \"Pixel\", \"genero\": \"Animação\", \"classificacao\": 10, \"nota\": 9.0}, {\"titulo\": \"O Cofre\", \"genero\": \"aventura\", \"classificacao\": 14, \"nota\": 6.8}], 12, \"ANIMAÇÃO\")",
+          "expected": [
+            "Pixel",
+            "Robôs do Mar"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Idade igual à classificação",
+          "expression": "filmes_para([{\"titulo\": \"Robôs do Mar\", \"genero\": \"animação\", \"classificacao\": 0, \"nota\": 8.1}, {\"titulo\": \"Noite Fria\", \"genero\": \"terror\", \"classificacao\": 16, \"nota\": 7.4}, {\"titulo\": \"A Corrida\", \"genero\": \"aventura\", \"classificacao\": 10, \"nota\": 8.1}, {\"titulo\": \"Pixel\", \"genero\": \"Animação\", \"classificacao\": 10, \"nota\": 9.0}, {\"titulo\": \"O Cofre\", \"genero\": \"aventura\", \"classificacao\": 14, \"nota\": 6.8}], 16, \"terror\")",
+          "expected": [
+            "Noite Fria"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Só os livres",
+          "expression": "filmes_para([{\"titulo\": \"Robôs do Mar\", \"genero\": \"animação\", \"classificacao\": 0, \"nota\": 8.1}, {\"titulo\": \"Noite Fria\", \"genero\": \"terror\", \"classificacao\": 16, \"nota\": 7.4}, {\"titulo\": \"A Corrida\", \"genero\": \"aventura\", \"classificacao\": 10, \"nota\": 8.1}, {\"titulo\": \"Pixel\", \"genero\": \"Animação\", \"classificacao\": 10, \"nota\": 9.0}, {\"titulo\": \"O Cofre\", \"genero\": \"aventura\", \"classificacao\": 14, \"nota\": 6.8}], 5)",
+          "expected": [
+            "Robôs do Mar"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Nenhum filme",
+          "expression": "filmes_para([{\"titulo\": \"Robôs do Mar\", \"genero\": \"animação\", \"classificacao\": 0, \"nota\": 8.1}, {\"titulo\": \"Noite Fria\", \"genero\": \"terror\", \"classificacao\": 16, \"nota\": 7.4}, {\"titulo\": \"A Corrida\", \"genero\": \"aventura\", \"classificacao\": 10, \"nota\": 8.1}, {\"titulo\": \"Pixel\", \"genero\": \"Animação\", \"classificacao\": 10, \"nota\": 9.0}, {\"titulo\": \"O Cofre\", \"genero\": \"aventura\", \"classificacao\": 14, \"nota\": 6.8}], 18, \"comédia\")",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "listas de dicionários",
+        "sort com key",
+        "parâmetros opcionais"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyl-palavras-frequentes",
+      "title": "As palavras mais usadas na redação",
+      "summary": "Conte com um dicionário e ordene os pares por contagem.",
+      "content_md": "### Desafio\nPara ajudar na revisão, escreva `mais_frequentes(texto, n)` com as `n` palavras que mais aparecem na redação, no formato `\"casa (3)\"`.\n\n### Regras\n- Palavras são comparadas em minúsculas e sem a pontuação das pontas (`.`, `,`, `!`, `?`, `;`, `:`).\n- Palavras com menos de 3 letras não contam (`a`, `de`, `um`...).\n- Empate na contagem: ordem alfabética.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"As palavras mais usadas viram nuvens maiores.\",\n    \"success\": \"Nuvem de palavras pronta!\",\n    \"fail\": \"A contagem de alguma palavra não bateu.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva um texto curto.\",\n    \"expression\": \"\\\", \\\".join(mais_frequentes({{texto}}, 3))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"texto\",\n        \"label\": \"Texto\",\n        \"default\": \"O mar, o sol e o mar. Mar azul, sol forte!\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def mais_frequentes(texto, n):\n    return []\n",
+      "solution_code": "def mais_frequentes(texto, n):\n    contagem = {}\n    for palavra in texto.lower().split():\n        palavra = palavra.strip(\".,!?;:\")\n        if len(palavra) < 3:\n            continue\n        contagem[palavra] = contagem.get(palavra, 0) + 1\n    pares = sorted(contagem.items(), key=lambda par: (-par[1], par[0]))\n    return [f\"{palavra} ({vezes})\" for palavra, vezes in pares[:n]]\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`contagem.get(palavra, 0) + 1` soma um à contagem, começando do zero quando a palavra é nova."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`strip(\".,!?;:\")` tira esses sinais só das pontas. Pule as palavras curtas com `continue` antes de contar."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`sorted(contagem.items(), key=lambda par: (-par[1], par[0]))` ordena pela contagem decrescente e, no empate, pela palavra."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Contagem com pontuação",
+          "expression": "mais_frequentes(\"O mar, o sol e o mar. Mar azul, sol forte!\", 2)",
+          "expected": [
+            "mar (3)",
+            "sol (2)"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate em ordem alfabética",
+          "expression": "mais_frequentes(\"uva pera uva pera kiwi\", 3)",
+          "expected": [
+            "pera (2)",
+            "uva (2)",
+            "kiwi (1)"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Palavras curtas não contam",
+          "expression": "mais_frequentes(\"de de de casa\", 1)",
+          "expected": [
+            "casa (1)"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "n maior que o total",
+          "expression": "mais_frequentes(\"Sim? Sim!\", 5)",
+          "expected": [
+            "sim (2)"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Texto vazio",
+          "expression": "mais_frequentes(\"\", 3)",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "dicionários",
+        "contagem",
+        "sorted com key"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyl-capsula-agenda",
+      "title": "Projeto: a agenda de contatos",
+      "summary": "Um dicionário de contatos controlado por comandos de texto.",
+      "content_md": "### Desafio\nMonte uma agenda que recebe uma lista de comandos e devolve uma resposta para cada um. Escreva `agenda(comandos)`.\n\n### Regras\n- `\"salvar Bia 81999990000\"` responde `\"salvo: Bia\"`. Se o nome já existe (sem diferenciar maiúsculas): `\"já existe: Bia\"`, com o nome como foi salvo. Sem telefone: `\"faltou o telefone\"`.\n- `\"ver bia\"` responde `\"Bia: 81999990000\"` ou `\"não encontrado: bia\"`.\n- `\"apagar Bia\"` responde `\"apagado: Bia\"` (nome salvo) ou `\"não encontrado: Bia\"`.\n- `\"listar\"` responde os nomes em ordem alfabética, separados por vírgula, ou `\"agenda vazia\"`.\n- O comando pode vir em maiúsculas (`\"SALVAR\"`). Qualquer outro comando: `\"comando desconhecido: pular\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"A agenda guarda cada contato no cofre.\",\n    \"success\": \"Agenda respondendo a todos os comandos!\",\n    \"fail\": \"A agenda perdeu um contato.\"\n  }\n}\n```",
+      "starter_code": "def agenda(comandos):\n    return []\n",
+      "solution_code": "def agenda(comandos):\n    contatos = {}\n    respostas = []\n    for comando in comandos:\n        partes = comando.split()\n        acao = partes[0].lower()\n        if acao == \"salvar\":\n            if len(partes) < 3:\n                respostas.append(\"faltou o telefone\")\n                continue\n            nome, telefone = partes[1], partes[2]\n            if nome.lower() in contatos:\n                respostas.append(f\"já existe: {contatos[nome.lower()][0]}\")\n            else:\n                contatos[nome.lower()] = [nome, telefone]\n                respostas.append(f\"salvo: {nome}\")\n        elif acao == \"ver\":\n            contato = contatos.get(partes[1].lower())\n            if contato:\n                respostas.append(f\"{contato[0]}: {contato[1]}\")\n            else:\n                respostas.append(f\"não encontrado: {partes[1]}\")\n        elif acao == \"apagar\":\n            contato = contatos.pop(partes[1].lower(), None)\n            if contato:\n                respostas.append(f\"apagado: {contato[0]}\")\n            else:\n                respostas.append(f\"não encontrado: {partes[1]}\")\n        elif acao == \"listar\":\n            nomes = sorted((contato[0] for contato in contatos.values()), key=str.lower)\n            respostas.append(\", \".join(nomes) if nomes else \"agenda vazia\")\n        else:\n            respostas.append(f\"comando desconhecido: {acao}\")\n    return respostas\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 22,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Use um dicionário cuja chave é o nome em minúsculas e o valor guarda o nome como foi digitado e o telefone. Assim `\"bia\"` e `\"Bia\"` caem na mesma chave."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`comando.split()` separa a ação dos argumentos. Para cada ação, um `elif`. `contatos.get(chave)` devolve `None` quando não acha; `contatos.pop(chave, None)` apaga e devolve o contato."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No `listar`, pegue os nomes salvos de `contatos.values()`, ordene com `key=str.lower` e junte com `\", \".join`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Salvar e ver",
+          "expression": "agenda([\"salvar Bia 81999990000\", \"ver bia\"])",
+          "expected": [
+            "salvo: Bia",
+            "Bia: 81999990000"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Nome repetido",
+          "expression": "agenda([\"salvar Bia 1\", \"salvar BIA 2\", \"ver Bia\"])",
+          "expected": [
+            "salvo: Bia",
+            "já existe: Bia",
+            "Bia: 1"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Apagar",
+          "expression": "agenda([\"salvar Caio 2\", \"apagar caio\", \"apagar Caio\", \"ver Caio\"])",
+          "expected": [
+            "salvo: Caio",
+            "apagado: Caio",
+            "não encontrado: Caio",
+            "não encontrado: Caio"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Listar em ordem",
+          "expression": "agenda([\"listar\", \"salvar teo 3\", \"salvar Bia 1\", \"salvar ana 2\", \"listar\"])",
+          "expected": [
+            "agenda vazia",
+            "salvo: teo",
+            "salvo: Bia",
+            "salvo: ana",
+            "ana, Bia, teo"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Comando em maiúsculas e sem telefone",
+          "expression": "agenda([\"SALVAR Duda 4\", \"salvar Eva\", \"pular Duda\"])",
+          "expected": [
+            "salvo: Duda",
+            "faltou o telefone",
+            "comando desconhecido: pular"
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "dicionários",
+        "strings",
+        "condicionais"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

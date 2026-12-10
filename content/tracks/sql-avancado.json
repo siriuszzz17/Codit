@@ -1,0 +1,1248 @@
+{
+  "slug": "sql-avancado",
+  "title": "SQL avançado",
+  "description": "Consultas de quem cuida de dados de verdade: CTEs recursivas para árvores e calendários, LAG para crescimento, ilhas de dias seguidos, médias móveis com moldura de janela, deduplicação, NTILE, coortes de retenção, divisão relacional com NOT EXISTS e UPSERT. Fecha com o painel de ofensivas e o funil de conversão do app.",
+  "category": "programming",
+  "level": "advanced",
+  "difficulty": "advanced",
+  "language": "sql",
+  "estimated_minutes": 188,
+  "order_index": 37,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "sqla-cte-recursiva-organograma",
+      "title": "O organograma da escola",
+      "summary": "CTE recursiva para percorrer uma árvore de chefes.",
+      "content_md": "### Desafio\nA tabela `funcionarios_lab (id, nome, chefe_id)` guarda quem responde a quem; quem não tem chefe tem `chefe_id` nulo. Monte o organograma completo, com o nível de cada pessoa e o caminho desde o topo.\n\n### Regras\n- Colunas: `nome`, `nivel`, `caminho`.\n- Quem está no topo tem nível 0; cada degrau abaixo soma 1.\n- O caminho junta os nomes com `\" > \"`: `\"Rita > Bia > Teo\"`.\n- Ordem: pelo caminho (assim cada pessoa aparece logo abaixo do seu chefe).\n\n### Exemplo\nCom Rita no topo, Bia respondendo a Rita e Teo a Bia, sai:\n```\nRita | 0 | Rita\nBia  | 1 | Rita > Bia\nTeo  | 2 | Rita > Bia > Teo\n```\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A árvore cresce um galho por nível.\",\n    \"success\": \"Organograma completo, do topo à base!\",\n    \"fail\": \"Alguém ficou pendurado no galho errado.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH RECURSIVE arvore(id, nome, nivel, caminho) AS (\n  SELECT id, nome, 0, nome\n  FROM funcionarios_lab\n  WHERE chefe_id IS NULL\n  UNION ALL\n  SELECT f.id, f.nome, a.nivel + 1, a.caminho || ' > ' || f.nome\n  FROM funcionarios_lab f\n  JOIN arvore a ON f.chefe_id = a.id\n)\nSELECT nome, nivel, caminho\nFROM arvore\nORDER BY caminho;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma CTE recursiva tem duas partes ligadas por `UNION ALL`: a âncora (quem está no topo) e o passo (quem responde a alguém que já está na CTE)."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "No passo, junte `funcionarios_lab` com a própria CTE: `JOIN arvore a ON f.chefe_id = a.id`. O nível é `a.nivel + 1`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O caminho cresce com `||`: `a.caminho || ' > ' || f.nome`. Comece a âncora com o próprio nome."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas equipes",
+          "expression": "CREATE TABLE funcionarios_lab (id INTEGER, nome TEXT, chefe_id INTEGER); INSERT INTO funcionarios_lab VALUES (1, 'Rita', NULL), (2, 'Bia', 1), (3, 'Caio', 1), (4, 'Teo', 2), (5, 'Duda', 2), (6, 'Lia', 4), (7, 'Paulo', NULL), (8, 'Zeca', 7);",
+          "expected": [
+            [
+              "Paulo",
+              "0",
+              "Paulo"
+            ],
+            [
+              "Zeca",
+              "1",
+              "Paulo > Zeca"
+            ],
+            [
+              "Rita",
+              "0",
+              "Rita"
+            ],
+            [
+              "Bia",
+              "1",
+              "Rita > Bia"
+            ],
+            [
+              "Duda",
+              "2",
+              "Rita > Bia > Duda"
+            ],
+            [
+              "Teo",
+              "2",
+              "Rita > Bia > Teo"
+            ],
+            [
+              "Lia",
+              "3",
+              "Rita > Bia > Teo > Lia"
+            ],
+            [
+              "Caio",
+              "1",
+              "Rita > Caio"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Corrente inserida fora de ordem",
+          "expression": "CREATE TABLE funcionarios_lab (id INTEGER, nome TEXT, chefe_id INTEGER); INSERT INTO funcionarios_lab VALUES (3, 'C', 2), (1, 'A', NULL), (4, 'D', 3), (2, 'B', 1);",
+          "expected": [
+            [
+              "A",
+              "0",
+              "A"
+            ],
+            [
+              "B",
+              "1",
+              "A > B"
+            ],
+            [
+              "C",
+              "2",
+              "A > B > C"
+            ],
+            [
+              "D",
+              "3",
+              "A > B > C > D"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Uma pessoa só",
+          "expression": "CREATE TABLE funcionarios_lab (id INTEGER, nome TEXT, chefe_id INTEGER); INSERT INTO funcionarios_lab VALUES (1, 'Solo', NULL);",
+          "expected": [
+            [
+              "Solo",
+              "0",
+              "Solo"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "CTE recursiva",
+        "árvores",
+        "JOIN"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-calendario-sem-buracos",
+      "title": "Os dias sem venda também contam",
+      "summary": "Gere a sequência de dias com uma CTE recursiva.",
+      "content_md": "### Desafio\nO gráfico de vendas da cantina pula os dias sem venda, e isso engana quem olha. Complete a consulta que gera **todos** os dias entre a primeira e a última venda de `vendas_lab (data, valor)`, com o total de cada dia.\n\n### Regras\n- Dia sem venda aparece com total `0`.\n- Pode haver várias vendas no mesmo dia.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"Cada dia do calendário ganha a sua previsão de vendas.\",\n    \"success\": \"Calendário completo, sem buracos!\",\n    \"fail\": \"Faltou dia no calendário (ou o total veio vazio).\"\n  },\n  \"blocks\": {\n    \"template\": \"WITH RECURSIVE dias(dia) AS (\\n  SELECT MIN(data) FROM vendas_lab\\n  UNION ALL\\n  SELECT {{0}}(dia, '+1 day') FROM dias\\n  WHERE dia < (SELECT {{1}}(data) FROM vendas_lab)\\n)\\nSELECT dia, {{2}}(SUM(v.valor), 0) AS total\\nFROM dias\\n{{3}} JOIN vendas_lab v ON v.data = dias.dia\\nGROUP BY dia\\nORDER BY dia;\\n\",\n    \"chips\": [\n      \"date\",\n      \"MAX\",\n      \"COALESCE\",\n      \"LEFT\",\n      \"MIN\",\n      \"INNER\",\n      \"SUM\",\n      \"time\"\n    ]\n  }\n}\n```",
+      "starter_code": "WITH RECURSIVE dias(dia) AS (\n  SELECT MIN(data) FROM vendas_lab\n  UNION ALL\n  SELECT ___(dia, '+1 day') FROM dias\n  WHERE dia < (SELECT ___(data) FROM vendas_lab)\n)\nSELECT dia, ___(SUM(v.valor), 0) AS total\nFROM dias\n___ JOIN vendas_lab v ON v.data = dias.dia\nGROUP BY dia\nORDER BY dia;\n",
+      "solution_code": "WITH RECURSIVE dias(dia) AS (\n  SELECT MIN(data) FROM vendas_lab\n  UNION ALL\n  SELECT date(dia, '+1 day') FROM dias\n  WHERE dia < (SELECT MAX(data) FROM vendas_lab)\n)\nSELECT dia, COALESCE(SUM(v.valor), 0) AS total\nFROM dias\nLEFT JOIN vendas_lab v ON v.data = dias.dia\nGROUP BY dia\nORDER BY dia;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 10,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A CTE começa no primeiro dia e, a cada passo, soma um dia com `date(dia, '+1 day')`, até chegar no último dia de venda."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para manter os dias sem venda, a junção precisa preservar todas as linhas de `dias`: é um `LEFT JOIN`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Num dia sem venda, `SUM` dá nulo. `COALESCE(SUM(v.valor), 0)` troca o nulo por zero."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois buracos na semana",
+          "expression": "CREATE TABLE vendas_lab (data TEXT, valor REAL); INSERT INTO vendas_lab VALUES ('2026-03-01', 10), ('2026-03-01', 5), ('2026-03-03', 20), ('2026-03-05', 7);",
+          "expected": [
+            [
+              "2026-03-01",
+              "15"
+            ],
+            [
+              "2026-03-02",
+              "0"
+            ],
+            [
+              "2026-03-03",
+              "20"
+            ],
+            [
+              "2026-03-04",
+              "0"
+            ],
+            [
+              "2026-03-05",
+              "7"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Virada de mês",
+          "expression": "CREATE TABLE vendas_lab (data TEXT, valor REAL); INSERT INTO vendas_lab VALUES ('2026-03-01', 4), ('2026-02-27', 3);",
+          "expected": [
+            [
+              "2026-02-27",
+              "3"
+            ],
+            [
+              "2026-02-28",
+              "0"
+            ],
+            [
+              "2026-03-01",
+              "4"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Um dia só",
+          "expression": "CREATE TABLE vendas_lab (data TEXT, valor REAL); INSERT INTO vendas_lab VALUES ('2026-01-10', 8);",
+          "expected": [
+            [
+              "2026-01-10",
+              "8"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "CTE recursiva",
+        "datas",
+        "LEFT JOIN"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-lag-crescimento",
+      "title": "A receita cresceu ou caiu?",
+      "summary": "Compare cada mês com o anterior usando LAG.",
+      "content_md": "### Desafio\nA papelaria quer ver a receita de cada mês e quanto ela variou em relação ao mês anterior. Use `faturas_lab (id, data, valor)`.\n\n### Regras\n- Colunas: `mes` (`\"2026-03\"`), `receita` (arredondada com 2 casas) e `variacao`.\n- A variação é um texto com sinal e uma casa: `\"+33.3%\"`, `\"-25.0%\"`, `\"+0.0%\"`. Use `printf('%+.1f%%', ...)`.\n- O primeiro mês da lista não tem com quem comparar: `\"primeiro mês\"`.\n- Mês sem faturas não aparece; a comparação é com o mês anterior da lista.\n- Cuidado: o valor pode ser inteiro, e divisão entre inteiros corta os decimais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O foguete sobe ou desce com a receita.\",\n    \"success\": \"Crescimento de cada mês calculado!\",\n    \"fail\": \"A variação de algum mês saiu errada.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH mensal AS (\n  SELECT substr(data, 1, 7) AS mes, SUM(valor) AS receita\n  FROM faturas_lab\n  GROUP BY mes\n),\ncomparado AS (\n  SELECT mes, receita, LAG(receita) OVER (ORDER BY mes) AS anterior\n  FROM mensal\n)\nSELECT mes,\n       ROUND(receita, 2) AS receita,\n       CASE\n         WHEN anterior IS NULL THEN 'primeiro mês'\n         ELSE printf('%+.1f%%', (receita - anterior) * 100.0 / anterior)\n       END AS variacao\nFROM comparado\nORDER BY mes;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 14,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Primeiro agrupe por mês numa CTE. `substr(data, 1, 7)` pega `\"2026-03\"` de `\"2026-03-15\"`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`LAG(receita) OVER (ORDER BY mes)` traz a receita da linha anterior. No primeiro mês, ela vem nula."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Multiplique por `100.0` (com ponto) antes de dividir, para a conta sair com decimais mesmo com valores inteiros."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Sobe, cai e fica igual",
+          "expression": "CREATE TABLE faturas_lab (id INTEGER, data TEXT, valor INTEGER); INSERT INTO faturas_lab VALUES (1, '2026-01-10', 200), (2, '2026-01-25', 100), (3, '2026-02-03', 400), (4, '2026-03-15', 300), (5, '2026-04-01', 150), (6, '2026-04-20', 150);",
+          "expected": [
+            [
+              "2026-01",
+              "300",
+              "primeiro mês"
+            ],
+            [
+              "2026-02",
+              "400",
+              "+33.3%"
+            ],
+            [
+              "2026-03",
+              "300",
+              "-25.0%"
+            ],
+            [
+              "2026-04",
+              "300",
+              "+0.0%"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Centavos e inserção fora de ordem",
+          "expression": "CREATE TABLE faturas_lab (id INTEGER, data TEXT, valor REAL); INSERT INTO faturas_lab VALUES (1, '2026-06-02', 150), (2, '2026-05-30', 199.9), (3, '2026-05-01', 0.1);",
+          "expected": [
+            [
+              "2026-05",
+              "200",
+              "primeiro mês"
+            ],
+            [
+              "2026-06",
+              "150",
+              "-25.0%"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Mês sem faturas é pulado",
+          "expression": "CREATE TABLE faturas_lab (id INTEGER, data TEXT, valor REAL); INSERT INTO faturas_lab VALUES (1, '2026-01-05', 80.5), (2, '2026-03-05', 161);",
+          "expected": [
+            [
+              "2026-01",
+              "80.5",
+              "primeiro mês"
+            ],
+            [
+              "2026-03",
+              "161",
+              "+100.0%"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "funções de janela",
+        "LAG",
+        "CTE",
+        "printf"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-ilhas-ofensiva",
+      "title": "A maior ofensiva de cada aluno",
+      "summary": "Ilhas de dias seguidos com data menos ROW_NUMBER.",
+      "content_md": "### Desafio\nA tabela `acessos_lab (usuario, data)` registra cada vez que alguém estudou. Descubra a **maior ofensiva** de cada usuário: a sequência mais longa de dias seguidos com estudo.\n\n### Regras\n- Colunas: `usuario`, `inicio`, `fim`, `dias`.\n- Estudar duas vezes no mesmo dia conta como um dia.\n- Empate entre duas ofensivas do mesmo usuário: fica a mais antiga.\n- Ordem: da maior ofensiva para a menor; empate pelo nome.\n\n### O truque das ilhas\nNumere os dias de cada usuário em ordem (1, 2, 3...). Em dias seguidos, a data e o número sobem juntos, então **data menos número** fica constante. Cada valor diferente dessa conta é uma ilha de dias seguidos.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O coração bate a cada dia seguido de estudo.\",\n    \"success\": \"Ofensivas medidas certinhas!\",\n    \"fail\": \"Uma ofensiva foi quebrada (ou emendada) no lugar errado.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH dias AS (\n  SELECT DISTINCT usuario, data FROM acessos_lab\n),\nilhas AS (\n  SELECT usuario, data,\n         julianday(data) - ROW_NUMBER() OVER (PARTITION BY usuario ORDER BY data) AS ilha\n  FROM dias\n),\nsequencias AS (\n  SELECT usuario, MIN(data) AS inicio, MAX(data) AS fim, COUNT(*) AS dias\n  FROM ilhas\n  GROUP BY usuario, ilha\n),\nmelhores AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY usuario ORDER BY dias DESC, inicio) AS ordem\n  FROM sequencias\n)\nSELECT usuario, inicio, fim, dias\nFROM melhores\nWHERE ordem = 1\nORDER BY dias DESC, usuario;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Comece tirando os repetidos com `SELECT DISTINCT usuario, data`. Sem isso, um dia duplicado quebra a numeração."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`julianday(data) - ROW_NUMBER() OVER (PARTITION BY usuario ORDER BY data)` dá o mesmo valor para todos os dias de uma ilha. Agrupe por usuário e esse valor."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para ficar só com a maior ilha de cada um, numere as ilhas com `ROW_NUMBER() OVER (PARTITION BY usuario ORDER BY dias DESC, inicio)` e pegue a de número 1."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três alunos",
+          "expression": "CREATE TABLE acessos_lab (usuario TEXT, data TEXT); INSERT INTO acessos_lab VALUES ('Bia', '2026-03-01'), ('Bia', '2026-03-02'), ('Bia', '2026-03-02'), ('Bia', '2026-03-03'), ('Bia', '2026-03-05'), ('Bia', '2026-03-06'), ('Caio', '2026-03-02'), ('Caio', '2026-03-04'), ('Caio', '2026-03-05'), ('Caio', '2026-03-06'), ('Caio', '2026-03-07'), ('Duda', '2026-03-10');",
+          "expected": [
+            [
+              "Caio",
+              "2026-03-04",
+              "2026-03-07",
+              "4"
+            ],
+            [
+              "Bia",
+              "2026-03-01",
+              "2026-03-03",
+              "3"
+            ],
+            [
+              "Duda",
+              "2026-03-10",
+              "2026-03-10",
+              "1"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate fica com a mais antiga",
+          "expression": "CREATE TABLE acessos_lab (usuario TEXT, data TEXT); INSERT INTO acessos_lab VALUES ('Eva', '2026-04-11'), ('Eva', '2026-04-10'), ('Eva', '2026-04-02'), ('Eva', '2026-04-01');",
+          "expected": [
+            [
+              "Eva",
+              "2026-04-01",
+              "2026-04-02",
+              "2"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Atravessa o fim do mês",
+          "expression": "CREATE TABLE acessos_lab (usuario TEXT, data TEXT); INSERT INTO acessos_lab VALUES ('Leo', '2026-02-27'), ('Leo', '2026-02-28'), ('Leo', '2026-03-01'), ('Mia', '2026-02-28'), ('Mia', '2026-03-02');",
+          "expected": [
+            [
+              "Leo",
+              "2026-02-27",
+              "2026-03-01",
+              "3"
+            ],
+            [
+              "Mia",
+              "2026-02-28",
+              "2026-02-28",
+              "1"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "funções de janela",
+        "ilhas e lacunas",
+        "datas",
+        "CTE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-media-movel-estufa",
+      "title": "A média dos últimos três dias",
+      "summary": "Moldura de janela com ROWS BETWEEN.",
+      "content_md": "### Desafio\nA estufa registra uma temperatura por dia em `leituras_lab (dia, temperatura)`. Ordene as linhas da consulta que mostra, ao lado de cada dia, a média daquele dia com os **dois anteriores**.\n\n### Regras\n- Colunas: `dia`, `temperatura`, `media_3` (uma casa).\n- Nos dois primeiros dias, a média usa só os dias que existem.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O termostato suaviza os picos de temperatura.\",\n    \"success\": \"Média móvel no ponto!\",\n    \"fail\": \"A média pegou dias demais.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"SELECT dia,\",\n      \"       temperatura,\",\n      \"       ROUND(AVG(temperatura) OVER (\",\n      \"         ORDER BY dia\",\n      \"         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\",\n      \"       ), 1) AS media_3\",\n      \"FROM leituras_lab\",\n      \"ORDER BY dia;\"\n    ]\n  }\n}\n```",
+      "starter_code": "       ROUND(AVG(temperatura) OVER (\n         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\nSELECT dia,\nORDER BY dia;\nFROM leituras_lab\n       temperatura,\n         ORDER BY dia\n       ), 1) AS media_3\n",
+      "solution_code": "SELECT dia,\n       temperatura,\n       ROUND(AVG(temperatura) OVER (\n         ORDER BY dia\n         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n       ), 1) AS media_3\nFROM leituras_lab\nORDER BY dia;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 8,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A janela precisa de ordem (`ORDER BY dia`) e de uma moldura que diga quantas linhas entram."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` pega a linha atual e as duas de antes. Sem moldura, a média iria do começo até a linha atual."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O `ROUND(..., 1)` envolve a função de janela inteira, e o `FROM` vem depois da lista de colunas."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cinco dias",
+          "expression": "CREATE TABLE leituras_lab (dia TEXT, temperatura REAL); INSERT INTO leituras_lab VALUES ('2026-05-01', 20), ('2026-05-02', 22), ('2026-05-03', 27), ('2026-05-04', 25), ('2026-05-05', 19);",
+          "expected": [
+            [
+              "2026-05-01",
+              "20",
+              "20"
+            ],
+            [
+              "2026-05-02",
+              "22",
+              "21"
+            ],
+            [
+              "2026-05-03",
+              "27",
+              "23"
+            ],
+            [
+              "2026-05-04",
+              "25",
+              "24.7"
+            ],
+            [
+              "2026-05-05",
+              "19",
+              "23.7"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Inserido fora de ordem",
+          "expression": "CREATE TABLE leituras_lab (dia TEXT, temperatura REAL); INSERT INTO leituras_lab VALUES ('2026-06-04', 10), ('2026-06-01', 16), ('2026-06-03', 13), ('2026-06-02', 14.5);",
+          "expected": [
+            [
+              "2026-06-01",
+              "16",
+              "16"
+            ],
+            [
+              "2026-06-02",
+              "14.5",
+              "15.3"
+            ],
+            [
+              "2026-06-03",
+              "13",
+              "14.5"
+            ],
+            [
+              "2026-06-04",
+              "10",
+              "12.5"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Dois dias",
+          "expression": "CREATE TABLE leituras_lab (dia TEXT, temperatura REAL); INSERT INTO leituras_lab VALUES ('2026-07-01', 30), ('2026-07-02', 31);",
+          "expected": [
+            [
+              "2026-07-01",
+              "30",
+              "30"
+            ],
+            [
+              "2026-07-02",
+              "31",
+              "30.5"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "funções de janela",
+        "média móvel",
+        "ROWS BETWEEN"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-dedup-cadastros",
+      "title": "Um cadastro por e-mail",
+      "summary": "Remova duplicatas mantendo o registro mais recente.",
+      "content_md": "### Desafio\nA importação de alunos duplicou cadastros, às vezes com o e-mail escrito diferente (maiúsculas, espaços). De `cadastros_lab (id, email, nome, atualizado_em)`, fique só com a versão **mais recente** de cada e-mail.\n\n### Regras\n- Colunas: `email` (em minúsculas e sem espaços nas pontas), `nome`, `atualizado_em`.\n- E-mails iguais depois de normalizar são a mesma pessoa.\n- Empate em `atualizado_em`: vale o de maior `id` (o último importado).\n- Ordem: pelo e-mail.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô separa os cadastros repetidos.\",\n    \"success\": \"Um cadastro por pessoa, o mais recente!\",\n    \"fail\": \"Sobrou duplicata (ou ficou a versão velha).\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH numerados AS (\n  SELECT lower(trim(email)) AS email, nome, atualizado_em,\n         ROW_NUMBER() OVER (\n           PARTITION BY lower(trim(email))\n           ORDER BY atualizado_em DESC, id DESC\n         ) AS ordem\n  FROM cadastros_lab\n)\nSELECT email, nome, atualizado_em\nFROM numerados\nWHERE ordem = 1\nORDER BY email;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 14,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Normalize o e-mail com `lower(trim(email))` e use isso para separar os grupos: `PARTITION BY lower(trim(email))`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Dentro de cada grupo, numere do mais recente para o mais antigo. O desempate vai no mesmo `ORDER BY`: `atualizado_em DESC, id DESC`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Numa CTE, calcule o `ROW_NUMBER()`; fora dela, fique com `ordem = 1`. O `WHERE` não enxerga funções de janela da mesma consulta."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "E-mail escrito diferente e empate",
+          "expression": "CREATE TABLE cadastros_lab (id INTEGER, email TEXT, nome TEXT, atualizado_em TEXT); INSERT INTO cadastros_lab VALUES (1, 'bia@escola.com', 'Bia', '2026-01-10'), (2, ' BIA@escola.com ', 'Beatriz', '2026-02-01'), (3, 'caio@escola.com', 'Caio', '2026-01-05'), (4, 'Caio@Escola.com', 'Caio S.', '2026-01-05'), (5, 'caio@escola.com', 'Caio Velho', '2025-12-01');",
+          "expected": [
+            [
+              "bia@escola.com",
+              "Beatriz",
+              "2026-02-01"
+            ],
+            [
+              "caio@escola.com",
+              "Caio S.",
+              "2026-01-05"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Sem duplicatas",
+          "expression": "CREATE TABLE cadastros_lab (id INTEGER, email TEXT, nome TEXT, atualizado_em TEXT); INSERT INTO cadastros_lab VALUES (1, 'z@a.com', 'Zeca', '2026-03-01'), (2, 'a@a.com', 'Ana', '2026-03-02');",
+          "expected": [
+            [
+              "a@a.com",
+              "Ana",
+              "2026-03-02"
+            ],
+            [
+              "z@a.com",
+              "Zeca",
+              "2026-03-01"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Data com hora",
+          "expression": "CREATE TABLE cadastros_lab (id INTEGER, email TEXT, nome TEXT, atualizado_em TEXT); INSERT INTO cadastros_lab VALUES (1, 'leo@a.com', 'Leo tarde', '2026-03-01 18:30'), (2, 'leo@a.com', 'Leo manhã', '2026-03-01 09:00');",
+          "expected": [
+            [
+              "leo@a.com",
+              "Leo tarde",
+              "2026-03-01 18:30"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "funções de janela",
+        "ROW_NUMBER",
+        "deduplicação",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-ntile-nivelamento",
+      "title": "Os grupos de nivelamento",
+      "summary": "Divida a turma em quatro grupos com NTILE.",
+      "content_md": "### Desafio\nA professora quer dividir a turma em **4 grupos de nivelamento** do mesmo tamanho (ou quase), das maiores notas para as menores. Use `notas_lab (nome, nota)` e mostre o grupo de cada aluno.\n\n### Regras\n- Colunas: `grupo` (1 tem as maiores notas), `nome`, `nota`.\n- Quando a divisão não é exata, os primeiros grupos ficam com um aluno a mais.\n- Notas iguais: desempate pelo nome, em ordem alfabética. É isso que decide quem fica no grupo de cima.\n- Ordem: grupo, nota (maior primeiro) e nome.\n- Turma com menos de 4 alunos tem menos grupos.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"A turma é fatiada em quatro pedaços parecidos.\",\n    \"success\": \"Grupos montados e equilibrados!\",\n    \"fail\": \"Um grupo ficou maior do que devia.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT NTILE(4) OVER (ORDER BY nota DESC, nome) AS grupo, nome, nota\nFROM notas_lab\nORDER BY grupo, nota DESC, nome;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`NTILE(4) OVER (ORDER BY ...)` numera as linhas de 1 a 4 em fatias do mesmo tamanho, dando as sobras para as primeiras fatias."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A ordem da janela decide quem cai em cada grupo: notas maiores primeiro e nome no desempate."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`NTILE(4) OVER (ORDER BY nota DESC, nome) AS grupo` e, no fim, `ORDER BY grupo, nota DESC, nome`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dez alunos",
+          "expression": "CREATE TABLE notas_lab (nome TEXT, nota REAL); INSERT INTO notas_lab VALUES ('Ana', 9.5), ('Bia', 8), ('Caio', 7.5), ('Duda', 10), ('Eva', 6), ('Fabio', 5.5), ('Gil', 8), ('Hugo', 4), ('Iris', 7), ('Joao', 6.5);",
+          "expected": [
+            [
+              "1",
+              "Duda",
+              "10"
+            ],
+            [
+              "1",
+              "Ana",
+              "9.5"
+            ],
+            [
+              "1",
+              "Bia",
+              "8"
+            ],
+            [
+              "2",
+              "Gil",
+              "8"
+            ],
+            [
+              "2",
+              "Caio",
+              "7.5"
+            ],
+            [
+              "2",
+              "Iris",
+              "7"
+            ],
+            [
+              "3",
+              "Joao",
+              "6.5"
+            ],
+            [
+              "3",
+              "Eva",
+              "6"
+            ],
+            [
+              "4",
+              "Fabio",
+              "5.5"
+            ],
+            [
+              "4",
+              "Hugo",
+              "4"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Três alunos",
+          "expression": "CREATE TABLE notas_lab (nome TEXT, nota REAL); INSERT INTO notas_lab VALUES ('Leo', 5), ('Mia', 9), ('Nina', 7);",
+          "expected": [
+            [
+              "1",
+              "Mia",
+              "9"
+            ],
+            [
+              "2",
+              "Nina",
+              "7"
+            ],
+            [
+              "3",
+              "Leo",
+              "5"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Empate pelo nome",
+          "expression": "CREATE TABLE notas_lab (nome TEXT, nota REAL); INSERT INTO notas_lab VALUES ('Zeca', 7), ('Ana', 7), ('Bia', 7), ('Caio', 7), ('Duda', 3);",
+          "expected": [
+            [
+              "1",
+              "Ana",
+              "7"
+            ],
+            [
+              "1",
+              "Bia",
+              "7"
+            ],
+            [
+              "2",
+              "Caio",
+              "7"
+            ],
+            [
+              "3",
+              "Zeca",
+              "7"
+            ],
+            [
+              "4",
+              "Duda",
+              "3"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "funções de janela",
+        "NTILE",
+        "agregação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-coorte-retencao",
+      "title": "Quem voltou no mês seguinte",
+      "summary": "Retenção por coorte com datas e EXISTS.",
+      "content_md": "### Desafio\nPara saber se o app prende os alunos, agrupe quem se cadastrou em cada mês (a coorte) e conte quantos tiveram alguma atividade **no mês seguinte** ao cadastro. Use `usuarios_lab (id, cadastro)` e `atividades_lab (usuario_id, data)`.\n\n### Regras\n- Colunas: `mes`, `cadastrados`, `voltaram`, `retencao` (porcentagem com uma casa).\n- Mês seguinte é o mês do calendário: quem se cadastrou em 31/01 volta se usou o app em fevereiro.\n- Várias atividades no mês contam uma vez. Atividade no próprio mês do cadastro, ou dois meses depois, não conta.\n- Dezembro é seguido por janeiro do ano seguinte.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"O aquário mostra quantos peixes continuaram nadando.\",\n    \"success\": \"Retenção de cada coorte calculada!\",\n    \"fail\": \"Alguém foi contado no mês errado.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH coorte AS (\n  SELECT u.id,\n         substr(u.cadastro, 1, 7) AS mes,\n         EXISTS (\n           SELECT 1 FROM atividades_lab a\n           WHERE a.usuario_id = u.id\n             AND substr(a.data, 1, 7) = strftime('%Y-%m', u.cadastro, 'start of month', '+1 month')\n         ) AS voltou\n  FROM usuarios_lab u\n)\nSELECT mes,\n       COUNT(*) AS cadastrados,\n       SUM(voltou) AS voltaram,\n       ROUND(100.0 * SUM(voltou) / COUNT(*), 1) AS retencao\nFROM coorte\nGROUP BY mes\nORDER BY mes;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Calcule, para cada usuário, um `voltou` que vale 1 ou 0 com `EXISTS (SELECT 1 FROM atividades_lab ...)`. Assim várias atividades contam uma vez só."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O mês seguinte sai de `strftime('%Y-%m', cadastro, 'start of month', '+1 month')`. Sem o `'start of month'`, 31/01 + 1 mês vira 03/03."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois, agrupe por mês: `SUM(voltou)` conta quem voltou e `100.0 * SUM(voltou) / COUNT(*)` dá a porcentagem."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas coortes",
+          "expression": "CREATE TABLE usuarios_lab (id INTEGER, cadastro TEXT); CREATE TABLE atividades_lab (usuario_id INTEGER, data TEXT); INSERT INTO usuarios_lab VALUES (1, '2026-01-05'), (2, '2026-01-20'), (3, '2026-01-31'), (4, '2026-02-10'); INSERT INTO atividades_lab VALUES (1, '2026-02-01'), (1, '2026-02-15'), (2, '2026-01-25'), (3, '2026-02-28'), (4, '2026-04-01');",
+          "expected": [
+            [
+              "2026-01",
+              "3",
+              "2",
+              "66.7"
+            ],
+            [
+              "2026-02",
+              "1",
+              "0",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Dezembro para janeiro",
+          "expression": "CREATE TABLE usuarios_lab (id INTEGER, cadastro TEXT); CREATE TABLE atividades_lab (usuario_id INTEGER, data TEXT); INSERT INTO usuarios_lab VALUES (1, '2025-12-15'), (2, '2025-12-31'); INSERT INTO atividades_lab VALUES (1, '2026-01-02'), (2, '2026-02-01');",
+          "expected": [
+            [
+              "2025-12",
+              "2",
+              "1",
+              "50"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Todo mundo voltou",
+          "expression": "CREATE TABLE usuarios_lab (id INTEGER, cadastro TEXT); CREATE TABLE atividades_lab (usuario_id INTEGER, data TEXT); INSERT INTO usuarios_lab VALUES (1, '2026-05-01'), (2, '2026-05-30'); INSERT INTO atividades_lab VALUES (1, '2026-06-30'), (2, '2026-06-01'), (2, '2026-06-02');",
+          "expected": [
+            [
+              "2026-05",
+              "2",
+              "2",
+              "100"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "coortes",
+        "EXISTS",
+        "datas",
+        "agregação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-divisao-relacional",
+      "title": "Quem fez todas as obrigatórias",
+      "summary": "Divisão relacional com NOT EXISTS duplo.",
+      "content_md": "### Desafio\nO certificado sai para quem concluiu **todas** as lições obrigatórias. Use `alunos_lab (id, nome)`, `licoes_lab (id, titulo, obrigatoria)` e `conclusoes_lab (aluno_id, licao_id)` e liste quem tem direito.\n\n### Regras\n- Coluna: `nome`, em ordem alfabética.\n- `obrigatoria` vale 1 ou 0. Lições opcionais não contam (nem para ajudar, nem para atrapalhar).\n- A mesma conclusão pode aparecer repetida.\n- Se não existe nenhuma lição obrigatória, todos os alunos têm direito.\n\n### Pense ao contrário\n\"Fez todas\" é o mesmo que \"não existe obrigatória que ele não fez\". Duas negações viram dois `NOT EXISTS`, um dentro do outro.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O sinal só fica verde com todas as lições feitas.\",\n    \"success\": \"Certificados para quem merece!\",\n    \"fail\": \"Alguém ganhou certificado faltando lição (ou ficou sem).\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT a.nome\nFROM alunos_lab a\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM licoes_lab l\n  WHERE l.obrigatoria = 1\n    AND NOT EXISTS (\n      SELECT 1\n      FROM conclusoes_lab c\n      WHERE c.aluno_id = a.id AND c.licao_id = l.id\n    )\n)\nORDER BY a.nome;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Procure, para cada aluno, uma lição obrigatória que ele **não** concluiu. Se não achar nenhuma, ele tem direito."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A subconsulta de dentro (`NOT EXISTS` em `conclusoes_lab`) pergunta \"este aluno concluiu esta lição?\". A de fora pergunta \"existe obrigatória sem conclusão?\"."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Contar conclusões com `COUNT(*)` parece mais simples, mas quebra com repetições, com opcionais e quando não há obrigatórias."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Turma com repetições e opcionais",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER, nome TEXT); CREATE TABLE licoes_lab (id INTEGER, titulo TEXT, obrigatoria INTEGER); CREATE TABLE conclusoes_lab (aluno_id INTEGER, licao_id INTEGER); INSERT INTO alunos_lab VALUES (1, 'Ana'), (2, 'Bia'), (3, 'Caio'), (4, 'Duda'), (5, 'Eva'); INSERT INTO licoes_lab VALUES (1, 'Variáveis', 1), (2, 'Funções', 1), (3, 'Desafio extra', 0); INSERT INTO conclusoes_lab VALUES (1, 1), (1, 2), (2, 1), (2, 3), (3, 1), (3, 1), (3, 3), (4, 1), (4, 2), (4, 3);",
+          "expected": [
+            [
+              "Ana"
+            ],
+            [
+              "Duda"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Sem obrigatórias",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER, nome TEXT); CREATE TABLE licoes_lab (id INTEGER, titulo TEXT, obrigatoria INTEGER); CREATE TABLE conclusoes_lab (aluno_id INTEGER, licao_id INTEGER); INSERT INTO alunos_lab VALUES (1, 'Mia'), (2, 'Leo'); INSERT INTO licoes_lab VALUES (1, 'Bônus', 0); INSERT INTO conclusoes_lab VALUES (2, 1);",
+          "expected": [
+            [
+              "Leo"
+            ],
+            [
+              "Mia"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Opcional não substitui obrigatória",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER, nome TEXT); CREATE TABLE licoes_lab (id INTEGER, titulo TEXT, obrigatoria INTEGER); CREATE TABLE conclusoes_lab (aluno_id INTEGER, licao_id INTEGER); INSERT INTO alunos_lab VALUES (1, 'Rui'), (2, 'Sol'); INSERT INTO licoes_lab VALUES (1, 'Laços', 1), (2, 'Extra A', 0), (3, 'Extra B', 0); INSERT INTO conclusoes_lab VALUES (1, 2), (1, 3), (2, 1);",
+          "expected": [
+            [
+              "Sol"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "NOT EXISTS",
+        "subconsultas correlacionadas",
+        "divisão relacional"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-upsert-estoque",
+      "title": "A chegada do caminhão de material",
+      "summary": "INSERT com ON CONFLICT para somar ou criar.",
+      "content_md": "### Desafio\nO caminhão trouxe material para a papelaria, listado em `entradas_lab (sku, produto, qtd)`. Atualize `estoque_lab (sku, produto, qtd)`, que tem `sku` como chave: produto que já existe soma a quantidade; produto novo entra no estoque. No fim, mostre o estoque.\n\n### Regras\n- A resposta tem dois comandos: o `INSERT` e depois um `SELECT sku, produto, qtd FROM estoque_lab ORDER BY sku`.\n- O mesmo `sku` pode vir mais de uma vez nas entradas.\n- Produto que já existe mantém o nome que tinha no estoque.\n- No SQLite, um `INSERT ... SELECT` com `ON CONFLICT` precisa de um `WHERE` no `SELECT`, mesmo que seja `WHERE true`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"As caixas descem do caminhão para a prateleira certa.\",\n    \"success\": \"Estoque atualizado sem perder nada!\",\n    \"fail\": \"Uma quantidade foi trocada em vez de somada.\"\n  }\n}\n```",
+      "starter_code": "-- Atualize o estoque e depois mostre o resultado\nINSERT INTO estoque_lab (sku, produto, qtd)\n",
+      "solution_code": "INSERT INTO estoque_lab (sku, produto, qtd)\nSELECT sku, produto, qtd FROM entradas_lab WHERE true\nON CONFLICT(sku) DO UPDATE SET qtd = estoque_lab.qtd + excluded.qtd;\n\nSELECT sku, produto, qtd FROM estoque_lab ORDER BY sku;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 14,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`ON CONFLICT(sku) DO UPDATE` transforma o erro de chave repetida numa atualização: é o \"upsert\"."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Dentro do `DO UPDATE`, `excluded.qtd` é a quantidade que tentou entrar e `estoque_lab.qtd` é a que já estava lá."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`INSERT OR REPLACE` apagaria a linha velha e perderia a quantidade antiga. Some as duas no `SET`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Soma, cria e repete",
+          "expression": "CREATE TABLE estoque_lab (sku TEXT PRIMARY KEY, produto TEXT, qtd INTEGER); CREATE TABLE entradas_lab (sku TEXT, produto TEXT, qtd INTEGER); INSERT INTO estoque_lab VALUES ('CAD-01', 'Caderno', 10), ('LAP-02', 'Lápis', 50); INSERT INTO entradas_lab VALUES ('LAP-02', 'Lápis HB', 30), ('BOR-03', 'Borracha', 12), ('BOR-03', 'Borracha', 8);",
+          "expected": [
+            [
+              "BOR-03",
+              "Borracha",
+              "20"
+            ],
+            [
+              "CAD-01",
+              "Caderno",
+              "10"
+            ],
+            [
+              "LAP-02",
+              "Lápis",
+              "80"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Só produtos novos",
+          "expression": "CREATE TABLE estoque_lab (sku TEXT PRIMARY KEY, produto TEXT, qtd INTEGER); CREATE TABLE entradas_lab (sku TEXT, produto TEXT, qtd INTEGER); INSERT INTO entradas_lab VALUES ('REG-09', 'Régua', 5);",
+          "expected": [
+            [
+              "REG-09",
+              "Régua",
+              "5"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Caminhão vazio",
+          "expression": "CREATE TABLE estoque_lab (sku TEXT PRIMARY KEY, produto TEXT, qtd INTEGER); CREATE TABLE entradas_lab (sku TEXT, produto TEXT, qtd INTEGER); INSERT INTO estoque_lab VALUES ('CAD-01', 'Caderno', 3);",
+          "expected": [
+            [
+              "CAD-01",
+              "Caderno",
+              "3"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "UPSERT",
+        "ON CONFLICT",
+        "INSERT"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-capsula-painel-ofensivas",
+      "title": "Projeto: o painel de ofensivas",
+      "summary": "Junte ilhas, subconsultas e RANK num painel completo.",
+      "content_md": "### Desafio\nMonte o painel da liga de estudos a partir de `usuarios_lab (id, nome)` e `licoes_feitas_lab (usuario_id, data, xp)`. Hoje é **2026-03-10**.\n\n### Regras\n- Colunas: `posicao`, `nome`, `xp_total`, `ofensiva_atual`, `maior_ofensiva`.\n- Ofensiva é uma sequência de dias seguidos com pelo menos uma lição (várias no mesmo dia contam como um dia).\n- A ofensiva atual continua viva se o último dia dela é hoje ou ontem; senão, é 0.\n- `posicao`: pelo XP total, com empates dividindo a posição (1, 2, 2, 4).\n- Quem nunca fez lição aparece com tudo 0. Ordem: posição e nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"Cada dia de estudo é uma batida da música.\",\n    \"success\": \"Painel da liga no ar!\",\n    \"fail\": \"Algum número do painel não bate.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH dias AS (\n  SELECT DISTINCT usuario_id, data FROM licoes_feitas_lab\n),\nilhas AS (\n  SELECT usuario_id, data,\n         julianday(data) - ROW_NUMBER() OVER (PARTITION BY usuario_id ORDER BY data) AS ilha\n  FROM dias\n),\nsequencias AS (\n  SELECT usuario_id, MAX(data) AS fim, COUNT(*) AS dias\n  FROM ilhas\n  GROUP BY usuario_id, ilha\n),\nresumo AS (\n  SELECT u.nome,\n         COALESCE((SELECT SUM(xp) FROM licoes_feitas_lab l WHERE l.usuario_id = u.id), 0) AS xp_total,\n         COALESCE((SELECT dias FROM sequencias s\n                   WHERE s.usuario_id = u.id AND s.fim >= date('2026-03-10', '-1 day')), 0) AS ofensiva_atual,\n         COALESCE((SELECT MAX(dias) FROM sequencias s WHERE s.usuario_id = u.id), 0) AS maior_ofensiva\n  FROM usuarios_lab u\n)\nSELECT RANK() OVER (ORDER BY xp_total DESC) AS posicao,\n       nome, xp_total, ofensiva_atual, maior_ofensiva\nFROM resumo\nORDER BY posicao, nome;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 24,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Reaproveite as ilhas da lição de ofensivas: dias distintos, `julianday(data) - ROW_NUMBER()` e um `GROUP BY` que dá o fim e o tamanho de cada sequência."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Com as sequências prontas, cada coluna do painel é uma subconsulta por usuário: a soma do XP, a sequência que termina em `date('2026-03-10', '-1 day')` ou depois, e o maior tamanho. `COALESCE(..., 0)` cobre quem não tem nada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A posição vem por último, sobre o resumo: `RANK() OVER (ORDER BY xp_total DESC)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Liga completa",
+          "expression": "CREATE TABLE usuarios_lab (id INTEGER, nome TEXT); CREATE TABLE licoes_feitas_lab (usuario_id INTEGER, data TEXT, xp INTEGER); INSERT INTO usuarios_lab VALUES (1, 'Bia'), (2, 'Caio'), (3, 'Duda'), (4, 'Eva'); INSERT INTO licoes_feitas_lab VALUES (1, '2026-02-01', 10), (1, '2026-02-02', 10), (1, '2026-02-03', 10), (1, '2026-02-04', 10), (1, '2026-02-05', 10), (1, '2026-03-06', 10), (1, '2026-03-07', 10), (1, '2026-03-08', 10), (1, '2026-03-09', 10), (1, '2026-03-09', 15), (2, '2026-03-08', 40), (2, '2026-03-10', 50), (3, '2026-03-03', 30), (3, '2026-03-04', 30), (3, '2026-03-05', 30);",
+          "expected": [
+            [
+              "1",
+              "Bia",
+              "105",
+              "4",
+              "5"
+            ],
+            [
+              "2",
+              "Caio",
+              "90",
+              "1",
+              "1"
+            ],
+            [
+              "2",
+              "Duda",
+              "90",
+              "0",
+              "3"
+            ],
+            [
+              "4",
+              "Eva",
+              "0",
+              "0",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Ofensiva que termina hoje",
+          "expression": "CREATE TABLE usuarios_lab (id INTEGER, nome TEXT); CREATE TABLE licoes_feitas_lab (usuario_id INTEGER, data TEXT, xp INTEGER); INSERT INTO usuarios_lab VALUES (1, 'Leo'); INSERT INTO licoes_feitas_lab VALUES (1, '2026-02-27', 5), (1, '2026-02-28', 5), (1, '2026-03-01', 5), (1, '2026-03-08', 5), (1, '2026-03-09', 5), (1, '2026-03-10', 5);",
+          "expected": [
+            [
+              "1",
+              "Leo",
+              "30",
+              "3",
+              "3"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém estudou",
+          "expression": "CREATE TABLE usuarios_lab (id INTEGER, nome TEXT); CREATE TABLE licoes_feitas_lab (usuario_id INTEGER, data TEXT, xp INTEGER); INSERT INTO usuarios_lab VALUES (1, 'Mia'), (2, 'Ana');",
+          "expected": [
+            [
+              "1",
+              "Ana",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "1",
+              "Mia",
+              "0",
+              "0",
+              "0"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "ilhas e lacunas",
+        "funções de janela",
+        "subconsultas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqla-capsula-funil",
+      "title": "Projeto: o funil de conversão",
+      "summary": "CTE recursiva que segue cada usuário pelas etapas em ordem.",
+      "content_md": "### Desafio\nO time do app quer saber onde os visitantes desistem. As etapas estão em `etapas_lab (ordem, etapa)` e os eventos em `eventos_lab (usuario, etapa, momento)`. Monte o funil.\n\n### Regras\n- Colunas: `etapa`, `usuarios`, `conversao` (porcentagem em relação à etapa anterior, uma casa).\n- Um usuário só chega numa etapa se passou por todas as anteriores, **em ordem de tempo**: vale a primeira vez de cada etapa, e ela não pode ser antes da etapa anterior.\n- Quem pulou uma etapa para no pulo.\n- A primeira etapa tem conversão 100; etapa depois de uma etapa vazia tem 0. Todas as etapas aparecem, mesmo sem usuários.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Cada etapa é uma tábua da ponte; alguns ficam pelo caminho.\",\n    \"success\": \"Funil montado: dá para ver onde o pessoal desiste!\",\n    \"fail\": \"Alguém atravessou uma etapa sem passar pela anterior.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH RECURSIVE primeiras AS (\n  SELECT e.usuario, s.ordem, MIN(e.momento) AS momento\n  FROM eventos_lab e\n  JOIN etapas_lab s ON s.etapa = e.etapa\n  GROUP BY e.usuario, s.ordem\n),\ncaminho(usuario, ordem, momento) AS (\n  SELECT usuario, ordem, momento FROM primeiras WHERE ordem = 1\n  UNION ALL\n  SELECT p.usuario, p.ordem, p.momento\n  FROM caminho c\n  JOIN primeiras p\n    ON p.usuario = c.usuario AND p.ordem = c.ordem + 1 AND p.momento >= c.momento\n),\ncontagem AS (\n  SELECT s.ordem, s.etapa, COUNT(c.usuario) AS usuarios\n  FROM etapas_lab s\n  LEFT JOIN caminho c ON c.ordem = s.ordem\n  GROUP BY s.ordem, s.etapa\n),\ncomparada AS (\n  SELECT ordem, etapa, usuarios, LAG(usuarios) OVER (ORDER BY ordem) AS anterior\n  FROM contagem\n)\nSELECT etapa, usuarios,\n       CASE\n         WHEN anterior IS NULL THEN 100.0\n         WHEN anterior = 0 THEN 0.0\n         ELSE ROUND(100.0 * usuarios / anterior, 1)\n       END AS conversao\nFROM comparada\nORDER BY ordem;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 24,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Comece pela primeira vez de cada usuário em cada etapa: `MIN(momento)` agrupado por usuário e ordem da etapa."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Uma CTE recursiva anda pelo funil: a âncora são todos na etapa 1; o passo leva o usuário para a etapa `ordem + 1` se ele tem essa etapa com `momento >=` o da anterior."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Conte com `etapas_lab LEFT JOIN caminho` para as etapas vazias aparecerem, e use `LAG(usuarios)` para a conversão."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Funil com pulos e fora de ordem",
+          "expression": "CREATE TABLE etapas_lab (ordem INTEGER, etapa TEXT); INSERT INTO etapas_lab VALUES (1, 'visitou'), (2, 'cadastrou'), (3, 'primeira_licao'), (4, 'assinou'); CREATE TABLE eventos_lab (usuario TEXT, etapa TEXT, momento TEXT); INSERT INTO eventos_lab VALUES ('u1', 'visitou', '2026-03-01 10:00'), ('u1', 'cadastrou', '2026-03-01 10:05'), ('u1', 'primeira_licao', '2026-03-01 10:30'), ('u1', 'assinou', '2026-03-02 09:00'), ('u2', 'visitou', '2026-03-01 11:00'), ('u2', 'cadastrou', '2026-03-01 11:02'), ('u2', 'primeira_licao', '2026-03-03 08:00'), ('u3', 'visitou', '2026-03-02 12:00'), ('u3', 'cadastrou', '2026-03-02 12:10'), ('u4', 'visitou', '2026-03-02 13:00'), ('u4', 'visitou', '2026-03-04 13:00'), ('u5', 'visitou', '2026-03-03 09:00'), ('u5', 'assinou', '2026-03-03 09:30'), ('u6', 'cadastrou', '2026-03-03 10:00'), ('u7', 'visitou', '2026-03-04 10:00'), ('u7', 'primeira_licao', '2026-03-04 09:00'), ('u7', 'cadastrou', '2026-03-04 11:00');",
+          "expected": [
+            [
+              "visitou",
+              "6",
+              "100"
+            ],
+            [
+              "cadastrou",
+              "4",
+              "66.7"
+            ],
+            [
+              "primeira_licao",
+              "2",
+              "50"
+            ],
+            [
+              "assinou",
+              "1",
+              "50"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Só visitas",
+          "expression": "CREATE TABLE etapas_lab (ordem INTEGER, etapa TEXT); INSERT INTO etapas_lab VALUES (1, 'visitou'), (2, 'cadastrou'), (3, 'primeira_licao'), (4, 'assinou'); CREATE TABLE eventos_lab (usuario TEXT, etapa TEXT, momento TEXT); INSERT INTO eventos_lab VALUES ('a', 'visitou', '2026-03-01 10:00'), ('b', 'visitou', '2026-03-01 11:00');",
+          "expected": [
+            [
+              "visitou",
+              "2",
+              "100"
+            ],
+            [
+              "cadastrou",
+              "0",
+              "0"
+            ],
+            [
+              "primeira_licao",
+              "0",
+              "0"
+            ],
+            [
+              "assinou",
+              "0",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Todos até o fim",
+          "expression": "CREATE TABLE etapas_lab (ordem INTEGER, etapa TEXT); INSERT INTO etapas_lab VALUES (1, 'visitou'), (2, 'cadastrou'), (3, 'primeira_licao'), (4, 'assinou'); CREATE TABLE eventos_lab (usuario TEXT, etapa TEXT, momento TEXT); INSERT INTO eventos_lab VALUES ('a', 'assinou', '2026-03-01 10:03'), ('a', 'primeira_licao', '2026-03-01 10:02'), ('a', 'cadastrou', '2026-03-01 10:01'), ('a', 'visitou', '2026-03-01 10:00');",
+          "expected": [
+            [
+              "visitou",
+              "1",
+              "100"
+            ],
+            [
+              "cadastrou",
+              "1",
+              "100"
+            ],
+            [
+              "primeira_licao",
+              "1",
+              "100"
+            ],
+            [
+              "assinou",
+              "1",
+              "100"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "CTE recursiva",
+        "funções de janela",
+        "LEFT JOIN"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

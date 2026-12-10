@@ -12,23 +12,50 @@ do básico.
   - O aluno não vê esse bloco, e o Octopy (o tutor de IA) também não o recebe.
 - Não se escreve SQL nem migração para conteúdo novo: tudo é JSON versionado.
 
-## Conteúdo atual (`v0.1.52`: 10 trilhas, 93 lições, todas interativas)
+## Conteúdo atual (33 trilhas, 345 lições, todas interativas)
 
 | Trilha | Linguagem | Nível | Lições |
 |---|---|---|---|
 | `logica-do-dia-a-dia` | python | iniciante | 12 |
 | `fundamentos-python` | python | iniciante | 4 |
+| `python-textos` | python | iniciante | 10 |
+| `python-listas-e-dicionarios` | python | iniciante | 10 |
+| `python-dados-do-dia-a-dia` | python | intermediário | 10 |
 | `python-fundamentos` | python | iniciante | 12 |
 | `ciencia-e-natureza` | python | intermediário | 10 |
+| `python-alem-do-basico` | python | intermediário | 13 |
+| `python-avancado` | python | avançado | 13 |
 | `fundamentos-javascript` | javascript | iniciante | 12 |
 | `desafios-do-cotidiano` | javascript | iniciante | 10 |
+| `javascript-primeiros-programas` | javascript | iniciante | 10 |
+| `javascript-arrays-na-pratica` | javascript | iniciante | 10 |
+| `javascript-textos-e-numeros` | javascript | intermediário | 10 |
+| `javascript-alem-do-basico` | javascript | intermediário | 14 |
+| `javascript-avancado` | javascript | avançado | 12 |
 | `algoritmos-e-logica` | javascript | intermediário | 8 |
+| `algoritmos-avancados` | javascript | avançado | 14 |
+| `typescript-primeiros-tipos` | typescript | iniciante | 10 |
 | `typescript-essencial` | typescript | iniciante | 9 |
+| `typescript-alem-do-basico` | typescript | intermediário | 11 |
 | `sql-na-pratica` | sql | iniciante | 9 |
+| `sql-primeiras-consultas` | sql | iniciante | 10 |
+| `sql-mao-na-massa` | sql | iniciante | 10 |
+| `sql-juntando-tabelas` | sql | intermediário | 10 |
+| `sql-relatorios-de-verdade` | sql | intermediário | 12 |
+| `sql-avancado` | sql | avançado | 12 |
 | `html-css-pratica` | html | iniciante | 7 |
+| `html-primeira-pagina` | html | iniciante | 10 |
+| `css-layout-na-pratica` | html | iniciante | 10 |
+| `dom-primeiros-scripts` | html | intermediário | 10 |
+| `html-css-acessivel` | html | intermediário | 11 |
+| `interfaces-interativas` | html | avançado | 10 |
 
-**Lacuna principal:** quase tudo é iniciante. Não há nada avançado, e SQL, HTML/CSS e
-TypeScript não passam do básico.
+**Lacunas que sobram:**
+
+- TypeScript não tem trilha avançada. Os testes só enxergam o comportamento em tempo de execução, então tipos condicionais e mapeados não têm como ser cobrados.
+- JS assíncrono (`Promise`, `async`/`await`) não tem lição: os testes de JS são síncronos.
+- Fundamentos de Python ainda tem só 4 lições (as trilhas `python-textos` e `python-listas-e-dicionarios` cobrem o mesmo nível).
+- CSS não tem como testar layout de verdade (larguras, quebras de linha, `:hover`): o iframe do app é oculto, então os testes leem `getComputedStyle` e o CSSOM.
 
 ## Linguagens suportadas e como os testes funcionam
 
@@ -50,7 +77,7 @@ São os `test_cases` que decidem a aprovação. XP, revisão espaçada e certifi
 - `title`, `summary`.
 - `content_md`, `starter_code`, `solution_code`.
 - `language`, `difficulty`: `beginner`, `intermediate` ou `advanced`.
-- `estimated_minutes`, `xp_reward`: hoje variam de 20 a 30.
+- `estimated_minutes`, `xp_reward`: de 20 a 30 nas iniciantes; de 30 a 50 nas intermediárias e avançadas; 60 nos projetos-cápsula.
 - `hints`: exatamente 3 dicas.
   - Nível 1, "Conceito".
   - Nível 2, "Pista".
@@ -181,7 +208,7 @@ Roda a função do aluno com os valores dos controles, e a cena reage ao resulta
     - Classes e dataclasses, exceções, geradores, recursão, pilhas e filas.
   - **SQL:**
     - JOINs (inner, left, autojoin), `GROUP BY` + `HAVING`, subconsultas, `CASE`.
-    - Funções de janela, se o sql.js suportar: verifique com `content:verify`.
+    - Funções de janela (`ROW_NUMBER`, `RANK`, `LAG`, `NTILE`, molduras `ROWS BETWEEN`), CTE recursiva e `ON CONFLICT`: o sql.js suporta todas.
     - Datas como texto, `NULL` com `COALESCE`, `DISTINCT`, ranking/top-N.
   - **HTML/CSS:**
     - Semântica (`header`, `nav`, `main`, `article`) e formulários com `label`/`for`.
@@ -192,6 +219,18 @@ Roda a função do aluno com os valores dos controles, e a cena reage ao resulta
 - **Dicas:**
   - A dica 3 quase entrega a resposta.
   - As dicas 1 e 2 ensinam o conceito sem dar a resposta.
+
+## Limites dos runners (o que aprendemos nas trilhas avançadas)
+
+- **Tempo:**
+  - JS/TS: 4 s para todos os testes juntos no app. O `content:verify` dá 2 s por teste.
+  - Python: 5 s para todos os testes juntos no Pyodide, que é algumas vezes mais lento que o Python local. O `content:verify` não tem limite de tempo em Python.
+- **Testes de desempenho:** use uma entrada grande em que a solução certa leve poucos milissegundos e a ingênua (O(n²), recursão sem memória) leve segundos. Meça as duas antes de publicar. Exemplo de armadilha: um cache LRU com `Map` fica lento se o teste faz muitos despejos seguidos, porque o `Map` acumula buracos no começo; um teste com mais acertos que despejos mede o que importa.
+- **Python:** todos os testes rodam no mesmo namespace. Cada teste cria os próprios objetos. Para cobrar uma exceção, ponha uma função de apoio no fim do código inicial e da solução (`capturar_erro`), marcada como "não precisa mexer".
+- **JS/TS:** os testes são síncronos. Para tempo (debounce, agendamentos), entregue um relógio falso no código de apoio, como em `jsa-debounce-busca`.
+- **SQL:** os valores saem como texto (`100.0` vira `"100"`). Arredonde com `ROUND` e ordene sempre. A resposta pode ter vários comandos; vale a última tabela.
+- **HTML:** o documento fica num iframe escondido. `focus()`, tamanho de layout e media queries de largura não funcionam ali: confira media queries e grid pelas regras do CSSOM. Uma `transition` atrasa o `getComputedStyle` no verificador (que usa uma página visível): desligue a transição dentro do teste. Formulário com `submit` não dispara no iframe sem `allow-forms`: use botões com `click`.
+- **Mutantes:** antes de publicar, escreva 2 ou 3 soluções erradas plausíveis (esquecer o empate, comparar texto em vez de número, `in` em vez de `Object.hasOwn`) e confira que cada uma falha em algum teste.
 
 ## Cuidados
 

@@ -1,0 +1,1047 @@
+{
+  "slug": "typescript-alem-do-basico",
+  "title": "TypeScript além do básico",
+  "description": "Para quem já tipa funções e interfaces: genéricos com keyof, type guards para dados de API, encadeamento opcional e ??, uniões discriminadas exaustivas com never, classes genéricas com campos privados, Partial e Omit na prática, leitura de CSV tipada e um emissor de eventos tipado. Fecha com reservas da quadra e um validador de formulários.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "typescript",
+  "estimated_minutes": 165,
+  "order_index": 34,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "tsi-agrupar-generico",
+      "title": "O quadro de tarefas agrupado",
+      "summary": "Complete uma função genérica que agrupa qualquer tipo de item.",
+      "content_md": "### Desafio\nO quadro de tarefas do grêmio agrupa cartões por status; a biblioteca agrupa livros por autor. Em vez de duas funções, complete uma só, genérica: `agruparPor(itens, chave)`.\n\n### Regras\n- `chave` é uma função que diz o grupo de cada item.\n- Dentro de cada grupo, os itens mantêm a ordem original.\n- Lista vazia devolve `{}`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô separa cada item na caixa certa.\",\n    \"success\": \"Tudo agrupado, de qualquer tipo!\",\n    \"fail\": \"Um item caiu na caixa errada.\"\n  },\n  \"blocks\": {\n    \"template\": \"function agruparPor<T, K extends string | number>(itens: readonly T[], chave: (item: T) => K): Record<K, T[]> {\\n  const grupos = {} as Record<K, T[]>;\\n  for (const item {{0}} itens) {\\n    const k = {{1}}(item);\\n    if (!grupos[k]) grupos[k] = {{2}};\\n    grupos[k].{{3}}(item);\\n  }\\n  return grupos;\\n}\\n\",\n    \"chips\": [\n      \"of\",\n      \"chave\",\n      \"[]\",\n      \"push\",\n      \"in\",\n      \"item\",\n      \"{}\",\n      \"unshift\",\n      \"concat\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Agrupe os números de 1 a 10 pelo resto da divisão.\",\n    \"expression\": \"JSON.stringify(agruparPor([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], (n) => n % {{divisor}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"divisor\",\n        \"label\": \"Dividir por\",\n        \"min\": 1,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function agruparPor<T, K extends string | number>(itens: readonly T[], chave: (item: T) => K): Record<K, T[]> {\n  const grupos = {} as Record<K, T[]>;\n  for (const item ___ itens) {\n    const k = ___(item);\n    if (!grupos[k]) grupos[k] = ___;\n    grupos[k].___(item);\n  }\n  return grupos;\n}\n",
+      "solution_code": "function agruparPor<T, K extends string | number>(itens: readonly T[], chave: (item: T) => K): Record<K, T[]> {\n  const grupos = {} as Record<K, T[]>;\n  for (const item of itens) {\n    const k = chave(item);\n    if (!grupos[k]) grupos[k] = [];\n    grupos[k].push(item);\n  }\n  return grupos;\n}\n",
+      "language": "typescript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`<T, K>` são parâmetros de tipo: quem chama decide o que é `T` (tarefa, livro, número) e a função funciona igual para todos."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`for...of` percorre os valores da lista; `for...in` percorre os índices. Cada grupo começa como uma lista vazia."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`for (const item of itens)`, `chave(item)`, começa com `[]` e adiciona no fim com `push`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Agrupa por texto",
+          "expression": "agruparPor([{ t: \"Cartaz\", s: \"fazendo\" }, { t: \"Rifa\", s: \"feito\" }, { t: \"Som\", s: \"fazendo\" }], (c) => c.s)",
+          "expected": {
+            "fazendo": [
+              {
+                "t": "Cartaz",
+                "s": "fazendo"
+              },
+              {
+                "t": "Som",
+                "s": "fazendo"
+              }
+            ],
+            "feito": [
+              {
+                "t": "Rifa",
+                "s": "feito"
+              }
+            ]
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Agrupa por número",
+          "expression": "agruparPor([1, 2, 3, 4, 5, 6], (n) => n % 3)",
+          "expected": {
+            "0": [
+              3,
+              6
+            ],
+            "1": [
+              1,
+              4
+            ],
+            "2": [
+              2,
+              5
+            ]
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Mantém a ordem dentro do grupo",
+          "expression": "agruparPor([\"ana\", \"bia\", \"alice\", \"beto\"], (s) => s[0]).a",
+          "expected": [
+            "ana",
+            "alice"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Lista vazia",
+          "expression": "agruparPor([], (x) => x)",
+          "expected": {}
+        },
+        {
+          "id": "t5",
+          "label": "Chama a chave uma vez por item",
+          "expression": "(() => { let chamadas = 0; agruparPor([\"a\", \"bb\", \"cc\"], (s) => { chamadas += 1; return s.length; }); return chamadas; })()",
+          "expected": 3
+        }
+      ],
+      "concepts": [
+        "genéricos",
+        "Record",
+        "funções de ordem superior"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-type-guard-api",
+      "title": "A API que devolve qualquer coisa",
+      "summary": "Valide dados unknown com um type guard.",
+      "content_md": "### Desafio\nA lojinha recebe produtos de uma API instável: às vezes vem preço em texto, `null` no meio da lista ou um objeto de erro. Escreva o type guard `ehProduto(valor: unknown): valor is Produto` e `produtosValidos(resposta: unknown)`, que devolve só os produtos válidos.\n\n### Regras\n- `id`: número inteiro. `nome`: texto não vazio. `preco`: número finito, 0 ou mais. `tags`: lista de textos.\n- Se a resposta não for uma lista, devolva `[]`.\n- Os tipos do TypeScript somem quando o código roda: a conferência precisa acontecer em tempo de execução.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"Só dados confiáveis entram no cofre.\",\n    \"success\": \"Nenhum dado estragado passou!\",\n    \"fail\": \"Um dado inválido entrou no cofre.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Monte um produto e veja se ele passa.\",\n    \"expression\": \"ehProduto({ id: 1, nome: {{nome}}, preco: {{preco}}, tags: [\\\"cozinha\\\"] })\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nome\",\n        \"label\": \"Nome\",\n        \"default\": \"Caneca\"\n      },\n      {\n        \"type\": \"select\",\n        \"id\": \"preco\",\n        \"label\": \"Preço\",\n        \"options\": [\n          {\n            \"label\": \"25 (número)\",\n            \"value\": 25\n          },\n          {\n            \"label\": \"\\\"25\\\" (texto)\",\n            \"value\": \"25\"\n          },\n          {\n            \"label\": \"-1\",\n            \"value\": -1\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "interface Produto {\n  id: number;\n  nome: string;\n  preco: number;\n  tags: string[];\n}\n\nfunction ehProduto(valor: unknown): valor is Produto {\n  return true;\n}\n\nfunction produtosValidos(resposta: unknown): Produto[] {\n  return resposta as Produto[];\n}\n",
+      "solution_code": "interface Produto {\n  id: number;\n  nome: string;\n  preco: number;\n  tags: string[];\n}\n\nfunction ehProduto(valor: unknown): valor is Produto {\n  if (typeof valor !== \"object\" || valor === null) return false;\n  const v = valor as Record<string, unknown>;\n  return (\n    typeof v.id === \"number\" &&\n    Number.isInteger(v.id) &&\n    typeof v.nome === \"string\" &&\n    v.nome.trim() !== \"\" &&\n    typeof v.preco === \"number\" &&\n    Number.isFinite(v.preco) &&\n    v.preco >= 0 &&\n    Array.isArray(v.tags) &&\n    v.tags.every((tag) => typeof tag === \"string\")\n  );\n}\n\nfunction produtosValidos(resposta: unknown): Produto[] {\n  if (!Array.isArray(resposta)) return [];\n  return resposta.filter(ehProduto);\n}\n",
+      "language": "typescript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`unknown` obriga a conferir antes de usar. Um type guard é uma função que confere e, ao devolver `true`, avisa o TypeScript: \"daqui para frente, isto é um Produto\"."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Primeiro descarte o que não é objeto (`typeof valor !== \"object\" || valor === null`). Depois confira campo por campo com `typeof`, `Number.isInteger` e `Array.isArray`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`Number.isFinite` recusa `NaN` e `Infinity`. Para as tags: `v.tags.every((t) => typeof t === \"string\")`. E `resposta.filter(ehProduto)` já tipa o resultado."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Produto completo",
+          "expression": "ehProduto({ id: 1, nome: \"Caneca\", preco: 25, tags: [\"cozinha\"] })",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Preço errado",
+          "expression": "[ehProduto({ id: 1, nome: \"Caneca\", preco: \"25\", tags: [] }), ehProduto({ id: 1, nome: \"Caneca\", preco: NaN, tags: [] }), ehProduto({ id: 1, nome: \"Caneca\", preco: -1, tags: [] })]",
+          "expected": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "null e números não são produto",
+          "expression": "[ehProduto(null), ehProduto(42), ehProduto(undefined)]",
+          "expected": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Tags e nome conferidos",
+          "expression": "[ehProduto({ id: 2, nome: \"Copo\", preco: 9, tags: [\"a\", 3] }), ehProduto({ id: 2, nome: \"  \", preco: 9, tags: [] }), ehProduto({ id: 2.5, nome: \"Copo\", preco: 9, tags: [] })]",
+          "expected": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Filtra a resposta da API",
+          "expression": "produtosValidos([{ id: 1, nome: \"Caneca\", preco: 25, tags: [] }, { id: \"2\", nome: \"Copo\", preco: 9, tags: [] }, null, { id: 3, nome: \"Prato\", preco: 0, tags: [\"mesa\"] }]).map((p) => p.id)",
+          "expected": [
+            1,
+            3
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Resposta que não é lista",
+          "expression": "produtosValidos({ erro: \"fora do ar\" })",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "type guards",
+        "unknown",
+        "validação de dados"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-encadeamento-opcional",
+      "title": "A etiqueta da entrega",
+      "summary": "Escolha entre ?., ?? e || em cada caso.",
+      "content_md": "### Desafio\nA transportadora imprime uma etiqueta a partir de pedidos que podem vir pela metade, ou nem vir. Complete `resumoEntrega` escolhendo, em cada lacuna, o operador que respeita as regras.\n\n### Regras\n- Sem pedido, sem endereço ou com cidade em branco: `\"retirar na loja\"`.\n- Sem `volumes`, conte 1. Mas `volumes: 0` é válido: pedido digital não tem caixa.\n- Observação ausente **ou em branco** vira `\"sem observações\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada etiqueta certa segue pela esteira.\",\n    \"success\": \"Etiquetas impressas sem nenhum erro!\",\n    \"fail\": \"Uma etiqueta saiu com dado errado.\"\n  },\n  \"blocks\": {\n    \"template\": \"interface Pedido {\\n  endereco?: { cidade?: string };\\n  volumes?: number;\\n  observacao?: string;\\n}\\n\\nfunction resumoEntrega(pedido?: Pedido | null): string {\\n  const cidade = pedido{{0}}endereco{{1}}cidade {{2}} \\\"retirar na loja\\\";\\n  const volumes = pedido?.volumes {{3}} 1;\\n  const obs = pedido?.observacao {{4}} \\\"sem observações\\\";\\n  return `${cidade} | ${volumes} volume(s) | ${obs}`;\\n}\\n\",\n    \"chips\": [\n      \"?.\",\n      \"?.\",\n      \"||\",\n      \"??\",\n      \"||\",\n      \".\",\n      \"&&\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Monte o pedido e veja a etiqueta.\",\n    \"expression\": \"resumoEntrega({ endereco: { cidade: {{cidade}} }, volumes: {{volumes}}, observacao: {{obs}} })\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"cidade\",\n        \"label\": \"Cidade\",\n        \"default\": \"Recife\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"volumes\",\n        \"label\": \"Volumes\",\n        \"min\": 0,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 0\n      },\n      {\n        \"type\": \"text\",\n        \"id\": \"obs\",\n        \"label\": \"Observação\",\n        \"default\": \"\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "interface Pedido {\n  endereco?: { cidade?: string };\n  volumes?: number;\n  observacao?: string;\n}\n\nfunction resumoEntrega(pedido?: Pedido | null): string {\n  const cidade = pedido___endereco___cidade ___ \"retirar na loja\";\n  const volumes = pedido?.volumes ___ 1;\n  const obs = pedido?.observacao ___ \"sem observações\";\n  return `${cidade} | ${volumes} volume(s) | ${obs}`;\n}\n",
+      "solution_code": "interface Pedido {\n  endereco?: { cidade?: string };\n  volumes?: number;\n  observacao?: string;\n}\n\nfunction resumoEntrega(pedido?: Pedido | null): string {\n  const cidade = pedido?.endereco?.cidade || \"retirar na loja\";\n  const volumes = pedido?.volumes ?? 1;\n  const obs = pedido?.observacao || \"sem observações\";\n  return `${cidade} | ${volumes} volume(s) | ${obs}`;\n}\n",
+      "language": "typescript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 9,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`a?.b` devolve `undefined` em vez de dar erro quando `a` é `null` ou `undefined`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`??` só troca `null` e `undefined`. `||` troca qualquer valor falso: `0`, `\"\"`, `false`, `null`, `undefined`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Volumes precisa manter o `0`, então é `??`. Cidade e observação precisam trocar o texto vazio, então é `||`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Pedido completo",
+          "expression": "resumoEntrega({ endereco: { cidade: \"Recife\" }, volumes: 2, observacao: \"portão azul\" })",
+          "expected": "Recife | 2 volume(s) | portão azul"
+        },
+        {
+          "id": "t2",
+          "label": "Sem pedido",
+          "expression": "[resumoEntrega(null), resumoEntrega()]",
+          "expected": [
+            "retirar na loja | 1 volume(s) | sem observações",
+            "retirar na loja | 1 volume(s) | sem observações"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem endereço",
+          "expression": "resumoEntrega({ volumes: 3 })",
+          "expected": "retirar na loja | 3 volume(s) | sem observações"
+        },
+        {
+          "id": "t4",
+          "label": "Zero volumes é válido",
+          "expression": "resumoEntrega({ endereco: { cidade: \"Natal\" }, volumes: 0 })",
+          "expected": "Natal | 0 volume(s) | sem observações"
+        },
+        {
+          "id": "t5",
+          "label": "Observação em branco",
+          "expression": "resumoEntrega({ endereco: { cidade: \"Belém\" }, observacao: \"\" })",
+          "expected": "Belém | 1 volume(s) | sem observações"
+        },
+        {
+          "id": "t6",
+          "label": "Cidade em branco",
+          "expression": "resumoEntrega({ endereco: { cidade: \"\" }, volumes: 1 })",
+          "expected": "retirar na loja | 1 volume(s) | sem observações"
+        }
+      ],
+      "concepts": [
+        "encadeamento opcional",
+        "coalescência nula",
+        "valores falsos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-uniao-exaustiva",
+      "title": "Cada status do pedido no seu lugar",
+      "summary": "Trate todos os casos de uma união discriminada e use never.",
+      "content_md": "### Desafio\nCada status de pedido da loja tem dados diferentes: só o enviado tem rastreio, só o cancelado tem motivo. Escreva `descrever(pedido)` tratando **todos** os status, e `podeCancelar(pedido)`.\n\n### Regras\n- `aguardando`: `\"Aguardando pagamento de R$ 59.90\"` (total com 2 casas). `pago`: `\"Pago em 09/12\"`. `enviado`: `\"A caminho (rastreio BR123)\"`. `entregue`: `\"Entregue para Seu Zé\"`. `cancelado`: `\"Cancelado: sem estoque\"`.\n- Status desconhecido lança `Error` com a mensagem `Status desconhecido: ` seguida do pedido em JSON.\n- Só dá para cancelar pedidos `aguardando` ou `pago`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa acompanha cada pedido até o fim.\",\n    \"success\": \"Todos os status tratados, nenhum esquecido!\",\n    \"fail\": \"Um status ficou sem tratamento.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha um status.\",\n    \"expression\": \"descrever([{ status: \\\"aguardando\\\", total: 59.9 }, { status: \\\"pago\\\", total: 59.9, pagoEm: \\\"09/12\\\" }, { status: \\\"enviado\\\", rastreio: \\\"BR123\\\" }, { status: \\\"entregue\\\", recebidoPor: \\\"Seu Zé\\\" }, { status: \\\"cancelado\\\", motivo: \\\"sem estoque\\\" }][{{status}}])\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"status\",\n        \"label\": \"Status\",\n        \"options\": [\n          {\n            \"label\": \"Aguardando\",\n            \"value\": 0\n          },\n          {\n            \"label\": \"Pago\",\n            \"value\": 1\n          },\n          {\n            \"label\": \"Enviado\",\n            \"value\": 2\n          },\n          {\n            \"label\": \"Entregue\",\n            \"value\": 3\n          },\n          {\n            \"label\": \"Cancelado\",\n            \"value\": 4\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "type Pedido =\n  | { status: \"aguardando\"; total: number }\n  | { status: \"pago\"; total: number; pagoEm: string }\n  | { status: \"enviado\"; rastreio: string }\n  | { status: \"entregue\"; recebidoPor: string }\n  | { status: \"cancelado\"; motivo: string };\n\nfunction descrever(pedido: Pedido): string {\n  return \"\";\n}\n\nfunction podeCancelar(pedido: Pedido): boolean {\n  return false;\n}\n",
+      "solution_code": "type Pedido =\n  | { status: \"aguardando\"; total: number }\n  | { status: \"pago\"; total: number; pagoEm: string }\n  | { status: \"enviado\"; rastreio: string }\n  | { status: \"entregue\"; recebidoPor: string }\n  | { status: \"cancelado\"; motivo: string };\n\nfunction descrever(pedido: Pedido): string {\n  switch (pedido.status) {\n    case \"aguardando\":\n      return `Aguardando pagamento de R$ ${pedido.total.toFixed(2)}`;\n    case \"pago\":\n      return `Pago em ${pedido.pagoEm}`;\n    case \"enviado\":\n      return `A caminho (rastreio ${pedido.rastreio})`;\n    case \"entregue\":\n      return `Entregue para ${pedido.recebidoPor}`;\n    case \"cancelado\":\n      return `Cancelado: ${pedido.motivo}`;\n    default: {\n      const impossivel: never = pedido;\n      throw new Error(`Status desconhecido: ${JSON.stringify(impossivel)}`);\n    }\n  }\n}\n\nfunction podeCancelar(pedido: Pedido): boolean {\n  return pedido.status === \"aguardando\" || pedido.status === \"pago\";\n}\n",
+      "language": "typescript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Numa união discriminada, o campo `status` diz qual formato o objeto tem. Dentro de `case \"enviado\":`, o TypeScript sabe que existe `pedido.rastreio`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "No `default`, depois de todos os casos, sobra o tipo `never`. Guardar o pedido numa variável `never` faz o TypeScript reclamar se alguém criar um status novo e esquecer de tratar."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`default: { const impossivel: never = pedido; throw new Error(\"Status desconhecido: \" + JSON.stringify(impossivel)); }`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Aguardando com 2 casas",
+          "expression": "descrever({ status: \"aguardando\", total: 59.9 })",
+          "expected": "Aguardando pagamento de R$ 59.90"
+        },
+        {
+          "id": "t2",
+          "label": "Pago e enviado",
+          "expression": "[descrever({ status: \"pago\", total: 10, pagoEm: \"09/12\" }), descrever({ status: \"enviado\", rastreio: \"BR123\" })]",
+          "expected": [
+            "Pago em 09/12",
+            "A caminho (rastreio BR123)"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Entregue e cancelado",
+          "expression": "[descrever({ status: \"entregue\", recebidoPor: \"Seu Zé\" }), descrever({ status: \"cancelado\", motivo: \"sem estoque\" })]",
+          "expected": [
+            "Entregue para Seu Zé",
+            "Cancelado: sem estoque"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Status desconhecido lança erro",
+          "expression": "(() => { try { descrever({ status: \"perdido\" }); return \"não lançou\"; } catch (e) { return e.message; } })()",
+          "expected": "Status desconhecido: {\"status\":\"perdido\"}"
+        },
+        {
+          "id": "t5",
+          "label": "Quem pode cancelar",
+          "expression": "[{ status: \"aguardando\", total: 1 }, { status: \"pago\", total: 1, pagoEm: \"x\" }, { status: \"enviado\", rastreio: \"x\" }, { status: \"entregue\", recebidoPor: \"x\" }, { status: \"cancelado\", motivo: \"x\" }].map(podeCancelar)",
+          "expected": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "concepts": [
+        "uniões discriminadas",
+        "never",
+        "switch"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-ordenar-por-keyof",
+      "title": "Ordenar a estante por qualquer coluna",
+      "summary": "Use keyof para receber o nome de um campo com segurança.",
+      "content_md": "### Desafio\nA tabela da biblioteca ordena por título, ano ou páginas, e a da turma por nome ou nota. Escreva `ordenarPor(lista, campo, direcao)`, genérica, em que `campo` só aceita chaves que existem no item (`K extends keyof T`).\n\n### Regras\n- `direcao` é `\"asc\"` (padrão) ou `\"desc\"`.\n- Textos comparam em ordem alfabética com acentos (`localeCompare` com `\"pt-BR\"`); números, pelo valor.\n- Valores ausentes (`undefined` ou `null`) vão **sempre** para o fim, nas duas direções.\n- Não altere a lista recebida. No empate, mantenha a ordem original.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A estante cresce arrumada a cada teste.\",\n    \"success\": \"Ordena por qualquer coluna, sem quebrar!\",\n    \"fail\": \"A estante ficou fora de ordem.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha a coluna e a direção.\",\n    \"expression\": \"ordenarPor([{ titulo: \\\"Iracema\\\", ano: 1865, paginas: 160 }, { titulo: \\\"Dom Casmurro\\\", ano: 1899, paginas: 256 }, { titulo: \\\"O Cortiço\\\", ano: 1890, paginas: 304 }], {{campo}}, {{direcao}}).map((l) => l.titulo).join(\\\" → \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"campo\",\n        \"label\": \"Coluna\",\n        \"options\": [\n          {\n            \"label\": \"Título\",\n            \"value\": \"titulo\"\n          },\n          {\n            \"label\": \"Ano\",\n            \"value\": \"ano\"\n          },\n          {\n            \"label\": \"Páginas\",\n            \"value\": \"paginas\"\n          }\n        ],\n        \"default\": 1\n      },\n      {\n        \"type\": \"select\",\n        \"id\": \"direcao\",\n        \"label\": \"Direção\",\n        \"options\": [\n          {\n            \"label\": \"Crescente\",\n            \"value\": \"asc\"\n          },\n          {\n            \"label\": \"Decrescente\",\n            \"value\": \"desc\"\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function ordenarPor<T, K extends keyof T>(lista: readonly T[], campo: K, direcao: \"asc\" | \"desc\" = \"asc\"): T[] {\n  return [...lista];\n}\n",
+      "solution_code": "function ordenarPor<T, K extends keyof T>(lista: readonly T[], campo: K, direcao: \"asc\" | \"desc\" = \"asc\"): T[] {\n  const sinal = direcao === \"asc\" ? 1 : -1;\n  return [...lista].sort((a, b) => {\n    const x = a[campo];\n    const y = b[campo];\n    const xVazio = x === undefined || x === null;\n    const yVazio = y === undefined || y === null;\n    if (xVazio || yVazio) return Number(xVazio) - Number(yVazio);\n    if (typeof x === \"string\" && typeof y === \"string\") {\n      return x.localeCompare(y, \"pt-BR\") * sinal;\n    }\n    return (Number(x) - Number(y)) * sinal;\n  });\n}\n",
+      "language": "typescript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`keyof T` é a união dos nomes das propriedades de `T`. Com `K extends keyof T`, `ordenarPor(livros, \"autor\")` nem compila se livro não tiver `autor`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`a[campo]` tem o tipo `T[K]`. Confira com `typeof` se os dois valores são texto antes de usar `localeCompare`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Trate os ausentes antes de tudo, sem multiplicar pela direção: `if (xVazio || yVazio) return Number(xVazio) - Number(yVazio);`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Números em ordem crescente",
+          "expression": "ordenarPor([{ n: \"B\", p: 3 }, { n: \"A\", p: 1 }, { n: \"C\", p: 2 }], \"p\").map((x) => x.n)",
+          "expected": [
+            "A",
+            "C",
+            "B"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Texto decrescente com acento",
+          "expression": "ordenarPor([{ nome: \"Zé\" }, { nome: \"Ágata\" }, { nome: \"Bruno\" }], \"nome\", \"desc\").map((x) => x.nome)",
+          "expected": [
+            "Zé",
+            "Bruno",
+            "Ágata"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ausentes sempre no fim",
+          "expression": "(() => { const l = [{ nome: \"Ana\", nota: 7 }, { nome: \"Bia\" }, { nome: \"Caio\", nota: 9 }, { nome: \"Duda\", nota: null }]; return [ordenarPor(l, \"nota\").map((x) => x.nome), ordenarPor(l, \"nota\", \"desc\").map((x) => x.nome)]; })()",
+          "expected": [
+            [
+              "Ana",
+              "Caio",
+              "Bia",
+              "Duda"
+            ],
+            [
+              "Caio",
+              "Ana",
+              "Bia",
+              "Duda"
+            ]
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Não altera a lista original",
+          "expression": "(() => { const l = [{ v: 2 }, { v: 1 }]; ordenarPor(l, \"v\"); return l[0].v; })()",
+          "expected": 2
+        },
+        {
+          "id": "t5",
+          "label": "Empate mantém a ordem",
+          "expression": "ordenarPor([{ n: \"x\", v: 1 }, { n: \"y\", v: 1 }], \"v\", \"desc\").map((i) => i.n)",
+          "expected": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Lista vazia",
+          "expression": "ordenarPor([], \"v\")",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "genéricos",
+        "keyof",
+        "ordenação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-cache-com-validade",
+      "title": "O cache que expira",
+      "summary": "Classe genérica com campo privado, Map e tempo injetado.",
+      "content_md": "### Desafio\nO app de ônibus guarda a previsão de chegada por alguns segundos para não consultar o servidor toda hora. Escreva a classe `CacheComValidade<V>` com `guardar(chave, valor, agora)`, `buscar(chave, agora)` e o getter `tamanho`.\n\n### Regras\n- O construtor recebe `validadeMs`. Um item guardado em `agora` vale até `agora + validadeMs` (exclusivo).\n- `buscar` devolve `undefined` se não existe ou se expirou. Item expirado é apagado.\n- Guardar de novo a mesma chave renova a validade.\n- O tempo (`agora`) vem como parâmetro: assim dá para testar sem esperar.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A lâmpada fica acesa enquanto o dado vale.\",\n    \"success\": \"Cache rápido e sem dado velho!\",\n    \"fail\": \"O cache entregou um dado vencido.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A previsão foi guardada no segundo 0 e vale 30 segundos. Em que segundo você consulta?\",\n    \"expression\": \"(() => { const c = new CacheComValidade(30000); c.guardar(\\\"linha 42\\\", \\\"chega em 5 min\\\", 0); return c.buscar(\\\"linha 42\\\", {{segundo}} * 1000) ?? \\\"expirou: consultar o servidor\\\"; })()\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"chega em 5 min\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"segundo\",\n        \"label\": \"Segundo\",\n        \"min\": 0,\n        \"max\": 60,\n        \"step\": 5,\n        \"default\": 10\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "class CacheComValidade<V> {\n  constructor(private readonly validadeMs: number) {}\n\n  guardar(chave: string, valor: V, agora: number): void {}\n\n  buscar(chave: string, agora: number): V | undefined {\n    return undefined;\n  }\n\n  get tamanho(): number {\n    return 0;\n  }\n}\n",
+      "solution_code": "class CacheComValidade<V> {\n  #itens = new Map<string, { valor: V; expiraEm: number }>();\n\n  constructor(private readonly validadeMs: number) {}\n\n  guardar(chave: string, valor: V, agora: number): void {\n    this.#itens.set(chave, { valor, expiraEm: agora + this.validadeMs });\n  }\n\n  buscar(chave: string, agora: number): V | undefined {\n    const item = this.#itens.get(chave);\n    if (!item) return undefined;\n    if (agora >= item.expiraEm) {\n      this.#itens.delete(chave);\n      return undefined;\n    }\n    return item.valor;\n  }\n\n  get tamanho(): number {\n    return this.#itens.size;\n  }\n}\n",
+      "language": "typescript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma classe genérica `<V>` guarda valores de qualquer tipo, escolhido por quem cria (`new CacheComValidade<string>(1000)`). `#itens` é um campo privado de verdade: nem o JavaScript deixa acessar por fora."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Guarde no `Map` um objeto `{ valor, expiraEm }`. Na busca, compare `agora >= item.expiraEm`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Confira se o item existe com `if (!item)`, e não com `if (!item.valor)`: o valor guardado pode ser `0` ou `\"\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Guarda e busca",
+          "expression": "(() => { const c = new CacheComValidade(1000); c.guardar(\"cep\", \"Recife\", 0); return c.buscar(\"cep\", 500); })()",
+          "expected": "Recife"
+        },
+        {
+          "id": "t2",
+          "label": "Expira no limite",
+          "expression": "(() => { const c = new CacheComValidade(1000); c.guardar(\"cep\", \"Recife\", 0); return [c.buscar(\"cep\", 999), c.buscar(\"cep\", 1000) ?? \"expirou\"]; })()",
+          "expected": [
+            "Recife",
+            "expirou"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Item expirado é apagado",
+          "expression": "(() => { const c = new CacheComValidade(100); c.guardar(\"a\", 1, 0); const antes = c.tamanho; c.buscar(\"a\", 200); return [antes, c.tamanho]; })()",
+          "expected": [
+            1,
+            0
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Guardar de novo renova",
+          "expression": "(() => { const c = new CacheComValidade(1000); c.guardar(\"x\", \"velho\", 0); c.guardar(\"x\", \"novo\", 800); return c.buscar(\"x\", 1500); })()",
+          "expected": "novo"
+        },
+        {
+          "id": "t5",
+          "label": "Zero também é um valor",
+          "expression": "(() => { const c = new CacheComValidade(1000); c.guardar(\"vagas\", 0, 0); return c.buscar(\"vagas\", 10); })()",
+          "expected": 0
+        },
+        {
+          "id": "t6",
+          "label": "Cada cache tem a sua validade",
+          "expression": "(() => { const a = new CacheComValidade(100); const b = new CacheComValidade(1000); a.guardar(\"k\", \"v\", 0); b.guardar(\"k\", \"v\", 0); return [a.buscar(\"k\", 500) ?? \"expirou\", b.buscar(\"k\", 500) ?? \"expirou\"]; })()",
+          "expected": [
+            "expirou",
+            "v"
+          ]
+        }
+      ],
+      "concepts": [
+        "classes",
+        "genéricos",
+        "campos privados",
+        "Map"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-atualizar-perfil",
+      "title": "Atualizar o perfil sem estragar nada",
+      "summary": "Partial, Omit e Readonly numa atualização imutável.",
+      "content_md": "### Desafio\nA tela de configurações envia só os campos que mudaram. Escreva `atualizarPerfil(perfil, mudancas)` que devolve um perfil novo, com `Readonly` na entrada e `Partial` nas mudanças.\n\n### Regras\n- O `id` nunca muda, mesmo se vier nas mudanças.\n- `preferencias` é mesclada: mudar só o tema mantém as notificações.\n- Campo `undefined` nas mudanças não apaga nada. Mas `false` e `\"\"` são valores de verdade.\n- O perfil original não pode mudar.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O coração bate tranquilo quando nada se perde.\",\n    \"success\": \"Perfil atualizado e nada se perdeu!\",\n    \"fail\": \"Um dado do perfil sumiu na atualização.\"\n  }\n}\n```",
+      "starter_code": "interface Preferencias {\n  tema: \"claro\" | \"escuro\";\n  notificacoes: boolean;\n}\n\ninterface Perfil {\n  id: number;\n  nome: string;\n  bio: string;\n  preferencias: Preferencias;\n}\n\ntype Mudancas = Partial<Omit<Perfil, \"id\" | \"preferencias\">> & {\n  preferencias?: Partial<Preferencias>;\n};\n\nfunction atualizarPerfil(perfil: Readonly<Perfil>, mudancas: Mudancas): Perfil {\n  return Object.assign(perfil, mudancas);\n}\n",
+      "solution_code": "interface Preferencias {\n  tema: \"claro\" | \"escuro\";\n  notificacoes: boolean;\n}\n\ninterface Perfil {\n  id: number;\n  nome: string;\n  bio: string;\n  preferencias: Preferencias;\n}\n\ntype Mudancas = Partial<Omit<Perfil, \"id\" | \"preferencias\">> & {\n  preferencias?: Partial<Preferencias>;\n};\n\nfunction semIndefinidos<T extends object>(obj: T): Partial<T> {\n  return Object.fromEntries(Object.entries(obj).filter(([, valor]) => valor !== undefined)) as Partial<T>;\n}\n\nfunction atualizarPerfil(perfil: Readonly<Perfil>, mudancas: Mudancas): Perfil {\n  const { preferencias, ...resto } = mudancas;\n  return {\n    ...perfil,\n    ...semIndefinidos(resto),\n    id: perfil.id,\n    preferencias: { ...perfil.preferencias, ...semIndefinidos(preferencias ?? {}) },\n  };\n}\n",
+      "language": "typescript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`Partial<T>` deixa todos os campos opcionais; `Omit<T, \"id\">` tira um campo; `Readonly<T>` impede atribuição. Juntos, eles descrevem a regra antes do código."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Espalhar (`{ ...a, ...b }`) copia só um nível. Para `preferencias`, espalhe de novo: `{ ...perfil.preferencias, ...mudancas.preferencias }`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Tire os `undefined` com `Object.entries(...).filter(([, v]) => v !== undefined)` e `Object.fromEntries`. Escreva `id: perfil.id` depois dos espalhamentos."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Troca o nome",
+          "expression": "atualizarPerfil({ id: 7, nome: \"Bia\", bio: \"Gosto de xadrez\", preferencias: { tema: \"claro\", notificacoes: true } }, { nome: \"Bia S.\" })",
+          "expected": {
+            "id": 7,
+            "nome": "Bia S.",
+            "bio": "Gosto de xadrez",
+            "preferencias": {
+              "tema": "claro",
+              "notificacoes": true
+            }
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Mescla as preferências",
+          "expression": "atualizarPerfil({ id: 7, nome: \"Bia\", bio: \"Gosto de xadrez\", preferencias: { tema: \"claro\", notificacoes: true } }, { preferencias: { tema: \"escuro\" } }).preferencias",
+          "expected": {
+            "tema": "escuro",
+            "notificacoes": true
+          }
+        },
+        {
+          "id": "t3",
+          "label": "undefined não apaga",
+          "expression": "atualizarPerfil({ id: 7, nome: \"Bia\", bio: \"Gosto de xadrez\", preferencias: { tema: \"claro\", notificacoes: true } }, { bio: undefined, nome: \"Beatriz\" })",
+          "expected": {
+            "id": 7,
+            "nome": "Beatriz",
+            "bio": "Gosto de xadrez",
+            "preferencias": {
+              "tema": "claro",
+              "notificacoes": true
+            }
+          }
+        },
+        {
+          "id": "t4",
+          "label": "false e texto vazio valem",
+          "expression": "(() => { const p = atualizarPerfil({ id: 7, nome: \"Bia\", bio: \"Gosto de xadrez\", preferencias: { tema: \"claro\", notificacoes: true } }, { bio: \"\", preferencias: { notificacoes: false } }); return [p.bio, p.preferencias.notificacoes]; })()",
+          "expected": [
+            "",
+            false
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "O id nunca muda",
+          "expression": "atualizarPerfil({ id: 7, nome: \"Bia\", bio: \"Gosto de xadrez\", preferencias: { tema: \"claro\", notificacoes: true } }, { id: 99, nome: \"X\" }).id",
+          "expected": 7
+        },
+        {
+          "id": "t6",
+          "label": "Não altera o original",
+          "expression": "(() => { const p = { id: 7, nome: \"Bia\", bio: \"Gosto de xadrez\", preferencias: { tema: \"claro\", notificacoes: true } }; atualizarPerfil(p, { nome: \"Y\", preferencias: { notificacoes: false } }); return [p.nome, p.preferencias.notificacoes]; })()",
+          "expected": [
+            "Bia",
+            true
+          ]
+        }
+      ],
+      "concepts": [
+        "Partial",
+        "Omit",
+        "Readonly",
+        "imutabilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-csv-tipado",
+      "title": "A planilha dos sensores das salas",
+      "summary": "Transforme texto CSV em objetos tipados e relate os erros.",
+      "content_md": "### Desafio\nOs sensores de temperatura das salas exportam um CSV. Escreva `lerCsv(texto)` que devolve as leituras válidas como objetos `Leitura` e uma lista de erros com o número da linha.\n\n### Regras\n- A primeira linha é o cabeçalho `sala,temperatura,ocupada` e não vira leitura. As linhas podem terminar em `\\r\\n` (Windows).\n- Ignore espaços em volta de cada valor e linhas em branco.\n- Erros, nesta ordem de conferência: `\"linha 3: esperava 3 colunas\"`, `\"linha 3: temperatura inválida\"` (vazia ou não numérica), `\"linha 3: ocupada deve ser sim ou não\"`.\n- A contagem de linhas inclui o cabeçalho e as linhas em branco.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O termômetro mostra só as leituras que fazem sentido.\",\n    \"success\": \"Planilha lida, com cada erro apontado!\",\n    \"fail\": \"Uma leitura errada entrou no painel.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma linha do CSV (depois do cabeçalho).\",\n    \"expression\": \"JSON.stringify(lerCsv(\\\"sala,temperatura,ocupada\\\\n\\\" + {{linha}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"linha\",\n        \"label\": \"Linha\",\n        \"default\": \"Lab 1, 22.5, sim\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "interface Leitura {\n  sala: string;\n  temperatura: number;\n  ocupada: boolean;\n}\n\nfunction lerCsv(texto: string): { leituras: Leitura[]; erros: string[] } {\n  return { leituras: [], erros: [] };\n}\n",
+      "solution_code": "interface Leitura {\n  sala: string;\n  temperatura: number;\n  ocupada: boolean;\n}\n\nfunction lerCsv(texto: string): { leituras: Leitura[]; erros: string[] } {\n  const leituras: Leitura[] = [];\n  const erros: string[] = [];\n  const [, ...linhas] = texto.split(/\\r?\\n/);\n  linhas.forEach((linha, indice) => {\n    const numero = indice + 2;\n    if (linha.trim() === \"\") return;\n    const partes = linha.split(\",\").map((parte) => parte.trim());\n    if (partes.length !== 3) {\n      erros.push(`linha ${numero}: esperava 3 colunas`);\n      return;\n    }\n    const [sala, textoTemperatura, ocupada] = partes;\n    const temperatura = Number(textoTemperatura);\n    if (textoTemperatura === \"\" || !Number.isFinite(temperatura)) {\n      erros.push(`linha ${numero}: temperatura inválida`);\n      return;\n    }\n    if (ocupada !== \"sim\" && ocupada !== \"não\") {\n      erros.push(`linha ${numero}: ocupada deve ser sim ou não`);\n      return;\n    }\n    leituras.push({ sala, temperatura, ocupada: ocupada === \"sim\" });\n  });\n  return { leituras, erros };\n}\n",
+      "language": "typescript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Quebre o texto em linhas com `split(/\\r?\\n/)`: a expressão aceita quebra com ou sem `\\r`. O primeiro item é o cabeçalho."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`Number(\"\")` dá `0`, e não erro. Confira o texto vazio antes, e use `Number.isFinite` para recusar `NaN`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O número da linha é o índice + 2 (uma linha de cabeçalho e o índice começa em 0). A cada erro, `push` na lista e `return` para pular a linha."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas leituras",
+          "expression": "lerCsv(\"sala,temperatura,ocupada\\nLab 1, 22.5, sim\\nBiblioteca,19,não\")",
+          "expected": {
+            "leituras": [
+              {
+                "sala": "Lab 1",
+                "temperatura": 22.5,
+                "ocupada": true
+              },
+              {
+                "sala": "Biblioteca",
+                "temperatura": 19,
+                "ocupada": false
+              }
+            ],
+            "erros": []
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Temperatura inválida ou vazia",
+          "expression": "lerCsv(\"sala,temperatura,ocupada\\nLab 1,quente,sim\\nLab 3,,sim\\nLab 2,21,não\")",
+          "expected": {
+            "leituras": [
+              {
+                "sala": "Lab 2",
+                "temperatura": 21,
+                "ocupada": false
+              }
+            ],
+            "erros": [
+              "linha 2: temperatura inválida",
+              "linha 3: temperatura inválida"
+            ]
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Colunas faltando",
+          "expression": "lerCsv(\"sala,temperatura,ocupada\\nLab 1,22\").erros",
+          "expected": [
+            "linha 2: esperava 3 colunas"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Ocupada com outro valor",
+          "expression": "lerCsv(\"sala,temperatura,ocupada\\nLab 1,22,talvez\").erros",
+          "expected": [
+            "linha 2: ocupada deve ser sim ou não"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Linha em branco e quebra do Windows",
+          "expression": "lerCsv(\"sala,temperatura,ocupada\\r\\nLab 1,20,sim\\r\\n\\r\\nLab 2,x,não\")",
+          "expected": {
+            "leituras": [
+              {
+                "sala": "Lab 1",
+                "temperatura": 20,
+                "ocupada": true
+              }
+            ],
+            "erros": [
+              "linha 4: temperatura inválida"
+            ]
+          }
+        },
+        {
+          "id": "t6",
+          "label": "Só o cabeçalho",
+          "expression": "lerCsv(\"sala,temperatura,ocupada\")",
+          "expected": {
+            "leituras": [],
+            "erros": []
+          }
+        }
+      ],
+      "concepts": [
+        "parsing de strings",
+        "interfaces",
+        "validação de dados"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-emissor-de-eventos",
+      "title": "O placar ao vivo",
+      "summary": "Crie um emissor de eventos tipado com on, emit e cancelamento.",
+      "content_md": "### Desafio\nO placar do interclasse avisa várias partes da tela quando sai gol ou falta. Escreva `criarEmissor()`, que devolve `on(evento, ouvinte)` e `emit(evento, dados)`. O `on` devolve uma função que cancela a inscrição.\n\n### Regras\n- Vários ouvintes no mesmo evento são chamados na ordem em que se inscreveram.\n- `emit` devolve quantos ouvintes foram chamados.\n- Eventos diferentes não se misturam.\n- Um ouvinte pode cancelar a própria inscrição durante o `emit` sem pular os outros.\n\n### Exemplo de uso\n```ts\nconst placar = criarEmissor<{ gol: { time: string }; falta: { jogador: string } }>();\nconst parar = placar.on(\"gol\", (d) => console.log(d.time));\nplacar.emit(\"gol\", { time: \"8A\" }); // 1\nparar();\n```\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Cada aviso atravessa a ponte até quem está ouvindo.\",\n    \"success\": \"Placar ao vivo funcionando!\",\n    \"fail\": \"Um aviso não chegou (ou chegou para quem não pediu).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Quantas partes da tela ouvem o gol?\",\n    \"expression\": \"(() => { const placar = criarEmissor(); for (let i = 0; i < {{telas}}; i += 1) placar.on(\\\"gol\\\", () => {}); return placar.emit(\\\"gol\\\", { time: \\\"8A\\\" }); })()\",\n    \"output\": \"number\",\n    \"max\": 4,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"telas\",\n        \"label\": \"Ouvintes\",\n        \"min\": 0,\n        \"max\": 4,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "type Ouvinte<P> = (dados: P) => void;\n\nfunction criarEmissor<Eventos extends Record<string, unknown>>() {\n  return {\n    on<K extends keyof Eventos>(evento: K, ouvinte: Ouvinte<Eventos[K]>): () => void {\n      return () => {};\n    },\n    emit<K extends keyof Eventos>(evento: K, dados: Eventos[K]): number {\n      return 0;\n    },\n  };\n}\n",
+      "solution_code": "type Ouvinte<P> = (dados: P) => void;\n\nfunction criarEmissor<Eventos extends Record<string, unknown>>() {\n  const ouvintes: { [K in keyof Eventos]?: Ouvinte<Eventos[K]>[] } = {};\n\n  return {\n    on<K extends keyof Eventos>(evento: K, ouvinte: Ouvinte<Eventos[K]>): () => void {\n      if (!ouvintes[evento]) ouvintes[evento] = [];\n      ouvintes[evento]!.push(ouvinte);\n      return () => {\n        ouvintes[evento] = (ouvintes[evento] ?? []).filter((o) => o !== ouvinte);\n      };\n    },\n    emit<K extends keyof Eventos>(evento: K, dados: Eventos[K]): number {\n      const lista = [...(ouvintes[evento] ?? [])];\n      lista.forEach((ouvinte) => ouvinte(dados));\n      return lista.length;\n    },\n  };\n}\n",
+      "language": "typescript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 18,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Guarde um objeto em que cada evento aponta para uma lista de funções. `{ [K in keyof Eventos]?: ... }` é um tipo mapeado: uma propriedade para cada evento."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para cancelar, devolva uma função que troca a lista do evento por ela mesma sem aquele ouvinte (`filter`)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No `emit`, copie a lista antes de percorrer (`[...lista]`): se um ouvinte se cancelar no meio, a cópia não muda e ninguém é pulado."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Ouvinte recebe os dados",
+          "expression": "(() => { const e = criarEmissor(); let r = null; e.on(\"gol\", (d) => { r = d; }); e.emit(\"gol\", { time: \"8A\", minuto: 12 }); return r; })()",
+          "expected": {
+            "time": "8A",
+            "minuto": 12
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Vários ouvintes, na ordem",
+          "expression": "(() => { const e = criarEmissor(); const log = []; e.on(\"gol\", (d) => log.push(\"placar:\" + d)); e.on(\"gol\", (d) => log.push(\"narrador:\" + d)); e.emit(\"gol\", 1); return log; })()",
+          "expected": [
+            "placar:1",
+            "narrador:1"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "emit conta os ouvintes",
+          "expression": "(() => { const e = criarEmissor(); const antes = e.emit(\"falta\", {}); e.on(\"falta\", () => {}); e.on(\"falta\", () => {}); return [antes, e.emit(\"falta\", {})]; })()",
+          "expected": [
+            0,
+            2
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Cancelar a inscrição",
+          "expression": "(() => { const e = criarEmissor(); let n = 0; const parar = e.on(\"gol\", () => { n += 1; }); e.emit(\"gol\", 1); parar(); return [e.emit(\"gol\", 2), n]; })()",
+          "expected": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Eventos não se misturam",
+          "expression": "(() => { const e = criarEmissor(); let gols = 0; e.on(\"gol\", () => { gols += 1; }); e.emit(\"falta\", {}); return gols; })()",
+          "expected": 0
+        },
+        {
+          "id": "t6",
+          "label": "Cancelar durante o emit não pula ninguém",
+          "expression": "(() => { const e = criarEmissor(); const log = []; const pararA = e.on(\"gol\", () => { log.push(\"a\"); pararA(); }); e.on(\"gol\", () => log.push(\"b\")); e.emit(\"gol\", 1); e.emit(\"gol\", 2); return log; })()",
+          "expected": [
+            "a",
+            "b",
+            "b"
+          ]
+        }
+      ],
+      "concepts": [
+        "genéricos",
+        "tipos mapeados",
+        "closures",
+        "eventos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-capsula-reserva-quadra",
+      "title": "Projeto: a reserva da quadra",
+      "summary": "Regras de negócio com tipos de erro, intervalos e imutabilidade.",
+      "content_md": "### Desafio\nA quadra da escola é disputada. Escreva `reservar(agenda, pedido)`, que devolve `{ ok: true, valor: novaAgenda }` ou `{ ok: false, erro }`, com o erro sendo um dos códigos da união `ErroReserva`.\n\n### Regras\n- Reserva: `{ turma, dia: \"2026-12-10\", inicio, horas }`, com `inicio` em hora cheia.\n- Confira nesta ordem: `duracao-invalida` (horas precisa ser 1 ou 2), `fora-do-horario` (abre às 8h, fecha às 22h), `conflito` (choca com outra reserva no mesmo dia), `limite-da-turma` (cada turma reserva no máximo 2 vezes por dia).\n- Uma reserva pode começar na hora em que outra termina.\n- A agenda nova sai ordenada por dia e início. A agenda recebida não muda.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O sinal libera a quadra só para reservas válidas.\",\n    \"success\": \"Quadra organizada, sem briga por horário!\",\n    \"fail\": \"Duas turmas apareceram na quadra ao mesmo tempo.\"\n  },\n  \"playground\": {\n    \"prompt\": \"8A está das 10h às 12h e 9B das 14h às 15h. Tente reservar para o 7C.\",\n    \"expression\": \"(() => { const r = reservar([{ turma: \\\"8A\\\", dia: \\\"2026-12-10\\\", inicio: 10, horas: 2 }, { turma: \\\"9B\\\", dia: \\\"2026-12-10\\\", inicio: 14, horas: 1 }], { turma: \\\"7C\\\", dia: \\\"2026-12-10\\\", inicio: {{inicio}}, horas: {{horas}} }); return r.ok ? \\\"reservado\\\" : r.erro; })()\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"reservado\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"inicio\",\n        \"label\": \"Início (h)\",\n        \"min\": 6,\n        \"max\": 23,\n        \"step\": 1,\n        \"default\": 12\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"horas\",\n        \"label\": \"Horas\",\n        \"min\": 0,\n        \"max\": 3,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "interface Reserva {\n  turma: string;\n  dia: string;\n  inicio: number;\n  horas: number;\n}\n\ntype ErroReserva = \"duracao-invalida\" | \"fora-do-horario\" | \"conflito\" | \"limite-da-turma\";\ntype Resultado<T> = { ok: true; valor: T } | { ok: false; erro: ErroReserva };\n\nfunction reservar(agenda: readonly Reserva[], pedido: Reserva): Resultado<Reserva[]> {\n  return { ok: true, valor: [...agenda, pedido] };\n}\n",
+      "solution_code": "interface Reserva {\n  turma: string;\n  dia: string;\n  inicio: number;\n  horas: number;\n}\n\ntype ErroReserva = \"duracao-invalida\" | \"fora-do-horario\" | \"conflito\" | \"limite-da-turma\";\ntype Resultado<T> = { ok: true; valor: T } | { ok: false; erro: ErroReserva };\n\nconst ABRE = 8;\nconst FECHA = 22;\n\nfunction falha(erro: ErroReserva): Resultado<never> {\n  return { ok: false, erro };\n}\n\nfunction reservar(agenda: readonly Reserva[], pedido: Reserva): Resultado<Reserva[]> {\n  const { turma, dia, inicio, horas } = pedido;\n  if (!Number.isInteger(horas) || horas < 1 || horas > 2) return falha(\"duracao-invalida\");\n  if (!Number.isInteger(inicio) || inicio < ABRE || inicio + horas > FECHA) return falha(\"fora-do-horario\");\n  const doDia = agenda.filter((r) => r.dia === dia);\n  const conflito = doDia.some((r) => inicio < r.inicio + r.horas && r.inicio < inicio + horas);\n  if (conflito) return falha(\"conflito\");\n  if (doDia.filter((r) => r.turma === turma).length >= 2) return falha(\"limite-da-turma\");\n  const valor = [...agenda, { ...pedido }].sort((a, b) => a.dia.localeCompare(b.dia) || a.inicio - b.inicio);\n  return { ok: true, valor };\n}\n",
+      "language": "typescript",
+      "difficulty": "advanced",
+      "estimated_minutes": 20,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma união de textos (`\"conflito\" | ...`) funciona como uma lista fechada de erros: o TypeScript não deixa devolver um código que não existe."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Siga a ordem das regras: cada `if` que falha devolve o erro na hora. Conflito é sobreposição de intervalos: `inicioA < fimB && inicioB < fimA`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Filtre só as reservas do mesmo dia antes de procurar conflito e contar a turma. No fim, `[...agenda, { ...pedido }].sort(...)` por dia e início."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Reserva livre entra em ordem",
+          "expression": "(() => { const r = reservar([{ turma: \"8A\", dia: \"2026-12-10\", inicio: 10, horas: 2 }, { turma: \"9B\", dia: \"2026-12-10\", inicio: 14, horas: 1 }], { turma: \"7C\", dia: \"2026-12-10\", inicio: 12, horas: 2 }); return r.ok ? r.valor.map((x) => x.turma + \"@\" + x.inicio) : r.erro; })()",
+          "expected": [
+            "8A@10",
+            "7C@12",
+            "9B@14"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Conflito de horário",
+          "expression": "reservar([{ turma: \"8A\", dia: \"2026-12-10\", inicio: 10, horas: 2 }, { turma: \"9B\", dia: \"2026-12-10\", inicio: 14, horas: 1 }], { turma: \"7C\", dia: \"2026-12-10\", inicio: 11, horas: 1 }).erro",
+          "expected": "conflito"
+        },
+        {
+          "id": "t3",
+          "label": "Horário de funcionamento",
+          "expression": "[reservar([], { turma: \"7C\", dia: \"2026-12-10\", inicio: 21, horas: 2 }).erro, reservar([], { turma: \"7C\", dia: \"2026-12-10\", inicio: 7, horas: 1 }).erro, reservar([], { turma: \"7C\", dia: \"2026-12-10\", inicio: 21, horas: 1 }).ok]",
+          "expected": [
+            "fora-do-horario",
+            "fora-do-horario",
+            true
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Duração conferida primeiro",
+          "expression": "[3, 0, 1.5].map((h) => reservar([], { turma: \"7C\", dia: \"2026-12-10\", inicio: 7, horas: h }).erro)",
+          "expected": [
+            "duracao-invalida",
+            "duracao-invalida",
+            "duracao-invalida"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Limite de duas por dia",
+          "expression": "(() => { const a = [{ turma: \"8A\", dia: \"2026-12-10\", inicio: 8, horas: 1 }, { turma: \"8A\", dia: \"2026-12-10\", inicio: 9, horas: 1 }]; return [reservar(a, { turma: \"8A\", dia: \"2026-12-10\", inicio: 15, horas: 1 }).erro, reservar(a, { turma: \"8A\", dia: \"2026-12-11\", inicio: 15, horas: 1 }).ok]; })()",
+          "expected": [
+            "limite-da-turma",
+            true
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Outro dia não conflita e a agenda original fica igual",
+          "expression": "(() => { const a = [{ turma: \"8A\", dia: \"2026-12-10\", inicio: 10, horas: 2 }, { turma: \"9B\", dia: \"2026-12-10\", inicio: 14, horas: 1 }]; const r = reservar(a, { turma: \"7C\", dia: \"2026-12-11\", inicio: 10, horas: 2 }); return [r.ok ? r.valor.map((x) => x.turma) : r.erro, a.length]; })()",
+          "expected": [
+            [
+              "8A",
+              "9B",
+              "7C"
+            ],
+            2
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "uniões de literais",
+        "intervalos",
+        "imutabilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "tsi-capsula-validador",
+      "title": "Projeto: o validador de formulários",
+      "summary": "Funções que criam funções, tipos mapeados e um esquema reutilizável.",
+      "content_md": "### Desafio\nCada formulário da escola repete as mesmas validações. Monte um mini validador: as fábricas `obrigatorio()`, `texto(minimo)` e `numeroEntre(min, max)`, que devolvem funções `Validador`, e `validar(dados, esquema)`, que aplica o esquema e junta os erros.\n\n### Regras\n- Um `Validador` recebe um valor e devolve a mensagem de erro ou `null`.\n- `obrigatorio()`: `\"obrigatório\"` para `undefined`, `null` ou texto em branco.\n- `texto(n)`: `\"precisa ser texto\"` ou `\"mínimo de n caracteres\"` (sem contar espaços nas pontas). `numeroEntre(a, b)`: `\"precisa ser número\"` (inclusive `NaN`) ou `\"entre a e b\"`.\n- `texto` e `numeroEntre` deixam passar `undefined` e `null`: assim um campo sem `obrigatorio()` é opcional.\n- `validar` guarda só o **primeiro** erro de cada campo e devolve `{ ok, erros }`. Campos fora do esquema são ignorados.\n\n### Exemplo de uso\n```ts\nconst esquema = { nome: [obrigatorio(), texto(2)], idade: [obrigatorio(), numeroEntre(0, 130)] };\nvalidar({ nome: \" \", idade: 200 }, esquema);\n// { ok: false, erros: { nome: \"obrigatório\", idade: \"entre 0 e 130\" } }\n```\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"Cada regra certa é uma camada do bolo.\",\n    \"success\": \"Validador pronto para qualquer formulário!\",\n    \"fail\": \"Um formulário errado passou pelo validador.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Preencha o formulário de inscrição.\",\n    \"expression\": \"(() => { const r = validar({ nome: {{nome}}, idade: {{idade}} }, { nome: [obrigatorio(), texto(2)], idade: [obrigatorio(), numeroEntre(0, 130)], apelido: [texto(3)] }); return r.ok ? \\\"tudo certo\\\" : Object.entries(r.erros).map(([c, e]) => c + \\\": \\\" + e).join(\\\"; \\\"); })()\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"tudo certo\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nome\",\n        \"label\": \"Nome\",\n        \"default\": \"B\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"idade\",\n        \"label\": \"Idade\",\n        \"min\": -5,\n        \"max\": 150,\n        \"step\": 5,\n        \"default\": 15\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "type Validador = (valor: unknown) => string | null;\n\nconst obrigatorio = (): Validador => (valor) => null;\nconst texto = (minimo: number): Validador => (valor) => null;\nconst numeroEntre = (min: number, max: number): Validador => (valor) => null;\n\nfunction validar(dados: Record<string, unknown>, esquema: Record<string, Validador[]>) {\n  return { ok: true, erros: {} as Record<string, string> };\n}\n",
+      "solution_code": "type Validador = (valor: unknown) => string | null;\n\nconst vazio = (valor: unknown): boolean => valor === undefined || valor === null;\n\nconst obrigatorio = (): Validador => (valor) =>\n  vazio(valor) || (typeof valor === \"string\" && valor.trim() === \"\") ? \"obrigatório\" : null;\n\nconst texto = (minimo: number): Validador => (valor) => {\n  if (vazio(valor)) return null;\n  if (typeof valor !== \"string\") return \"precisa ser texto\";\n  return valor.trim().length < minimo ? `mínimo de ${minimo} caracteres` : null;\n};\n\nconst numeroEntre = (min: number, max: number): Validador => (valor) => {\n  if (vazio(valor)) return null;\n  if (typeof valor !== \"number\" || Number.isNaN(valor)) return \"precisa ser número\";\n  return valor < min || valor > max ? `entre ${min} e ${max}` : null;\n};\n\ntype Esquema<T> = { [K in keyof T]: Validador[] };\n\nfunction validar<T>(dados: Record<string, unknown>, esquema: Esquema<T>) {\n  const erros: Partial<Record<keyof T, string>> = {};\n  for (const campo of Object.keys(esquema) as (keyof T & string)[]) {\n    for (const regra of esquema[campo]) {\n      const erro = regra(dados[campo]);\n      if (erro) {\n        erros[campo] = erro;\n        break;\n      }\n    }\n  }\n  return { ok: Object.keys(erros).length === 0, erros };\n}\n",
+      "language": "typescript",
+      "difficulty": "advanced",
+      "estimated_minutes": 22,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma fábrica é uma função que devolve outra função. `texto(2)` não valida nada: ela cria um validador que lembra o `2` (closure)."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Os validadores de formato começam com `if (valor === undefined || valor === null) return null;`. É isso que torna um campo opcional quando falta `obrigatorio()`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Em `validar`, percorra os campos do esquema e, para cada um, as regras em ordem. No primeiro erro, guarde a mensagem e dê `break`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dados válidos",
+          "expression": "validar({ nome: \"Bia\", idade: 15 }, { nome: [obrigatorio(), texto(2)], idade: [obrigatorio(), numeroEntre(0, 130)], apelido: [texto(3)] })",
+          "expected": {
+            "ok": true,
+            "erros": {}
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Primeiro erro de cada campo",
+          "expression": "validar({ nome: \" \", idade: 200 }, { nome: [obrigatorio(), texto(2)], idade: [obrigatorio(), numeroEntre(0, 130)], apelido: [texto(3)] })",
+          "expected": {
+            "ok": false,
+            "erros": {
+              "nome": "obrigatório",
+              "idade": "entre 0 e 130"
+            }
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Tipo errado",
+          "expression": "validar({ nome: 42, idade: \"15\" }, { nome: [obrigatorio(), texto(2)], idade: [obrigatorio(), numeroEntre(0, 130)], apelido: [texto(3)] }).erros",
+          "expected": {
+            "nome": "precisa ser texto",
+            "idade": "precisa ser número"
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Campo opcional",
+          "expression": "[validar({ nome: \"Bia\", idade: 1 }, { nome: [obrigatorio(), texto(2)], idade: [obrigatorio(), numeroEntre(0, 130)], apelido: [texto(3)] }).ok, validar({ nome: \"Bia\", idade: 1, apelido: \"B\" }, { nome: [obrigatorio(), texto(2)], idade: [obrigatorio(), numeroEntre(0, 130)], apelido: [texto(3)] }).erros]",
+          "expected": [
+            true,
+            {
+              "apelido": "mínimo de 3 caracteres"
+            }
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Validadores sozinhos",
+          "expression": "[obrigatorio()(\"\"), texto(2)(\" A \"), numeroEntre(1, 5)(3), numeroEntre(1, 5)(NaN), texto(2)(undefined)]",
+          "expected": [
+            "obrigatório",
+            "mínimo de 2 caracteres",
+            null,
+            "precisa ser número",
+            null
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Campos fora do esquema são ignorados",
+          "expression": "validar({ nome: \"Bia\", idade: 15, senha: 123 }, { nome: [obrigatorio(), texto(2)], idade: [obrigatorio(), numeroEntre(0, 130)], apelido: [texto(3)] }).ok",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "closures",
+        "tipos mapeados",
+        "validação de dados"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

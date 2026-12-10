@@ -1,0 +1,746 @@
+{
+  "slug": "python-textos",
+  "title": "Python: textos e mensagens",
+  "description": "Fatiar, limpar e montar textos em Python: crachás, recibos, telefones, iniciais, censura de palavras, palíndromos e a cifra de César. Fecha com os convites da feira, que juntam tudo.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "python",
+  "estimated_minutes": 112,
+  "order_index": 7,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "pyx-fatiar-rastreio",
+      "title": "O código de rastreio",
+      "summary": "Fatie um texto com índices positivos e negativos.",
+      "content_md": "### Desafio\nTodo código de rastreio dos Correios tem 13 caracteres: 2 letras do serviço, 9 números e 2 letras do país, como `\"LB123456789BR\"`. Complete `partes_rastreio(codigo)` para devolver `[servico, numero, pais]`.\n\n### Regras\n- O código pode chegar com espaços nas pontas e em minúsculas: devolva as letras em maiúsculas.\n- O número continua sendo texto: os zeros da frente não podem sumir.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada pacote passa pela esteira e é separado pelo código.\",\n    \"success\": \"Pacote rastreado do começo ao fim!\",\n    \"fail\": \"O pacote foi para a esteira errada.\"\n  },\n  \"blocks\": {\n    \"template\": \"def partes_rastreio(codigo):\\n    codigo = codigo.strip().{{0}}()\\n    servico = codigo[{{1}}]\\n    numero = codigo[2:{{2}}]\\n    pais = codigo[{{3}}]\\n    return [servico, numero, pais]\\n\",\n    \"chips\": [\n      \"upper\",\n      \":2\",\n      \"-2\",\n      \"-2:\",\n      \"lower\",\n      \"2:\",\n      \"-1\",\n      \"1:3\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Digite um código de rastreio e veja as partes.\",\n    \"expression\": \"\\\" | \\\".join(partes_rastreio({{codigo}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"codigo\",\n        \"label\": \"Código\",\n        \"default\": \"qb112233445br\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def partes_rastreio(codigo):\n    codigo = codigo.strip().___()\n    servico = codigo[___]\n    numero = codigo[2:___]\n    pais = codigo[___]\n    return [servico, numero, pais]\n",
+      "solution_code": "def partes_rastreio(codigo):\n    codigo = codigo.strip().upper()\n    servico = codigo[:2]\n    numero = codigo[2:-2]\n    pais = codigo[-2:]\n    return [servico, numero, pais]\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`texto[inicio:fim]` pega do índice `inicio` até antes de `fim`. Deixar um lado vazio significa \"desde o começo\" ou \"até o fim\"."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Índices negativos contam do fim: `-2` é o penúltimo caractere. Então `codigo[-2:]` são os dois últimos."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Serviço: `codigo[:2]`. Número: `codigo[2:-2]`. País: `codigo[-2:]`. E `upper()` deixa tudo em maiúsculas."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Código comum",
+          "expression": "partes_rastreio(\"LB123456789BR\")",
+          "expected": [
+            "LB",
+            "123456789",
+            "BR"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Espaços e minúsculas",
+          "expression": "partes_rastreio(\"  rx987654321cn \")",
+          "expected": [
+            "RX",
+            "987654321",
+            "CN"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Zeros da frente continuam",
+          "expression": "partes_rastreio(\"SS000000001US\")[1]",
+          "expected": "000000001"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "fatiamento",
+        "métodos de string"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyx-cracha-evento",
+      "title": "Crachás do evento",
+      "summary": "split, join, upper e capitalize para arrumar nomes digitados de qualquer jeito.",
+      "content_md": "### Desafio\nAs inscrições da feira chegaram digitadas de qualquer jeito: `\"  bia   souza \"`, `\"MONITORA de robótica\"`. Complete `cracha(nome, funcao)` para imprimir `\"BIA SOUZA | Monitora de robótica\"`.\n\n### Regras\n- Nome: todo em maiúsculas, com um espaço só entre as palavras.\n- Função: só a primeira letra maiúscula, o resto em minúsculas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"Cada crachá certo é uma nota na abertura do evento.\",\n    \"success\": \"Crachás impressos sem nenhum erro!\",\n    \"fail\": \"Um crachá saiu torto.\"\n  },\n  \"blocks\": {\n    \"template\": \"def cracha(nome, funcao):\\n    nome = \\\" \\\".join(nome.{{0}}())\\n    return f\\\"{nome.{{1}}()} | {funcao.strip().{{2}}()}\\\"\\n\",\n    \"chips\": [\n      \"split\",\n      \"upper\",\n      \"capitalize\",\n      \"title\",\n      \"lower\",\n      \"strip\",\n      \"swapcase\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Digite o nome e a função do jeito que vier.\",\n    \"expression\": \"cracha({{nome}}, {{funcao}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nome\",\n        \"label\": \"Nome\",\n        \"default\": \"  caio   lima \"\n      },\n      {\n        \"type\": \"text\",\n        \"id\": \"funcao\",\n        \"label\": \"Função\",\n        \"default\": \"JURADO da feira\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def cracha(nome, funcao):\n    nome = \" \".join(nome.___())\n    return f\"{nome.___()} | {funcao.strip().___()}\"\n",
+      "solution_code": "def cracha(nome, funcao):\n    nome = \" \".join(nome.split())\n    return f\"{nome.upper()} | {funcao.strip().capitalize()}\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`split()` sem argumento separa por qualquer quantidade de espaços e ignora os das pontas. `\" \".join(lista)` junta de volta com um espaço só."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Compare `\"jurado da feira\".title()` (`\"Jurado Da Feira\"`) com `\"jurado da feira\".capitalize()` (`\"Jurado da feira\"`)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Nome: `split`, depois `upper`. Função: `capitalize`, que também põe o resto em minúsculas."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Nome e função simples",
+          "expression": "cracha(\"bia souza\", \"monitora\")",
+          "expected": "BIA SOUZA | Monitora"
+        },
+        {
+          "id": "t2",
+          "label": "Espaços sobrando",
+          "expression": "cracha(\"  caio   lima \", \"COORDENADOR de robótica\")",
+          "expected": "CAIO LIMA | Coordenador de robótica"
+        },
+        {
+          "id": "t3",
+          "label": "Só a primeira letra da função",
+          "expression": "cracha(\"duda\", \"jurada da feira\")",
+          "expected": "DUDA | Jurada da feira"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "métodos de string",
+        "f-strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyx-recibo-lanchonete",
+      "title": "O recibo da lanchonete",
+      "summary": "Monte linhas de texto com f-string e formate dinheiro com duas casas.",
+      "content_md": "### Desafio\nA lanchonete da escola quer um recibo com uma linha por item e o total no fim. Coloque as linhas em ordem para que `recibo(itens)` funcione. Cada item é `[nome, quantidade, preço]`.\n\n### Regras\n- Formato de cada linha: `\"2x Pastel: R$ 15,00\"`. A última linha é `\"Total: R$ 21,00\"`.\n- Dinheiro sempre com duas casas e vírgula.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa imprime linha por linha.\",\n    \"success\": \"Recibo impresso e conferido!\",\n    \"fail\": \"A conta do recibo não fechou.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"def reais(valor):\",\n      \"    return f\\\"R$ {valor:.2f}\\\".replace(\\\".\\\", \\\",\\\")\",\n      \"def recibo(itens):\",\n      \"    linhas = []\",\n      \"    total = 0\",\n      \"    for nome, qtd, preco in itens:\",\n      \"        subtotal = qtd * preco\",\n      \"        total += subtotal\",\n      \"        linhas.append(f\\\"{qtd}x {nome}: {reais(subtotal)}\\\")\",\n      \"    linhas.append(f\\\"Total: {reais(total)}\\\")\",\n      \"    return linhas\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude a quantidade de pastéis. O suco custa R$ 5,00.\",\n    \"expression\": \"\\\" | \\\".join(recibo([[\\\"Pastel\\\", {{qtd}}, 7.5], [\\\"Suco\\\", 1, 5]]))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"qtd\",\n        \"label\": \"Pastéis\",\n        \"min\": 0,\n        \"max\": 10,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def recibo(itens):\n        total += subtotal\n        subtotal = qtd * preco\n    return linhas\n        linhas.append(f\"{qtd}x {nome}: {reais(subtotal)}\")\n    total = 0\n    linhas.append(f\"Total: {reais(total)}\")\ndef reais(valor):\n    for nome, qtd, preco in itens:\n    linhas = []\n    return f\"R$ {valor:.2f}\".replace(\".\", \",\")\n",
+      "solution_code": "def reais(valor):\n    return f\"R$ {valor:.2f}\".replace(\".\", \",\")\ndef recibo(itens):\n    linhas = []\n    total = 0\n    for nome, qtd, preco in itens:\n        subtotal = qtd * preco\n        total += subtotal\n        linhas.append(f\"{qtd}x {nome}: {reais(subtotal)}\")\n    linhas.append(f\"Total: {reais(total)}\")\n    return linhas\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 8,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`f\"{valor:.2f}\"` mostra o número com exatamente duas casas decimais. Depois, `replace(\".\", \",\")` troca o ponto pela vírgula."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A função `reais` precisa existir antes de `recibo` ser chamada. Dentro de `recibo`, a lista e o total começam antes do `for`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No `for`: calcule o subtotal, some no total e adicione a linha. O total entra na lista só depois do laço, sem recuo."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois itens",
+          "expression": "recibo([[\"Pastel\", 2, 7.5], [\"Caldo de cana\", 1, 6]])",
+          "expected": [
+            "2x Pastel: R$ 15,00",
+            "1x Caldo de cana: R$ 6,00",
+            "Total: R$ 21,00"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Centavos",
+          "expression": "recibo([[\"Coxinha\", 3, 4.5]])",
+          "expected": [
+            "3x Coxinha: R$ 13,50",
+            "Total: R$ 13,50"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem itens",
+          "expression": "recibo([])",
+          "expected": [
+            "Total: R$ 0,00"
+          ]
+        }
+      ],
+      "concepts": [
+        "f-strings",
+        "laços",
+        "listas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyx-contar-letras",
+      "title": "Vogais e consoantes",
+      "summary": "Percorra um texto letra por letra e classifique cada uma.",
+      "content_md": "### Desafio\nO jogo de palavras da turma precisa contar vogais e consoantes de uma frase. Escreva `contar_letras(frase)`, que devolve `[vogais, consoantes]`.\n\n### Regras\n- Vogais com acento também contam: `á`, `â`, `ã`, `é`, `ê`, `í`, `ó`, `ô`, `õ`, `ú` (e `à`).\n- Maiúsculas contam igual às minúsculas.\n- Espaços, números e pontuação não são vogais nem consoantes. O `ç` é consoante.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"Cada letra é um peixinho: vogais de um lado, consoantes do outro.\",\n    \"success\": \"Aquário organizado, letra por letra!\",\n    \"fail\": \"Um peixinho foi parar no lado errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma frase.\",\n    \"expression\": \"\\\"vogais: %d, consoantes: %d\\\" % tuple(contar_letras({{frase}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"frase\",\n        \"label\": \"Frase\",\n        \"default\": \"Pé-de-moleque\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def contar_letras(frase):\n    return [0, 0]\n",
+      "solution_code": "VOGAIS = \"aeiouáàâãéêíóôõú\"\n\ndef contar_letras(frase):\n    vogais = 0\n    consoantes = 0\n    for letra in frase.lower():\n        if letra in VOGAIS:\n            vogais += 1\n        elif letra.isalpha():\n            consoantes += 1\n    return [vogais, consoantes]\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um `for letra in frase` passa por cada caractere. Com `frase.lower()`, você só precisa pensar nas minúsculas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`letra in \"aeiou...\"` diz se a letra está no texto das vogais. `letra.isalpha()` diz se é uma letra, com ou sem acento."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Teste primeiro se é vogal; senão, se `isalpha()` for verdadeiro, é consoante. Todo o resto você ignora."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Frase simples",
+          "expression": "contar_letras(\"Bom dia\")",
+          "expected": [
+            3,
+            3
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Acentos e cedilha",
+          "expression": "contar_letras(\"Ação!\")",
+          "expected": [
+            3,
+            1
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Maiúsculas e números",
+          "expression": "contar_letras(\"ÔNIBUS 42\")",
+          "expected": [
+            3,
+            3
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Com hífens",
+          "expression": "contar_letras(\"Pé-de-moleque\")",
+          "expected": [
+            6,
+            5
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Frase vazia",
+          "expression": "contar_letras(\"\")",
+          "expected": [
+            0,
+            0
+          ]
+        }
+      ],
+      "concepts": [
+        "strings",
+        "laços",
+        "condicionais"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyx-iniciais-nome",
+      "title": "As iniciais da assinatura",
+      "summary": "Separe as palavras de um nome e ignore as partículas.",
+      "content_md": "### Desafio\nA secretaria assina os documentos só com as iniciais: `\"Maria da Silva Souza\"` vira `\"M.S.S.\"`. Escreva `iniciais(nome)`.\n\n### Regras\n- Partículas não entram: `da`, `de`, `do`, `das`, `dos` e `e`, em qualquer caixa.\n- As iniciais saem em maiúsculas, cada uma seguida de ponto, sem espaços.\n- O nome pode ter espaços sobrando. Nome vazio devolve `\"\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"A assinatura certa abre o cofre da secretaria.\",\n    \"success\": \"Documento assinado!\",\n    \"fail\": \"A assinatura não confere.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite um nome completo.\",\n    \"expression\": \"iniciais({{nome}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nome\",\n        \"label\": \"Nome\",\n        \"default\": \"Pedro E Paulo dos Santos\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def iniciais(nome):\n    return \"\"\n",
+      "solution_code": "PARTICULAS = {\"da\", \"de\", \"do\", \"das\", \"dos\", \"e\"}\n\ndef iniciais(nome):\n    resultado = \"\"\n    for parte in nome.split():\n        if parte.lower() not in PARTICULAS:\n            resultado += parte[0].upper() + \".\"\n    return resultado\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`nome.split()` devolve a lista de palavras, já sem os espaços sobrando."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Guarde as partículas num conjunto e compare com `parte.lower()`: assim `\"E\"` e `\"DOS\"` também são reconhecidas."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para cada palavra que não é partícula, junte `parte[0].upper() + \".\"` ao resultado."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Nome com partícula",
+          "expression": "iniciais(\"Maria da Silva Souza\")",
+          "expected": "M.S.S."
+        },
+        {
+          "id": "t2",
+          "label": "Minúsculas e espaços sobrando",
+          "expression": "iniciais(\"  joão   de souza \")",
+          "expected": "J.S."
+        },
+        {
+          "id": "t3",
+          "label": "Partícula em maiúscula",
+          "expression": "iniciais(\"Pedro E Paulo dos Santos\")",
+          "expected": "P.P.S."
+        },
+        {
+          "id": "t4",
+          "label": "Letra com acento",
+          "expression": "iniciais(\"édson arantes do nascimento\")",
+          "expected": "É.A.N."
+        },
+        {
+          "id": "t5",
+          "label": "Um nome só",
+          "expression": "iniciais(\"Ana\")",
+          "expected": "A."
+        },
+        {
+          "id": "t6",
+          "label": "Nome vazio",
+          "expression": "iniciais(\"\")",
+          "expected": ""
+        }
+      ],
+      "concepts": [
+        "strings",
+        "split",
+        "conjuntos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyx-formatar-telefone",
+      "title": "O telefone do cadastro",
+      "summary": "Filtre os dígitos de um texto e monte a máscara com fatias.",
+      "content_md": "### Desafio\nCada pessoa digita o telefone de um jeito: `\"81 9 9999 8888\"`, `\"+55 (81) 3333-4444\"`. Escreva `formatar_telefone(texto)` que devolve sempre no formato `\"(81) 99999-8888\"` (celular) ou `\"(81) 3333-4444\"` (fixo).\n\n### Regras\n- Considere só os dígitos do texto.\n- Com 12 ou 13 dígitos começando por `55` (o código do Brasil), descarte esse `55`.\n- Depois disso: 11 dígitos é celular e 10 é fixo. Qualquer outra quantidade devolve `\"inválido\"`.\n- Cuidado: `55` também é o DDD de parte do Rio Grande do Sul. Com 11 dígitos, ele fica.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô da recepção liga para o número formatado.\",\n    \"success\": \"Ligação completada!\",\n    \"fail\": \"Número errado. O telefone tocou em outra casa.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite um telefone de qualquer jeito.\",\n    \"expression\": \"formatar_telefone({{telefone}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"telefone\",\n        \"label\": \"Telefone\",\n        \"default\": \"+55 81 9 9999-8888\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def formatar_telefone(texto):\n    return \"inválido\"\n",
+      "solution_code": "def formatar_telefone(texto):\n    digitos = \"\"\n    for caractere in texto:\n        if caractere.isdigit():\n            digitos += caractere\n    if len(digitos) in (12, 13) and digitos.startswith(\"55\"):\n        digitos = digitos[2:]\n    if len(digitos) == 11:\n        return f\"({digitos[:2]}) {digitos[2:7]}-{digitos[7:]}\"\n    if len(digitos) == 10:\n        return f\"({digitos[:2]}) {digitos[2:6]}-{digitos[6:]}\"\n    return \"inválido\"\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`caractere.isdigit()` é verdadeiro só para os dígitos. Junte os dígitos num texto novo antes de qualquer outra coisa."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Confira o tamanho com `len(digitos)`. O `55` só é removido quando sobram 12 ou 13 dígitos: `digitos[2:]`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Celular: `digitos[:2]`, `digitos[2:7]` e `digitos[7:]`. Fixo: `digitos[:2]`, `digitos[2:6]` e `digitos[6:]`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Celular só com dígitos",
+          "expression": "formatar_telefone(\"81999998888\")",
+          "expected": "(81) 99999-8888"
+        },
+        {
+          "id": "t2",
+          "label": "Fixo já formatado",
+          "expression": "formatar_telefone(\"(81) 3333-4444\")",
+          "expected": "(81) 3333-4444"
+        },
+        {
+          "id": "t3",
+          "label": "Com +55",
+          "expression": "formatar_telefone(\"+55 81 99999-8888\")",
+          "expected": "(81) 99999-8888"
+        },
+        {
+          "id": "t4",
+          "label": "Fixo com 55",
+          "expression": "formatar_telefone(\"55 81 3333-4444\")",
+          "expected": "(81) 3333-4444"
+        },
+        {
+          "id": "t5",
+          "label": "DDD 55 fica",
+          "expression": "formatar_telefone(\"55999998888\")",
+          "expected": "(55) 99999-8888"
+        },
+        {
+          "id": "t6",
+          "label": "Faltando o DDD",
+          "expression": "formatar_telefone(\"9999-8888\")",
+          "expected": "inválido"
+        },
+        {
+          "id": "t7",
+          "label": "Texto vazio",
+          "expression": "formatar_telefone(\"\")",
+          "expected": "inválido"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "fatiamento",
+        "condicionais"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyx-censura-chat",
+      "title": "O filtro do chat da turma",
+      "summary": "Troque palavras inteiras por asteriscos, mantendo a pontuação.",
+      "content_md": "### Desafio\nO chat da turma precisa esconder algumas palavras. Escreva `censurar(frase, proibidas)`: cada palavra proibida vira asteriscos do mesmo tamanho.\n\n### Regras\n- Compare sem diferenciar maiúsculas de minúsculas.\n- Só palavras inteiras: com `\"chato\"` proibido, `\"chatonildo\"` continua igual.\n- Pontuação grudada no fim da palavra (`.`, `,`, `!`, `?`) continua no lugar: `\"chato!\"` vira `\"*****!\"`.\n- Os espaços da frase original não mudam.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Sinal vermelho para as palavras proibidas.\",\n    \"success\": \"Chat limpo, sem estragar as outras palavras!\",\n    \"fail\": \"O filtro escondeu demais (ou de menos).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva uma frase. A palavra proibida é \\\"chato\\\".\",\n    \"expression\": \"censurar({{frase}}, [\\\"chato\\\"])\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"frase\",\n        \"label\": \"Frase\",\n        \"default\": \"CHATO, muito chato. Chatonildo não!\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def censurar(frase, proibidas):\n    return frase\n",
+      "solution_code": "def censurar(frase, proibidas):\n    proibidas = [p.lower() for p in proibidas]\n    resultado = []\n    for palavra in frase.split(\" \"):\n        nucleo = palavra.rstrip(\".,!?\")\n        pontuacao = palavra[len(nucleo):]\n        if nucleo.lower() in proibidas:\n            nucleo = \"*\" * len(nucleo)\n        resultado.append(nucleo + pontuacao)\n    return \" \".join(resultado)\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`frase.split(\" \")` (com o espaço entre aspas) separa só em cada espaço, então juntar de volta com `\" \".join` recupera os espaços originais."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`palavra.rstrip(\".,!?\")` tira a pontuação do fim. O que sobrou depois do núcleo é `palavra[len(nucleo):]`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Se `nucleo.lower()` estiver nas proibidas, troque por `\"*\" * len(nucleo)` e cole a pontuação de volta."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Palavra com exclamação",
+          "expression": "censurar(\"Que jogo chato!\", [\"chato\"])",
+          "expected": "Que jogo *****!"
+        },
+        {
+          "id": "t2",
+          "label": "Maiúsculas e vírgula",
+          "expression": "censurar(\"CHATO, muito chato.\", [\"chato\"])",
+          "expected": "*****, muito *****."
+        },
+        {
+          "id": "t3",
+          "label": "Só palavras inteiras",
+          "expression": "censurar(\"O chatonildo chegou\", [\"chato\"])",
+          "expected": "O chatonildo chegou"
+        },
+        {
+          "id": "t4",
+          "label": "Várias proibidas",
+          "expression": "censurar(\"bobo e Feio\", [\"bobo\", \"FEIO\"])",
+          "expected": "**** e ****"
+        },
+        {
+          "id": "t5",
+          "label": "Espaços duplos continuam",
+          "expression": "censurar(\"oi  bobo\", [\"bobo\"])",
+          "expected": "oi  ****"
+        },
+        {
+          "id": "t6",
+          "label": "Nada proibido",
+          "expression": "censurar(\"nada a esconder\", [])",
+          "expected": "nada a esconder"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "listas",
+        "laços"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyx-palindromo",
+      "title": "Frases de trás para frente",
+      "summary": "Remova acentos com unicodedata e compare a frase invertida.",
+      "content_md": "### Desafio\n`\"Socorram-me, subi no ônibus em Marrocos\"` é um palíndromo: lida de trás para frente, só com as letras, é igual. Escreva `eh_palindromo(frase)`.\n\n### Regras\n- Ignore espaços, pontuação, maiúsculas e acentos (`ô` vale `o`, `ç` vale `c`).\n- Números contam como letras.\n- Uma frase sem nenhuma letra ou número não é palíndromo.\n\n### Tirando os acentos\n`unicodedata.normalize(\"NFD\", texto)` separa cada letra do seu acento: `\"ô\"` vira `\"o\"` seguido de um acento solto. O acento solto não é letra (`isalnum()` dá `False`), então é só deixá-lo de fora.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"A ponte só fica de pé se as duas metades forem iguais.\",\n    \"success\": \"Ida e volta, a frase é a mesma!\",\n    \"fail\": \"As duas metades da ponte não se encontraram.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Teste uma frase.\",\n    \"expression\": \"eh_palindromo({{frase}})\",\n    \"output\": \"boolean\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"frase\",\n        \"label\": \"Frase\",\n        \"default\": \"Anotaram a data da maratona\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "import unicodedata\n\ndef eh_palindromo(frase):\n    return False\n",
+      "solution_code": "import unicodedata\n\ndef eh_palindromo(frase):\n    separado = unicodedata.normalize(\"NFD\", frase.lower())\n    letras = [c for c in separado if c.isalnum()]\n    return len(letras) > 0 and letras == letras[::-1]\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`lista[::-1]` devolve a lista invertida. Se uma lista é igual à sua inversão, ela é um palíndromo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Normalize com `\"NFD\"` e guarde só os caracteres em que `c.isalnum()` é verdadeiro: isso já descarta espaços, pontuação e acentos soltos."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Não esqueça do caso sem letras: `len(letras) > 0 and letras == letras[::-1]`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "O ônibus de Marrocos",
+          "expression": "eh_palindromo(\"Socorram-me, subi no ônibus em Marrocos\")",
+          "expected": true
+        },
+        {
+          "id": "t2",
+          "label": "Acentos diferentes",
+          "expression": "eh_palindromo(\"Olá, alô\")",
+          "expected": true
+        },
+        {
+          "id": "t3",
+          "label": "A maratona",
+          "expression": "eh_palindromo(\"Anotaram a data da maratona\")",
+          "expected": true
+        },
+        {
+          "id": "t4",
+          "label": "Não é palíndromo",
+          "expression": "eh_palindromo(\"Python\")",
+          "expected": false
+        },
+        {
+          "id": "t5",
+          "label": "Com números",
+          "expression": "eh_palindromo(\"2 ama 2\")",
+          "expected": true
+        },
+        {
+          "id": "t6",
+          "label": "Sem letras",
+          "expression": "eh_palindromo(\"!!!\")",
+          "expected": false
+        }
+      ],
+      "concepts": [
+        "strings",
+        "unicode",
+        "listas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyx-cifra-cesar",
+      "title": "O bilhete em código",
+      "summary": "Desloque letras com ord, chr e o resto da divisão.",
+      "content_md": "### Desafio\nNa cifra de César, cada letra anda algumas posições no alfabeto: com chave 3, `a` vira `d` e `z` volta para `c`. Escreva `cifrar(texto, chave)`.\n\n### Regras\n- Só as letras de `a` a `z` e de `A` a `Z` mudam, e mantêm a caixa.\n- Letras com acento, números, espaços e pontuação ficam como estão.\n- A chave pode ser negativa (para decifrar) ou maior que 26.\n\n### Letras são números\n`ord(\"a\")` é 97 e `chr(97)` é `\"a\"`. Para andar no alfabeto, transforme a letra em posição de 0 a 25, some a chave, use `% 26` para dar a volta e converta de novo.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre guarda o bilhete cifrado.\",\n    \"success\": \"Mensagem cifrada e decifrada!\",\n    \"fail\": \"O bilhete ficou ilegível.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva uma mensagem e escolha a chave.\",\n    \"expression\": \"cifrar({{texto}}, {{chave}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"texto\",\n        \"label\": \"Mensagem\",\n        \"default\": \"Oi, Bia! Te vejo às 10h.\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"chave\",\n        \"label\": \"Chave\",\n        \"min\": -26,\n        \"max\": 26,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def cifrar(texto, chave):\n    return texto\n",
+      "solution_code": "def cifrar(texto, chave):\n    resultado = \"\"\n    for letra in texto:\n        if \"a\" <= letra <= \"z\":\n            resultado += chr((ord(letra) - ord(\"a\") + chave) % 26 + ord(\"a\"))\n        elif \"A\" <= letra <= \"Z\":\n            resultado += chr((ord(letra) - ord(\"A\") + chave) % 26 + ord(\"A\"))\n        else:\n            resultado += letra\n    return resultado\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`\"a\" <= letra <= \"z\"` testa se a letra é minúscula sem acento. Faça um teste parecido para as maiúsculas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A posição da letra é `ord(letra) - ord(\"a\")`. Some a chave e use `% 26`: em Python, o resto com número negativo também fica entre 0 e 25."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`chr((ord(letra) - ord(\"a\") + chave) % 26 + ord(\"a\"))`. Para maiúsculas, troque `\"a\"` por `\"A\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Uma casa",
+          "expression": "cifrar(\"abc\", 1)",
+          "expected": "bcd"
+        },
+        {
+          "id": "t2",
+          "label": "Dá a volta no z",
+          "expression": "cifrar(\"xyz\", 3)",
+          "expected": "abc"
+        },
+        {
+          "id": "t3",
+          "label": "Maiúsculas e pontuação",
+          "expression": "cifrar(\"Oi, Bia!\", 2)",
+          "expected": "Qk, Dkc!"
+        },
+        {
+          "id": "t4",
+          "label": "Acentos não mudam",
+          "expression": "cifrar(\"ação\", 1)",
+          "expected": "bçãp"
+        },
+        {
+          "id": "t5",
+          "label": "Chave maior que 26",
+          "expression": "cifrar(\"Zebra\", 27)",
+          "expected": "Afcsb"
+        },
+        {
+          "id": "t6",
+          "label": "Cifrar e decifrar",
+          "expression": "cifrar(cifrar(\"Feira de Ciências\", 5), -5)",
+          "expected": "Feira de Ciências"
+        }
+      ],
+      "concepts": [
+        "strings",
+        "ord e chr",
+        "resto da divisão"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyx-capsula-convites",
+      "title": "Projeto: os convites da feira",
+      "summary": "Limpe uma lista de nomes, tire repetidos e monte as mensagens.",
+      "content_md": "### Desafio\nA lista de convidados chegou num texto só, separada por vírgulas e ponto e vírgula, com nomes repetidos e digitados de qualquer jeito. Escreva `convites(lista, evento, data)` que devolve uma mensagem por convidado.\n\n### Regras\n- Mensagem: `\"Bia Souza, seu convite para a Feira de Ciências está confirmado (12/05).\"`. A data chega como `\"2026-05-12\"`.\n- Nomes: cada palavra com a primeira letra maiúscula, menos `da`, `de`, `do`, `das`, `dos` e `e`, que ficam em minúsculas. Um espaço só entre as palavras.\n- Nomes repetidos (depois de arrumados, sem diferenciar maiúsculas) entram uma vez só, na posição em que apareceram primeiro.\n- Pedaços vazios entre separadores são ignorados.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"Cada convite certo é um lugar na mesa da festa.\",\n    \"success\": \"Todos os convites enviados, sem repetir ninguém!\",\n    \"fail\": \"Alguém recebeu dois convites (ou nenhum).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva a lista de nomes como chegou.\",\n    \"expression\": \"\\\" | \\\".join(convites({{lista}}, \\\"o Sarau\\\", \\\"2026-11-03\\\"))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"lista\",\n        \"label\": \"Lista\",\n        \"default\": \"bia souza; CAIO DA SILVA, Bia Souza\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def convites(lista, evento, data):\n    return []\n",
+      "solution_code": "MINUSCULAS = {\"da\", \"de\", \"do\", \"das\", \"dos\", \"e\"}\n\ndef arrumar_nome(nome):\n    partes = []\n    for parte in nome.split():\n        parte = parte.lower()\n        if parte not in MINUSCULAS:\n            parte = parte.capitalize()\n        partes.append(parte)\n    return \" \".join(partes)\n\ndef convites(lista, evento, data):\n    ano, mes, dia = data.split(\"-\")\n    vistos = set()\n    mensagens = []\n    for pedaco in lista.replace(\";\", \",\").split(\",\"):\n        nome = arrumar_nome(pedaco)\n        if nome == \"\" or nome.lower() in vistos:\n            continue\n        vistos.add(nome.lower())\n        mensagens.append(f\"{nome}, seu convite para {evento} está confirmado ({dia}/{mes}).\")\n    return mensagens\n",
+      "language": "python",
+      "difficulty": "beginner",
+      "estimated_minutes": 20,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Troque um separador pelo outro (`replace(\";\", \",\")`) e aí um único `split(\",\")` resolve. Depois arrume cada pedaço numa função `arrumar_nome`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`title()` deixaria `\"Da\"` com maiúscula. Passe palavra por palavra: minúsculas com `lower()`, as outras com `capitalize()`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Guarde os nomes já usados (em minúsculas) num `set` e pule os repetidos com `continue`. A data sai de `ano, mes, dia = data.split(\"-\")`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois convidados",
+          "expression": "convites(\"bia souza; CAIO DA SILVA\", \"a Feira de Ciências\", \"2026-05-12\")",
+          "expected": [
+            "Bia Souza, seu convite para a Feira de Ciências está confirmado (12/05).",
+            "Caio da Silva, seu convite para a Feira de Ciências está confirmado (12/05)."
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Repetidos entram uma vez",
+          "expression": "convites(\"duda, Duda ,  DUDA\", \"o Sarau\", \"2026-11-03\")",
+          "expected": [
+            "Duda, seu convite para o Sarau está confirmado (03/11)."
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Pedaços vazios",
+          "expression": "convites(\" ; ,eva lima,, \", \"o Sarau\", \"2026-01-30\")",
+          "expected": [
+            "Eva Lima, seu convite para o Sarau está confirmado (30/01)."
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Espaços no meio do nome",
+          "expression": "convites(\"joão   pedro dos santos; João Pedro dos Santos\", \"o Sarau\", \"2026-01-30\")",
+          "expected": [
+            "João Pedro dos Santos, seu convite para o Sarau está confirmado (30/01)."
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Ordem de chegada",
+          "expression": "[m.split(\",\")[0] for m in convites(\"Rui; ana; RUI; Teo\", \"o Sarau\", \"2026-01-30\")]",
+          "expected": [
+            "Rui",
+            "Ana",
+            "Teo"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Lista vazia",
+          "expression": "convites(\"\", \"o Sarau\", \"2026-01-30\")",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "strings",
+        "conjuntos",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

@@ -1,0 +1,1181 @@
+{
+  "slug": "python-avancado",
+  "title": "Python avançado",
+  "description": "Os recursos que deixam o Python elegante e rápido: decoradores, geradores em pipeline, lru_cache, métodos especiais, gerenciadores de contexto, itertools, heapq, bisect, expressões regulares e programação dinâmica. Vários testes usam entradas enormes: a solução ingênua estoura o tempo. Fecha com o relatório de logs do servidor e o corretor ortográfico.",
+  "category": "programming",
+  "level": "advanced",
+  "difficulty": "advanced",
+  "language": "python",
+  "estimated_minutes": 206,
+  "order_index": 13,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "pya-decorador-memoria",
+      "title": "A padaria que lembra o pedido",
+      "summary": "Escreva um decorador que guarda resultados já calculados.",
+      "content_md": "### Desafio\nCalcular o preço de uma encomenda grande demora. Complete o decorador `memorizar(funcao)`: ele devolve uma função nova que guarda cada resultado num dicionário e, quando os mesmos argumentos voltam, responde sem chamar a função de novo.\n\n### Regras\n- A chave do dicionário é a tupla `args` com todos os argumentos.\n- A função decorada mantém o nome e a documentação da original (`functools.wraps`).\n\n### Exemplo\n```python\n@memorizar\ndef preco_encomenda(itens):\n    ...  # conta demorada\n\npreco_encomenda(300)  # calcula\npreco_encomenda(300)  # devolve o guardado\n```\nO `@memorizar` em cima da função é o mesmo que escrever `preco_encomenda = memorizar(preco_encomenda)`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"O padeiro anota cada pedido e não refaz o que já fez.\",\n    \"success\": \"Pedido repetido servido na hora!\",\n    \"fail\": \"A função foi chamada de novo para o mesmo pedido.\"\n  },\n  \"blocks\": {\n    \"template\": \"from functools import wraps\\n\\n\\ndef memorizar(funcao):\\n    guardados = {}\\n\\n    @{{0}}(funcao)\\n    def nova(*args):\\n        if args {{1}} guardados:\\n            guardados[args] = {{2}}(*args)\\n        return guardados[args]\\n\\n    return {{3}}\\n\",\n    \"chips\": [\n      \"wraps\",\n      \"not in\",\n      \"funcao\",\n      \"nova\",\n      \"in\",\n      \"memorizar\",\n      \"guardados\",\n      \"lru_cache\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Digite pedidos separados por vírgula. Quantas vezes a conta demorada rodou?\",\n    \"expression\": \"(lambda feitos: (lambda f: [f(p.strip()) for p in {{pedidos}}.split(\\\",\\\")] and len(feitos))(memorizar(lambda p: feitos.append(p) or p)))([])\",\n    \"output\": \"number\",\n    \"max\": 10,\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"pedidos\",\n        \"label\": \"Pedidos\",\n        \"default\": \"pizza, suco, pizza, pizza, bolo\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "from functools import wraps\n\n\ndef memorizar(funcao):\n    guardados = {}\n\n    @___(funcao)\n    def nova(*args):\n        if args ___ guardados:\n            guardados[args] = ___(*args)\n        return guardados[args]\n\n    return ___\n",
+      "solution_code": "from functools import wraps\n\n\ndef memorizar(funcao):\n    guardados = {}\n\n    @wraps(funcao)\n    def nova(*args):\n        if args not in guardados:\n            guardados[args] = funcao(*args)\n        return guardados[args]\n\n    return nova\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 10,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um decorador recebe uma função e devolve outra. A função nova embrulha a original e decide quando chamá-la."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Só chame a original quando os argumentos **ainda não** estão no dicionário: `if args not in guardados`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`@wraps(funcao)` copia nome e documentação para a função nova. No fim, devolva a função nova (sem parênteses: você devolve a função, não o resultado)."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Repetidos não recalculam",
+          "expression": "(lambda feitos: (lambda f: [f(3), f(3), f(4), feitos])(memorizar(lambda x: feitos.append(x) or x * 2)))([])",
+          "expected": [
+            6,
+            6,
+            8,
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Vários argumentos",
+          "expression": "(lambda feitos: (lambda f: [f(2, 3), f(2, 5), f(2, 3), len(feitos)])(memorizar(lambda a, b: feitos.append(1) or a - b)))([])",
+          "expected": [
+            -1,
+            -3,
+            -1,
+            2
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Mantém o nome da função",
+          "expression": "memorizar(sorted).__name__",
+          "expected": "sorted"
+        },
+        {
+          "id": "t4",
+          "label": "Mantém a documentação",
+          "expression": "memorizar(abs).__doc__ == abs.__doc__",
+          "expected": true
+        },
+        {
+          "id": "t5",
+          "label": "Recursão fica rápida",
+          "expression": "(fib := memorizar(lambda n: n if n < 2 else fib(n - 1) + fib(n - 2)))(90)",
+          "expected": 2880067194370816000
+        }
+      ],
+      "concepts": [
+        "decoradores",
+        "closures",
+        "dicionários"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-decorador-tentativas",
+      "title": "A impressora da cantina",
+      "summary": "Decorador com parâmetro que tenta de novo quando a conexão cai.",
+      "content_md": "### Desafio\nA impressora de pedidos da cantina perde a conexão de vez em quando. Escreva o decorador `tentar_de_novo(vezes)`: a função decorada é chamada até `vezes` vezes no total, enquanto der `ConnectionError`.\n\n### Regras\n- Deu certo numa tentativa: devolva o resultado e pare.\n- Esgotou as tentativas: deixe o último `ConnectionError` sair (não engula o erro).\n- Outro tipo de erro (como `ValueError`) sai na hora, sem nova tentativa.\n- A função decorada aceita quaisquer argumentos e mantém o nome da original.\n- O código de apoio no fim do arquivo é usado pelos testes: não apague.\n\n### Exemplo\n```python\n@tentar_de_novo(3)\ndef imprimir(pedido):\n    ...\n```\n`tentar_de_novo(3)` devolve o decorador de verdade, que então recebe `imprimir`. São três camadas de funções.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Sinal vermelho: espera e tenta de novo.\",\n    \"success\": \"Pedido impresso, mesmo com a conexão instável!\",\n    \"fail\": \"Tentou demais, de menos ou engoliu o erro.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A impressora falha nas primeiras vezes. Quantas tentativas o decorador permite?\",\n    \"expression\": \"(lambda p: str(capturar_erro(tentar_de_novo({{vezes}})(p.imprimir), \\\"pedido 7\\\")) + \\\" · tentativas: \\\" + str(p.tentativas))(ImpressoraInstavel({{falhas}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"vezes\",\n        \"label\": \"Tentativas permitidas\",\n        \"min\": 1,\n        \"max\": 6,\n        \"step\": 1,\n        \"default\": 3\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"falhas\",\n        \"label\": \"Falhas da impressora\",\n        \"min\": 0,\n        \"max\": 6,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "from functools import wraps\n\n\ndef tentar_de_novo(vezes):\n    def decorador(funcao):\n        return funcao\n\n    return decorador\n\n\n# --- Apoio para os testes (não precisa mexer) ---\nclass ImpressoraInstavel:\n    \"\"\"Falha nas primeiras tentativas, como a impressora da cantina.\"\"\"\n\n    def __init__(self, falhas, erro=ConnectionError):\n        self.falhas = falhas\n        self.erro = erro\n        self.tentativas = 0\n\n    def imprimir(self, texto):\n        self.tentativas += 1\n        if self.tentativas <= self.falhas:\n            raise self.erro(\"impressora fora do ar\")\n        return \"impresso: \" + texto\n\n\ndef capturar_erro(funcao, *args, **kwargs):\n    try:\n        return funcao(*args, **kwargs)\n    except Exception as erro:\n        return type(erro).__name__\n",
+      "solution_code": "from functools import wraps\n\n\ndef tentar_de_novo(vezes):\n    def decorador(funcao):\n        @wraps(funcao)\n        def nova(*args, **kwargs):\n            for tentativa in range(1, vezes + 1):\n                try:\n                    return funcao(*args, **kwargs)\n                except ConnectionError:\n                    if tentativa == vezes:\n                        raise\n\n        return nova\n\n    return decorador\n\n\n# --- Apoio para os testes (não precisa mexer) ---\nclass ImpressoraInstavel:\n    \"\"\"Falha nas primeiras tentativas, como a impressora da cantina.\"\"\"\n\n    def __init__(self, falhas, erro=ConnectionError):\n        self.falhas = falhas\n        self.erro = erro\n        self.tentativas = 0\n\n    def imprimir(self, texto):\n        self.tentativas += 1\n        if self.tentativas <= self.falhas:\n            raise self.erro(\"impressora fora do ar\")\n        return \"impresso: \" + texto\n\n\ndef capturar_erro(funcao, *args, **kwargs):\n    try:\n        return funcao(*args, **kwargs)\n    except Exception as erro:\n        return type(erro).__name__\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Três camadas: `tentar_de_novo(vezes)` devolve `decorador(funcao)`, que devolve `nova(*args, **kwargs)`. A `nova` enxerga `vezes` e `funcao` pela closure."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Dentro da `nova`, um `for` com `try`: o `return funcao(*args, **kwargs)` sai do laço no primeiro sucesso. O `except` pega **só** `ConnectionError`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Na última tentativa, `raise` sozinho (sem nada depois) relança o erro que acabou de ser pego."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Falha duas vezes e imprime",
+          "expression": "(lambda p: [tentar_de_novo(3)(p.imprimir)(\"pedido 12\"), p.tentativas])(ImpressoraInstavel(2))",
+          "expected": [
+            "impresso: pedido 12",
+            3
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Deu certo de primeira",
+          "expression": "(lambda p: [tentar_de_novo(3)(p.imprimir)(\"suco\"), p.tentativas])(ImpressoraInstavel(0))",
+          "expected": [
+            "impresso: suco",
+            1
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Desiste e mostra o erro",
+          "expression": "(lambda p: [capturar_erro(tentar_de_novo(3)(p.imprimir), \"x\"), p.tentativas])(ImpressoraInstavel(5))",
+          "expected": [
+            "ConnectionError",
+            3
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Outro erro sai na hora",
+          "expression": "(lambda p: [capturar_erro(tentar_de_novo(3)(p.imprimir), \"x\"), p.tentativas])(ImpressoraInstavel(5, ValueError))",
+          "expected": [
+            "ValueError",
+            1
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Uma tentativa só",
+          "expression": "(lambda p: [capturar_erro(tentar_de_novo(1)(p.imprimir), \"x\"), p.tentativas])(ImpressoraInstavel(1))",
+          "expected": [
+            "ConnectionError",
+            1
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Argumentos e nome",
+          "expression": "[tentar_de_novo(2)(lambda a, b=0: a + b)(2, b=5), tentar_de_novo(2)(ImpressoraInstavel(0).imprimir).__name__]",
+          "expected": [
+            7,
+            "imprimir"
+          ]
+        }
+      ],
+      "concepts": [
+        "decoradores",
+        "exceções",
+        "closures"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-gerador-sensor",
+      "title": "O sensor da estufa",
+      "summary": "Um gerador que limpa leituras e solta médias móveis sob demanda.",
+      "content_md": "### Desafio\nO sensor da estufa da escola manda uma leitura por linha, às vezes com comentários e linhas vazias. Ordene as linhas do gerador `medias_moveis(linhas, janela)`, que solta a média das últimas `janela` leituras assim que tiver leituras suficientes.\n\n### Regras\n- Linhas vazias e linhas que começam com `#` são ignoradas.\n- A leitura pode vir com vírgula: `\"21,5\"`.\n- A média sai arredondada com uma casa.\n- O gerador funciona até com uma fonte que nunca acaba: ele só lê o que precisa.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O termostato mostra a média a cada nova leitura.\",\n    \"success\": \"Médias saindo em fluxo, sem guardar tudo!\",\n    \"fail\": \"A média pegou leituras demais (ou de menos).\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"from collections import deque\",\n      \"def medias_moveis(linhas, janela):\",\n      \"    ultimas = deque(maxlen=janela)\",\n      \"    for linha in linhas:\",\n      \"        texto = linha.strip()\",\n      \"        if not texto or texto.startswith(\\\"#\\\"):\",\n      \"            continue\",\n      \"        ultimas.append(float(texto.replace(\\\",\\\", \\\".\\\")))\",\n      \"        if len(ultimas) == janela:\",\n      \"            yield round(sum(ultimas) / janela, 1)\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Leituras separadas por ponto e vírgula (comentários com #).\",\n    \"expression\": \"\\\", \\\".join(str(m) for m in medias_moveis({{leituras}}.split(\\\";\\\"), {{janela}})) or \\\"poucas leituras\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"leituras\",\n        \"label\": \"Leituras\",\n        \"default\": \"20; 22; # porta aberta; 25; 21,5; 23\"\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"janela\",\n        \"label\": \"Janela\",\n        \"min\": 1,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "        if not texto or texto.startswith(\"#\"):\n            continue\n    ultimas = deque(maxlen=janela)\n    for linha in linhas:\nfrom collections import deque\n        ultimas.append(float(texto.replace(\",\", \".\")))\n        texto = linha.strip()\n            yield round(sum(ultimas) / janela, 1)\ndef medias_moveis(linhas, janela):\n        if len(ultimas) == janela:\n",
+      "solution_code": "from collections import deque\ndef medias_moveis(linhas, janela):\n    ultimas = deque(maxlen=janela)\n    for linha in linhas:\n        texto = linha.strip()\n        if not texto or texto.startswith(\"#\"):\n            continue\n        ultimas.append(float(texto.replace(\",\", \".\")))\n        if len(ultimas) == janela:\n            yield round(sum(ultimas) / janela, 1)\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 10,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um `deque(maxlen=janela)` descarta sozinho a leitura mais antiga quando enche: é a janela pronta."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Primeiro limpe a linha (`strip`) e pule as inválidas com `continue`. Só então converta e guarde."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O `yield` fica dentro do `if len(ultimas) == janela`: antes de a janela encher, não há média para soltar."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Médias de dois em dois",
+          "expression": "list(medias_moveis([\"10\", \"20\", \"30\", \"40\"], 2))",
+          "expected": [
+            15,
+            25,
+            35
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Comentários, vazias e vírgula",
+          "expression": "list(medias_moveis([\"# sensor A\", \"21,5\", \"\", \"22,5\", \"  23  \"], 3))",
+          "expected": [
+            22.3
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Leituras insuficientes",
+          "expression": "list(medias_moveis([\"30\", \"# fim\"], 2))",
+          "expected": []
+        },
+        {
+          "id": "t4",
+          "label": "É um gerador",
+          "expression": "type(medias_moveis([], 2)).__name__",
+          "expected": "generator"
+        },
+        {
+          "id": "t5",
+          "label": "Fonte sem fim",
+          "expression": "list(__import__(\"itertools\").islice(medias_moveis(__import__(\"itertools\").cycle([\"10\", \"20\"]), 2), 3))",
+          "expected": [
+            15,
+            15,
+            15
+          ]
+        }
+      ],
+      "concepts": [
+        "geradores",
+        "deque",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-lru-cache-robo",
+      "title": "Quantos caminhos tem o robô",
+      "summary": "Recursão com lru_cache: de impossível a instantâneo.",
+      "content_md": "### Desafio\nO robô do laboratório sai do canto de cima à esquerda e vai até o canto de baixo à direita, andando só para a **direita** ou para **baixo**. Escreva `contar_caminhos(mapa)` com quantos caminhos diferentes existem.\n\n### Regras\n- Mapa: lista de textos do mesmo tamanho, com `.` livre e `#` obstáculo.\n- Início ou fim bloqueado: `0`. Mapa de uma casa livre: `1`.\n- Um mapa 18 por 18 tem mais de 2 bilhões de caminhos: contar um por um nunca termina.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô lembra quantos caminhos saem de cada casa.\",\n    \"success\": \"Caminhos contados num piscar de olhos!\",\n    \"fail\": \"A contagem passou por um obstáculo ou repetiu caminhos.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Desenhe o mapa com linhas separadas por barra (/).\",\n    \"expression\": \"contar_caminhos({{mapa}}.split(\\\"/\\\"))\",\n    \"output\": \"number\",\n    \"max\": 40,\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"mapa\",\n        \"label\": \"Mapa\",\n        \"default\": \"..../.#../....\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "from functools import lru_cache\n\n\ndef contar_caminhos(mapa):\n    return 0\n",
+      "solution_code": "from functools import lru_cache\n\n\ndef contar_caminhos(mapa):\n    linhas, colunas = len(mapa), len(mapa[0])\n\n    @lru_cache(maxsize=None)\n    def caminhos(l, c):\n        if l >= linhas or c >= colunas or mapa[l][c] == \"#\":\n            return 0\n        if l == linhas - 1 and c == colunas - 1:\n            return 1\n        return caminhos(l + 1, c) + caminhos(l, c + 1)\n\n    return caminhos(0, 0)\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 14,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Os caminhos que saem de uma casa são os que saem da casa de baixo mais os que saem da casa da direita."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Casos-base: fora do mapa ou obstáculo vale 0; o destino vale 1."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A mesma casa é calculada milhões de vezes. Ponha `@lru_cache(maxsize=None)` numa função interna `caminhos(l, c)` e cada casa vira uma conta só."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Mapa 2 por 2",
+          "expression": "contar_caminhos([\"..\", \"..\"])",
+          "expected": 2
+        },
+        {
+          "id": "t2",
+          "label": "Obstáculo no meio",
+          "expression": "contar_caminhos([\"...\", \".#.\", \"...\"])",
+          "expected": 2
+        },
+        {
+          "id": "t3",
+          "label": "Corredor estreito",
+          "expression": "contar_caminhos([\"..#\", \"#..\"])",
+          "expected": 1
+        },
+        {
+          "id": "t4",
+          "label": "Início ou fim bloqueado",
+          "expression": "[contar_caminhos([\"#.\"]), contar_caminhos([\".\", \"#\"])]",
+          "expected": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Uma casa só",
+          "expression": "contar_caminhos([\".\"])",
+          "expected": 1
+        },
+        {
+          "id": "t6",
+          "label": "Mapa 18 por 18",
+          "expression": "contar_caminhos([\".\" * 18] * 18)",
+          "expected": 2333606220
+        }
+      ],
+      "concepts": [
+        "lru_cache",
+        "recursão",
+        "programação dinâmica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-dunder-dinheiro",
+      "title": "Dinheiro sem centavo perdido",
+      "summary": "Métodos especiais para uma classe que soma, compara e se imprime.",
+      "content_md": "### Desafio\nEm `float`, `0.1 + 0.2` não dá `0.3`. A cantina vai guardar dinheiro em **centavos inteiros**. Escreva a classe `Dinheiro(centavos)` com métodos especiais para ela funcionar como um número.\n\n### Regras\n- `Dinheiro.de_texto(\"1.234,56\")` cria a partir de texto; aceita `\"R$ 12,5\"` e `\"7\"`.\n- `str` mostra `\"R$ 1.234,56\"`; negativo fica `\"-R$ 5,00\"`. `repr` mostra `\"Dinheiro(123456)\"`.\n- Soma e subtração entre `Dinheiro`; multiplicação por quantidade inteira; `sum()` de uma lista funciona.\n- Compara com `==`, `<`, `<=`, `>`, `>=`. Comparar com algo que não é `Dinheiro` dá `False` no `==`.\n- Valores iguais têm o mesmo `hash` (dá para pôr num `set`). `Dinheiro(0)` é falso no `if`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa fecha no centavo.\",\n    \"success\": \"Conta fechada sem perder um centavo!\",\n    \"fail\": \"Sumiu (ou apareceu) dinheiro na conta.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Três itens do mesmo preço. Digite o preço como no cardápio.\",\n    \"expression\": \"str(Dinheiro.de_texto({{preco}}) * 3)\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"preco\",\n        \"label\": \"Preço\",\n        \"default\": \"R$ 4,35\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "from functools import total_ordering\n\n\nclass Dinheiro:\n    def __init__(self, centavos):\n        self.centavos = centavos\n",
+      "solution_code": "from functools import total_ordering\n\n\n@total_ordering\nclass Dinheiro:\n    def __init__(self, centavos):\n        self.centavos = centavos\n\n    @classmethod\n    def de_texto(cls, texto):\n        limpo = texto.strip().removeprefix(\"R$\").strip()\n        reais, _, centavos = limpo.partition(\",\")\n        return cls(int(reais.replace(\".\", \"\")) * 100 + int(centavos.ljust(2, \"0\")[:2]))\n\n    def __str__(self):\n        sinal = \"-\" if self.centavos < 0 else \"\"\n        reais, centavos = divmod(abs(self.centavos), 100)\n        return f\"{sinal}R$ {reais:,}\".replace(\",\", \".\") + f\",{centavos:02d}\"\n\n    def __repr__(self):\n        return f\"Dinheiro({self.centavos})\"\n\n    def __add__(self, outro):\n        if not isinstance(outro, Dinheiro):\n            return NotImplemented\n        return Dinheiro(self.centavos + outro.centavos)\n\n    def __radd__(self, outro):\n        if outro == 0:\n            return self\n        return NotImplemented\n\n    def __sub__(self, outro):\n        if not isinstance(outro, Dinheiro):\n            return NotImplemented\n        return Dinheiro(self.centavos - outro.centavos)\n\n    def __mul__(self, quantidade):\n        if not isinstance(quantidade, int):\n            return NotImplemented\n        return Dinheiro(self.centavos * quantidade)\n\n    __rmul__ = __mul__\n\n    def __eq__(self, outro):\n        if not isinstance(outro, Dinheiro):\n            return NotImplemented\n        return self.centavos == outro.centavos\n\n    def __lt__(self, outro):\n        if not isinstance(outro, Dinheiro):\n            return NotImplemented\n        return self.centavos < outro.centavos\n\n    def __hash__(self):\n        return hash(self.centavos)\n\n    def __bool__(self):\n        return self.centavos != 0\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 20,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Métodos especiais têm dois sublinhados dos dois lados: `__add__` responde ao `+`, `__eq__` ao `==`, `__str__` ao `str()`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`sum()` começa somando `0 + primeiro`; quem responde é o `__radd__` do `Dinheiro`, que trata o `0`. Com `@total_ordering`, basta `__eq__` e `__lt__` para ganhar os outros comparadores."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ao definir `__eq__`, o Python apaga o `__hash__`: crie de novo com `hash(self.centavos)`. Para o texto, `f\"{reais:,}\"` põe vírgulas nos milhares; troque por pontos."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Texto com milhares",
+          "expression": "str(Dinheiro.de_texto(\"1.234,56\"))",
+          "expected": "R$ 1.234,56"
+        },
+        {
+          "id": "t2",
+          "label": "Formatos do cardápio",
+          "expression": "[repr(Dinheiro.de_texto(\"R$ 12,5\")), repr(Dinheiro.de_texto(\"7\")), str(Dinheiro(123456789))]",
+          "expected": [
+            "Dinheiro(1250)",
+            "Dinheiro(700)",
+            "R$ 1.234.567,89"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "0,10 + 0,20 é 0,30",
+          "expression": "Dinheiro.de_texto(\"0,10\") + Dinheiro.de_texto(\"0,20\") == Dinheiro.de_texto(\"0,30\")",
+          "expected": true
+        },
+        {
+          "id": "t4",
+          "label": "Soma, subtração e vezes",
+          "expression": "[str(Dinheiro(1050) + Dinheiro(250)), str(Dinheiro(50) - Dinheiro(550)), str(Dinheiro(333) * 3), str(2 * Dinheiro(5))]",
+          "expected": [
+            "R$ 13,00",
+            "-R$ 5,00",
+            "R$ 9,99",
+            "R$ 0,10"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "sum() de uma lista",
+          "expression": "str(sum([Dinheiro(100), Dinheiro(250), Dinheiro(5)]))",
+          "expected": "R$ 3,55"
+        },
+        {
+          "id": "t6",
+          "label": "Comparações",
+          "expression": "[Dinheiro(100) == Dinheiro(100), Dinheiro(100) < Dinheiro(200), Dinheiro(300) >= Dinheiro(300), Dinheiro(100) == 100]",
+          "expected": [
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "id": "t7",
+          "label": "Ordena, vai no set e vira falso",
+          "expression": "[[repr(d) for d in sorted([Dinheiro(500), Dinheiro(120), Dinheiro(300)])], len({Dinheiro(100), Dinheiro(100)}), bool(Dinheiro(0))]",
+          "expected": [
+            [
+              "Dinheiro(120)",
+              "Dinheiro(300)",
+              "Dinheiro(500)"
+            ],
+            1,
+            false
+          ]
+        }
+      ],
+      "concepts": [
+        "classes",
+        "métodos especiais",
+        "sobrecarga de operadores"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-contexto-transacao",
+      "title": "A transferência que não pode ficar pela metade",
+      "summary": "Gerenciador de contexto que desfaz tudo se der erro.",
+      "content_md": "### Desafio\nNo banco da escola, uma transferência mexe em duas contas. Se der erro no meio, nada pode mudar. Escreva a classe `Transacao(contas)`, usada com `with`, e a função `transferir(contas, de, para, valor)` que usa ela.\n\n### Regras\n- `with Transacao(contas) as c:` entrega o próprio dicionário `contas`.\n- Se o bloco termina com erro, `contas` volta a ser **o mesmo dicionário** com os valores de antes, e o erro continua subindo.\n- `transferir` tira da origem e depois põe no destino, dentro da transação.\n- Valor menor ou igual a zero, ou saldo que ficaria negativo: `ValueError`. Conta que não existe: o próprio `KeyError` do dicionário.\n- O código de apoio no fim do arquivo é usado pelos testes: não apague.\n\n### Exemplo\n```python\nwith Transacao(contas):\n    contas[\"Bia\"] -= 30\n    contas[\"Zé\"] += 30   # KeyError: Zé não existe\n# contas[\"Bia\"] volta ao valor de antes\n```\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre só fecha se a transferência inteira deu certo.\",\n    \"success\": \"Tudo ou nada: o saldo nunca ficou pela metade!\",\n    \"fail\": \"Uma conta mudou e a outra não.\"\n  }\n}\n```",
+      "starter_code": "class Transacao:\n    def __init__(self, contas):\n        self.contas = contas\n\n\ndef transferir(contas, de, para, valor):\n    pass\n\n\n# --- Apoio para os testes (não precisa mexer) ---\ndef capturar_erro(funcao, *args, **kwargs):\n    try:\n        return funcao(*args, **kwargs)\n    except Exception as erro:\n        return type(erro).__name__\n",
+      "solution_code": "class Transacao:\n    def __init__(self, contas):\n        self.contas = contas\n\n    def __enter__(self):\n        self.copia = dict(self.contas)\n        return self.contas\n\n    def __exit__(self, tipo, erro, rastro):\n        if tipo is not None:\n            self.contas.clear()\n            self.contas.update(self.copia)\n        return False\n\n\ndef transferir(contas, de, para, valor):\n    if valor <= 0:\n        raise ValueError(\"valor inválido\")\n    with Transacao(contas):\n        contas[de] -= valor\n        if contas[de] < 0:\n            raise ValueError(\"saldo insuficiente\")\n        contas[para] += valor\n\n\n# --- Apoio para os testes (não precisa mexer) ---\ndef capturar_erro(funcao, *args, **kwargs):\n    try:\n        return funcao(*args, **kwargs)\n    except Exception as erro:\n        return type(erro).__name__\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `with` chama `__enter__` na entrada e `__exit__(tipo, erro, rastro)` na saída. Sem erro, `tipo` é `None`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "No `__enter__`, guarde uma cópia (`dict(self.contas)`). No `__exit__` com erro, restaure **no mesmo dicionário**: `clear()` e `update(copia)`. Trocar `self.contas = copia` não muda o dicionário de quem chamou."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Devolver `False` (ou nada) no `__exit__` deixa o erro seguir. Devolver `True` engoliria o erro."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Transferência normal",
+          "expression": "(lambda c: (transferir(c, \"Bia\", \"Caio\", 30), c)[1])({\"Bia\": 100, \"Caio\": 10})",
+          "expected": {
+            "Bia": 70,
+            "Caio": 40
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Saldo insuficiente desfaz",
+          "expression": "(lambda c: [capturar_erro(transferir, c, \"Bia\", \"Caio\", 500), c])({\"Bia\": 100, \"Caio\": 10})",
+          "expected": [
+            "ValueError",
+            {
+              "Bia": 100,
+              "Caio": 10
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Conta inexistente desfaz",
+          "expression": "(lambda c: [capturar_erro(transferir, c, \"Bia\", \"Zé\", 5), c])({\"Bia\": 100})",
+          "expected": [
+            "KeyError",
+            {
+              "Bia": 100
+            }
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Valor inválido",
+          "expression": "(lambda c: [capturar_erro(transferir, c, \"Bia\", \"Caio\", 0), c])({\"Bia\": 100, \"Caio\": 0})",
+          "expected": [
+            "ValueError",
+            {
+              "Bia": 100,
+              "Caio": 0
+            }
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Saldo zerado é permitido",
+          "expression": "(lambda c: (transferir(c, \"Bia\", \"Caio\", 100), c)[1])({\"Bia\": 100, \"Caio\": 0})",
+          "expected": {
+            "Bia": 0,
+            "Caio": 100
+          }
+        },
+        {
+          "id": "t6",
+          "label": "with entrega o mesmo dicionário",
+          "expression": "(lambda c: Transacao(c).__enter__() is c)({\"Bia\": 1})",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "gerenciadores de contexto",
+        "exceções",
+        "classes"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-groupby-pixels",
+      "title": "Compactar a arte em pixels",
+      "summary": "itertools.groupby junta valores iguais seguidos.",
+      "content_md": "### Desafio\nO jogo do clube guarda cada fileira de pixels como texto, uma letra por cor. Para economizar, `\"AAABBC\"` vira `\"A3B2C\"`. Complete `compactar(fileira)` usando `groupby`.\n\n### Regras\n- Cor que aparece uma vez só fica sem número.\n- Só junta cores **seguidas**: `\"ABAB\"` continua `\"ABAB\"`.\n- Fileira vazia devolve `\"\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"Cada grupo de pixels acende de uma vez.\",\n    \"success\": \"Fileira compactada!\",\n    \"fail\": \"A contagem dos pixels não bate.\"\n  },\n  \"blocks\": {\n    \"template\": \"from itertools import groupby\\n\\n\\ndef compactar(fileira):\\n    partes = []\\n    for cor, grupo in {{0}}(fileira):\\n        quantidade = {{1}}(1 for _ in grupo)\\n        partes.append(cor if quantidade == 1 else cor + {{2}}(quantidade))\\n    return {{3}}.join(partes)\\n\",\n    \"chips\": [\n      \"groupby\",\n      \"sum\",\n      \"str\",\n      \"\\\"\\\"\",\n      \"len\",\n      \"sorted\",\n      \"int\",\n      \"\\\",\\\"\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma fileira de pixels (uma letra por cor).\",\n    \"expression\": \"compactar({{fileira}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"fileira\",\n        \"label\": \"Fileira\",\n        \"default\": \"PPPPAAVVVVVVA\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "from itertools import groupby\n\n\ndef compactar(fileira):\n    partes = []\n    for cor, grupo in ___(fileira):\n        quantidade = ___(1 for _ in grupo)\n        partes.append(cor if quantidade == 1 else cor + ___(quantidade))\n    return ___.join(partes)\n",
+      "solution_code": "from itertools import groupby\n\n\ndef compactar(fileira):\n    partes = []\n    for cor, grupo in groupby(fileira):\n        quantidade = sum(1 for _ in grupo)\n        partes.append(cor if quantidade == 1 else cor + str(quantidade))\n    return \"\".join(partes)\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 8,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`groupby(fileira)` entrega pares `(cor, grupo)` para cada sequência de cores iguais seguidas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O `grupo` não é lista: é um iterador, e `len` não funciona nele. Conte com `sum(1 for _ in grupo)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Número e texto não se somam direto: converta com `str(quantidade)`. No fim, junte tudo sem separador."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três grupos",
+          "expression": "compactar(\"AAABBC\")",
+          "expected": "A3B2C"
+        },
+        {
+          "id": "t2",
+          "label": "Só junta seguidos",
+          "expression": "compactar(\"ABAB\")",
+          "expected": "ABAB"
+        },
+        {
+          "id": "t3",
+          "label": "Mais de nove",
+          "expression": "compactar(\"ZZZZZZZZZZZZ\")",
+          "expected": "Z12"
+        },
+        {
+          "id": "t4",
+          "label": "Maiúscula e minúscula são cores diferentes",
+          "expression": "compactar(\"aaA\")",
+          "expected": "a2A"
+        },
+        {
+          "id": "t5",
+          "label": "Fileira vazia",
+          "expression": "compactar(\"\")",
+          "expected": ""
+        }
+      ],
+      "concepts": [
+        "itertools",
+        "iteradores",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-heap-mediana",
+      "title": "O tempo de entrega do app",
+      "summary": "Mediana em fluxo com dois heaps.",
+      "content_md": "### Desafio\nO app de delivery da escola mostra o tempo **mediano** de entrega, atualizado a cada pedido que chega. Escreva `medianas(tempos)` que devolve a lista de medianas depois de cada pedido.\n\n### Regras\n- Quantidade ímpar: a mediana é o valor do meio. Par: a média dos dois do meio.\n- Lista vazia devolve `[]`.\n- O app já recebeu 50 mil pedidos: ordenar tudo a cada pedido demora demais.\n\n### Exemplo\nTempos `[5, 15, 1, 3]` dão medianas `[5, 10.0, 5, 4.0]`: depois do segundo pedido, o meio de 5 e 15 é 10.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada pedido entra na esteira e a mediana se ajusta.\",\n    \"success\": \"Mediana sempre atualizada!\",\n    \"fail\": \"A mediana saiu do meio.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Tempos de entrega em minutos, separados por vírgula.\",\n    \"expression\": \"\\\", \\\".join(str(m) for m in medianas([int(t) for t in {{tempos}}.split(\\\",\\\")]))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"tempos\",\n        \"label\": \"Tempos\",\n        \"default\": \"30, 45, 20, 25, 90\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "import heapq\n\n\ndef medianas(tempos):\n    return []\n",
+      "solution_code": "import heapq\n\n\ndef medianas(tempos):\n    menores = []  # heap de máximo: guardo os valores com sinal trocado\n    maiores = []  # heap de mínimo\n    resultado = []\n    for tempo in tempos:\n        if not menores or tempo <= -menores[0]:\n            heapq.heappush(menores, -tempo)\n        else:\n            heapq.heappush(maiores, tempo)\n        if len(menores) > len(maiores) + 1:\n            heapq.heappush(maiores, -heapq.heappop(menores))\n        elif len(maiores) > len(menores):\n            heapq.heappush(menores, -heapq.heappop(maiores))\n        if len(menores) > len(maiores):\n            resultado.append(-menores[0])\n        else:\n            resultado.append((-menores[0] + maiores[0]) / 2)\n    return resultado\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Divida os tempos em duas metades: a de baixo num heap de **máximo** e a de cima num heap de **mínimo**. A mediana fica no topo deles."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`heapq` só faz heap de mínimo. Para o de máximo, guarde os valores com sinal trocado: o topo `-menores[0]` é o maior da metade de baixo."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois de cada inserção, equilibre: a metade de baixo pode ter no máximo um a mais que a de cima. Passe o topo de um heap para o outro quando passar disso."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Exemplo do enunciado",
+          "expression": "medianas([5, 15, 1, 3])",
+          "expected": [
+            5,
+            10,
+            5,
+            4
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Tempos repetidos",
+          "expression": "medianas([2, 2, 2])",
+          "expected": [
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Tempos caindo",
+          "expression": "medianas([10, 9, 8, 7])",
+          "expected": [
+            10,
+            9.5,
+            9,
+            8.5
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Sem pedidos",
+          "expression": "medianas([])",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "50 mil pedidos",
+          "expression": "round(sum(medianas([(i * 7919) % 10007 for i in range(50000)])), 1)",
+          "expected": 250185962
+        }
+      ],
+      "concepts": [
+        "heapq",
+        "estruturas de dados",
+        "complexidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-bisect-ranking",
+      "title": "Em que lugar eu fico?",
+      "summary": "Busca binária com bisect para posicionar no ranking.",
+      "content_md": "### Desafio\nO ranking da gincana guarda as pontuações em ordem **crescente**. Para cada pontuação nova, o app mostra em que lugar ela ficaria. Escreva `posicoes(placar, pontos)`.\n\n### Regras\n- O lugar é 1 + quantas pontuações do placar são **maiores**. Empate divide o lugar.\n- Não altere o placar.\n- O placar tem 100 mil pontuações e chegam quase 30 mil consultas: percorrer o placar a cada consulta demora demais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"A busca binária corta o placar ao meio a cada passo.\",\n    \"success\": \"Cada jogador achou o seu lugar na hora!\",\n    \"fail\": \"Alguém ficou no lugar errado do ranking.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Placar: 120, 340, 340, 500, 780, 900. Onde fica a sua pontuação?\",\n    \"expression\": \"posicoes([120, 340, 340, 500, 780, 900], [{{pontos}}])[0]\",\n    \"output\": \"number\",\n    \"max\": 7,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"pontos\",\n        \"label\": \"Sua pontuação\",\n        \"min\": 0,\n        \"max\": 1000,\n        \"step\": 20,\n        \"default\": 340\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "from bisect import bisect_right\n\n\ndef posicoes(placar, pontos):\n    return []\n",
+      "solution_code": "from bisect import bisect_right\n\n\ndef posicoes(placar, pontos):\n    return [len(placar) - bisect_right(placar, p) + 1 for p in pontos]\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Numa lista ordenada, a busca binária acha a posição de um valor olhando só uns 17 itens, mesmo em 100 mil."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`bisect_right(placar, p)` diz quantos valores são **menores ou iguais** a `p`. Os maiores são o resto da lista."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Lugar = `len(placar) - bisect_right(placar, p) + 1`. Uma compreensão monta a resposta para todos os pontos."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Quatro consultas",
+          "expression": "posicoes([10, 20, 30], [25, 5, 30, 40])",
+          "expected": [
+            2,
+            4,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate divide o lugar",
+          "expression": "posicoes([10, 10, 20], [10])",
+          "expected": [
+            2
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Placar vazio",
+          "expression": "posicoes([], [7])",
+          "expected": [
+            1
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Sem consultas",
+          "expression": "posicoes([1, 2], [])",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "Não altera o placar",
+          "expression": "(lambda p: (posicoes(p, [15, 1]), p)[1])([10, 20])",
+          "expected": [
+            10,
+            20
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "100 mil pontuações",
+          "expression": "sum(posicoes(list(range(0, 200000, 2)), list(range(0, 200000, 7))))",
+          "expected": 1428628572
+        }
+      ],
+      "concepts": [
+        "bisect",
+        "busca binária",
+        "complexidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-regex-extrato",
+      "title": "As compras no SMS do banco",
+      "summary": "Expressões regulares com grupos nomeados.",
+      "content_md": "### Desafio\nO celular da Bia guarda os SMS do banco. Escreva `extrair_compras(mensagens)` que pega só as compras aprovadas e devolve `[data, loja, valor]` de cada uma, na ordem das mensagens.\n\n### Regras\n- Formato: `\"Compra aprovada R$ 1.234,56 em 05/03 - PADARIA DO ZE\"`. Maiúsculas e minúsculas variam e pode haver espaços a mais.\n- O valor sempre tem centavos e pode ter ponto nos milhares. Ele sai como número: `1234.56`.\n- A loja vem sem espaços nas pontas.\n- Compras negadas, Pix e outras mensagens são ignorados.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"O padrão atravessa o texto e só pega o que interessa.\",\n    \"success\": \"Extrato montado a partir dos SMS!\",\n    \"fail\": \"Uma mensagem foi lida errado (ou nem foi lida).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Cole um SMS do banco.\",\n    \"expression\": \"str(extrair_compras([{{sms}}]) or \\\"não é compra aprovada\\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"sms\",\n        \"label\": \"SMS\",\n        \"default\": \"Compra aprovada R$ 1.234,56 em 05/03 - LOJA\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "import re\n\n\ndef extrair_compras(mensagens):\n    return []\n",
+      "solution_code": "import re\n\nPADRAO = re.compile(\n    r\"compra aprovada\\s+R\\$\\s*(?P<valor>\\d{1,3}(?:\\.\\d{3})*,\\d{2})\"\n    r\"\\s+em\\s+(?P<data>\\d{2}/\\d{2})\\s*-\\s*(?P<loja>.+)\",\n    re.IGNORECASE,\n)\n\n\ndef extrair_compras(mensagens):\n    compras = []\n    for mensagem in mensagens:\n        achou = PADRAO.search(mensagem)\n        if achou:\n            valor = float(achou[\"valor\"].replace(\".\", \"\").replace(\",\", \".\"))\n            compras.append([achou[\"data\"], achou[\"loja\"].strip(), valor])\n    return compras\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Grupos nomeados `(?P<nome>...)` deixam pegar cada pedaço por nome: `achou[\"valor\"]`. `re.IGNORECASE` resolve maiúsculas e minúsculas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Valor: `\\d{1,3}(?:\\.\\d{3})*,\\d{2}` aceita `9,90` e `1.234,56`. O `$` do `R$` e o `.` precisam de barra invertida, porque têm significado especial."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para virar número, tire os pontos dos milhares e troque a vírgula por ponto antes do `float`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Uma compra",
+          "expression": "extrair_compras([\"Compra aprovada R$ 9,90 em 12/03 - Cantina\"])",
+          "expected": [
+            [
+              "12/03",
+              "Cantina",
+              9.9
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Milhares e caixa alta",
+          "expression": "extrair_compras([\"COMPRA APROVADA R$ 1.234,56 em 05/03 - PADARIA DO ZE\"])",
+          "expected": [
+            [
+              "05/03",
+              "PADARIA DO ZE",
+              1234.56
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Espaços a mais",
+          "expression": "extrair_compras([\"compra aprovada   R$12,00 em 01/04  -  Livraria  \"])",
+          "expected": [
+            [
+              "01/04",
+              "Livraria",
+              12
+            ]
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Ignora o que não é compra aprovada",
+          "expression": "extrair_compras([\"Compra negada R$ 50,00 em 02/03 - Loja\", \"Pix recebido R$ 20,00 em 02/03\", \"Seu código é 1234\"])",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "Várias mensagens, na ordem",
+          "expression": "extrair_compras([\"Compra aprovada R$ 3,50 em 01/03 - Café\", \"Pix enviado R$ 10,00\", \"Compra aprovada R$ 1.000.000,00 em 31/12 - Carro\"])",
+          "expected": [
+            [
+              "01/03",
+              "Café",
+              3.5
+            ],
+            [
+              "31/12",
+              "Carro",
+              1000000
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "expressões regulares",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-distancia-edicao",
+      "title": "Quantas letras de diferença",
+      "summary": "Distância de edição com programação dinâmica.",
+      "content_md": "### Desafio\nO app de flashcards aceita a resposta quando ela está \"quase certa\". Para isso, ele mede a **distância de edição**: o menor número de letras inseridas, apagadas ou trocadas para transformar uma palavra na outra. Escreva `distancia(a, b)`.\n\n### Regras\n- Maiúscula e minúscula contam como letras diferentes.\n- Textos de 400 letras precisam responder rápido: testar todas as sequências de edições nunca termina.\n\n### Exemplo\n`distancia(\"casa\", \"asa\")` é 1 (apagar o c). `distancia(\"abacaxi\", \"abacate\")` é 2 (trocar x por t e i por e).\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A tabela cresce linha por linha, como um canteiro.\",\n    \"success\": \"Distância medida certinha!\",\n    \"fail\": \"A conta de edições não bate.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Compare a resposta com a palavra certa.\",\n    \"expression\": \"distancia({{resposta}}, {{certa}})\",\n    \"output\": \"number\",\n    \"max\": 12,\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"resposta\",\n        \"label\": \"Resposta\",\n        \"default\": \"pograma\"\n      },\n      {\n        \"type\": \"text\",\n        \"id\": \"certa\",\n        \"label\": \"Palavra certa\",\n        \"default\": \"programa\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def distancia(a, b):\n    return 0\n",
+      "solution_code": "def distancia(a, b):\n    anterior = list(range(len(b) + 1))\n    for i, letra_a in enumerate(a, start=1):\n        atual = [i]\n        for j, letra_b in enumerate(b, start=1):\n            troca = anterior[j - 1] + (letra_a != letra_b)\n            apaga = anterior[j] + 1\n            insere = atual[j - 1] + 1\n            atual.append(min(troca, apaga, insere))\n        anterior = atual\n    return anterior[-1]\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Pense numa tabela: a casa `[i][j]` é a distância entre as `i` primeiras letras de `a` e as `j` primeiras de `b`. A primeira linha e a primeira coluna são 0, 1, 2, 3..."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Cada casa é o menor entre: a diagonal + 0 ou 1 (troca, grátis se as letras são iguais), a de cima + 1 (apaga) e a da esquerda + 1 (insere)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Só a linha anterior importa: guarde duas listas, `anterior` e `atual`, em vez da tabela toda. A resposta é a última casa."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Uma troca",
+          "expression": "distancia(\"gato\", \"rato\")",
+          "expected": 1
+        },
+        {
+          "id": "t2",
+          "label": "Apagar e trocar",
+          "expression": "[distancia(\"casa\", \"asa\"), distancia(\"abacaxi\", \"abacate\")]",
+          "expected": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Palavra vazia",
+          "expression": "[distancia(\"\", \"sol\"), distancia(\"lua\", \"\")]",
+          "expected": [
+            3,
+            3
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Iguais e maiúsculas",
+          "expression": "[distancia(\"sol\", \"sol\"), distancia(\"Sol\", \"sol\")]",
+          "expected": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Letra esquecida",
+          "expression": "distancia(\"pograma\", \"programa\")",
+          "expected": 1
+        },
+        {
+          "id": "t6",
+          "label": "Textos longos",
+          "expression": "[distancia(\"ab\" * 200, \"ba\" * 200), distancia(\"x\" * 300, \"y\" * 300)]",
+          "expected": [
+            2,
+            300
+          ]
+        }
+      ],
+      "concepts": [
+        "programação dinâmica",
+        "strings",
+        "matrizes"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-capsula-logs",
+      "title": "Projeto: o relatório do servidor",
+      "summary": "Regex, Counter e agrupamentos para resumir logs.",
+      "content_md": "### Desafio\nO servidor do app da escola grava uma linha por requisição. Escreva `relatorio(linhas)` que devolve um dicionário com `requisicoes`, `taxa_de_erro`, `mais_lenta` e `top_rotas`.\n\n### Regras\n- Linha válida: `\"2026-03-05 14:22:01 GET /api/notas?id=3 200 120ms\"` (data, hora, método, rota, status, tempo). Linhas fora desse formato são ignoradas.\n- A rota é contada sem a parte depois do `?`.\n- `taxa_de_erro`: porcentagem de status 500 ou mais, com uma casa.\n- `mais_lenta`: `[rota, média de tempo arredondada]` da rota com a maior média; empate vai para a rota menor em ordem alfabética.\n- `top_rotas`: até 3 pares `[rota, quantidade]`, da mais acessada para a menos; empate em ordem alfabética.\n- Sem linhas válidas: `{\"requisicoes\": 0, \"taxa_de_erro\": 0.0, \"mais_lenta\": None, \"top_rotas\": []}`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"A previsão do servidor: sol, nuvens ou tempestade de erros.\",\n    \"success\": \"Relatório pronto para a reunião!\",\n    \"fail\": \"Algum número do relatório não bate.\"\n  }\n}\n```",
+      "starter_code": "import re\nfrom collections import Counter, defaultdict\n\n\ndef relatorio(linhas):\n    return {\"requisicoes\": 0, \"taxa_de_erro\": 0.0, \"mais_lenta\": None, \"top_rotas\": []}\n",
+      "solution_code": "import re\nfrom collections import Counter, defaultdict\n\nLINHA = re.compile(\n    r\"\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\s+(?:GET|POST|PUT|DELETE)\\s+\"\n    r\"(?P<rota>/[^\\s?]*)\\S*\\s+(?P<status>\\d{3})\\s+(?P<ms>\\d+)ms\"\n)\n\n\ndef relatorio(linhas):\n    acessos = Counter()\n    tempos = defaultdict(list)\n    erros = 0\n    for linha in linhas:\n        achou = LINHA.fullmatch(linha.strip())\n        if not achou:\n            continue\n        rota = achou[\"rota\"]\n        acessos[rota] += 1\n        tempos[rota].append(int(achou[\"ms\"]))\n        if int(achou[\"status\"]) >= 500:\n            erros += 1\n    total = sum(acessos.values())\n    if total == 0:\n        return {\"requisicoes\": 0, \"taxa_de_erro\": 0.0, \"mais_lenta\": None, \"top_rotas\": []}\n    medias = {rota: sum(ms) / len(ms) for rota, ms in tempos.items()}\n    lenta = min(medias, key=lambda rota: (-medias[rota], rota))\n    top = sorted(acessos.items(), key=lambda par: (-par[1], par[0]))[:3]\n    return {\n        \"requisicoes\": total,\n        \"taxa_de_erro\": round(erros / total * 100, 1),\n        \"mais_lenta\": [lenta, round(medias[lenta])],\n        \"top_rotas\": [list(par) for par in top],\n    }\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 24,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Quebre em partes: um regex com grupos nomeados para validar e recortar a linha; um `Counter` de acessos por rota; um `defaultdict(list)` com os tempos de cada rota."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para cortar o `?`, faça o grupo da rota parar antes dele: `(?P<rota>/[^\\s?]*)` e depois `\\S*` para engolir o resto. `fullmatch` garante que a linha inteira tem o formato."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ordenar por `(-quantidade, rota)` resolve \"mais acessada primeiro, empate alfabético\" de uma vez. O mesmo truque com `min` acha a rota mais lenta."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Relatório completo",
+          "expression": "relatorio([\"2026-03-05 14:22:01 GET /api/notas?id=3 200 120ms\", \"2026-03-05 14:22:02 POST /api/login 500 900ms\", \"conexão perdida\", \"2026-03-05 14:22:05 GET /api/notas 200 80ms\", \"2026-03-05 14:22:07 GET /api/turmas 503 300ms\", \"2026-03-05 14:22:09 POST /api/login 200 700ms\"])",
+          "expected": {
+            "requisicoes": 5,
+            "taxa_de_erro": 40,
+            "mais_lenta": [
+              "/api/login",
+              800
+            ],
+            "top_rotas": [
+              [
+                "/api/login",
+                2
+              ],
+              [
+                "/api/notas",
+                2
+              ],
+              [
+                "/api/turmas",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Rota sem a parte do ?",
+          "expression": "relatorio([\"2026-01-01 10:00:00 GET /busca?q=python 200 10ms\", \"2026-01-01 10:00:01 GET /busca?q=sql 200 30ms\"])[\"top_rotas\"]",
+          "expected": [
+            [
+              "/busca",
+              2
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Média arredondada",
+          "expression": "relatorio([\"2026-01-01 10:00:00 GET /a 200 10ms\", \"2026-01-01 10:00:01 GET /a 200 15ms\", \"2026-01-01 10:00:02 GET /b 200 5ms\"])[\"mais_lenta\"]",
+          "expected": [
+            "/a",
+            12
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Empate na lentidão e só três no top",
+          "expression": "relatorio([\"2026-01-01 10:00:00 GET /d 200 50ms\", \"2026-01-01 10:00:00 GET /c 200 50ms\", \"2026-01-01 10:00:00 PUT /b 200 1ms\", \"2026-01-01 10:00:00 DELETE /a 200 1ms\"])",
+          "expected": {
+            "requisicoes": 4,
+            "taxa_de_erro": 0,
+            "mais_lenta": [
+              "/c",
+              50
+            ],
+            "top_rotas": [
+              [
+                "/a",
+                1
+              ],
+              [
+                "/b",
+                1
+              ],
+              [
+                "/c",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Linhas inválidas são ignoradas",
+          "expression": "relatorio([\"GET /api 200 10ms\", \"2026-01-01 10:00:00 FETCH /api 200 10ms\", \"2026-01-01 10:00:00 GET /api 200 rápido\"])",
+          "expected": {
+            "requisicoes": 0,
+            "taxa_de_erro": 0,
+            "mais_lenta": null,
+            "top_rotas": []
+          }
+        },
+        {
+          "id": "t6",
+          "label": "Taxa com uma casa",
+          "expression": "relatorio([\"2026-01-01 10:00:00 GET /x 500 1ms\", \"2026-01-01 10:00:00 GET /x 200 1ms\", \"2026-01-01 10:00:00 GET /x 404 1ms\"])[\"taxa_de_erro\"]",
+          "expected": 33.3
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "expressões regulares",
+        "Counter",
+        "ordenação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pya-capsula-corretor",
+      "title": "Projeto: o corretor ortográfico",
+      "summary": "Distância de edição, frequência e ordenação para sugerir palavras.",
+      "content_md": "### Desafio\nO teclado do app de redação sugere correções. Escreva `sugerir(palavra, dicionario)`, em que `dicionario` diz quantas vezes cada palavra aparece em textos de exemplo. Devolva até 3 sugestões.\n\n### Regras\n- Compare sem diferenciar maiúsculas de minúsculas (as palavras do dicionário já estão em minúsculas).\n- Se a palavra existe no dicionário, a resposta é só ela: `[\"casa\"]`.\n- Senão, sugira palavras a distância de edição 1 ou 2 (letras inseridas, apagadas ou trocadas).\n- Ordem: menor distância primeiro; depois a mais frequente; depois ordem alfabética.\n- O dicionário pode ter milhares de palavras: palavras com tamanho muito diferente nem precisam ser comparadas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"A palavra certa entra no ritmo da frase.\",\n    \"success\": \"Sugestões no ponto!\",\n    \"fail\": \"A sugestão saiu na ordem errada (ou longe demais).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Dicionário: casa, caso, casca, cama, asa, carro. Digite uma palavra.\",\n    \"expression\": \"\\\", \\\".join(sugerir({{palavra}}, {\\\"casa\\\": 50, \\\"caso\\\": 30, \\\"casca\\\": 10, \\\"cama\\\": 40, \\\"asa\\\": 20, \\\"carro\\\": 25})) or \\\"sem sugestões\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"palavra\",\n        \"label\": \"Palavra\",\n        \"default\": \"cassa\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def sugerir(palavra, dicionario):\n    return []\n",
+      "solution_code": "def distancia(a, b):\n    anterior = list(range(len(b) + 1))\n    for i, letra_a in enumerate(a, start=1):\n        atual = [i]\n        for j, letra_b in enumerate(b, start=1):\n            atual.append(min(anterior[j - 1] + (letra_a != letra_b), anterior[j] + 1, atual[j - 1] + 1))\n        anterior = atual\n    return anterior[-1]\n\n\ndef sugerir(palavra, dicionario):\n    palavra = palavra.lower()\n    if palavra in dicionario:\n        return [palavra]\n    candidatas = []\n    for opcao, frequencia in dicionario.items():\n        if abs(len(opcao) - len(palavra)) > 2:\n            continue\n        d = distancia(palavra, opcao)\n        if d <= 2:\n            candidatas.append((d, -frequencia, opcao))\n    return [opcao for _, _, opcao in sorted(candidatas)[:3]]\n",
+      "language": "python",
+      "difficulty": "advanced",
+      "estimated_minutes": 24,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Reaproveite a `distancia` da lição anterior. Antes de chamar, pule as palavras cujo tamanho difere em mais de 2: a distância delas é pelo menos isso."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Junte candidatas como tuplas `(distancia, -frequencia, palavra)`. Ordenar tuplas compara item por item, que é exatamente a regra de desempate."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Normalize com `lower()` antes de tudo, e devolva só a palavra quando ela já existe no dicionário."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Sugestões em ordem",
+          "expression": "sugerir(\"cassa\", {\"casa\": 50, \"caso\": 30, \"casca\": 10, \"cama\": 40, \"asa\": 20, \"carro\": 25})",
+          "expected": [
+            "casa",
+            "casca",
+            "cama"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Palavra certa",
+          "expression": "sugerir(\"Casa\", {\"casa\": 50, \"caso\": 30, \"casca\": 10, \"cama\": 40, \"asa\": 20, \"carro\": 25})",
+          "expected": [
+            "casa"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Nada parecido",
+          "expression": "sugerir(\"xyzw\", {\"casa\": 50, \"caso\": 30, \"casca\": 10, \"cama\": 40, \"asa\": 20, \"carro\": 25})",
+          "expected": []
+        },
+        {
+          "id": "t4",
+          "label": "Empate de frequência vai em ordem alfabética",
+          "expression": "sugerir(\"bolx\", {\"bolo\": 5, \"bola\": 5, \"bala\": 9})",
+          "expected": [
+            "bola",
+            "bolo",
+            "bala"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Menos de três sugestões",
+          "expression": "sugerir(\"asas\", {\"casa\": 50, \"caso\": 30, \"casca\": 10, \"cama\": 40, \"asa\": 20, \"carro\": 25})",
+          "expected": [
+            "asa",
+            "casa"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Dicionário com milhares de palavras",
+          "expression": "sugerir(\"palavra7x7\", {\"palavra\" + str(i): i for i in range(5000)})",
+          "expected": [
+            "palavra797",
+            "palavra787",
+            "palavra777"
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "programação dinâmica",
+        "ordenação",
+        "dicionários"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

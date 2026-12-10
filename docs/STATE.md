@@ -165,4 +165,13 @@
   - Trilhas novas: `logica-do-dia-a-dia`, `desafios-do-cotidiano` e `ciencia-e-natureza`.
   - `npm run content:verify` roda as soluções e os testes.
   - Conteúdo publicado em produção com `npm run content:seed` depois do release: 10 trilhas, 93 lições interativas. O seed precisou da migração `20261216000001` (grants do service role em `tracks` e `lessons`), aplicada via `scripts/apply-migrations.mjs` (77/77). Detalhes em [[Frontend]] e `content/README.md`.
+- 2026-12-09: conteúdo intermediário e avançado (branch `feat/content-intermediate-advanced`, ainda sem seed): 10 trilhas novas e 122 lições, total de 20 trilhas e 215 lições.
+  - Intermediárias: `javascript-alem-do-basico`, `python-alem-do-basico`, `sql-relatorios-de-verdade`, `html-css-acessivel`, `typescript-alem-do-basico`.
+  - Avançadas: `algoritmos-avancados`, `python-avancado`, `sql-avancado`, `javascript-avancado`, `interfaces-interativas`.
+  - Validação: `content:check`, `content:verify` (215/215) e `tests/unit/lesson-interaction.test.ts` (228). Soluções erradas plausíveis conferidas contra os testes. HTML conferido também no iframe escondido do app.
+  - Publicar com `npm run content:seed` depois do merge. Limites dos runners documentados em `content/GUIA-DE-AUTORIA.md`.
+- 2026-12-09: conteúdo iniciante e intermediário (mesma branch, ainda sem seed): 13 trilhas novas e 130 lições, total de 33 trilhas e 345 lições.
+  - Python: `python-textos`, `python-listas-e-dicionarios`, `python-dados-do-dia-a-dia`. JS/TS: `javascript-primeiros-programas`, `javascript-arrays-na-pratica`, `javascript-textos-e-numeros`, `typescript-primeiros-tipos`.
+  - SQL: `sql-primeiras-consultas`, `sql-mao-na-massa` (INSERT/UPDATE/DELETE, CREATE TABLE, VIEW, CASCADE), `sql-juntando-tabelas`. Web: `html-primeira-pagina`, `css-layout-na-pratica`, `dom-primeiros-scripts`.
+  - Validação: `content:check`, `content:verify` (345/345), `tests/unit/lesson-interaction.test.ts` (358) e soluções erradas plausíveis conferidas contra os testes de cada lição.
 - 2026-12-09: release `v0.1.50` (`versionCode 51`). Tema natalino ampliado: neve acumulada (`.codit-snowcap`) no compositor, banco de neve (`.codit-snowbank`) na tab bar mobile, pisca-pisca (`SeasonalGarland`) sob a barra superior e o cabeçalho da sidebar. Ícone nativo dinâmico: Android troca entre os aliases `LauncherDefault`/`LauncherChristmas` em `onStop` (`LauncherIconSwitcher`, ponte `setLauncherIcon`); Tauri troca o ícone da janela (`core:window:allow-set-icon`, feature `image-png`).

@@ -1,0 +1,834 @@
+{
+  "slug": "javascript-textos-e-numeros",
+  "title": "JavaScript: textos e números",
+  "description": "Os detalhes que quebram programas de verdade: centavos que somem, relógios, preços no formato brasileiro, algarismos romanos, placas, datas dentro de textos, binário, idade exata e endereços amigáveis. Fecha com um extrato bancário alinhado em colunas.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "javascript",
+  "estimated_minutes": 139,
+  "order_index": 14,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "jst-dividir-pizza",
+      "title": "A pizza dividida sem perder centavo",
+      "summary": "Math.round, Math.floor e o resto da divisão em centavos.",
+      "content_md": "### Desafio\nDividir R$ 100 por 3 dá 33,333... e alguém precisa pagar o centavo a mais. Complete `dividirConta(total, pessoas)`, que devolve quanto cada um paga.\n\n### Regras\n- A soma das partes tem que dar exatamente o total.\n- Os centavos que sobram vão um para cada, a partir da primeira pessoa: `[33.34, 33.33, 33.33]`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"Cada fatia com o seu preço.\",\n    \"success\": \"Conta dividida sem sobrar centavo!\",\n    \"fail\": \"Sumiu um centavo na divisão.\"\n  },\n  \"blocks\": {\n    \"template\": \"function dividirConta(total, pessoas) {\\n  const centavos = Math.{{0}}(total * 100);\\n  const parte = Math.{{1}}(centavos / pessoas);\\n  const sobra = centavos {{2}} pessoas;\\n  return Array.from({ length: pessoas }, (_, i) => (parte + (i < sobra ? 1 : 0)) {{3}} 100);\\n}\\n\",\n    \"chips\": [\n      \"round\",\n      \"floor\",\n      \"%\",\n      \"/\",\n      \"ceil\",\n      \"*\",\n      \"abs\",\n      \"-\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Mude o total e a quantidade de pessoas.\",\n    \"expression\": \"dividirConta({{total}}, {{pessoas}}).map((v) => v.toFixed(2)).join(\\\" + \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"total\",\n        \"label\": \"Total (R$)\",\n        \"min\": 1,\n        \"max\": 200,\n        \"step\": 0.01,\n        \"default\": 100\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"pessoas\",\n        \"label\": \"Pessoas\",\n        \"min\": 1,\n        \"max\": 8,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function dividirConta(total, pessoas) {\n  const centavos = Math.___(total * 100);\n  const parte = Math.___(centavos / pessoas);\n  const sobra = centavos ___ pessoas;\n  return Array.from({ length: pessoas }, (_, i) => (parte + (i < sobra ? 1 : 0)) ___ 100);\n}\n",
+      "solution_code": "function dividirConta(total, pessoas) {\n  const centavos = Math.round(total * 100);\n  const parte = Math.floor(centavos / pessoas);\n  const sobra = centavos % pessoas;\n  return Array.from({ length: pessoas }, (_, i) => (parte + (i < sobra ? 1 : 0)) / 100);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`0.29 * 100` dá `28.999999999999996`. `Math.round` acerta o número inteiro de centavos; `Math.floor` jogaria um centavo fora."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para dividir sem sobrar: a parte de cada um é a divisão arredondada **para baixo**, e o resto (`%`) diz quantos centavos sobraram."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No fim, volte de centavos para reais dividindo por 100."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cem por três",
+          "expression": "dividirConta(100, 3)",
+          "expected": [
+            33.34,
+            33.33,
+            33.33
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Duas sobras",
+          "expression": "dividirConta(20, 3)",
+          "expected": [
+            6.67,
+            6.67,
+            6.66
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Centavos que enganam",
+          "expression": "dividirConta(0.29, 2)",
+          "expected": [
+            0.15,
+            0.14
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Divisão exata",
+          "expression": "dividirConta(50, 2)",
+          "expected": [
+            25,
+            25
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "A soma fecha",
+          "expression": "dividirConta(19.99, 7).reduce((s, v) => s + Math.round(v * 100), 0)",
+          "expected": 1999
+        }
+      ],
+      "concepts": [
+        "números",
+        "arredondamento",
+        "resto da divisão"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jst-cronometro",
+      "title": "O cronômetro da prova",
+      "summary": "Horas, minutos e segundos com divisão, resto e padStart.",
+      "content_md": "### Desafio\nO cronômetro da prova guarda o tempo em segundos. Complete `formatarTempo(segundos)` para mostrar `\"01:02:05\"`.\n\n### Regras\n- Cada parte tem pelo menos dois dígitos.\n- Mais de 99 horas aparecem inteiras: `\"100:00:00\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O mostrador do cronômetro gira.\",\n    \"success\": \"Tempo formatado certinho!\",\n    \"fail\": \"O relógio mostrou a hora errada.\"\n  },\n  \"blocks\": {\n    \"template\": \"function formatarTempo(segundos) {\\n  const h = Math.floor(segundos / {{0}});\\n  const m = Math.floor((segundos % 3600) / 60);\\n  const s = segundos {{1}} 60;\\n  const dois = (n) => String(n).{{2}}(2, {{3}});\\n  return `${dois(h)}:${dois(m)}:${dois(s)}`;\\n}\\n\",\n    \"chips\": [\n      \"3600\",\n      \"%\",\n      \"padStart\",\n      \"\\\"0\\\"\",\n      \"60\",\n      \"/\",\n      \"padEnd\",\n      \"\\\" \\\"\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Quantos segundos?\",\n    \"expression\": \"formatarTempo({{segundos}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"segundos\",\n        \"label\": \"Segundos\",\n        \"min\": 0,\n        \"max\": 400000,\n        \"step\": 1,\n        \"default\": 3725\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function formatarTempo(segundos) {\n  const h = Math.floor(segundos / ___);\n  const m = Math.floor((segundos % 3600) / 60);\n  const s = segundos ___ 60;\n  const dois = (n) => String(n).___(2, ___);\n  return `${dois(h)}:${dois(m)}:${dois(s)}`;\n}\n",
+      "solution_code": "function formatarTempo(segundos) {\n  const h = Math.floor(segundos / 3600);\n  const m = Math.floor((segundos % 3600) / 60);\n  const s = segundos % 60;\n  const dois = (n) => String(n).padStart(2, \"0\");\n  return `${dois(h)}:${dois(m)}:${dois(s)}`;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 7,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma hora tem 3600 segundos. O que sobra depois de tirar as horas (`% 3600`) vira minutos."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`segundos % 60` é o que sobra depois de tirar os minutos inteiros."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`String(5).padStart(2, \"0\")` completa com zeros à esquerda: `\"05\"`. O `padEnd` completaria à direita."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Uma hora, dois minutos",
+          "expression": "formatarTempo(3725)",
+          "expected": "01:02:05"
+        },
+        {
+          "id": "t2",
+          "label": "Menos de um minuto",
+          "expression": "formatarTempo(59)",
+          "expected": "00:00:59"
+        },
+        {
+          "id": "t3",
+          "label": "Quase um dia",
+          "expression": "formatarTempo(86399)",
+          "expected": "23:59:59"
+        },
+        {
+          "id": "t4",
+          "label": "Cem horas",
+          "expression": "formatarTempo(360000)",
+          "expected": "100:00:00"
+        }
+      ],
+      "concepts": [
+        "números",
+        "resto da divisão",
+        "padStart"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jst-preco-brasileiro",
+      "title": "Lendo preços do jeito brasileiro",
+      "summary": "Uma expressão regular para validar R$ 1.234,56.",
+      "content_md": "### Desafio\nO formulário recebe preços digitados como no Brasil: ponto nos milhares e vírgula nos centavos. Escreva `lerPreco(texto)`, que devolve o número ou `null`.\n\n### Regras\n- Aceite com ou sem `\"R$\"` na frente (com ou sem espaço depois) e com espaços nas pontas.\n- Milhares: ou sem ponto nenhum (`\"1234,56\"`) ou com ponto a cada três dígitos (`\"1.234,56\"`).\n- Centavos são opcionais e têm 1 ou 2 dígitos.\n- Qualquer outra coisa devolve `null`: `\"12.34\"`, `\"1,234\"`, `\"abc\"`, `\"\"`.\n\n### Lendo a expressão regular\n`^` e `$` prendem o padrão ao começo e ao fim do texto. `\\d{1,3}` são de 1 a 3 dígitos, `(?:\\.\\d{3})*` é \"ponto e três dígitos, quantas vezes quiser\", e o `?` depois de um grupo o torna opcional.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa só aceita preços bem escritos.\",\n    \"success\": \"Preços lidos sem confusão!\",\n    \"fail\": \"O caixa leu 12,34 como mil e duzentos.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite um preço.\",\n    \"expression\": \"String(lerPreco({{texto}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"texto\",\n        \"label\": \"Preço\",\n        \"default\": \"R$ 1.234,56\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function lerPreco(texto) {\n  return null;\n}\n",
+      "solution_code": "const PRECO = /^(?:R\\$\\s*)?(\\d{1,3}(?:\\.\\d{3})*|\\d+)(?:,(\\d{1,2}))?$/;\n\nfunction lerPreco(texto) {\n  const achado = texto.trim().match(PRECO);\n  if (!achado) return null;\n  const [, inteiro, centavos = \"0\"] = achado;\n  return Number(inteiro.replaceAll(\".\", \"\") + \".\" + centavos);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`texto.match(regex)` devolve `null` quando não casa, ou um array com o texto todo e o que cada grupo `( )` capturou."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para a parte inteira: `\\d{1,3}(?:\\.\\d{3})*` (com pontos) **ou** `\\d+` (sem pontos). Os centavos: `(?:,(\\d{1,2}))?`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois de casar, tire os pontos com `replaceAll(\".\", \"\")`, junte com `\".\"` e os centavos, e converta com `Number`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Com milhar e R$",
+          "expression": "lerPreco(\"R$ 1.234,56\")",
+          "expected": 1234.56
+        },
+        {
+          "id": "t2",
+          "label": "Sem ponto de milhar",
+          "expression": "lerPreco(\"1234,5\")",
+          "expected": 1234.5
+        },
+        {
+          "id": "t3",
+          "label": "Sem espaço e sem centavos",
+          "expression": "lerPreco(\"R$12\")",
+          "expected": 12
+        },
+        {
+          "id": "t4",
+          "label": "Espaços nas pontas",
+          "expression": "lerPreco(\" 0,99 \")",
+          "expected": 0.99
+        },
+        {
+          "id": "t5",
+          "label": "Milhões",
+          "expression": "lerPreco(\"1.234.567,00\")",
+          "expected": 1234567
+        },
+        {
+          "id": "t6",
+          "label": "Ponto como decimal não vale",
+          "expression": "lerPreco(\"12.34\")",
+          "expected": null
+        },
+        {
+          "id": "t7",
+          "label": "Três casas decimais",
+          "expression": "lerPreco(\"1,234\")",
+          "expected": null
+        },
+        {
+          "id": "t8",
+          "label": "Lixo e vazio",
+          "expression": "[lerPreco(\"abc\"), lerPreco(\"\"), lerPreco(\"R$\"), lerPreco(\"12,\")]",
+          "expected": [
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "concepts": [
+        "expressões regulares",
+        "conversão de tipos",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jst-numeros-romanos",
+      "title": "O relógio da praça em romanos",
+      "summary": "Converta números para algarismos romanos e de volta.",
+      "content_md": "### Desafio\nO relógio da praça e os capítulos do livro usam algarismos romanos. Escreva `paraRomano(n)` e `deRomano(texto)`.\n\n### Regras\n- `paraRomano` aceita inteiros de 1 a 3999; fora disso, `null`. Use a forma com subtração: 4 é `\"IV\"`, 90 é `\"XC\"`.\n- `deRomano` aceita maiúsculas ou minúsculas. Letras fora de `IVXLCDM` ou texto vazio: `null`.\n- Em `deRomano`, uma letra menor antes de uma maior subtrai (`IX` = 9); senão, soma.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"O sino toca as horas em romanos.\",\n    \"success\": \"Números romanos de ida e volta!\",\n    \"fail\": \"O relógio marcou IIII.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha um número.\",\n    \"expression\": \"paraRomano({{n}}) ?? \\\"fora da faixa\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"n\",\n        \"label\": \"Número\",\n        \"min\": 0,\n        \"max\": 4000,\n        \"step\": 1,\n        \"default\": 2026\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function paraRomano(n) {\n  return null;\n}\n\nfunction deRomano(texto) {\n  return null;\n}\n",
+      "solution_code": "const TABELA = [\n  [1000, \"M\"], [900, \"CM\"], [500, \"D\"], [400, \"CD\"], [100, \"C\"], [90, \"XC\"],\n  [50, \"L\"], [40, \"XL\"], [10, \"X\"], [9, \"IX\"], [5, \"V\"], [4, \"IV\"], [1, \"I\"],\n];\nconst VALOR = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };\n\nfunction paraRomano(n) {\n  if (!Number.isInteger(n) || n < 1 || n > 3999) return null;\n  let resto = n;\n  let texto = \"\";\n  for (const [valor, letras] of TABELA) {\n    while (resto >= valor) {\n      texto += letras;\n      resto -= valor;\n    }\n  }\n  return texto;\n}\n\nfunction deRomano(texto) {\n  const letras = texto.trim().toUpperCase();\n  if (!/^[IVXLCDM]+$/.test(letras)) return null;\n  let total = 0;\n  for (let i = 0; i < letras.length; i++) {\n    const atual = VALOR[letras[i]];\n    const proxima = VALOR[letras[i + 1]] ?? 0;\n    total += atual < proxima ? -atual : atual;\n  }\n  return total;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 16,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Para `paraRomano`, uma tabela do maior para o menor **incluindo** os pares de subtração (`900 \"CM\"`, `4 \"IV\"`) resolve tudo: enquanto couber, acrescente as letras e desconte o valor."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para `deRomano`, olhe cada letra e a seguinte: se a atual vale menos que a próxima, ela subtrai."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Valide antes: `Number.isInteger(n)` e a faixa em `paraRomano`; `/^[IVXLCDM]+$/` em `deRomano`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Ano",
+          "expression": "paraRomano(2026)",
+          "expected": "MMXXVI"
+        },
+        {
+          "id": "t2",
+          "label": "Subtrações",
+          "expression": "[paraRomano(4), paraRomano(9), paraRomano(40), paraRomano(90), paraRomano(400), paraRomano(900)]",
+          "expected": [
+            "IV",
+            "IX",
+            "XL",
+            "XC",
+            "CD",
+            "CM"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "O maior",
+          "expression": "paraRomano(3999)",
+          "expected": "MMMCMXCIX"
+        },
+        {
+          "id": "t4",
+          "label": "Fora da faixa",
+          "expression": "[paraRomano(0), paraRomano(4000), paraRomano(2.5)]",
+          "expected": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "De volta",
+          "expression": "[deRomano(\"MCMXCIV\"), deRomano(\"xiv\"), deRomano(\"III\")]",
+          "expected": [
+            1994,
+            14,
+            3
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Ida e volta de 1 a 3999",
+          "expression": "Array.from({ length: 3999 }, (_, i) => deRomano(paraRomano(i + 1)) === i + 1).every(Boolean)",
+          "expected": true
+        },
+        {
+          "id": "t7",
+          "label": "Letras inválidas",
+          "expression": "[deRomano(\"ABC\"), deRomano(\"\")]",
+          "expected": [
+            null,
+            null
+          ]
+        }
+      ],
+      "concepts": [
+        "laços",
+        "objetos",
+        "expressões regulares"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jst-tipo-placa",
+      "title": "Placa antiga ou Mercosul?",
+      "summary": "Dois padrões de expressão regular e normalização do texto.",
+      "content_md": "### Desafio\nO estacionamento da escola registra as placas dos carros. Escreva `lerPlaca(texto)`, que diz o tipo e devolve a placa no formato oficial.\n\n### Regras\n- Antiga: 3 letras e 4 números, com ou sem hífen. Formato oficial: `\"ABC-1234\"`.\n- Mercosul: 3 letras, 1 número, 1 letra e 2 números, sem hífen. Formato oficial: `\"ABC1D23\"`.\n- Aceite minúsculas e espaços nas pontas.\n- Devolva `{ tipo: \"antiga\", placa: \"ABC-1234\" }`, `{ tipo: \"mercosul\", placa: \"ABC1D23\" }` ou `{ tipo: \"inválida\", placa: null }`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"A cancela só sobe para placas válidas.\",\n    \"success\": \"Placas reconhecidas!\",\n    \"fail\": \"A cancela abriu para uma placa inválida.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma placa.\",\n    \"expression\": \"JSON.stringify(lerPlaca({{placa}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"placa\",\n        \"label\": \"Placa\",\n        \"default\": \" abc1d23 \"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function lerPlaca(texto) {\n  return { tipo: \"inválida\", placa: null };\n}\n",
+      "solution_code": "function lerPlaca(texto) {\n  const placa = texto.trim().toUpperCase();\n  const antiga = placa.match(/^([A-Z]{3})-?(\\d{4})$/);\n  if (antiga) return { tipo: \"antiga\", placa: `${antiga[1]}-${antiga[2]}` };\n  if (/^[A-Z]{3}\\d[A-Z]\\d{2}$/.test(placa)) return { tipo: \"mercosul\", placa };\n  return { tipo: \"inválida\", placa: null };\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`[A-Z]{3}` são três letras maiúsculas e `\\d{4}` são quatro dígitos. `-?` deixa o hífen opcional."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Normalize antes de testar: `trim()` e `toUpperCase()`. Use grupos `( )` na placa antiga para remontar com o hífen."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Mercosul: `/^[A-Z]{3}\\d[A-Z]\\d{2}$/`. Teste a antiga primeiro e, se não casar, a Mercosul."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Antiga com hífen",
+          "expression": "lerPlaca(\"ABC-1234\")",
+          "expected": {
+            "tipo": "antiga",
+            "placa": "ABC-1234"
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Antiga sem hífen e minúscula",
+          "expression": "lerPlaca(\" xyz9876 \")",
+          "expected": {
+            "tipo": "antiga",
+            "placa": "XYZ-9876"
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Mercosul",
+          "expression": "lerPlaca(\"bra2e19\")",
+          "expected": {
+            "tipo": "mercosul",
+            "placa": "BRA2E19"
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Mercosul com hífen não vale",
+          "expression": "lerPlaca(\"BRA-2E19\")",
+          "expected": {
+            "tipo": "inválida",
+            "placa": null
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Inválidas",
+          "expression": "[lerPlaca(\"AB-1234\").tipo, lerPlaca(\"ABCD123\").tipo, lerPlaca(\"ABC12345\").tipo, lerPlaca(\"\").tipo]",
+          "expected": [
+            "inválida",
+            "inválida",
+            "inválida",
+            "inválida"
+          ]
+        }
+      ],
+      "concepts": [
+        "expressões regulares",
+        "strings",
+        "objetos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jst-extrair-datas",
+      "title": "As datas escondidas na mensagem",
+      "summary": "matchAll para achar todas as datas e validar cada uma.",
+      "content_md": "### Desafio\nO grupo da turma manda mensagens como `\"prova dia 5/3/2026 e trabalho em 12/03/2026\"`. Escreva `extrairDatas(texto)`, que acha as datas e devolve no formato `\"2026-03-05\"`.\n\n### Regras\n- Dia e mês podem ter 1 ou 2 dígitos; o ano tem 4.\n- Datas que não existem (`31/04/2026`, `29/02/2027`) são ignoradas.\n- O resultado sai em ordem cronológica e sem repetidas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"As datas vão para o calendário da turma.\",\n    \"success\": \"Agenda da turma preenchida!\",\n    \"fail\": \"Entrou no calendário um dia que não existe.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva uma mensagem com datas.\",\n    \"expression\": \"extrairDatas({{texto}}).join(\\\", \\\") || \\\"nenhuma data\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"texto\",\n        \"label\": \"Mensagem\",\n        \"default\": \"prova 5/3/2026, feira 31/04/2026\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function extrairDatas(texto) {\n  return [];\n}\n",
+      "solution_code": "function extrairDatas(texto) {\n  const datas = new Set();\n  for (const [, d, m, a] of texto.matchAll(/(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/g)) {\n    const dia = Number(d);\n    const mes = Number(m);\n    const ano = Number(a);\n    const data = new Date(Date.UTC(ano, mes - 1, dia));\n    if (data.getUTCFullYear() !== ano || data.getUTCMonth() !== mes - 1 || data.getUTCDate() !== dia) continue;\n    datas.add(`${a}-${m.padStart(2, \"0\")}-${d.padStart(2, \"0\")}`);\n  }\n  return [...datas].sort();\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 16,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`texto.matchAll(/.../g)` devolve todos os achados, e cada um tem os grupos capturados. Desestruture com `for (const [, d, m, a] of ...)`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para saber se a data existe, crie `new Date(Date.UTC(ano, mes - 1, dia))`: datas impossíveis \"transbordam\" (31/04 vira 01/05). Se dia, mês ou ano mudaram, ela não existe."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Formate com `padStart(2, \"0\")`, guarde num `Set` para não repetir e ordene: no formato ano-mês-dia, a ordem alfabética é a cronológica."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas datas",
+          "expression": "extrairDatas(\"prova dia 5/3/2026 e trabalho em 12/03/2026\")",
+          "expected": [
+            "2026-03-05",
+            "2026-03-12"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Ordem e repetidas",
+          "expression": "extrairDatas(\"20/12/2026, 01/01/2026 e de novo 1/1/2026\")",
+          "expected": [
+            "2026-01-01",
+            "2026-12-20"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Datas impossíveis",
+          "expression": "extrairDatas(\"31/04/2026 29/02/2027 29/02/2028 32/1/2026\")",
+          "expected": [
+            "2028-02-29"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Sem datas",
+          "expression": "extrairDatas(\"amanhã às 10h\")",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "expressões regulares",
+        "datas",
+        "Set"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jst-painel-binario",
+      "title": "O painel de luzes binário",
+      "summary": "toString(2), parseInt e padStart para ver números em binário.",
+      "content_md": "### Desafio\nO painel do laboratório mostra números com luzes: `\"●\"` acesa (1) e `\"○\"` apagada (0). Escreva `acender(numero, luzes)` e `ler(painel)`.\n\n### Regras\n- `acender(5, 4)` dá `\"○●○●\"`. Completa com luzes apagadas à esquerda.\n- Número negativo, não inteiro ou que não cabe nas luzes: `null`.\n- `ler(\"●●○\")` dá `6`. Um painel com outros símbolos (ou vazio) dá `null`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"Cada lâmpada é um bit.\",\n    \"success\": \"Painel aceso com o número certo!\",\n    \"fail\": \"Uma lâmpada acendeu fora de hora.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha o número.\",\n    \"expression\": \"acender({{numero}}, 8) ?? \\\"não cabe\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"numero\",\n        \"label\": \"Número\",\n        \"min\": 0,\n        \"max\": 300,\n        \"step\": 1,\n        \"default\": 42\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function acender(numero, luzes) {\n  return null;\n}\n\nfunction ler(painel) {\n  return null;\n}\n",
+      "solution_code": "function acender(numero, luzes) {\n  if (!Number.isInteger(numero) || numero < 0) return null;\n  const bits = numero.toString(2);\n  if (bits.length > luzes) return null;\n  return bits.padStart(luzes, \"0\").replaceAll(\"1\", \"●\").replaceAll(\"0\", \"○\");\n}\n\nfunction ler(painel) {\n  if (!/^[●○]+$/.test(painel)) return null;\n  return parseInt(painel.replaceAll(\"●\", \"1\").replaceAll(\"○\", \"0\"), 2);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`(5).toString(2)` dá `\"101\"`, o número em base 2. `parseInt(\"101\", 2)` faz o caminho de volta."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Complete com zeros à esquerda usando `padStart(luzes, \"0\")` e só depois troque `1` e `0` pelos símbolos."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Confira o tamanho de `bits` antes: se for maior que `luzes`, o número não cabe."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cinco em quatro luzes",
+          "expression": "acender(5, 4)",
+          "expected": "○●○●"
+        },
+        {
+          "id": "t2",
+          "label": "Zero",
+          "expression": "acender(0, 3)",
+          "expected": "○○○"
+        },
+        {
+          "id": "t3",
+          "label": "Cabe exatamente",
+          "expression": "acender(255, 8)",
+          "expected": "●●●●●●●●"
+        },
+        {
+          "id": "t4",
+          "label": "Não cabe e inválidos",
+          "expression": "[acender(16, 4), acender(-1, 4), acender(2.5, 4)]",
+          "expected": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Ler o painel",
+          "expression": "[ler(\"●●○\"), ler(\"○○●\"), ler(\"○\")]",
+          "expected": [
+            6,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Painel inválido",
+          "expression": "[ler(\"●x○\"), ler(\"\")]",
+          "expected": [
+            null,
+            null
+          ]
+        },
+        {
+          "id": "t7",
+          "label": "Ida e volta",
+          "expression": "ler(acender(1234, 12))",
+          "expected": 1234
+        }
+      ],
+      "concepts": [
+        "números",
+        "bases numéricas",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jst-idade-exata",
+      "title": "Quantos anos e quanto falta para a festa",
+      "summary": "Datas no formato ISO, Date.UTC e o caso do 29 de fevereiro.",
+      "content_md": "### Desafio\nO cadastro do clube precisa da idade exata dos sócios e de quantos dias faltam para o próximo aniversário. Escreva `idade(nascimento, hoje)` e `diasParaAniversario(nascimento, hoje)`. As datas chegam como `\"2010-05-20\"`.\n\n### Regras\n- A idade só aumenta no dia do aniversário.\n- Quem nasceu em 29 de fevereiro comemora em 1º de março nos anos que não são bissextos.\n- No dia do aniversário, `diasParaAniversario` dá 0.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"As velinhas acendem no dia certo.\",\n    \"success\": \"Parabéns na data certa!\",\n    \"fail\": \"A festa foi marcada no dia errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A Bia nasceu em 20/05/2010. Que dia é hoje?\",\n    \"expression\": \"idade(\\\"2010-05-20\\\", {{hoje}}) + \\\" anos, faltam \\\" + diasParaAniversario(\\\"2010-05-20\\\", {{hoje}}) + \\\" dias\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"hoje\",\n        \"label\": \"Hoje (AAAA-MM-DD)\",\n        \"default\": \"2026-12-09\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function idade(nascimento, hoje) {\n  return 0;\n}\n\nfunction diasParaAniversario(nascimento, hoje) {\n  return 0;\n}\n",
+      "solution_code": "const partes = (iso) => iso.split(\"-\").map(Number);\n\nfunction idade(nascimento, hoje) {\n  const [an, mn, dn] = partes(nascimento);\n  const [ah, mh, dh] = partes(hoje);\n  let anos = ah - an;\n  if (mh < mn || (mh === mn && dh < dn)) anos -= 1;\n  return anos;\n}\n\nfunction diasParaAniversario(nascimento, hoje) {\n  const [, mn, dn] = partes(nascimento);\n  const [ah, mh, dh] = partes(hoje);\n  const dataHoje = Date.UTC(ah, mh - 1, dh);\n  let alvo = Date.UTC(ah, mn - 1, dn);\n  if (alvo < dataHoje) alvo = Date.UTC(ah + 1, mn - 1, dn);\n  return Math.round((alvo - dataHoje) / 86400000);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 16,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Para a idade, subtraia os anos e tire 1 se o aniversário deste ano ainda não chegou: mês menor, ou mesmo mês com dia menor."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`Date.UTC(ano, mes - 1, dia)` dá os milissegundos daquela data, sem fuso horário atrapalhar. Diferença dividida por `86400000` dá os dias."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ache o aniversário deste ano; se já passou, use o do ano que vem. O 29/02 se resolve sozinho: em ano comum, `Date.UTC(2027, 1, 29)` \"transborda\" para 1º de março."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Véspera do aniversário",
+          "expression": "[idade(\"2010-05-20\", \"2026-05-19\"), diasParaAniversario(\"2010-05-20\", \"2026-05-19\")]",
+          "expected": [
+            15,
+            1
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "No dia",
+          "expression": "[idade(\"2010-05-20\", \"2026-05-20\"), diasParaAniversario(\"2010-05-20\", \"2026-05-20\")]",
+          "expected": [
+            16,
+            0
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Aniversário no ano que vem",
+          "expression": "diasParaAniversario(\"2010-05-20\", \"2026-12-31\")",
+          "expected": 140
+        },
+        {
+          "id": "t4",
+          "label": "29 de fevereiro em ano comum",
+          "expression": "[idade(\"2012-02-29\", \"2027-02-28\"), diasParaAniversario(\"2012-02-29\", \"2027-02-28\"), idade(\"2012-02-29\", \"2027-03-01\")]",
+          "expected": [
+            14,
+            1,
+            15
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "29 de fevereiro em ano bissexto",
+          "expression": "[idade(\"2012-02-29\", \"2028-02-29\"), diasParaAniversario(\"2012-02-29\", \"2028-02-29\")]",
+          "expected": [
+            16,
+            0
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Primeiro de janeiro",
+          "expression": "[idade(\"2000-01-01\", \"2026-01-01\"), diasParaAniversario(\"2000-01-01\", \"2025-12-31\")]",
+          "expected": [
+            26,
+            1
+          ]
+        }
+      ],
+      "concepts": [
+        "datas",
+        "desestruturação",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jst-criar-slug",
+      "title": "O endereço da notícia",
+      "summary": "Transforme um título num slug para a URL.",
+      "content_md": "### Desafio\nO jornal da escola cria o endereço de cada notícia a partir do título: `\"Feira de Ciências & Arte 2026!\"` vira `\"feira-de-ciencias-e-arte-2026\"`. Escreva `criarSlug(titulo)`.\n\n### Regras\n- Minúsculas, sem acentos. `&` vira `e`.\n- Qualquer sequência de caracteres que não seja letra ou número vira um único `-`. Sem `-` nas pontas.\n- No máximo 40 caracteres; se cortar, não pode terminar em `-`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"A notícia decola com um endereço limpo.\",\n    \"success\": \"Endereços prontos para publicar!\",\n    \"fail\": \"O endereço ficou com caracteres estranhos.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escreva um título.\",\n    \"expression\": \"criarSlug({{titulo}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"titulo\",\n        \"label\": \"Título\",\n        \"default\": \"Feira de Ciências & Arte 2026!\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function criarSlug(titulo) {\n  return titulo;\n}\n",
+      "solution_code": "function criarSlug(titulo) {\n  return titulo\n    .normalize(\"NFD\")\n    .replace(/[\\u0300-\\u036f]/g, \"\")\n    .toLowerCase()\n    .replaceAll(\"&\", \" e \")\n    .replace(/[^a-z0-9]+/g, \"-\")\n    .replace(/^-+|-+$/g, \"\")\n    .slice(0, 40)\n    .replace(/-+$/, \"\");\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Encadeie os passos: tirar acentos (`normalize` + `replace`), minúsculas, trocar o `&` por `\" e \"`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`replace(/[^a-z0-9]+/g, \"-\")` troca cada bloco de caracteres estranhos por um hífen só. Depois, tire os hífens das pontas com `/^-+|-+$/g`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Corte com `slice(0, 40)` e tire de novo um hífen que tenha sobrado no fim."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Título da feira",
+          "expression": "criarSlug(\"Feira de Ciências & Arte 2026!\")",
+          "expected": "feira-de-ciencias-e-arte-2026"
+        },
+        {
+          "id": "t2",
+          "label": "Pontuação em sequência",
+          "expression": "criarSlug(\"  Olá... mundo!!! \")",
+          "expected": "ola-mundo"
+        },
+        {
+          "id": "t3",
+          "label": "Cedilha e til",
+          "expression": "criarSlug(\"Ação e Reação: a Física\")",
+          "expected": "acao-e-reacao-a-fisica"
+        },
+        {
+          "id": "t4",
+          "label": "Corte sem hífen no fim",
+          "expression": "criarSlug(\"Um título muito comprido para caber nos endereços da notícia\")",
+          "expected": "um-titulo-muito-comprido-para-caber-nos"
+        },
+        {
+          "id": "t5",
+          "label": "Só símbolos",
+          "expression": "criarSlug(\"?!#\")",
+          "expected": ""
+        }
+      ],
+      "concepts": [
+        "strings",
+        "expressões regulares",
+        "encadeamento"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jst-capsula-extrato",
+      "title": "Projeto: o extrato em colunas",
+      "summary": "Leia lançamentos, some em centavos e alinhe o texto.",
+      "content_md": "### Desafio\nO banco digital da escola mostra o extrato como texto alinhado. Cada lançamento chega como `\"05/03;Mercado do bairro;-123,45\"`. Escreva `extrato(lancamentos, saldoInicial)`, que devolve as linhas do extrato.\n\n### Regras\n- Uma linha por lançamento válido: data, descrição (cortada ou completada até 16 caracteres), valor e saldo, separados por um espaço. Valor e saldo alinhados à direita em 10 caracteres.\n- Valores no formato `\"-1.234,56\"`: ponto nos milhares, vírgula e sempre 2 casas. O valor do lançamento também precisa ter 2 casas para ser válido.\n- Lançamento válido: 3 partes, data `dd/mm`, descrição não vazia e valor bem escrito. Os outros são ignorados.\n- No fim: `\"Ignorados: 2\"` (só se houver algum) e `\"Saldo final: R$ 2.367,65\"`. `saldoInicial` vem em reais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O extrato sai da impressora alinhadinho.\",\n    \"success\": \"Extrato conferido até o último centavo!\",\n    \"fail\": \"As colunas do extrato desalinharam.\"\n  }\n}\n```",
+      "starter_code": "function extrato(lancamentos, saldoInicial) {\n  return [];\n}\n",
+      "solution_code": "const VALOR = /^-?(?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2}$/;\n\nfunction paraCentavos(texto) {\n  return Number(texto.replaceAll(\".\", \"\").replace(\",\", \"\"));\n}\n\nfunction formatar(centavos) {\n  const sinal = centavos < 0 ? \"-\" : \"\";\n  const absoluto = Math.abs(centavos);\n  const inteiro = String(Math.floor(absoluto / 100)).replace(/\\B(?=(\\d{3})+$)/g, \".\");\n  return sinal + inteiro + \",\" + String(absoluto % 100).padStart(2, \"0\");\n}\n\nfunction extrato(lancamentos, saldoInicial) {\n  let saldo = Math.round(saldoInicial * 100);\n  let ignorados = 0;\n  const linhas = [];\n  for (const lancamento of lancamentos) {\n    const partes = lancamento.split(\";\").map((p) => p.trim());\n    if (partes.length !== 3) {\n      ignorados += 1;\n      continue;\n    }\n    const [data, descricao, valor] = partes;\n    if (!/^\\d{2}\\/\\d{2}$/.test(data) || descricao === \"\" || !VALOR.test(valor)) {\n      ignorados += 1;\n      continue;\n    }\n    const centavos = paraCentavos(valor);\n    saldo += centavos;\n    const coluna = descricao.slice(0, 16).padEnd(16);\n    linhas.push(`${data} ${coluna} ${formatar(centavos).padStart(10)} ${formatar(saldo).padStart(10)}`);\n  }\n  if (ignorados > 0) linhas.push(`Ignorados: ${ignorados}`);\n  linhas.push(`Saldo final: R$ ${formatar(saldo)}`);\n  return linhas;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 26,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Trabalhe em centavos: tire os pontos e a vírgula do texto (`\"-123,45\"` vira `-12345`). Para validar o valor, uma regex como `/^-?(?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2}$/`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para formatar, separe o sinal, use `Math.floor(abs / 100)` com os pontos de milhar (`replace(/\\B(?=(\\d{3})+$)/g, \".\")`) e `padStart(2, \"0\")` nos centavos."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Alinhe com `descricao.slice(0, 16).padEnd(16)` e `texto.padStart(10)`. Conte os ignorados e acrescente as duas linhas finais."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três lançamentos",
+          "expression": "extrato([\"05/03;Mercado do bairro;-123,45\", \"06/03;Salário;2.500,00\", \"07/03;Padaria;-8,90\"], 0)",
+          "expected": [
+            "05/03 Mercado do bairr    -123,45    -123,45",
+            "06/03 Salário            2.500,00   2.376,55",
+            "07/03 Padaria               -8,90   2.367,65",
+            "Saldo final: R$ 2.367,65"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Saldo inicial com centavos",
+          "expression": "extrato([\"10/04;Pix recebido;50,00\"], 10.1)",
+          "expected": [
+            "10/04 Pix recebido          50,00      60,10",
+            "Saldo final: R$ 60,10"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Lançamentos ignorados",
+          "expression": "extrato([\"10/04;Pix;5,0\", \"1/04;Pix;5,00\", \"10/04;;5,00\", \"10/04;Pix\", \"10/04;Pix;1.00,00\", \"11/04;Lanche;-12,00\"], 0)",
+          "expected": [
+            "11/04 Lanche               -12,00     -12,00",
+            "Ignorados: 5",
+            "Saldo final: R$ -12,00"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Valor grande",
+          "expression": "extrato([\"01/01;Prêmio;1234567,89\"], 0).at(-1)",
+          "expected": "Saldo final: R$ 1.234.567,89"
+        },
+        {
+          "id": "t5",
+          "label": "Sem lançamentos",
+          "expression": "extrato([], 100)",
+          "expected": [
+            "Saldo final: R$ 100,00"
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "strings",
+        "expressões regulares",
+        "dinheiro em centavos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

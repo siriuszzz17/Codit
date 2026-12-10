@@ -1,0 +1,1139 @@
+{
+  "slug": "sql-relatorios-de-verdade",
+  "title": "SQL: relatórios de verdade",
+  "description": "Depois do SELECT básico: HAVING, LEFT JOIN sem perder ninguém, autojoin, CASE dentro de agregação, subconsultas correlacionadas, funções de janela (ROW_NUMBER, RANK, soma acumulada), datas guardadas como texto e COUNT DISTINCT. Fecha com o relatório de receita e a saúde da carteira de clientes.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "sql",
+  "estimated_minutes": 150,
+  "order_index": 35,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "sqli-having-clientes-fieis",
+      "title": "Os clientes fiéis da padaria",
+      "summary": "Filtre grupos com HAVING depois do GROUP BY.",
+      "content_md": "### Desafio\nA padaria quer premiar quem fez **3 pedidos ou mais**. Complete a consulta em `pedidos_lab (id, cliente, valor)` com o nome, a quantidade de pedidos e o total gasto de cada cliente fiel.\n\n### Regras\n- `WHERE` filtra linhas antes de agrupar; `HAVING` filtra os grupos depois.\n- Ordem: mais pedidos primeiro e, no empate, pelo nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"Cada cliente fiel ganha uma camada do bolo.\",\n    \"success\": \"Clientes fiéis encontrados. Bolo para todos!\",\n    \"fail\": \"A lista de fiéis saiu errada.\"\n  },\n  \"blocks\": {\n    \"template\": \"SELECT cliente, COUNT(*) AS pedidos, {{0}}(valor) AS total\\nFROM pedidos_lab\\nGROUP BY {{1}}\\n{{2}} COUNT(*) >= 3\\nORDER BY pedidos {{3}}, cliente;\\n\",\n    \"chips\": [\n      \"SUM\",\n      \"cliente\",\n      \"HAVING\",\n      \"DESC\",\n      \"WHERE\",\n      \"ASC\",\n      \"AVG\",\n      \"valor\",\n      \"COUNT\"\n    ]\n  }\n}\n```",
+      "starter_code": "SELECT cliente, COUNT(*) AS pedidos, ___(valor) AS total\nFROM pedidos_lab\nGROUP BY ___\n___ COUNT(*) >= 3\nORDER BY pedidos ___, cliente;\n",
+      "solution_code": "SELECT cliente, COUNT(*) AS pedidos, SUM(valor) AS total\nFROM pedidos_lab\nGROUP BY cliente\nHAVING COUNT(*) >= 3\nORDER BY pedidos DESC, cliente;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`GROUP BY cliente` junta as linhas de cada cliente. Depois disso, as contas (`COUNT`, `SUM`) valem para o grupo."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Filtro que usa `COUNT(*)` só funciona depois do agrupamento, então não pode ser `WHERE`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`HAVING COUNT(*) >= 3`, com `SUM(valor)` para o total e `ORDER BY pedidos DESC, cliente`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois clientes empatados",
+          "expression": "CREATE TABLE pedidos_lab (id INTEGER, cliente TEXT, valor REAL); INSERT INTO pedidos_lab VALUES (1, 'Ana', 20), (2, 'Bia', 15), (3, 'Ana', 30), (4, 'Caio', 10), (5, 'Ana', 12), (6, 'Bia', 8), (7, 'Bia', 40), (8, 'Caio', 5);",
+          "expected": [
+            [
+              "Ana",
+              "3",
+              "62"
+            ],
+            [
+              "Bia",
+              "3",
+              "63"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Mais pedidos primeiro",
+          "expression": "CREATE TABLE pedidos_lab (id INTEGER, cliente TEXT, valor REAL); INSERT INTO pedidos_lab VALUES (1, 'Eli', 10), (2, 'Duda', 10), (3, 'Duda', 10), (4, 'Eli', 10), (5, 'Duda', 10), (6, 'Eli', 10), (7, 'Duda', 10), (8, 'Fê', 1);",
+          "expected": [
+            [
+              "Duda",
+              "4",
+              "40"
+            ],
+            [
+              "Eli",
+              "3",
+              "30"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Exatamente 3 pedidos",
+          "expression": "CREATE TABLE pedidos_lab (id INTEGER, cliente TEXT, valor REAL); INSERT INTO pedidos_lab VALUES (1, 'Gil', 5), (2, 'Gil', 5), (3, 'Gil', 5.5), (4, 'Hugo', 9), (5, 'Hugo', 9);",
+          "expected": [
+            [
+              "Gil",
+              "3",
+              "15.5"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "GROUP BY",
+        "HAVING"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-left-join-monitoria",
+      "title": "Ninguém fica de fora da monitoria",
+      "summary": "LEFT JOIN com filtro no ON e COALESCE para quem não tem dados.",
+      "content_md": "### Desafio\nA coordenação quer as horas de monitoria **concluídas** de cada aluno, inclusive de quem tem zero. Use `alunos_lab (id, nome)` e `monitorias_lab (aluno_id, horas, status)`.\n\n### Regras\n- Colunas: `nome` e `horas` (0 para quem não tem monitoria concluída).\n- Só contam monitorias com `status = 'concluida'`.\n- Pode haver dois alunos com o mesmo nome: agrupe pelo `id`.\n- Ordem: mais horas primeiro e, no empate, pelo nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O coração bate por cada aluno que aparece no relatório.\",\n    \"success\": \"Todos os alunos no relatório, até quem tem zero!\",\n    \"fail\": \"Algum aluno sumiu do relatório.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT a.nome, COALESCE(SUM(m.horas), 0) AS horas\nFROM alunos_lab a\nLEFT JOIN monitorias_lab m ON m.aluno_id = a.id AND m.status = 'concluida'\nGROUP BY a.id, a.nome\nORDER BY horas DESC, a.nome;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`LEFT JOIN` mantém todas as linhas da tabela da esquerda. Quem não tem par na direita recebe `NULL` nas colunas dela."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Se o filtro de status ficar no `WHERE`, as linhas com `NULL` são descartadas e o aluno some. Coloque a condição no `ON`, junto com a ligação."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`SUM` de nada é `NULL`: use `COALESCE(SUM(m.horas), 0)` e `GROUP BY a.id, a.nome`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cancelada não conta, zero aparece",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER, nome TEXT); CREATE TABLE monitorias_lab (aluno_id INTEGER, horas INTEGER, status TEXT); INSERT INTO alunos_lab VALUES (1, 'Ana'), (2, 'Bia'), (3, 'Caio'), (4, 'Duda'); INSERT INTO monitorias_lab VALUES (1, 2, 'concluida'), (1, 1, 'concluida'), (2, 3, 'cancelada'), (3, 2, 'concluida'), (2, 1, 'concluida');",
+          "expected": [
+            [
+              "Ana",
+              "3"
+            ],
+            [
+              "Caio",
+              "2"
+            ],
+            [
+              "Bia",
+              "1"
+            ],
+            [
+              "Duda",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Só monitorias canceladas",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER, nome TEXT); CREATE TABLE monitorias_lab (aluno_id INTEGER, horas INTEGER, status TEXT); INSERT INTO alunos_lab VALUES (1, 'Eli'), (2, 'Fê'); INSERT INTO monitorias_lab VALUES (1, 4, 'cancelada');",
+          "expected": [
+            [
+              "Eli",
+              "0"
+            ],
+            [
+              "Fê",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Alunos com o mesmo nome",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER, nome TEXT); CREATE TABLE monitorias_lab (aluno_id INTEGER, horas INTEGER, status TEXT); INSERT INTO alunos_lab VALUES (1, 'Ana'), (2, 'Ana'), (3, 'Leo'); INSERT INTO monitorias_lab VALUES (1, 2, 'concluida'), (2, 5, 'concluida');",
+          "expected": [
+            [
+              "Ana",
+              "5"
+            ],
+            [
+              "Ana",
+              "2"
+            ],
+            [
+              "Leo",
+              "0"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "LEFT JOIN",
+        "COALESCE",
+        "GROUP BY"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-autojoin-indicacoes",
+      "title": "Quem indicou quem",
+      "summary": "Junte uma tabela com ela mesma.",
+      "content_md": "### Desafio\nNo app de caronas, cada usuário pode ter sido indicado por outro usuário. Em `usuarios_lab (id, nome, indicado_por)`, `indicado_por` guarda o `id` de quem indicou. Ordene as linhas da consulta que mostra cada usuário e o nome de quem o indicou.\n\n### Regras\n- Quem não foi indicado aparece com `ninguém`.\n- Ordem alfabética pelo nome do usuário.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Cada indicação liga duas pontas da ponte.\",\n    \"success\": \"Rede de indicações montada!\",\n    \"fail\": \"Uma indicação ligou as pessoas erradas.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"SELECT u.nome, COALESCE(i.nome, 'ninguém') AS indicado_por\",\n      \"FROM usuarios_lab u\",\n      \"LEFT JOIN usuarios_lab i ON i.id = u.indicado_por\",\n      \"ORDER BY u.nome;\"\n    ]\n  }\n}\n```",
+      "starter_code": "ORDER BY u.nome;\nLEFT JOIN usuarios_lab i ON i.id = u.indicado_por\nSELECT u.nome, COALESCE(i.nome, 'ninguém') AS indicado_por\nFROM usuarios_lab u\n",
+      "solution_code": "SELECT u.nome, COALESCE(i.nome, 'ninguém') AS indicado_por\nFROM usuarios_lab u\nLEFT JOIN usuarios_lab i ON i.id = u.indicado_por\nORDER BY u.nome;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Autojoin: a mesma tabela aparece duas vezes com apelidos diferentes, como se fossem duas tabelas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`u` é o usuário; `i` é quem indicou. A ligação é: o `id` de `i` é igual ao `indicado_por` de `u`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A ordem das cláusulas é sempre `SELECT`, `FROM`, `JOIN ... ON`, `ORDER BY`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Rede de indicações",
+          "expression": "CREATE TABLE usuarios_lab (id INTEGER, nome TEXT, indicado_por INTEGER); INSERT INTO usuarios_lab VALUES (1, 'Ana', NULL), (2, 'Bia', 1), (3, 'Caio', 1), (4, 'Duda', 3);",
+          "expected": [
+            [
+              "Ana",
+              "ninguém"
+            ],
+            [
+              "Bia",
+              "Ana"
+            ],
+            [
+              "Caio",
+              "Ana"
+            ],
+            [
+              "Duda",
+              "Caio"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Indicado por alguém que vem depois",
+          "expression": "CREATE TABLE usuarios_lab (id INTEGER, nome TEXT, indicado_por INTEGER); INSERT INTO usuarios_lab VALUES (1, 'Zé', 2), (2, 'Lia', NULL);",
+          "expected": [
+            [
+              "Lia",
+              "ninguém"
+            ],
+            [
+              "Zé",
+              "Lia"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém foi indicado",
+          "expression": "CREATE TABLE usuarios_lab (id INTEGER, nome TEXT, indicado_por INTEGER); INSERT INTO usuarios_lab VALUES (1, 'Ivo', NULL), (2, 'Bel', NULL);",
+          "expected": [
+            [
+              "Bel",
+              "ninguém"
+            ],
+            [
+              "Ivo",
+              "ninguém"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "autojoin",
+        "LEFT JOIN",
+        "COALESCE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-case-faltas-por-mes",
+      "title": "As faltas da clínica, mês a mês",
+      "summary": "Conte categorias diferentes na mesma linha com CASE.",
+      "content_md": "### Desafio\nA clínica quer um painel mensal das consultas em `consultas_lab (data, status)`, com a data em texto `AAAA-MM-DD`. Para cada mês, mostre quantas foram realizadas, quantas tiveram falta e a porcentagem de faltas.\n\n### Regras\n- Colunas: `mes` (`AAAA-MM`), `realizadas`, `faltas`, `pct_faltas`.\n- `status` pode ser `realizada`, `faltou` ou `cancelada`. A porcentagem é sobre **todas** as consultas do mês, com 1 casa decimal.\n- Ordem: pelo mês.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O tempo melhora quando as faltas estão sob controle.\",\n    \"success\": \"Painel mensal pronto!\",\n    \"fail\": \"As contas do mês misturaram os status.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT substr(data, 1, 7) AS mes,\n       SUM(CASE WHEN status = 'realizada' THEN 1 ELSE 0 END) AS realizadas,\n       SUM(CASE WHEN status = 'faltou' THEN 1 ELSE 0 END) AS faltas,\n       ROUND(100.0 * SUM(CASE WHEN status = 'faltou' THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct_faltas\nFROM consultas_lab\nGROUP BY mes\nORDER BY mes;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`CASE WHEN condição THEN 1 ELSE 0 END` vira 1 para as linhas que interessam. Somando isso, você conta só essas linhas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O mês é o começo do texto da data: `substr(data, 1, 7)`. Agrupe por ele."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para a porcentagem, multiplique por `100.0` antes de dividir (senão a divisão é inteira) e use `ROUND(..., 1)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois meses",
+          "expression": "CREATE TABLE consultas_lab (data TEXT, status TEXT); INSERT INTO consultas_lab VALUES ('2026-03-02', 'realizada'), ('2026-03-10', 'faltou'), ('2026-03-15', 'realizada'), ('2026-03-20', 'realizada'), ('2026-04-01', 'faltou'), ('2026-04-03', 'cancelada');",
+          "expected": [
+            [
+              "2026-03",
+              "3",
+              "1",
+              "25"
+            ],
+            [
+              "2026-04",
+              "0",
+              "1",
+              "50"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Dízima arredondada",
+          "expression": "CREATE TABLE consultas_lab (data TEXT, status TEXT); INSERT INTO consultas_lab VALUES ('2026-01-05', 'realizada'), ('2026-01-06', 'realizada'), ('2026-01-07', 'faltou');",
+          "expected": [
+            [
+              "2026-01",
+              "2",
+              "1",
+              "33.3"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Mês sem faltas",
+          "expression": "CREATE TABLE consultas_lab (data TEXT, status TEXT); INSERT INTO consultas_lab VALUES ('2026-07-01', 'realizada'), ('2026-07-31', 'cancelada');",
+          "expected": [
+            [
+              "2026-07",
+              "1",
+              "0",
+              "0"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "CASE",
+        "GROUP BY",
+        "datas como texto"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-subconsulta-correlacionada",
+      "title": "Acima da média da prateleira",
+      "summary": "Compare cada linha com a média do próprio grupo.",
+      "content_md": "### Desafio\nO mercado quer saber quais produtos estão acima do preço médio **da própria categoria**. Use `produtos_lab (nome, categoria, preco)`.\n\n### Regras\n- Colunas: `categoria`, `nome`, `preco`.\n- Compare com a média da categoria, não com a média geral.\n- Ordem: pela categoria e, dentro dela, do mais caro para o mais barato.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa marca os produtos caros de cada prateleira.\",\n    \"success\": \"Etiquetas certas em cada prateleira!\",\n    \"fail\": \"Um produto foi comparado com a prateleira errada.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT p.categoria, p.nome, p.preco\nFROM produtos_lab p\nWHERE p.preco > (\n  SELECT AVG(p2.preco)\n  FROM produtos_lab p2\n  WHERE p2.categoria = p.categoria\n)\nORDER BY p.categoria, p.preco DESC;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Uma subconsulta entre parênteses pode virar um valor dentro do `WHERE`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Correlacionada: a subconsulta usa uma coluna da consulta de fora (`p.categoria`). Ela roda de novo para cada linha."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Dê apelidos diferentes à mesma tabela: `FROM produtos_lab p` fora e `FROM produtos_lab p2 WHERE p2.categoria = p.categoria` dentro."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas categorias",
+          "expression": "CREATE TABLE produtos_lab (nome TEXT, categoria TEXT, preco REAL); INSERT INTO produtos_lab VALUES ('Arroz', 'mercearia', 25), ('Feijão', 'mercearia', 9), ('Azeite', 'mercearia', 38), ('Sabão', 'limpeza', 12), ('Detergente', 'limpeza', 3), ('Amaciante', 'limpeza', 18);",
+          "expected": [
+            [
+              "limpeza",
+              "Amaciante",
+              "18"
+            ],
+            [
+              "limpeza",
+              "Sabão",
+              "12"
+            ],
+            [
+              "mercearia",
+              "Azeite",
+              "38"
+            ],
+            [
+              "mercearia",
+              "Arroz",
+              "25"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "A média geral daria errado",
+          "expression": "CREATE TABLE produtos_lab (nome TEXT, categoria TEXT, preco REAL); INSERT INTO produtos_lab VALUES ('TV', 'eletro', 2000), ('Rádio', 'eletro', 100), ('Pão', 'padaria', 8), ('Bolo', 'padaria', 30), ('Vassoura', 'limpeza', 20);",
+          "expected": [
+            [
+              "eletro",
+              "TV",
+              "2000"
+            ],
+            [
+              "padaria",
+              "Bolo",
+              "30"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Igual à média não entra",
+          "expression": "CREATE TABLE produtos_lab (nome TEXT, categoria TEXT, preco REAL); INSERT INTO produtos_lab VALUES ('Clipe', 'escritório', 10), ('Grampo', 'escritório', 10), ('Pasta', 'escritório', 40), ('Sal', 'tempero', 5), ('Pimenta', 'tempero', 5);",
+          "expected": [
+            [
+              "escritório",
+              "Pasta",
+              "40"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "subconsultas",
+        "subconsulta correlacionada",
+        "AVG"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-row-number-top-por-loja",
+      "title": "Os 2 melhores de cada loja",
+      "summary": "Numere linhas por grupo com ROW_NUMBER e PARTITION BY.",
+      "content_md": "### Desafio\nA rede de lojas quer o pódio de vendedores **de cada loja**: os 2 que mais venderam. Use `vendas_lab (loja, vendedor, valor)`, onde cada linha é uma venda.\n\n### Regras\n- Colunas: `loja`, `posicao`, `vendedor`, `total` (soma das vendas do vendedor).\n- Empate no total: ordem alfabética do vendedor.\n- Ordem: pela loja e pela posição.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"Um foguete decola para cada pódio de loja.\",\n    \"success\": \"Pódio de todas as lojas no ar!\",\n    \"fail\": \"Um vendedor entrou no pódio da loja errada.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH totais AS (\n  SELECT loja, vendedor, SUM(valor) AS total,\n         ROW_NUMBER() OVER (PARTITION BY loja ORDER BY SUM(valor) DESC, vendedor) AS posicao\n  FROM vendas_lab\n  GROUP BY loja, vendedor\n)\nSELECT loja, posicao, vendedor, total\nFROM totais\nWHERE posicao <= 2\nORDER BY loja, posicao;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Funções de janela (`OVER`) calculam algo olhando outras linhas, sem juntar as linhas como o `GROUP BY` faz."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`ROW_NUMBER() OVER (PARTITION BY loja ORDER BY ...)` recomeça a contagem em 1 para cada loja."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O `WHERE` não enxerga a janela. Calcule tudo num `WITH totais AS (...)` e filtre `posicao <= 2` na consulta de fora."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas lojas",
+          "expression": "CREATE TABLE vendas_lab (loja TEXT, vendedor TEXT, valor REAL); INSERT INTO vendas_lab VALUES ('Centro', 'Ana', 100), ('Centro', 'Bia', 300), ('Centro', 'Ana', 150), ('Centro', 'Caio', 50), ('Shopping', 'Duda', 80), ('Shopping', 'Eli', 200), ('Shopping', 'Fê', 120);",
+          "expected": [
+            [
+              "Centro",
+              "1",
+              "Bia",
+              "300"
+            ],
+            [
+              "Centro",
+              "2",
+              "Ana",
+              "250"
+            ],
+            [
+              "Shopping",
+              "1",
+              "Eli",
+              "200"
+            ],
+            [
+              "Shopping",
+              "2",
+              "Fê",
+              "120"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate no total",
+          "expression": "CREATE TABLE vendas_lab (loja TEXT, vendedor TEXT, valor REAL); INSERT INTO vendas_lab VALUES ('Norte', 'Ivo', 100), ('Norte', 'Hugo', 100), ('Norte', 'Gil', 100);",
+          "expected": [
+            [
+              "Norte",
+              "1",
+              "Gil",
+              "100"
+            ],
+            [
+              "Norte",
+              "2",
+              "Hugo",
+              "100"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Loja com um vendedor só",
+          "expression": "CREATE TABLE vendas_lab (loja TEXT, vendedor TEXT, valor REAL); INSERT INTO vendas_lab VALUES ('Sul', 'Jo', 10), ('Sul', 'Jo', 15);",
+          "expected": [
+            [
+              "Sul",
+              "1",
+              "Jo",
+              "25"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "funções de janela",
+        "ROW_NUMBER",
+        "PARTITION BY",
+        "CTE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-soma-acumulada",
+      "title": "O saldo da mesada, dia a dia",
+      "summary": "Calcule um saldo acumulado com SUM() OVER.",
+      "content_md": "### Desafio\nO app de mesada mostra o extrato com o saldo depois de cada movimentação. Use `movimentos_lab (id, data, descricao, valor)`: valores positivos entram, negativos saem.\n\n### Regras\n- Colunas: `data`, `descricao`, `valor`, `saldo`.\n- Pode haver mais de uma movimentação no mesmo dia: desempate pelo `id`.\n- As linhas podem ter sido inseridas fora de ordem. O extrato sai em ordem de data e `id`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"O aquário sobe e desce com o saldo.\",\n    \"success\": \"Extrato certinho, linha por linha!\",\n    \"fail\": \"O saldo de alguma linha não bateu.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT data, descricao, valor,\n       SUM(valor) OVER (ORDER BY data, id) AS saldo\nFROM movimentos_lab\nORDER BY data, id;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`SUM(valor) OVER (ORDER BY ...)` soma do começo até a linha atual: é a soma acumulada."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Se duas linhas empatam no `ORDER BY` da janela, elas recebem o mesmo saldo. Coloque um desempate que nunca se repete."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`SUM(valor) OVER (ORDER BY data, id)` e o mesmo `ORDER BY data, id` no fim da consulta."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois gastos no mesmo dia",
+          "expression": "CREATE TABLE movimentos_lab (id INTEGER, data TEXT, descricao TEXT, valor REAL); INSERT INTO movimentos_lab VALUES (1, '2026-05-01', 'mesada', 100), (2, '2026-05-03', 'lanche', -12.5), (3, '2026-05-03', 'livro', -40), (4, '2026-05-10', 'venda de bolo', 30);",
+          "expected": [
+            [
+              "2026-05-01",
+              "mesada",
+              "100",
+              "100"
+            ],
+            [
+              "2026-05-03",
+              "lanche",
+              "-12.5",
+              "87.5"
+            ],
+            [
+              "2026-05-03",
+              "livro",
+              "-40",
+              "47.5"
+            ],
+            [
+              "2026-05-10",
+              "venda de bolo",
+              "30",
+              "77.5"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Inserido fora de ordem",
+          "expression": "CREATE TABLE movimentos_lab (id INTEGER, data TEXT, descricao TEXT, valor REAL); INSERT INTO movimentos_lab VALUES (2, '2026-06-02', 'sorvete', -5), (1, '2026-06-01', 'presente', 20);",
+          "expected": [
+            [
+              "2026-06-01",
+              "presente",
+              "20",
+              "20"
+            ],
+            [
+              "2026-06-02",
+              "sorvete",
+              "-5",
+              "15"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Começa no negativo e zera",
+          "expression": "CREATE TABLE movimentos_lab (id INTEGER, data TEXT, descricao TEXT, valor REAL); INSERT INTO movimentos_lab VALUES (1, '2026-07-01', 'multa', -10), (2, '2026-07-01', 'pix', 10);",
+          "expected": [
+            [
+              "2026-07-01",
+              "multa",
+              "-10",
+              "-10"
+            ],
+            [
+              "2026-07-01",
+              "pix",
+              "10",
+              "0"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "funções de janela",
+        "soma acumulada"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-rank-xadrez",
+      "title": "Empate no torneio de xadrez",
+      "summary": "Entenda RANK, DENSE_RANK e ROW_NUMBER nos empates.",
+      "content_md": "### Desafio\nNo torneio de xadrez da escola, quem empata divide a posição, e a próxima posição pula: 1, 2, 2, 4. Monte a classificação a partir de `xadrez_lab (nome, pontos)`.\n\n### Regras\n- Colunas: `posicao`, `nome`, `pontos`.\n- Pontos podem ter meio ponto (empate numa partida vale 0,5).\n- Ordem: pela posição e, no empate, pelo nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô árbitro anota cada posição.\",\n    \"success\": \"Classificação oficial, com empates certos!\",\n    \"fail\": \"O robô contou a posição errada num empate.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT RANK() OVER (ORDER BY pontos DESC) AS posicao, nome, pontos\nFROM xadrez_lab\nORDER BY posicao, nome;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Três funções numeram linhas: `ROW_NUMBER` nunca repete, `DENSE_RANK` repete e não pula, `RANK` repete e pula."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O pedido é 1, 2, 2, 4: repete no empate e pula depois."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`RANK() OVER (ORDER BY pontos DESC) AS posicao` e `ORDER BY posicao, nome`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Empate no meio da tabela",
+          "expression": "CREATE TABLE xadrez_lab (nome TEXT, pontos REAL); INSERT INTO xadrez_lab VALUES ('Ana', 5), ('Bia', 6), ('Caio', 5), ('Duda', 3);",
+          "expected": [
+            [
+              "1",
+              "Bia",
+              "6"
+            ],
+            [
+              "2",
+              "Ana",
+              "5"
+            ],
+            [
+              "2",
+              "Caio",
+              "5"
+            ],
+            [
+              "4",
+              "Duda",
+              "3"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Todos empatados",
+          "expression": "CREATE TABLE xadrez_lab (nome TEXT, pontos REAL); INSERT INTO xadrez_lab VALUES ('Gil', 4.5), ('Eli', 4.5), ('Fê', 4.5);",
+          "expected": [
+            [
+              "1",
+              "Eli",
+              "4.5"
+            ],
+            [
+              "1",
+              "Fê",
+              "4.5"
+            ],
+            [
+              "1",
+              "Gil",
+              "4.5"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem empate",
+          "expression": "CREATE TABLE xadrez_lab (nome TEXT, pontos REAL); INSERT INTO xadrez_lab VALUES ('Leo', 2), ('Mia', 3.5);",
+          "expected": [
+            [
+              "1",
+              "Mia",
+              "3.5"
+            ],
+            [
+              "2",
+              "Leo",
+              "2"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "funções de janela",
+        "RANK"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-datas-atraso-biblioteca",
+      "title": "Os livros atrasados",
+      "summary": "Calcule dias entre datas guardadas como texto.",
+      "content_md": "### Desafio\nA biblioteca cobra R$ 0,50 por dia de atraso. Em `emprestimos_lab (leitor, livro, prazo, devolucao)`, as datas são texto `AAAA-MM-DD` e `devolucao` é `NULL` se o livro ainda não voltou. Liste os atrasos considerando que hoje é `2026-12-09`.\n\n### Regras\n- Colunas: `leitor`, `livro`, `dias` (inteiro) e `multa`.\n- Livro não devolvido: conte o atraso até hoje (`2026-12-09`).\n- Só entram empréstimos com pelo menos 1 dia de atraso.\n- Ordem: mais dias primeiro e, no empate, pelo leitor.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O sinal fica vermelho para cada livro atrasado.\",\n    \"success\": \"Lista de atrasos conferida!\",\n    \"fail\": \"Algum atraso foi contado errado.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH atrasos AS (\n  SELECT leitor, livro,\n         CAST(julianday(COALESCE(devolucao, '2026-12-09')) - julianday(prazo) AS INTEGER) AS dias\n  FROM emprestimos_lab\n)\nSELECT leitor, livro, dias, dias * 0.5 AS multa\nFROM atrasos\nWHERE dias > 0\nORDER BY dias DESC, leitor;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "No SQLite, `julianday('2026-12-09')` transforma a data em número de dias. A diferença entre dois `julianday` é a distância em dias."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`COALESCE(devolucao, '2026-12-09')` usa a data de hoje quando a devolução é `NULL`. Converta para inteiro com `CAST(... AS INTEGER)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Calcule `dias` num `WITH atrasos AS (...)` e filtre `WHERE dias > 0` na consulta de fora, com `dias * 0.5 AS multa`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Devolvido atrasado e ainda emprestado",
+          "expression": "CREATE TABLE emprestimos_lab (leitor TEXT, livro TEXT, prazo TEXT, devolucao TEXT); INSERT INTO emprestimos_lab VALUES ('Ana', 'Dom Casmurro', '2026-12-01', '2026-12-04'), ('Bia', 'O Cortiço', '2026-12-05', NULL), ('Caio', 'Iracema', '2026-12-08', '2026-12-08'), ('Duda', 'Capitães da Areia', '2026-11-20', '2026-11-19');",
+          "expected": [
+            [
+              "Bia",
+              "O Cortiço",
+              "4",
+              "2"
+            ],
+            [
+              "Ana",
+              "Dom Casmurro",
+              "3",
+              "1.5"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Atraso que atravessa o mês",
+          "expression": "CREATE TABLE emprestimos_lab (leitor TEXT, livro TEXT, prazo TEXT, devolucao TEXT); INSERT INTO emprestimos_lab VALUES ('Eli', 'Macunaíma', '2026-11-28', '2026-12-02');",
+          "expected": [
+            [
+              "Eli",
+              "Macunaíma",
+              "4",
+              "2"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Empate em dias",
+          "expression": "CREATE TABLE emprestimos_lab (leitor TEXT, livro TEXT, prazo TEXT, devolucao TEXT); INSERT INTO emprestimos_lab VALUES ('Leo', 'Vidas Secas', '2026-12-08', NULL), ('Gil', 'A Moreninha', '2026-12-01', '2026-12-02');",
+          "expected": [
+            [
+              "Gil",
+              "A Moreninha",
+              "1",
+              "0.5"
+            ],
+            [
+              "Leo",
+              "Vidas Secas",
+              "1",
+              "0.5"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "datas como texto",
+        "julianday",
+        "COALESCE",
+        "CTE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-count-distinct-ticket",
+      "title": "Clientes, pedidos e ticket médio",
+      "summary": "COUNT(*), COUNT(DISTINCT) e NULL no mesmo relatório.",
+      "content_md": "### Desafio\nA lanchonete quer saber, mês a mês, quantos clientes diferentes compraram, quantos pedidos saíram e o ticket médio. Use `pedidos_lab (data, cliente, valor)`, com a data em texto `AAAA-MM-DD`.\n\n### Regras\n- Colunas: `mes`, `clientes`, `pedidos`, `ticket_medio` (2 casas).\n- Vendas no balcão têm `cliente` `NULL`: contam como pedido, mas não como cliente.\n- Ordem: pelo mês.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"Uma xícara para cada cliente diferente.\",\n    \"success\": \"Painel da lanchonete fechado!\",\n    \"fail\": \"Alguém foi contado duas vezes.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT substr(data, 1, 7) AS mes,\n       COUNT(DISTINCT cliente) AS clientes,\n       COUNT(*) AS pedidos,\n       ROUND(AVG(valor), 2) AS ticket_medio\nFROM pedidos_lab\nGROUP BY mes\nORDER BY mes;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`COUNT(*)` conta linhas. `COUNT(coluna)` ignora `NULL`. `COUNT(DISTINCT coluna)` ignora `NULL` e repetidos."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Agrupe pelo mês, que é `substr(data, 1, 7)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`COUNT(DISTINCT cliente)` para clientes, `COUNT(*)` para pedidos e `ROUND(AVG(valor), 2)` para o ticket."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois meses com balcão",
+          "expression": "CREATE TABLE pedidos_lab (data TEXT, cliente TEXT, valor REAL); INSERT INTO pedidos_lab VALUES ('2026-01-03', 'Ana', 30), ('2026-01-10', 'Ana', 20), ('2026-01-15', 'Bia', 40), ('2026-02-01', 'Caio', 25), ('2026-02-02', 'Caio', 35), ('2026-02-05', NULL, 46), ('2026-02-20', 'Caio', 10);",
+          "expected": [
+            [
+              "2026-01",
+              "2",
+              "3",
+              "30"
+            ],
+            [
+              "2026-02",
+              "1",
+              "4",
+              "29"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Ticket com dízima",
+          "expression": "CREATE TABLE pedidos_lab (data TEXT, cliente TEXT, valor REAL); INSERT INTO pedidos_lab VALUES ('2026-03-01', 'Duda', 10), ('2026-03-09', 'Eli', 10), ('2026-03-20', 'Duda', 5);",
+          "expected": [
+            [
+              "2026-03",
+              "2",
+              "3",
+              "8.33"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Só vendas no balcão",
+          "expression": "CREATE TABLE pedidos_lab (data TEXT, cliente TEXT, valor REAL); INSERT INTO pedidos_lab VALUES ('2026-04-01', NULL, 12.5);",
+          "expected": [
+            [
+              "2026-04",
+              "0",
+              "1",
+              "12.5"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "COUNT DISTINCT",
+        "NULL",
+        "AVG",
+        "datas como texto"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-capsula-receita-categoria",
+      "title": "Projeto: receita por categoria",
+      "summary": "Três tabelas, filtro de status, agregação e porcentagem com janela.",
+      "content_md": "### Desafio\nA papelaria do grêmio quer o relatório de receita por categoria, com a fatia de cada uma no total. Use `produtos_lab (id, nome, categoria)`, `pedidos_lab (id, status)` e `itens_lab (pedido_id, produto_id, qtd, preco)`.\n\n### Regras\n- Só contam pedidos com `status = 'pago'`.\n- Receita do item: `qtd * preco` (o preço está no item, porque muda com o tempo).\n- Colunas: `categoria`, `receita`, `percentual` (da receita total, 1 casa).\n- Ordem: maior receita primeiro e, no empate, pela categoria.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa fecha o mês categoria por categoria.\",\n    \"success\": \"Relatório de receita pronto para a reunião!\",\n    \"fail\": \"Um pedido não pago entrou na conta.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "WITH receita AS (\n  SELECT pr.categoria, SUM(i.qtd * i.preco) AS receita\n  FROM itens_lab i\n  JOIN pedidos_lab pe ON pe.id = i.pedido_id\n  JOIN produtos_lab pr ON pr.id = i.produto_id\n  WHERE pe.status = 'pago'\n  GROUP BY pr.categoria\n)\nSELECT categoria, receita,\n       ROUND(100.0 * receita / SUM(receita) OVER (), 1) AS percentual\nFROM receita\nORDER BY receita DESC, categoria;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Comece pelos itens e ligue cada um ao seu pedido (para o status) e ao seu produto (para a categoria). São dois `JOIN`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Filtre o status no `WHERE` e agrupe por categoria. Guarde isso num `WITH receita AS (...)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`SUM(receita) OVER ()`, com a janela vazia, é o total de todas as linhas. A porcentagem é `ROUND(100.0 * receita / SUM(receita) OVER (), 1)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três categorias e um cancelado",
+          "expression": "CREATE TABLE produtos_lab (id INTEGER, nome TEXT, categoria TEXT); CREATE TABLE pedidos_lab (id INTEGER, status TEXT); CREATE TABLE itens_lab (pedido_id INTEGER, produto_id INTEGER, qtd INTEGER, preco REAL); INSERT INTO produtos_lab VALUES (1, 'Caderno', 'papelaria'), (2, 'Caneta', 'papelaria'), (3, 'Mochila', 'acessórios'), (4, 'Garrafa', 'acessórios'), (5, 'Livro', 'livros'); INSERT INTO pedidos_lab VALUES (1, 'pago'), (2, 'pago'), (3, 'cancelado'), (4, 'pago'); INSERT INTO itens_lab VALUES (1, 1, 2, 20), (1, 2, 5, 3), (2, 3, 1, 120), (3, 5, 2, 50), (4, 4, 2, 35), (4, 5, 1, 45);",
+          "expected": [
+            [
+              "acessórios",
+              "190",
+              "65.5"
+            ],
+            [
+              "papelaria",
+              "55",
+              "19"
+            ],
+            [
+              "livros",
+              "45",
+              "15.5"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Pedido pendente fica de fora",
+          "expression": "CREATE TABLE produtos_lab (id INTEGER, nome TEXT, categoria TEXT); CREATE TABLE pedidos_lab (id INTEGER, status TEXT); CREATE TABLE itens_lab (pedido_id INTEGER, produto_id INTEGER, qtd INTEGER, preco REAL); INSERT INTO produtos_lab VALUES (1, 'Lápis', 'papelaria'); INSERT INTO pedidos_lab VALUES (1, 'pago'), (2, 'pendente'); INSERT INTO itens_lab VALUES (1, 1, 10, 1.5), (2, 1, 100, 1.5);",
+          "expected": [
+            [
+              "papelaria",
+              "15",
+              "100"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Preço mudou entre pedidos",
+          "expression": "CREATE TABLE produtos_lab (id INTEGER, nome TEXT, categoria TEXT); CREATE TABLE pedidos_lab (id INTEGER, status TEXT); CREATE TABLE itens_lab (pedido_id INTEGER, produto_id INTEGER, qtd INTEGER, preco REAL); INSERT INTO produtos_lab VALUES (1, 'Agenda', 'papelaria'), (2, 'Boné', 'acessórios'); INSERT INTO pedidos_lab VALUES (1, 'pago'), (2, 'pago'); INSERT INTO itens_lab VALUES (1, 1, 1, 30), (2, 1, 1, 20), (2, 2, 1, 50);",
+          "expected": [
+            [
+              "acessórios",
+              "50",
+              "50"
+            ],
+            [
+              "papelaria",
+              "50",
+              "50"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "JOIN",
+        "GROUP BY",
+        "funções de janela",
+        "CTE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqli-capsula-carteira-clientes",
+      "title": "Projeto: a saúde da carteira de clientes",
+      "summary": "LEFT JOIN, agregação, datas e CASE para classificar clientes.",
+      "content_md": "### Desafio\nA loja quer saber quem está sumindo. Para cada cliente de `clientes_lab (id, nome)`, mostre quantas compras fez em `compras_lab (cliente_id, data, valor)`, quanto gastou e a situação, considerando que hoje é `2026-12-09`.\n\n### Regras\n- Colunas: `nome`, `compras`, `total`, `situacao`.\n- Situação pela última compra: até 30 dias, `ativo`; de 31 a 90 dias, `em risco`; mais que 90, `inativo`; sem compras, `nunca comprou`.\n- Clientes sem compras aparecem com `0` compras e total `0`.\n- Ordem: maior total primeiro e, no empate, pelo nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A planta mostra a saúde da carteira.\",\n    \"success\": \"Carteira diagnosticada, cliente por cliente!\",\n    \"fail\": \"Algum cliente ficou com a situação errada.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT c.nome,\n       COUNT(co.cliente_id) AS compras,\n       COALESCE(SUM(co.valor), 0) AS total,\n       CASE\n         WHEN MAX(co.data) IS NULL THEN 'nunca comprou'\n         WHEN julianday('2026-12-09') - julianday(MAX(co.data)) <= 30 THEN 'ativo'\n         WHEN julianday('2026-12-09') - julianday(MAX(co.data)) <= 90 THEN 'em risco'\n         ELSE 'inativo'\n       END AS situacao\nFROM clientes_lab c\nLEFT JOIN compras_lab co ON co.cliente_id = c.id\nGROUP BY c.id, c.nome\nORDER BY total DESC, c.nome;\n",
+      "language": "sql",
+      "difficulty": "advanced",
+      "estimated_minutes": 20,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Comece pelos clientes com `LEFT JOIN` nas compras: assim quem nunca comprou continua na lista."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`COUNT(*)` contaria 1 para quem não comprou (a linha com `NULL`). Conte uma coluna da tabela de compras: `COUNT(co.cliente_id)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A última compra é `MAX(co.data)`. Dentro de um `CASE`, compare `julianday('2026-12-09') - julianday(MAX(co.data))` com 30 e 90, nessa ordem."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "As quatro situações",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER, nome TEXT); CREATE TABLE compras_lab (cliente_id INTEGER, data TEXT, valor REAL); INSERT INTO clientes_lab VALUES (1, 'Ana'), (2, 'Bia'), (3, 'Caio'), (4, 'Duda'); INSERT INTO compras_lab VALUES (1, '2026-12-01', 50), (1, '2026-08-10', 30), (2, '2026-10-01', 120), (3, '2026-05-20', 200);",
+          "expected": [
+            [
+              "Caio",
+              "1",
+              "200",
+              "inativo"
+            ],
+            [
+              "Bia",
+              "1",
+              "120",
+              "em risco"
+            ],
+            [
+              "Ana",
+              "2",
+              "80",
+              "ativo"
+            ],
+            [
+              "Duda",
+              "0",
+              "0",
+              "nunca comprou"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Exatamente 30 e 90 dias",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER, nome TEXT); CREATE TABLE compras_lab (cliente_id INTEGER, data TEXT, valor REAL); INSERT INTO clientes_lab VALUES (1, 'Eli'), (2, 'Fê'); INSERT INTO compras_lab VALUES (1, '2026-11-09', 10), (2, '2026-09-10', 10);",
+          "expected": [
+            [
+              "Eli",
+              "1",
+              "10",
+              "ativo"
+            ],
+            [
+              "Fê",
+              "1",
+              "10",
+              "em risco"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém comprou",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER, nome TEXT); CREATE TABLE compras_lab (cliente_id INTEGER, data TEXT, valor REAL); INSERT INTO clientes_lab VALUES (1, 'Gil');",
+          "expected": [
+            [
+              "Gil",
+              "0",
+              "0",
+              "nunca comprou"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "LEFT JOIN",
+        "CASE",
+        "julianday",
+        "agregação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

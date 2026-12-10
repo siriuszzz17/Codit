@@ -1,0 +1,800 @@
+{
+  "slug": "css-layout-na-pratica",
+  "title": "CSS: layout na prática",
+  "description": "Do seletor ao layout: classes e ids, o modelo de caixa, centralizar com flexbox, barra de navegação, cartões que quebram linha, listas zebradas com nth-child, selos com position, tipografia para leitura e grid com áreas nomeadas. Fecha com a página de um produto.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "html",
+  "estimated_minutes": 102,
+  "order_index": 44,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "csl-seletores-cantina",
+      "title": "As cores do cardápio",
+      "summary": "Seletores de tag, de classe, de id e de descendente.",
+      "content_md": "### Desafio\nO cardápio da cantina já tem o HTML. Complete os seletores do CSS para que cada regra pegue só o que deve.\n\n### Regras\n- O título da página fica com a fonte Georgia.\n- Todos os preços (`class=\"preco\"`) ficam vermelhos e em negrito.\n- Só o item em promoção (`id=\"promocao\"`) ganha fundo amarelo.\n- Só os itens da lista de bebidas ficam em itálico.\n\n### Como ler um seletor\n`h1` pega todas as tags `h1`. `.preco` (com ponto) pega quem tem `class=\"preco\"`. `#promocao` (com cerquilha) pega o elemento com `id=\"promocao\"`. `.bebidas li`, com espaço, pega os `li` que estão **dentro** de `.bebidas`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"O quadro do cardápio ganha cor.\",\n    \"success\": \"Cada regra pegou o elemento certo!\",\n    \"fail\": \"Uma regra pegou elemento demais.\"\n  },\n  \"blocks\": {\n    \"template\": \"<style>\\n  {{0}} {\\n    font-family: Georgia, serif;\\n  }\\n  {{1}} {\\n    color: rgb(180, 50, 20);\\n    font-weight: 700;\\n  }\\n  {{2}} {\\n    background-color: rgb(255, 236, 179);\\n  }\\n  {{3}} li {\\n    font-style: italic;\\n  }\\n</style>\\n<h1>Cantina do Grêmio</h1>\\n<ul class=\\\"salgados\\\">\\n  <li>Coxinha <span class=\\\"preco\\\">R$ 5,50</span></li>\\n  <li id=\\\"promocao\\\">Pastel <span class=\\\"preco\\\">R$ 6,00</span></li>\\n</ul>\\n<ul class=\\\"bebidas\\\">\\n  <li>Suco <span class=\\\"preco\\\">R$ 6,00</span></li>\\n  <li>Água <span class=\\\"preco\\\">R$ 3,00</span></li>\\n</ul>\\n\",\n    \"chips\": [\n      \"h1\",\n      \".preco\",\n      \"#promocao\",\n      \".bebidas\",\n      \"preco\",\n      \"#preco\",\n      \".promocao\",\n      \"bebidas\",\n      \"li\"\n    ]\n  }\n}\n```",
+      "starter_code": "<style>\n  ___ {\n    font-family: Georgia, serif;\n  }\n  ___ {\n    color: rgb(180, 50, 20);\n    font-weight: 700;\n  }\n  ___ {\n    background-color: rgb(255, 236, 179);\n  }\n  ___ li {\n    font-style: italic;\n  }\n</style>\n<h1>Cantina do Grêmio</h1>\n<ul class=\"salgados\">\n  <li>Coxinha <span class=\"preco\">R$ 5,50</span></li>\n  <li id=\"promocao\">Pastel <span class=\"preco\">R$ 6,00</span></li>\n</ul>\n<ul class=\"bebidas\">\n  <li>Suco <span class=\"preco\">R$ 6,00</span></li>\n  <li>Água <span class=\"preco\">R$ 3,00</span></li>\n</ul>\n",
+      "solution_code": "<style>\n  h1 {\n    font-family: Georgia, serif;\n  }\n  .preco {\n    color: rgb(180, 50, 20);\n    font-weight: 700;\n  }\n  #promocao {\n    background-color: rgb(255, 236, 179);\n  }\n  .bebidas li {\n    font-style: italic;\n  }\n</style>\n<h1>Cantina do Grêmio</h1>\n<ul class=\"salgados\">\n  <li>Coxinha <span class=\"preco\">R$ 5,50</span></li>\n  <li id=\"promocao\">Pastel <span class=\"preco\">R$ 6,00</span></li>\n</ul>\n<ul class=\"bebidas\">\n  <li>Suco <span class=\"preco\">R$ 6,00</span></li>\n  <li>Água <span class=\"preco\">R$ 3,00</span></li>\n</ul>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Classe se escreve com ponto na frente (`.preco`); id, com cerquilha (`#promocao`)."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para pegar só os itens de uma lista, escreva a classe da lista, um espaço e a tag do item."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`h1`, `.preco`, `#promocao` e `.bebidas`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Fonte do título",
+          "expression": "getComputedStyle(document.querySelector(\"h1\")).fontFamily",
+          "expected": "Georgia, serif"
+        },
+        {
+          "id": "t2",
+          "label": "Todos os preços em vermelho e negrito",
+          "expression": "Array.from(document.querySelectorAll(\".preco\")).map(function (e) { return getComputedStyle(e).color + ' ' + getComputedStyle(e).fontWeight; })",
+          "expected": [
+            "rgb(180, 50, 20) 700",
+            "rgb(180, 50, 20) 700",
+            "rgb(180, 50, 20) 700",
+            "rgb(180, 50, 20) 700"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Fundo só na promoção",
+          "expression": "Array.from(document.querySelectorAll(\"li\")).map(function (e) { return getComputedStyle(e).backgroundColor; })",
+          "expected": [
+            "rgba(0, 0, 0, 0)",
+            "rgb(255, 236, 179)",
+            "rgba(0, 0, 0, 0)",
+            "rgba(0, 0, 0, 0)"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Itálico só nas bebidas",
+          "expression": "Array.from(document.querySelectorAll(\"li\")).map(function (e) { return getComputedStyle(e).fontStyle; })",
+          "expected": [
+            "normal",
+            "normal",
+            "italic",
+            "italic"
+          ]
+        }
+      ],
+      "concepts": [
+        "seletores",
+        "classe e id"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "csl-box-model-cartao",
+      "title": "O cartão do clube de leitura",
+      "summary": "padding, border, margin e box-sizing.",
+      "content_md": "### Desafio\nO cartão do clube de leitura está com o texto colado na borda e grudado nos outros elementos. Complete as propriedades do modelo de caixa.\n\n### Regras\n- Espaço **dentro** da borda: 16px. Borda: 2px, sólida, verde.\n- Espaço **fora** da borda: 24px em cima e embaixo, centralizado nos lados.\n- A largura de 240px inclui o espaço interno e a borda.\n\n### As camadas da caixa\nDe dentro para fora: o conteúdo, o `padding` (espaço interno), a `border` e a `margin` (espaço externo). Com `box-sizing: border-box`, a `width` mede do lado de fora da borda, e o conteúdo encolhe para caber.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"Cada camada da caixa protege o conteúdo.\",\n    \"success\": \"Cartão com respiro!\",\n    \"fail\": \"O texto continua colado na borda.\"\n  },\n  \"blocks\": {\n    \"template\": \"<style>\\n  .cartao {\\n    width: 240px;\\n    {{0}}: 16px;\\n    {{1}}: 2px solid rgb(47, 111, 78);\\n    {{2}}: 24px auto;\\n    {{3}}: border-box;\\n    border-radius: 12px;\\n  }\\n</style>\\n<article class=\\\"cartao\\\">\\n  <h2>Clube de leitura</h2>\\n  <p>Toda quinta, na biblioteca.</p>\\n</article>\\n\",\n    \"chips\": [\n      \"padding\",\n      \"border\",\n      \"margin\",\n      \"box-sizing\",\n      \"outline\",\n      \"gap\",\n      \"spacing\",\n      \"content-box\"\n    ]\n  }\n}\n```",
+      "starter_code": "<style>\n  .cartao {\n    width: 240px;\n    ___: 16px;\n    ___: 2px solid rgb(47, 111, 78);\n    ___: 24px auto;\n    ___: border-box;\n    border-radius: 12px;\n  }\n</style>\n<article class=\"cartao\">\n  <h2>Clube de leitura</h2>\n  <p>Toda quinta, na biblioteca.</p>\n</article>\n",
+      "solution_code": "<style>\n  .cartao {\n    width: 240px;\n    padding: 16px;\n    border: 2px solid rgb(47, 111, 78);\n    margin: 24px auto;\n    box-sizing: border-box;\n    border-radius: 12px;\n  }\n</style>\n<article class=\"cartao\">\n  <h2>Clube de leitura</h2>\n  <p>Toda quinta, na biblioteca.</p>\n</article>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`padding` é o espaço entre o conteúdo e a borda; `margin` é o espaço entre a borda e os vizinhos."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`margin: 24px auto` quer dizer 24px em cima e embaixo, e `auto` nos lados, o que centraliza uma caixa com largura definida."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`padding`, `border`, `margin` e `box-sizing`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Espaço interno",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".cartao\")); return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft]; })()",
+          "expected": [
+            "16px",
+            "16px",
+            "16px",
+            "16px"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Borda verde",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".cartao\")); return [s.borderTopWidth, s.borderTopStyle, s.borderTopColor]; })()",
+          "expected": [
+            "2px",
+            "solid",
+            "rgb(47, 111, 78)"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Espaço externo",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".cartao\")); return [s.marginTop, s.marginBottom]; })()",
+          "expected": [
+            "24px",
+            "24px"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Largura inclui borda e padding",
+          "expression": "getComputedStyle(document.querySelector(\".cartao\")).boxSizing",
+          "expected": "border-box"
+        }
+      ],
+      "concepts": [
+        "modelo de caixa",
+        "padding e margin"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "csl-flex-centralizar",
+      "title": "O palco do show de talentos",
+      "summary": "Centralizar nos dois eixos com display: flex.",
+      "content_md": "### Desafio\nO nome do show precisa ficar bem no meio do palco, na horizontal e na vertical. Ordene as linhas do CSS e do HTML.\n\n### Regras\n- O `<style>` vem antes do HTML. Dentro da regra, as propriedades podem vir em qualquer ordem.\n- `justify-content` alinha no eixo principal (a linha); `align-items`, no eixo cruzado.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"O holofote acende no centro do palco.\",\n    \"success\": \"Show centralizado!\",\n    \"fail\": \"O nome do show ficou no canto.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"<style>\",\n      \"  .palco {\",\n      \"    display: flex;\",\n      \"    justify-content: center;\",\n      \"    align-items: center;\",\n      \"    min-height: 240px;\",\n      \"  }\",\n      \"</style>\",\n      \"<div class=\\\"palco\\\">\",\n      \"  <p class=\\\"estrela\\\">Show de talentos</p>\",\n      \"</div>\"\n    ]\n  }\n}\n```",
+      "starter_code": "</style>\n    align-items: center;\n    display: flex;\n  .palco {\n  }\n<div class=\"palco\">\n</div>\n    min-height: 240px;\n    justify-content: center;\n<style>\n  <p class=\"estrela\">Show de talentos</p>\n",
+      "solution_code": "<style>\n  .palco {\n    display: flex;\n    justify-content: center;\n    align-items: center;\n    min-height: 240px;\n  }\n</style>\n<div class=\"palco\">\n  <p class=\"estrela\">Show de talentos</p>\n</div>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A regra começa com o seletor e a chave (`.palco {`) e termina com `}`. Tudo isso fica entre `<style>` e `</style>`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`display: flex` liga o flexbox; sem ele, `justify-content` e `align-items` não fazem nada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois do `</style>`, o `div` do palco abre, recebe o parágrafo e fecha."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Flexbox ligado",
+          "expression": "getComputedStyle(document.querySelector(\".palco\")).display",
+          "expected": "flex"
+        },
+        {
+          "id": "t2",
+          "label": "Centro nos dois eixos",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".palco\")); return [s.justifyContent, s.alignItems]; })()",
+          "expected": [
+            "center",
+            "center"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Palco com altura",
+          "expression": "getComputedStyle(document.querySelector(\".palco\")).minHeight",
+          "expected": "240px"
+        },
+        {
+          "id": "t4",
+          "label": "A estrela está no palco",
+          "expression": "Boolean(document.querySelector(\".palco > .estrela\"))",
+          "expected": true
+        }
+      ],
+      "concepts": [
+        "flexbox",
+        "alinhamento"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "csl-flex-navbar",
+      "title": "A barra de navegação",
+      "summary": "justify-content: space-between, gap e uma lista sem marcadores.",
+      "content_md": "### Desafio\nA barra do topo do site está com o logo em cima e os links empilhados, com bolinhas. Deixe o logo à esquerda e os links lado a lado à direita.\n\n### Regras\n- `.topo`: flexbox, com o logo e a lista nas pontas (`space-between`) e alinhados no centro na vertical.\n- `.links`: flexbox, com `gap` de 16px, sem marcadores e sem o `margin` e o `padding` que a lista tem por padrão.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"A barra se estende de uma ponta à outra.\",\n    \"success\": \"Navegação arrumada!\",\n    \"fail\": \"Os links continuam empilhados.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .topo {\n    background-color: rgb(30, 41, 59);\n    padding: 12px 24px;\n  }\n  .topo a {\n    color: rgb(255, 255, 255);\n  }\n</style>\n<header class=\"topo\">\n  <a class=\"logo\" href=\"#\">Codit</a>\n  <ul class=\"links\">\n    <li><a href=\"#trilhas\">Trilhas</a></li>\n    <li><a href=\"#ranking\">Ranking</a></li>\n    <li><a href=\"#perfil\">Perfil</a></li>\n  </ul>\n</header>\n",
+      "solution_code": "<style>\n  .topo {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    background-color: rgb(30, 41, 59);\n    padding: 12px 24px;\n  }\n  .topo a {\n    color: rgb(255, 255, 255);\n  }\n  .links {\n    display: flex;\n    gap: 16px;\n    list-style: none;\n    margin: 0;\n    padding: 0;\n  }\n</style>\n<header class=\"topo\">\n  <a class=\"logo\" href=\"#\">Codit</a>\n  <ul class=\"links\">\n    <li><a href=\"#trilhas\">Trilhas</a></li>\n    <li><a href=\"#ranking\">Ranking</a></li>\n    <li><a href=\"#perfil\">Perfil</a></li>\n  </ul>\n</header>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Os filhos diretos de `.topo` são o logo e a lista. Com `display: flex`, os dois ficam na mesma linha."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`justify-content: space-between` empurra o primeiro para uma ponta e o último para a outra."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "A lista também vira flex, para os itens ficarem lado a lado. `list-style: none` tira as bolinhas; `margin: 0` e `padding: 0` tiram o recuo padrão."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Topo em linha, nas pontas",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".topo\")); return [s.display, s.justifyContent, s.alignItems]; })()",
+          "expected": [
+            "flex",
+            "space-between",
+            "center"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Links lado a lado",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".links\")); return [s.display, s.columnGap]; })()",
+          "expected": [
+            "flex",
+            "16px"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem marcadores",
+          "expression": "getComputedStyle(document.querySelector(\".links\")).listStyleType",
+          "expected": "none"
+        },
+        {
+          "id": "t4",
+          "label": "Sem recuo da lista",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".links\")); return [s.marginTop, s.marginBottom, s.paddingLeft]; })()",
+          "expected": [
+            "0px",
+            "0px",
+            "0px"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Cores mantidas",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".topo\")); return [s.backgroundColor, s.paddingLeft]; })()",
+          "expected": [
+            "rgb(30, 41, 59)",
+            "24px"
+          ]
+        }
+      ],
+      "concepts": [
+        "flexbox",
+        "navegação",
+        "listas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "csl-flex-wrap-vitrine",
+      "title": "A vitrine que quebra linha",
+      "summary": "flex-wrap e o atalho flex: grow, shrink e basis.",
+      "content_md": "### Desafio\nA vitrine da loja do grêmio espreme todos os produtos numa linha só, mesmo no celular. Faça os produtos terem uns 200px, crescerem para ocupar a sobra e descerem para a linha de baixo quando não couberem.\n\n### Regras\n- `.vitrine`: flexbox que quebra linha, com `gap` de 16px.\n- `.produto`: use o atalho `flex` com crescer 1, encolher 1 e base de 200px.\n\n### O atalho flex\n`flex: 1 1 200px` quer dizer: comece com 200px (`flex-basis`), cresça se sobrar espaço (`flex-grow: 1`) e encolha se faltar (`flex-shrink: 1`). Com `flex-wrap: wrap`, o item que não cabe desce em vez de encolher sem limite.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Os produtos descem da esteira para a prateleira de baixo.\",\n    \"success\": \"Vitrine que se ajusta a qualquer tela!\",\n    \"fail\": \"Os produtos continuam espremidos.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .vitrine {\n    display: flex;\n  }\n  .produto {\n    border: 1px solid rgb(203, 213, 225);\n    padding: 12px;\n  }\n</style>\n<section class=\"vitrine\">\n  <article class=\"produto\">Camiseta</article>\n  <article class=\"produto\">Caneca</article>\n  <article class=\"produto\">Boné</article>\n  <article class=\"produto\">Chaveiro</article>\n</section>\n",
+      "solution_code": "<style>\n  .vitrine {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 16px;\n  }\n  .produto {\n    flex: 1 1 200px;\n    border: 1px solid rgb(203, 213, 225);\n    padding: 12px;\n  }\n</style>\n<section class=\"vitrine\">\n  <article class=\"produto\">Camiseta</article>\n  <article class=\"produto\">Caneca</article>\n  <article class=\"produto\">Boné</article>\n  <article class=\"produto\">Chaveiro</article>\n</section>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Por padrão, o flexbox põe tudo numa linha só (`flex-wrap: nowrap`). Troque para `wrap`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O espaço entre os produtos vem do `gap` no pai, não de `margin` nos filhos."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No `.produto`: `flex: 1 1 200px;`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Quebra linha",
+          "expression": "getComputedStyle(document.querySelector(\".vitrine\")).flexWrap",
+          "expected": "wrap"
+        },
+        {
+          "id": "t2",
+          "label": "Espaço entre os produtos",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".vitrine\")); return [s.rowGap, s.columnGap]; })()",
+          "expected": [
+            "16px",
+            "16px"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Crescem e encolhem",
+          "expression": "Array.from(document.querySelectorAll(\".produto\")).map(function (e) { return getComputedStyle(e).flexGrow + '/' + getComputedStyle(e).flexShrink; })",
+          "expected": [
+            "1/1",
+            "1/1",
+            "1/1",
+            "1/1"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Base de 200px",
+          "expression": "getComputedStyle(document.querySelector(\".produto\")).flexBasis",
+          "expected": "200px"
+        }
+      ],
+      "concepts": [
+        "flexbox",
+        "flex-wrap",
+        "responsividade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "csl-zebra-chamada",
+      "title": "A lista de chamada zebrada",
+      "summary": "Pseudo-classes :nth-child, :first-child e :last-child.",
+      "content_md": "### Desafio\nA lista de chamada é comprida e o olho se perde. Pinte as linhas pares, destaque a primeira (o cabeçalho) e tire a borda da última, sem colocar nenhuma classe nova no HTML.\n\n### Regras\n- Linhas pares (2ª, 4ª...) com fundo `rgb(241, 245, 249)`.\n- A primeira linha em negrito (700).\n- A última linha sem borda embaixo.\n- Quem tem `class=\"ausente\"` fica com o texto riscado.\n\n### Contando filhos\n`:nth-child(even)` pega os filhos pares; `:nth-child(odd)`, os ímpares; `:nth-child(3)`, só o terceiro. `:first-child` e `:last-child` pegam as pontas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"As linhas se alternam como faixas de pedestre.\",\n    \"success\": \"Chamada fácil de ler!\",\n    \"fail\": \"As faixas ficaram fora do lugar.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .chamada {\n    list-style: none;\n    padding: 0;\n  }\n  .chamada li {\n    padding: 8px;\n    border-bottom: 1px solid rgb(203, 213, 225);\n  }\n</style>\n<ul class=\"chamada\">\n  <li>Aluno</li>\n  <li>Ana</li>\n  <li class=\"ausente\">Bia</li>\n  <li>Caio</li>\n  <li>Duda</li>\n</ul>\n",
+      "solution_code": "<style>\n  .chamada {\n    list-style: none;\n    padding: 0;\n  }\n  .chamada li {\n    padding: 8px;\n    border-bottom: 1px solid rgb(203, 213, 225);\n  }\n  .chamada li:nth-child(even) {\n    background-color: rgb(241, 245, 249);\n  }\n  .chamada li:first-child {\n    font-weight: 700;\n  }\n  .chamada li:last-child {\n    border-bottom: none;\n  }\n  .chamada li.ausente {\n    text-decoration: line-through;\n  }\n</style>\n<ul class=\"chamada\">\n  <li>Aluno</li>\n  <li>Ana</li>\n  <li class=\"ausente\">Bia</li>\n  <li>Caio</li>\n  <li>Duda</li>\n</ul>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Pseudo-classes vêm grudadas no seletor, com dois-pontos: `.chamada li:first-child`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Pares são `:nth-child(even)`. A contagem começa em 1, então a 2ª e a 4ª linhas são as pares."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`border-bottom: none` na `:last-child` e `text-decoration: line-through` em `.chamada li.ausente`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Linhas pares pintadas",
+          "expression": "Array.from(document.querySelectorAll(\".chamada li\")).map(function (e) { return getComputedStyle(e).backgroundColor; })",
+          "expected": [
+            "rgba(0, 0, 0, 0)",
+            "rgb(241, 245, 249)",
+            "rgba(0, 0, 0, 0)",
+            "rgb(241, 245, 249)",
+            "rgba(0, 0, 0, 0)"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Só a primeira em negrito",
+          "expression": "Array.from(document.querySelectorAll(\".chamada li\")).map(function (e) { return getComputedStyle(e).fontWeight; })",
+          "expected": [
+            "700",
+            "400",
+            "400",
+            "400",
+            "400"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Só a última sem borda",
+          "expression": "Array.from(document.querySelectorAll(\".chamada li\")).map(function (e) { return getComputedStyle(e).borderBottomStyle; })",
+          "expected": [
+            "solid",
+            "solid",
+            "solid",
+            "solid",
+            "none"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Ausente riscada",
+          "expression": "Array.from(document.querySelectorAll(\".chamada li\")).map(function (e) { return getComputedStyle(e).textDecorationLine; })",
+          "expected": [
+            "none",
+            "none",
+            "line-through",
+            "none",
+            "none"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Vale para uma linha nova",
+          "expression": "(function () { var l = document.querySelector(\".chamada\"); var n = document.createElement(\"li\"); n.textContent = \"Eva\"; l.append(n); var r = [getComputedStyle(n).backgroundColor, getComputedStyle(n).borderBottomStyle, getComputedStyle(l.children[4]).borderBottomStyle]; n.remove(); return r; })()",
+          "expected": [
+            "rgb(241, 245, 249)",
+            "none",
+            "solid"
+          ]
+        }
+      ],
+      "concepts": [
+        "pseudo-classes",
+        "nth-child"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "csl-position-selo",
+      "title": "O selo de promoção",
+      "summary": "position relative, absolute e sticky.",
+      "content_md": "### Desafio\nOs cartões de produto precisam de um selo \"Promoção\" no canto de cima, à direita, por cima da foto. E o aviso de frete grátis deve grudar no topo da tela quando a página rola.\n\n### Regras\n- `.cartao` é a referência para posicionar o selo.\n- `.selo`: tirado do fluxo, a 8px do topo e 8px da direita do cartão, com `z-index: 1`.\n- `.aviso`: gruda no topo (`top: 0`) ao rolar.\n\n### Quem é a referência?\nUm elemento com `position: absolute` se posiciona em relação ao ancestral mais próximo que tenha `position` diferente de `static`. Por isso o cartão recebe `position: relative`: sem isso, o selo iria parar no canto da página.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O selo pousa no canto certo do cartão.\",\n    \"success\": \"Selo no lugar!\",\n    \"fail\": \"O selo saiu voando para o canto da página.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .cartao {\n    width: 220px;\n    border: 1px solid rgb(203, 213, 225);\n  }\n  .selo {\n    background-color: rgb(220, 38, 38);\n    color: rgb(255, 255, 255);\n    padding: 4px 8px;\n  }\n</style>\n<p class=\"aviso\">Frete grátis acima de R$ 99</p>\n<article class=\"cartao\">\n  <span class=\"selo\">Promoção</span>\n  <img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" alt=\"Caneca branca com o logo do grêmio\" width=\"220\" />\n  <h3>Caneca do grêmio</h3>\n</article>\n",
+      "solution_code": "<style>\n  .aviso {\n    position: sticky;\n    top: 0;\n  }\n  .cartao {\n    position: relative;\n    width: 220px;\n    border: 1px solid rgb(203, 213, 225);\n  }\n  .selo {\n    position: absolute;\n    top: 8px;\n    right: 8px;\n    z-index: 1;\n    background-color: rgb(220, 38, 38);\n    color: rgb(255, 255, 255);\n    padding: 4px 8px;\n  }\n</style>\n<p class=\"aviso\">Frete grátis acima de R$ 99</p>\n<article class=\"cartao\">\n  <span class=\"selo\">Promoção</span>\n  <img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" alt=\"Caneca branca com o logo do grêmio\" width=\"220\" />\n  <h3>Caneca do grêmio</h3>\n</article>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`position: absolute` tira o selo do fluxo e deixa você escolher a distância de cada lado com `top`, `right`, `bottom` e `left`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para o selo se medir pelo cartão, o cartão precisa de `position: relative`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`position: sticky; top: 0;` faz o aviso rolar normalmente até encostar no topo, e então grudar."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cartão é a referência",
+          "expression": "getComputedStyle(document.querySelector(\".cartao\")).position",
+          "expected": "relative"
+        },
+        {
+          "id": "t2",
+          "label": "Selo no canto",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".selo\")); return [s.position, s.top, s.right, s.zIndex]; })()",
+          "expected": [
+            "absolute",
+            "8px",
+            "8px",
+            "1"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Aviso gruda no topo",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".aviso\")); return [s.position, s.top]; })()",
+          "expected": [
+            "sticky",
+            "0px"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Selo continua vermelho",
+          "expression": "getComputedStyle(document.querySelector(\".selo\")).backgroundColor",
+          "expected": "rgb(220, 38, 38)"
+        }
+      ],
+      "concepts": [
+        "position",
+        "z-index"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "csl-tipografia-leitura",
+      "title": "Um texto gostoso de ler",
+      "summary": "rem, line-height, max-width e o seletor de irmão adjacente.",
+      "content_md": "### Desafio\nO artigo do jornal da escola ocupa a tela inteira, com letra pequena e linhas grudadas. Ajuste a tipografia para leitura.\n\n### Regras\n- `.artigo`: no máximo 640px de largura, centralizado, com fonte de `1.125rem` e altura de linha `1.6`.\n- O título (`.artigo h1`) com `2rem` e altura de linha `1.2`.\n- Parágrafo que vem logo depois de outro parágrafo começa com recuo de `1.5em` (o primeiro não).\n\n### rem e em\n`rem` é relativo ao tamanho de fonte da raiz (16px no padrão): `1.125rem` dá 18px. `em` é relativo à fonte do próprio elemento: num texto de 18px, `1.5em` dá 27px.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A luz de leitura acende sobre o texto.\",\n    \"success\": \"Texto confortável de ler!\",\n    \"fail\": \"As linhas continuam grudadas.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .artigo {\n    font-size: 14px;\n  }\n</style>\n<article class=\"artigo\">\n  <h1>A horta da escola</h1>\n  <p>Começou com três canteiros e hoje abastece a cantina.</p>\n  <p>Cada turma cuida de um canteiro durante um mês.</p>\n  <p>No fim do ano, a colheita vira uma feira.</p>\n</article>\n",
+      "solution_code": "<style>\n  .artigo {\n    max-width: 640px;\n    margin: 0 auto;\n    font-size: 1.125rem;\n    line-height: 1.6;\n  }\n  .artigo h1 {\n    font-size: 2rem;\n    line-height: 1.2;\n  }\n  .artigo p + p {\n    text-indent: 1.5em;\n  }\n</style>\n<article class=\"artigo\">\n  <h1>A horta da escola</h1>\n  <p>Começou com três canteiros e hoje abastece a cantina.</p>\n  <p>Cada turma cuida de um canteiro durante um mês.</p>\n  <p>No fim do ano, a colheita vira uma feira.</p>\n</article>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`max-width` limita a largura sem impedir que o texto encolha em telas menores. `margin: 0 auto` centraliza."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`line-height` sem unidade (`1.6`) multiplica o tamanho da fonte de cada elemento."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`p + p` pega o parágrafo que vem **logo depois** de outro parágrafo, então o primeiro fica de fora."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Largura máxima",
+          "expression": "getComputedStyle(document.querySelector(\".artigo\")).maxWidth",
+          "expected": "640px"
+        },
+        {
+          "id": "t2",
+          "label": "Fonte do texto",
+          "expression": "getComputedStyle(document.querySelector(\".artigo p\")).fontSize",
+          "expected": "18px"
+        },
+        {
+          "id": "t3",
+          "label": "Altura de linha",
+          "expression": "(function () { return [getComputedStyle(document.querySelector(\".artigo p\")).lineHeight, getComputedStyle(document.querySelector(\".artigo h1\")).lineHeight]; })()",
+          "expected": [
+            "28.8px",
+            "38.4px"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Título maior",
+          "expression": "getComputedStyle(document.querySelector(\".artigo h1\")).fontSize",
+          "expected": "32px"
+        },
+        {
+          "id": "t5",
+          "label": "Recuo só a partir do segundo parágrafo",
+          "expression": "Array.from(document.querySelectorAll(\".artigo p\")).map(function (e) { return getComputedStyle(e).textIndent; })",
+          "expected": [
+            "0px",
+            "27px",
+            "27px"
+          ]
+        }
+      ],
+      "concepts": [
+        "tipografia",
+        "rem e em",
+        "seletor de irmão"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "csl-grid-areas-painel",
+      "title": "O painel com áreas nomeadas",
+      "summary": "grid-template-areas e grid-area para desenhar o layout.",
+      "content_md": "### Desafio\nO painel do professor tem topo, menu lateral, conteúdo e rodapé. Desenhe o layout com áreas nomeadas: o topo e o rodapé ocupam a largura toda; o menu fica à esquerda do conteúdo.\n\n### Regras\n- `.painel`: grid com colunas `200px 1fr`, `gap` de 12px e as áreas `topo`, `menu`, `conteudo` e `rodape`.\n- Cada filho (`header`, `nav`, `main`, `footer`) vai para a sua área com `grid-area`.\n\n### Desenhando com texto\nEm `grid-template-areas`, cada texto entre aspas é uma linha da grade e cada palavra é uma célula. Repetir o nome (`\"topo topo\"`) faz a área ocupar as duas colunas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Cada área encaixa como uma peça da ponte.\",\n    \"success\": \"Painel desenhado!\",\n    \"fail\": \"Uma área foi parar no lugar errado.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .painel {\n    display: grid;\n  }\n</style>\n<div class=\"painel\">\n  <header>Painel do professor</header>\n  <nav>Turmas</nav>\n  <main>Notas da semana</main>\n  <footer>Codit</footer>\n</div>\n",
+      "solution_code": "<style>\n  .painel {\n    display: grid;\n    grid-template-columns: 200px 1fr;\n    grid-template-areas:\n      \"topo topo\"\n      \"menu conteudo\"\n      \"rodape rodape\";\n    gap: 12px;\n  }\n  .painel header {\n    grid-area: topo;\n  }\n  .painel nav {\n    grid-area: menu;\n  }\n  .painel main {\n    grid-area: conteudo;\n  }\n  .painel footer {\n    grid-area: rodape;\n  }\n</style>\n<div class=\"painel\">\n  <header>Painel do professor</header>\n  <nav>Turmas</nav>\n  <main>Notas da semana</main>\n  <footer>Codit</footer>\n</div>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "São três linhas de duas colunas: `\"topo topo\"`, `\"menu conteudo\"` e `\"rodape rodape\"`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`grid-template-columns: 200px 1fr` deixa o menu com 200px e o conteúdo com o resto."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Em cada filho, `grid-area: nome;` com o mesmo nome usado no desenho."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Colunas da grade",
+          "expression": "(function () { var r = Array.from(document.styleSheets).flatMap(function (s) { return Array.from(s.cssRules); }).find(function (r) { return r.selectorText === \".painel\"; }); return r ? r.style.gridTemplateColumns : null; })()",
+          "expected": "200px 1fr"
+        },
+        {
+          "id": "t2",
+          "label": "Desenho das áreas",
+          "expression": "getComputedStyle(document.querySelector(\".painel\")).gridTemplateAreas",
+          "expected": "\"topo topo\" \"menu conteudo\" \"rodape rodape\""
+        },
+        {
+          "id": "t3",
+          "label": "Cada parte na sua área",
+          "expression": "[\"header\", \"nav\", \"main\", \"footer\"].map(function (t) { return getComputedStyle(document.querySelector(\".painel > \" + t)).gridRowStart; })",
+          "expected": [
+            "topo",
+            "menu",
+            "conteudo",
+            "rodape"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Espaço entre as áreas",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".painel\")); return [s.rowGap, s.columnGap]; })()",
+          "expected": [
+            "12px",
+            "12px"
+          ]
+        }
+      ],
+      "concepts": [
+        "grid",
+        "áreas nomeadas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "csl-capsula-pagina-produto",
+      "title": "Projeto: a página do moletom",
+      "summary": "Grid, flex, position, variáveis, :disabled e media query juntos.",
+      "content_md": "### Desafio\nA loja do grêmio vai lançar o moletom da turma. O HTML está pronto; escreva todo o CSS da página.\n\n### Regras\n- `:root` define `--destaque: rgb(200, 60, 30)`.\n- `.produto`: grid com duas colunas iguais (`1fr 1fr`) e `gap` de 24px.\n- `.foto` é a referência de posição; `.selo` fica a 12px do topo e 12px da esquerda dela.\n- `.preco`: `1.5rem`, negrito (700) e com a cor `var(--destaque)`.\n- `.tamanhos`: flexbox que quebra linha, com `gap` de 8px.\n- Botões de tamanho desabilitados (`:disabled`) ficam com `opacity: 0.4` e o texto riscado.\n- Em telas de até 600px, `.produto` passa a ter uma coluna só (`1fr`), numa media query depois das outras regras.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A vitrine se monta para o lançamento.\",\n    \"success\": \"Página do moletom pronta para vender!\",\n    \"fail\": \"Uma parte da página ficou sem estilo.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  /* escreva o CSS aqui */\n</style>\n<section class=\"produto\">\n  <div class=\"foto\">\n    <img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" alt=\"Moletom azul-marinho com o brasão da escola\" width=\"300\" />\n    <span class=\"selo\">Lançamento</span>\n  </div>\n  <div class=\"info\">\n    <h1>Moletom da turma</h1>\n    <p class=\"preco\">R$ 129,90</p>\n    <div class=\"tamanhos\">\n      <button type=\"button\">P</button>\n      <button type=\"button\">M</button>\n      <button type=\"button\" disabled>G</button>\n      <button type=\"button\">GG</button>\n    </div>\n  </div>\n</section>\n",
+      "solution_code": "<style>\n  :root {\n    --destaque: rgb(200, 60, 30);\n  }\n  .produto {\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n    gap: 24px;\n  }\n  .foto {\n    position: relative;\n  }\n  .selo {\n    position: absolute;\n    top: 12px;\n    left: 12px;\n  }\n  .preco {\n    font-size: 1.5rem;\n    font-weight: 700;\n    color: var(--destaque);\n  }\n  .tamanhos {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 8px;\n  }\n  .tamanhos button:disabled {\n    opacity: 0.4;\n    text-decoration: line-through;\n  }\n  @media (max-width: 600px) {\n    .produto {\n      grid-template-columns: 1fr;\n    }\n  }\n</style>\n<section class=\"produto\">\n  <div class=\"foto\">\n    <img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'/%3E\" alt=\"Moletom azul-marinho com o brasão da escola\" width=\"300\" />\n    <span class=\"selo\">Lançamento</span>\n  </div>\n  <div class=\"info\">\n    <h1>Moletom da turma</h1>\n    <p class=\"preco\">R$ 129,90</p>\n    <div class=\"tamanhos\">\n      <button type=\"button\">P</button>\n      <button type=\"button\">M</button>\n      <button type=\"button\" disabled>G</button>\n      <button type=\"button\">GG</button>\n    </div>\n  </div>\n</section>\n",
+      "language": "html",
+      "difficulty": "beginner",
+      "estimated_minutes": 22,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Vá por partes: primeiro a variável e a grade, depois o selo, o preço, os tamanhos e, por último, a media query."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O selo precisa de `position: absolute` e a `.foto`, de `position: relative`. O preço usa `color: var(--destaque)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`.tamanhos button:disabled { ... }` pega só o botão desabilitado. A media query fica no fim: `@media (max-width: 600px) { .produto { grid-template-columns: 1fr; } }`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Variável de destaque",
+          "expression": "getComputedStyle(document.documentElement).getPropertyValue(\"--destaque\").trim()",
+          "expected": "rgb(200, 60, 30)"
+        },
+        {
+          "id": "t2",
+          "label": "Grade em duas colunas",
+          "expression": "[getComputedStyle(document.querySelector(\".produto\")).display, (function () { var r = Array.from(document.styleSheets).flatMap(function (s) { return Array.from(s.cssRules); }).find(function (r) { return r.selectorText === \".produto\"; }); return r ? r.style.gridTemplateColumns : null; })(), getComputedStyle(document.querySelector(\".produto\")).columnGap]",
+          "expected": [
+            "grid",
+            "1fr 1fr",
+            "24px"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Selo no canto da foto",
+          "expression": "(function () { var f = getComputedStyle(document.querySelector(\".foto\")), s = getComputedStyle(document.querySelector(\".selo\")); return [f.position, s.position, s.top, s.left]; })()",
+          "expected": [
+            "relative",
+            "absolute",
+            "12px",
+            "12px"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Preço em destaque",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".preco\")); return [s.fontSize, s.fontWeight, s.color]; })()",
+          "expected": [
+            "24px",
+            "700",
+            "rgb(200, 60, 30)"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "O preço segue a variável",
+          "expression": "(function () { var r = document.documentElement; r.style.setProperty(\"--destaque\", \"rgb(1, 2, 3)\"); var c = getComputedStyle(document.querySelector(\".preco\")).color; r.style.removeProperty(\"--destaque\"); return c; })()",
+          "expected": "rgb(1, 2, 3)"
+        },
+        {
+          "id": "t6",
+          "label": "Tamanhos em linha que quebra",
+          "expression": "(function () { var s = getComputedStyle(document.querySelector(\".tamanhos\")); return [s.display, s.flexWrap, s.columnGap]; })()",
+          "expected": [
+            "flex",
+            "wrap",
+            "8px"
+          ]
+        },
+        {
+          "id": "t7",
+          "label": "Só o tamanho esgotado apagado",
+          "expression": "Array.from(document.querySelectorAll(\".tamanhos button\")).map(function (e) { return getComputedStyle(e).opacity + ' ' + getComputedStyle(e).textDecorationLine; })",
+          "expected": [
+            "1 none",
+            "1 none",
+            "0.4 line-through",
+            "1 none"
+          ]
+        },
+        {
+          "id": "t8",
+          "label": "Uma coluna no celular, no fim",
+          "expression": "(function () { var rs = Array.from(document.styleSheets).flatMap(function (s) { return Array.from(s.cssRules); }); var i = rs.findIndex(function (r) { return r.media && r.media.mediaText.replace(/\\s/g, \"\") === \"(max-width:600px)\"; }); if (i < 0) return \"sem media\"; var dentro = Array.from(rs[i].cssRules).find(function (r) { return r.selectorText === \".produto\"; }); return [Boolean(dentro) && dentro.style.gridTemplateColumns, i === rs.length - 1]; })()",
+          "expected": [
+            "1fr",
+            true
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "grid",
+        "flexbox",
+        "position",
+        "media queries"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

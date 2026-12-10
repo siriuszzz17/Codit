@@ -1,0 +1,813 @@
+{
+  "slug": "python-dados-do-dia-a-dia",
+  "title": "Python: dados do dia a dia",
+  "description": "Ferramentas da biblioteca padrão para problemas reais: conjuntos, datas com datetime, estatística, JSON, classes, ordenação por vários critérios e leituras com erro. Fecha com o acerto de contas da república.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "python",
+  "estimated_minutes": 129,
+  "order_index": 9,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "pyd-alergias-conjuntos",
+      "title": "O prato tem alergênico?",
+      "summary": "Interseção e diferença de conjuntos.",
+      "content_md": "### Desafio\nO restaurante da escola precisa avisar quais ingredientes de um prato causam alergia em um aluno. Complete `checar_prato(ingredientes, alergias)`.\n\n### Regras\n- Compare tudo em minúsculas. Ingrediente repetido conta uma vez.\n- Devolva `{\"perigosos\": [...], \"seguros\": [...]}`, as duas listas em ordem alfabética.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O coração bate tranquilo quando o prato é seguro.\",\n    \"success\": \"Cardápio conferido, sem sustos!\",\n    \"fail\": \"Um alergênico passou despercebido.\"\n  },\n  \"blocks\": {\n    \"template\": \"def checar_prato(ingredientes, alergias):\\n    prato = {item.lower() for item in ingredientes}\\n    perigosos = prato {{0}} {{1}}(a.lower() for a in alergias)\\n    seguros = prato {{2}} perigosos\\n    return {\\\"perigosos\\\": {{3}}(perigosos), \\\"seguros\\\": sorted(seguros)}\\n\",\n    \"chips\": [\n      \"&\",\n      \"set\",\n      \"-\",\n      \"sorted\",\n      \"|\",\n      \"list\",\n      \"^\",\n      \"len\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"O prato leva leite, ovo e farinha. Escolha a alergia.\",\n    \"expression\": \"str(checar_prato([\\\"Leite\\\", \\\"ovo\\\", \\\"farinha\\\"], [{{alergia}}]))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"alergia\",\n        \"label\": \"Alergia\",\n        \"options\": [\n          {\n            \"label\": \"Leite\",\n            \"value\": \"leite\"\n          },\n          {\n            \"label\": \"Ovo\",\n            \"value\": \"OVO\"\n          },\n          {\n            \"label\": \"Amendoim\",\n            \"value\": \"amendoim\"\n          }\n        ],\n        \"default\": 0\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "def checar_prato(ingredientes, alergias):\n    prato = {item.lower() for item in ingredientes}\n    perigosos = prato ___ ___(a.lower() for a in alergias)\n    seguros = prato ___ perigosos\n    return {\"perigosos\": ___(perigosos), \"seguros\": sorted(seguros)}\n",
+      "solution_code": "def checar_prato(ingredientes, alergias):\n    prato = {item.lower() for item in ingredientes}\n    perigosos = prato & set(a.lower() for a in alergias)\n    seguros = prato - perigosos\n    return {\"perigosos\": sorted(perigosos), \"seguros\": sorted(seguros)}\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 7,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Um conjunto (`set`) não tem repetidos. `a & b` são os itens que estão nos dois; `a - b` são os que estão em `a` e não em `b`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "As alergias também precisam virar um conjunto em minúsculas antes da interseção."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`&` com `set(...)`, depois `-`, e `sorted` para devolver uma lista em ordem (um conjunto não tem ordem)."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Um perigoso",
+          "expression": "checar_prato([\"Leite\", \"ovo\", \"farinha\"], [\"leite\", \"amendoim\"])",
+          "expected": {
+            "perigosos": [
+              "leite"
+            ],
+            "seguros": [
+              "farinha",
+              "ovo"
+            ]
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Dois perigosos em maiúsculas",
+          "expression": "checar_prato([\"Ovo\", \"Leite\", \"Trigo\"], [\"TRIGO\", \"ovo\"])",
+          "expected": {
+            "perigosos": [
+              "ovo",
+              "trigo"
+            ],
+            "seguros": [
+              "leite"
+            ]
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Sem alergias",
+          "expression": "checar_prato([\"Pão\", \"Queijo\"], [])",
+          "expected": {
+            "perigosos": [],
+            "seguros": [
+              "pão",
+              "queijo"
+            ]
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Ingrediente repetido",
+          "expression": "checar_prato([\"ovo\", \"OVO\", \"sal\"], [\"sal\"])",
+          "expected": {
+            "perigosos": [
+              "sal"
+            ],
+            "seguros": [
+              "ovo"
+            ]
+          }
+        }
+      ],
+      "concepts": [
+        "conjuntos",
+        "compreensões"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyd-vencimento-boleto",
+      "title": "O vencimento do boleto",
+      "summary": "date, timedelta e weekday para pular o fim de semana.",
+      "content_md": "### Desafio\nO boleto vence alguns dias depois da compra. Se cair no sábado ou no domingo, passa para a segunda. Ordene as linhas de `vencimento(compra, dias)`.\n\n### Regras\n- A compra chega como `\"2026-03-02\"` e o vencimento sai como `\"01/04/2026\"`.\n- `weekday()` dá 0 para segunda e 5 e 6 para sábado e domingo.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O calendário passa pelos dias até o vencimento.\",\n    \"success\": \"Vencimento em dia útil!\",\n    \"fail\": \"O boleto venceu num domingo.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"from datetime import date, timedelta\",\n      \"def vencimento(compra, dias):\",\n      \"    data = date.fromisoformat(compra) + timedelta(days=dias)\",\n      \"    while data.weekday() >= 5:\",\n      \"        data += timedelta(days=1)\",\n      \"    return data.strftime(\\\"%d/%m/%Y\\\")\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"A compra foi numa segunda, 02/03/2026. Quantos dias de prazo?\",\n    \"expression\": \"vencimento(\\\"2026-03-02\\\", {{dias}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"dias\",\n        \"label\": \"Prazo em dias\",\n        \"min\": 0,\n        \"max\": 60,\n        \"step\": 1,\n        \"default\": 5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "from datetime import date, timedelta\n    data = date.fromisoformat(compra) + timedelta(days=dias)\n        data += timedelta(days=1)\n    while data.weekday() >= 5:\ndef vencimento(compra, dias):\n    return data.strftime(\"%d/%m/%Y\")\n",
+      "solution_code": "from datetime import date, timedelta\ndef vencimento(compra, dias):\n    data = date.fromisoformat(compra) + timedelta(days=dias)\n    while data.weekday() >= 5:\n        data += timedelta(days=1)\n    return data.strftime(\"%d/%m/%Y\")\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`date.fromisoformat(\"2026-03-02\")` transforma o texto numa data. Somar `timedelta(days=30)` anda 30 dias, virando mês e ano sozinho."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Um `while` repete enquanto a condição valer: enquanto for sábado ou domingo, some mais um dia."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`strftime(\"%d/%m/%Y\")` formata a data no jeito brasileiro. O import vem antes de tudo."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Cai numa quarta",
+          "expression": "vencimento(\"2026-03-02\", 30)",
+          "expected": "01/04/2026"
+        },
+        {
+          "id": "t2",
+          "label": "Sábado vira segunda",
+          "expression": "vencimento(\"2026-03-02\", 5)",
+          "expected": "09/03/2026"
+        },
+        {
+          "id": "t3",
+          "label": "Domingo vira segunda",
+          "expression": "vencimento(\"2026-03-02\", 6)",
+          "expected": "09/03/2026"
+        },
+        {
+          "id": "t4",
+          "label": "Vira o ano",
+          "expression": "vencimento(\"2026-12-20\", 15)",
+          "expected": "04/01/2027"
+        },
+        {
+          "id": "t5",
+          "label": "Ano bissexto",
+          "expression": "[vencimento(\"2028-02-25\", 4), vencimento(\"2027-02-25\", 4)]",
+          "expected": [
+            "29/02/2028",
+            "01/03/2027"
+          ]
+        }
+      ],
+      "concepts": [
+        "datetime",
+        "while"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyd-estatisticas-entrega",
+      "title": "Quanto demora a entrega?",
+      "summary": "Média, mediana e moda com o módulo statistics.",
+      "content_md": "### Desafio\nA lanchonete anotou quantos minutos cada entrega levou. Escreva `resumo_entregas(minutos)` com um resumo para o painel do gerente.\n\n### Regras\n- Devolva `{\"media\": ..., \"mediana\": ..., \"moda\": ..., \"atrasos\": ...}`.\n- A média tem uma casa decimal. Se houver mais de um valor mais frequente, a moda é o **menor** deles.\n- `atrasos` conta as entregas com mais de 45 minutos. Sem entregas, devolva `None`.\n\n### Média ou mediana?\nA média soma tudo e divide. A mediana é o valor do meio depois de ordenar. Uma entrega de 3 horas puxa muito a média, mas quase não mexe na mediana: por isso o painel mostra as duas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"A xícara enche conforme o painel calcula.\",\n    \"success\": \"Painel de entregas atualizado!\",\n    \"fail\": \"O painel mostrou um número errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Mude a última entrega e compare a média com a mediana. As outras foram 30, 42, 38 e 42.\",\n    \"expression\": \"str(resumo_entregas([30, 42, 38, 42, {{ultima}}]))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"ultima\",\n        \"label\": \"Última entrega (min)\",\n        \"min\": 10,\n        \"max\": 240,\n        \"step\": 10,\n        \"default\": 180\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "import statistics\n\ndef resumo_entregas(minutos):\n    return None\n",
+      "solution_code": "import statistics\n\ndef resumo_entregas(minutos):\n    if not minutos:\n        return None\n    return {\n        \"media\": round(statistics.mean(minutos), 1),\n        \"mediana\": statistics.median(minutos),\n        \"moda\": min(statistics.multimode(minutos)),\n        \"atrasos\": sum(1 for m in minutos if m > 45),\n    }\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O módulo `statistics` tem `mean` (média), `median` (mediana) e `multimode`, que devolve **todos** os valores mais frequentes."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`statistics.mode` devolve só o primeiro que apareceu. A regra pede o menor: `min(statistics.multimode(minutos))`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para contar os atrasos: `sum(1 for m in minutos if m > 45)`. Não esqueça do `round(..., 1)` na média e do caso da lista vazia."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Semana normal",
+          "expression": "resumo_entregas([30, 42, 38, 55, 42, 61, 30])",
+          "expected": {
+            "media": 42.6,
+            "mediana": 42,
+            "moda": 30,
+            "atrasos": 2
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Mediana de quantidade par",
+          "expression": "resumo_entregas([44, 45, 46, 47])",
+          "expected": {
+            "media": 45.5,
+            "mediana": 45.5,
+            "moda": 44,
+            "atrasos": 2
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Moda é a menor, não a primeira",
+          "expression": "resumo_entregas([42, 30, 42, 30, 50])[\"moda\"]",
+          "expected": 30
+        },
+        {
+          "id": "t4",
+          "label": "Exatamente 45 não é atraso",
+          "expression": "resumo_entregas([45, 45])[\"atrasos\"]",
+          "expected": 0
+        },
+        {
+          "id": "t5",
+          "label": "Sem entregas",
+          "expression": "resumo_entregas([])",
+          "expected": null
+        }
+      ],
+      "concepts": [
+        "statistics",
+        "dicionários",
+        "geradores"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyd-ordenar-vitrine",
+      "title": "A vitrine da papelaria",
+      "summary": "Ordene por quatro critérios com uma tupla na key.",
+      "content_md": "### Desafio\nA vitrine online da papelaria precisa de uma ordem que faça sentido. Escreva `organizar_vitrine(produtos)`, que devolve as linhas `\"escrita: Lapiseira (esgotado)\"` ou `\"papel: Caderno (R$ 18,90)\"`.\n\n### Regras\n- Primeiro por categoria, em ordem alfabética.\n- Dentro da categoria, os esgotados (`estoque` 0) vão para o fim.\n- Depois, do mais caro para o mais barato. Empate no preço: nome em ordem alfabética.\n\n### Ordenar por vários critérios\nTuplas são comparadas item por item: `(1, \"b\") < (1, \"c\")`. Então uma `key` que devolve uma tupla ordena pelo primeiro item, desempata pelo segundo, e assim por diante. Para inverter só um critério numérico, use o número negativo. E `False` vem antes de `True`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Os produtos entram na vitrine pela esteira.\",\n    \"success\": \"Vitrine organizada!\",\n    \"fail\": \"Um produto esgotado ficou na frente.\"\n  }\n}\n```",
+      "starter_code": "def organizar_vitrine(produtos):\n    return []\n",
+      "solution_code": "def reais(valor):\n    return f\"R$ {valor:.2f}\".replace(\".\", \",\")\n\ndef organizar_vitrine(produtos):\n    ordem = sorted(produtos, key=lambda p: (p[\"categoria\"], p[\"estoque\"] == 0, -p[\"preco\"], p[\"nome\"]))\n    linhas = []\n    for p in ordem:\n        situacao = \"esgotado\" if p[\"estoque\"] == 0 else reais(p[\"preco\"])\n        linhas.append(f\"{p['categoria']}: {p['nome']} ({situacao})\")\n    return linhas\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`sorted(lista, key=funcao)` ordena pelo valor que a função devolve para cada item. Uma `lambda` escreve essa função numa linha."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A chave pode ser uma tupla: `(categoria, esgotado, -preco, nome)`. `p[\"estoque\"] == 0` vale `False` para quem tem estoque, e `False` vem antes."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O preço negativo inverte só esse critério. Depois, monte cada linha com `\"esgotado\"` ou com o preço formatado."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Vitrine completa",
+          "expression": "organizar_vitrine([{\"nome\": \"Caneta azul\", \"categoria\": \"escrita\", \"preco\": 3.5, \"estoque\": 10}, {\"nome\": \"Lapiseira\", \"categoria\": \"escrita\", \"preco\": 12.0, \"estoque\": 0}, {\"nome\": \"Caderno\", \"categoria\": \"papel\", \"preco\": 18.9, \"estoque\": 4}, {\"nome\": \"Marca-texto\", \"categoria\": \"escrita\", \"preco\": 6.0, \"estoque\": 7}, {\"nome\": \"Bloco\", \"categoria\": \"papel\", \"preco\": 18.9, \"estoque\": 2}, {\"nome\": \"Caneta preta\", \"categoria\": \"escrita\", \"preco\": 3.5, \"estoque\": 5}])",
+          "expected": [
+            "escrita: Marca-texto (R$ 6,00)",
+            "escrita: Caneta azul (R$ 3,50)",
+            "escrita: Caneta preta (R$ 3,50)",
+            "escrita: Lapiseira (esgotado)",
+            "papel: Bloco (R$ 18,90)",
+            "papel: Caderno (R$ 18,90)"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Esgotado mais caro vai para o fim",
+          "expression": "organizar_vitrine([{\"nome\": \"A\", \"categoria\": \"x\", \"preco\": 99.0, \"estoque\": 0}, {\"nome\": \"B\", \"categoria\": \"x\", \"preco\": 1.0, \"estoque\": 1}])",
+          "expected": [
+            "x: B (R$ 1,00)",
+            "x: A (esgotado)"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Vitrine vazia",
+          "expression": "organizar_vitrine([])",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "sorted com key",
+        "tuplas",
+        "lambda"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyd-json-pedido",
+      "title": "O pedido que chega em JSON",
+      "summary": "json.loads, json.dumps e o erro de JSON inválido.",
+      "content_md": "### Desafio\nO app de delivery manda cada pedido como texto JSON. Escreva `resumo_pedido(texto)`, que devolve outro texto JSON com o resumo para a cozinha.\n\n### Regras\n- Entrada: `{\"cliente\": \"Bia\", \"itens\": [{\"nome\": \"Açaí\", \"preco\": 12.5, \"qtd\": 2}], \"cupom\": null}`.\n- Saída: `{\"cliente\": \"Bia\", \"itens\": 2, \"total\": 25.0}`. `itens` soma as quantidades. Sem `cliente`, use `\"anônimo\"`.\n- Cupom `\"DEZ\"` dá 10% de desconto. O total é arredondado em 2 casas.\n- Acentos aparecem como letras (`ensure_ascii=False`). Texto que não é JSON válido devolve `{\"erro\": \"pedido inválido\"}`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô da cozinha só entende o resumo certo.\",\n    \"success\": \"Pedido entendido e enviado para a cozinha!\",\n    \"fail\": \"O robô travou com o pedido.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escolha o cupom do pedido da Bia (2 açaís de R$ 12,50).\",\n    \"expression\": \"resumo_pedido('{\\\"cliente\\\": \\\"Bia\\\", \\\"itens\\\": [{\\\"nome\\\": \\\"Açaí\\\", \\\"preco\\\": 12.5, \\\"qtd\\\": 2}], \\\"cupom\\\": ' + {{cupom}} + \\\"}\\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"cupom\",\n        \"label\": \"Cupom\",\n        \"options\": [\n          {\n            \"label\": \"Nenhum\",\n            \"value\": \"null\"\n          },\n          {\n            \"label\": \"DEZ\",\n            \"value\": \"\\\"DEZ\\\"\"\n          },\n          {\n            \"label\": \"Inválido\",\n            \"value\": \"\\\"OPA\\\"\"\n          }\n        ],\n        \"default\": 1\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "import json\n\ndef resumo_pedido(texto):\n    return \"{}\"\n",
+      "solution_code": "import json\n\ndef resumo_pedido(texto):\n    try:\n        pedido = json.loads(texto)\n    except json.JSONDecodeError:\n        return json.dumps({\"erro\": \"pedido inválido\"}, ensure_ascii=False)\n    itens = pedido.get(\"itens\", [])\n    total = sum(item[\"preco\"] * item[\"qtd\"] for item in itens)\n    if pedido.get(\"cupom\") == \"DEZ\":\n        total *= 0.9\n    resumo = {\n        \"cliente\": pedido.get(\"cliente\", \"anônimo\"),\n        \"itens\": sum(item[\"qtd\"] for item in itens),\n        \"total\": round(total, 2),\n    }\n    return json.dumps(resumo, ensure_ascii=False)\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`json.loads(texto)` transforma o texto em dicionários e listas do Python; `null` vira `None`. `json.dumps(dado)` faz o caminho de volta."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Envolva o `json.loads` num `try` e trate `json.JSONDecodeError`. Use `pedido.get(\"cliente\", \"anônimo\")` para o campo que pode faltar."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`json.dumps(resumo, ensure_ascii=False)` mantém o `ã` como letra. Sem isso, ele vira `\\u00e3`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Pedido simples",
+          "expression": "resumo_pedido('{\"cliente\": \"Bia\", \"itens\": [{\"nome\": \"Açaí\", \"preco\": 12.5, \"qtd\": 2}], \"cupom\": null}')",
+          "expected": "{\"cliente\": \"Bia\", \"itens\": 2, \"total\": 25.0}"
+        },
+        {
+          "id": "t2",
+          "label": "Cupom DEZ",
+          "expression": "resumo_pedido('{\"cliente\": \"Caio\", \"itens\": [{\"nome\": \"Suco\", \"preco\": 7, \"qtd\": 1}, {\"nome\": \"Pão\", \"preco\": 4.5, \"qtd\": 3}], \"cupom\": \"DEZ\"}')",
+          "expected": "{\"cliente\": \"Caio\", \"itens\": 4, \"total\": 18.45}"
+        },
+        {
+          "id": "t3",
+          "label": "Sem cliente",
+          "expression": "resumo_pedido('{\"itens\": [{\"nome\": \"Água\", \"preco\": 3, \"qtd\": 1}]}')",
+          "expected": "{\"cliente\": \"anônimo\", \"itens\": 1, \"total\": 3}"
+        },
+        {
+          "id": "t4",
+          "label": "Acento no nome",
+          "expression": "resumo_pedido('{\"cliente\": \"João\", \"itens\": []}')",
+          "expected": "{\"cliente\": \"João\", \"itens\": 0, \"total\": 0}"
+        },
+        {
+          "id": "t5",
+          "label": "JSON inválido",
+          "expression": "resumo_pedido(\"{cliente: Bia\")",
+          "expected": "{\"erro\": \"pedido inválido\"}"
+        }
+      ],
+      "concepts": [
+        "json",
+        "exceções",
+        "dicionários"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyd-classe-playlist",
+      "title": "A playlist do treino",
+      "summary": "Uma classe com métodos, __len__ e __str__.",
+      "content_md": "### Desafio\nCrie a classe `Playlist` para o app de treino. Ela guarda músicas com título e duração e se descreve como `\"Treino (2 músicas, 8:15)\"`.\n\n### Regras\n- `Playlist(nome)` começa vazia. `adicionar(titulo, duracao)` recebe a duração como `\"3:45\"`.\n- `remover(titulo)` tira a primeira música com esse título e devolve `True`, ou devolve `False` se não achar.\n- `len(playlist)` dá a quantidade de músicas.\n- `str(playlist)`: `\"Treino (2 músicas, 8:15)\"`, `\"Treino (1 música, 3:05)\"`, `\"Treino (vazia)\"`. Com uma hora ou mais: `\"1:02:05\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"A playlist toca enquanto você monta a classe.\",\n    \"success\": \"Playlist pronta para o treino!\",\n    \"fail\": \"A duração da playlist não fechou.\"\n  }\n}\n```",
+      "starter_code": "class Playlist:\n    def __init__(self, nome):\n        self.nome = nome\n",
+      "solution_code": "class Playlist:\n    def __init__(self, nome):\n        self.nome = nome\n        self.musicas = []\n\n    def adicionar(self, titulo, duracao):\n        minutos, segundos = duracao.split(\":\")\n        self.musicas.append([titulo, int(minutos) * 60 + int(segundos)])\n\n    def remover(self, titulo):\n        for musica in self.musicas:\n            if musica[0] == titulo:\n                self.musicas.remove(musica)\n                return True\n        return False\n\n    def __len__(self):\n        return len(self.musicas)\n\n    def duracao_total(self):\n        total = sum(segundos for _, segundos in self.musicas)\n        horas, resto = divmod(total, 3600)\n        minutos, segundos = divmod(resto, 60)\n        if horas:\n            return f\"{horas}:{minutos:02d}:{segundos:02d}\"\n        return f\"{minutos}:{segundos:02d}\"\n\n    def __str__(self):\n        if not self.musicas:\n            return f\"{self.nome} (vazia)\"\n        palavra = \"música\" if len(self) == 1 else \"músicas\"\n        return f\"{self.nome} ({len(self)} {palavra}, {self.duracao_total()})\"\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 16,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "No `__init__`, crie a lista `self.musicas`. Cada método recebe `self` primeiro e usa essa lista."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Guarde a duração em segundos: `int(minutos) * 60 + int(segundos)`. Para voltar, `divmod(total, 60)` dá minutos e segundos de uma vez."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`__len__` e `__str__` são chamados por `len(p)` e `str(p)`. Use `:02d` para os segundos e cuide do singular, do vazio e das horas."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas músicas",
+          "expression": "(lambda p: [p.adicionar(\"Corre\", \"3:30\"), p.adicionar(\"Pula\", \"4:45\"), str(p)][-1])(Playlist(\"Treino\"))",
+          "expected": "Treino (2 músicas, 8:15)"
+        },
+        {
+          "id": "t2",
+          "label": "Uma música, segundos com zero",
+          "expression": "(lambda p: [p.adicionar(\"Gira\", \"3:05\"), str(p)][-1])(Playlist(\"Treino\"))",
+          "expected": "Treino (1 música, 3:05)"
+        },
+        {
+          "id": "t3",
+          "label": "Vazia",
+          "expression": "(lambda p: [None, str(p)][-1])(Playlist(\"Treino\"))",
+          "expected": "Treino (vazia)"
+        },
+        {
+          "id": "t4",
+          "label": "Mais de uma hora",
+          "expression": "(lambda p: [[p.adicionar(str(i), \"6:12\") for i in range(10)], p.adicionar(\"fim\", \"0:05\"), str(p)][-1])(Playlist(\"Treino\"))",
+          "expected": "Treino (11 músicas, 1:02:05)"
+        },
+        {
+          "id": "t5",
+          "label": "Remover",
+          "expression": "(lambda p: [p.adicionar(\"A\", \"1:00\"), p.adicionar(\"B\", \"2:00\"), p.adicionar(\"A\", \"3:00\"), p.remover(\"A\"), p.remover(\"Z\"), len(p), str(p)][3:])(Playlist(\"Treino\"))",
+          "expected": [
+            true,
+            false,
+            2,
+            "Treino (2 músicas, 5:00)"
+          ]
+        }
+      ],
+      "concepts": [
+        "classes",
+        "métodos especiais",
+        "divmod"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyd-agrupar-turmas",
+      "title": "Os alunos de cada turma",
+      "summary": "Agrupe itens num dicionário de listas com setdefault.",
+      "content_md": "### Desafio\nA secretaria exportou as matrículas como `\"nome:turma\"`. Escreva `agrupar(matriculas)`, que devolve `{turma: [nomes]}`.\n\n### Regras\n- Tire os espaços das pontas do nome e da turma. A turma fica em maiúsculas (`\"8a\"` vira `\"8A\"`).\n- Os nomes de cada turma saem em ordem alfabética, sem repetir.\n- Linhas sem `:` ou com nome vazio são ignoradas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Cada aluno atravessa a ponte para a sua turma.\",\n    \"success\": \"Turmas organizadas!\",\n    \"fail\": \"Alguém foi parar na turma errada.\"\n  }\n}\n```",
+      "starter_code": "def agrupar(matriculas):\n    return {}\n",
+      "solution_code": "def agrupar(matriculas):\n    turmas = {}\n    for linha in matriculas:\n        if \":\" not in linha:\n            continue\n        nome, turma = linha.split(\":\", 1)\n        nome = nome.strip()\n        turma = turma.strip().upper()\n        if nome == \"\":\n            continue\n        alunos = turmas.setdefault(turma, [])\n        if nome not in alunos:\n            alunos.append(nome)\n    for alunos in turmas.values():\n        alunos.sort()\n    return turmas\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`turmas.setdefault(turma, [])` devolve a lista da turma, criando uma vazia se ainda não existir. Depois é só usar `append` nela."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Use `linha.split(\":\", 1)` para separar em duas partes, e pule com `continue` as linhas sem `:` ou sem nome."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Antes de devolver, ordene cada lista com `sort()`. Para não repetir, confira `if nome not in alunos`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas turmas",
+          "expression": "agrupar([\"Bia:8A\", \"Ana:8B\", \"Caio:8a\"])",
+          "expected": {
+            "8A": [
+              "Bia",
+              "Caio"
+            ],
+            "8B": [
+              "Ana"
+            ]
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Espaços e repetidos",
+          "expression": "agrupar([\" Duda : 9b\", \"Duda:9B\", \"Eva :9B\"])",
+          "expected": {
+            "9B": [
+              "Duda",
+              "Eva"
+            ]
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Linhas estranhas",
+          "expression": "agrupar([\"sem turma\", \":7A\", \"Rui:7A\"])",
+          "expected": {
+            "7A": [
+              "Rui"
+            ]
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Mesmo aluno em duas turmas",
+          "expression": "agrupar([\"Teo:robótica\", \"Teo:xadrez\"])",
+          "expected": {
+            "ROBÓTICA": [
+              "Teo"
+            ],
+            "XADREZ": [
+              "Teo"
+            ]
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Nada",
+          "expression": "agrupar([])",
+          "expected": {}
+        }
+      ],
+      "concepts": [
+        "dicionários",
+        "setdefault",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyd-leituras-sensor",
+      "title": "As leituras do sensor",
+      "summary": "Converta textos em números com try e except ValueError.",
+      "content_md": "### Desafio\nO sensor de chuva da escola manda as leituras como texto, às vezes com vírgula e às vezes com defeito. Escreva `somar_leituras(textos)`.\n\n### Regras\n- Aceite `\"12,5\"`, `\"13.0\"` e `\" 14 \"`. Cada leitura que não vira número vai para a lista de ignoradas, do jeito que chegou.\n- Atenção: `float(\"nan\")` e `float(\"inf\")` funcionam em Python, mas não são leituras de verdade. Ignore também.\n- Devolva `{\"soma\": ..., \"validas\": ..., \"ignoradas\": [...]}`, com a soma arredondada em 2 casas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"A nuvem só chove as leituras que fazem sentido.\",\n    \"success\": \"Pluviômetro calibrado!\",\n    \"fail\": \"Uma leitura com defeito entrou na soma.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite uma leitura. As outras são 12,5 e 3.\",\n    \"expression\": \"str(somar_leituras([\\\"12,5\\\", \\\"3\\\", {{leitura}}]))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"leitura\",\n        \"label\": \"Leitura\",\n        \"default\": \"nan\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "import math\n\ndef somar_leituras(textos):\n    return {\"soma\": 0, \"validas\": 0, \"ignoradas\": []}\n",
+      "solution_code": "import math\n\ndef somar_leituras(textos):\n    soma = 0\n    validas = 0\n    ignoradas = []\n    for texto in textos:\n        try:\n            valor = float(texto.replace(\",\", \".\"))\n        except ValueError:\n            ignoradas.append(texto)\n            continue\n        if not math.isfinite(valor):\n            ignoradas.append(texto)\n            continue\n        soma += valor\n        validas += 1\n    return {\"soma\": round(soma, 2), \"validas\": validas, \"ignoradas\": ignoradas}\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`float(\"abc\")` lança `ValueError`. Dentro de um `try`, o `except ValueError` captura o erro e o programa segue."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Troque a vírgula por ponto antes de converter. `float` já ignora os espaços das pontas."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois de converter, `math.isfinite(valor)` é falso para `nan` e `inf`. Some só o que passar pelos dois testes."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Vírgula, ponto e espaços",
+          "expression": "somar_leituras([\"12,5\", \"13.0\", \" 14 \"])",
+          "expected": {
+            "soma": 39.5,
+            "validas": 3,
+            "ignoradas": []
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Leituras com defeito",
+          "expression": "somar_leituras([\"2\", \"erro\", \"\", \"--\", \"1,25\"])",
+          "expected": {
+            "soma": 3.25,
+            "validas": 2,
+            "ignoradas": [
+              "erro",
+              "",
+              "--"
+            ]
+          }
+        },
+        {
+          "id": "t3",
+          "label": "nan e inf",
+          "expression": "somar_leituras([\"NaN\", \"inf\", \"-Infinity\", \"0,1\"])",
+          "expected": {
+            "soma": 0.1,
+            "validas": 1,
+            "ignoradas": [
+              "NaN",
+              "inf",
+              "-Infinity"
+            ]
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Arredonda a soma",
+          "expression": "str(somar_leituras([\"0,1\", \"0,2\"])[\"soma\"])",
+          "expected": "0.3"
+        },
+        {
+          "id": "t5",
+          "label": "Sem leituras",
+          "expression": "somar_leituras([])",
+          "expected": {
+            "soma": 0,
+            "validas": 0,
+            "ignoradas": []
+          }
+        }
+      ],
+      "concepts": [
+        "exceções",
+        "conversão de tipos",
+        "math"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyd-inspecao-onibus",
+      "title": "A inspeção do ônibus da excursão",
+      "summary": "all, any e uma compreensão para a lista do que falta.",
+      "content_md": "### Desafio\nAntes da excursão, o ônibus passa por uma inspeção. Ordene as linhas de `inspecao(itens)`. `itens` é um dicionário como `{\"freio\": True, \"pneus\": True}`.\n\n### Regras\n- Se freio, pneus e cintos estão ok, o ônibus sai: `\"liberado\"` se tiver extintor **ou** kit de primeiros socorros, senão `\"liberado com aviso\"`.\n- Se falta algum obrigatório: `\"parado: pneus, cintos\"`, na ordem da lista de obrigatórios.\n- Item que não aparece no dicionário conta como não ok.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O semáforo da garagem libera o ônibus.\",\n    \"success\": \"Ônibus liberado com segurança!\",\n    \"fail\": \"O ônibus saiu sem o que precisava.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"def inspecao(itens):\",\n      \"    obrigatorios = [\\\"freio\\\", \\\"pneus\\\", \\\"cintos\\\"]\",\n      \"    if all(itens.get(nome, False) for nome in obrigatorios):\",\n      \"        if any(itens.get(nome, False) for nome in [\\\"extintor\\\", \\\"kit\\\"]):\",\n      \"            return \\\"liberado\\\"\",\n      \"        return \\\"liberado com aviso\\\"\",\n      \"    faltando = [nome for nome in obrigatorios if not itens.get(nome, False)]\",\n      \"    return \\\"parado: \\\" + \\\", \\\".join(faltando)\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Marque o que está ok no ônibus.\",\n    \"expression\": \"inspecao({\\\"freio\\\": True, \\\"pneus\\\": {{pneus}}, \\\"cintos\\\": True, \\\"extintor\\\": {{extintor}}})\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"liberado\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"toggle\",\n        \"id\": \"pneus\",\n        \"label\": \"Pneus ok\",\n        \"default\": true\n      },\n      {\n        \"type\": \"toggle\",\n        \"id\": \"extintor\",\n        \"label\": \"Extintor\",\n        \"default\": false\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "        if any(itens.get(nome, False) for nome in [\"extintor\", \"kit\"]):\n    faltando = [nome for nome in obrigatorios if not itens.get(nome, False)]\n    obrigatorios = [\"freio\", \"pneus\", \"cintos\"]\n    if all(itens.get(nome, False) for nome in obrigatorios):\n    return \"parado: \" + \", \".join(faltando)\n        return \"liberado com aviso\"\ndef inspecao(itens):\n            return \"liberado\"\n",
+      "solution_code": "def inspecao(itens):\n    obrigatorios = [\"freio\", \"pneus\", \"cintos\"]\n    if all(itens.get(nome, False) for nome in obrigatorios):\n        if any(itens.get(nome, False) for nome in [\"extintor\", \"kit\"]):\n            return \"liberado\"\n        return \"liberado com aviso\"\n    faltando = [nome for nome in obrigatorios if not itens.get(nome, False)]\n    return \"parado: \" + \", \".join(faltando)\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`all(...)` é verdadeiro quando **todos** os itens são verdadeiros; `any(...)` quando **pelo menos um** é."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`itens.get(nome, False)` trata o item que não aparece como não ok. O `if` do `any` fica dentro do `if` do `all`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Só depois dos dois `if` (sem recuo) vem a lista do que falta e o `return \"parado: \"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Tudo ok",
+          "expression": "inspecao({\"freio\": True, \"pneus\": True, \"cintos\": True, \"kit\": True})",
+          "expected": "liberado"
+        },
+        {
+          "id": "t2",
+          "label": "Sem extintor nem kit",
+          "expression": "inspecao({\"freio\": True, \"pneus\": True, \"cintos\": True, \"extintor\": False})",
+          "expected": "liberado com aviso"
+        },
+        {
+          "id": "t3",
+          "label": "Faltando dois",
+          "expression": "inspecao({\"freio\": True, \"pneus\": False, \"extintor\": True})",
+          "expected": "parado: pneus, cintos"
+        },
+        {
+          "id": "t4",
+          "label": "Dicionário vazio",
+          "expression": "inspecao({})",
+          "expected": "parado: freio, pneus, cintos"
+        }
+      ],
+      "concepts": [
+        "all e any",
+        "compreensões",
+        "condicionais"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "pyd-capsula-racha-conta",
+      "title": "Projeto: o acerto de contas da república",
+      "summary": "Saldos em centavos e a menor lista de pagamentos.",
+      "content_md": "### Desafio\nNa república, cada um paga umas contas e divide com quem usou. No fim do mês, escreva `acertar_contas(gastos)` com quem paga quanto para quem.\n\n### Regras\n- Cada gasto: `{\"pagou\": \"Bia\", \"valor\": 90, \"entre\": [\"Bia\", \"Caio\", \"Duda\"]}`. Divida igualmente entre os de `entre`.\n- Trabalhe em centavos. Quando a divisão não for exata, os centavos que sobram vão um para cada, na ordem de `entre`: R$ 100 entre 3 é 33,34 + 33,33 + 33,33.\n- Pagamentos: pegue o maior devedor e o maior credor (empate: nome em ordem alfabética) e faça o maior pagamento possível entre eles. Repita até zerar.\n- Linha: `\"Caio paga R$ 1.500,00 para Bia\"`, com ponto nos milhares.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa da república fecha no zero.\",\n    \"success\": \"Contas acertadas, ninguém deve nada!\",\n    \"fail\": \"Sobrou dinheiro sem dono.\"\n  }\n}\n```",
+      "starter_code": "def acertar_contas(gastos):\n    return []\n",
+      "solution_code": "def reais(centavos):\n    texto = f\"{centavos / 100:,.2f}\"\n    return \"R$ \" + texto.replace(\",\", \"_\").replace(\".\", \",\").replace(\"_\", \".\")\n\ndef acertar_contas(gastos):\n    saldos = {}\n    for gasto in gastos:\n        total = round(gasto[\"valor\"] * 100)\n        parte, sobra = divmod(total, len(gasto[\"entre\"]))\n        for i, pessoa in enumerate(gasto[\"entre\"]):\n            deve = parte + (1 if i < sobra else 0)\n            saldos[pessoa] = saldos.get(pessoa, 0) - deve\n        saldos[gasto[\"pagou\"]] = saldos.get(gasto[\"pagou\"], 0) + total\n    credores = sorted([[valor, nome] for nome, valor in saldos.items() if valor > 0], key=lambda c: (-c[0], c[1]))\n    devedores = sorted([[-valor, nome] for nome, valor in saldos.items() if valor < 0], key=lambda d: (-d[0], d[1]))\n    pagamentos = []\n    i = j = 0\n    while i < len(devedores) and j < len(credores):\n        valor = min(devedores[i][0], credores[j][0])\n        pagamentos.append(f\"{devedores[i][1]} paga {reais(valor)} para {credores[j][1]}\")\n        devedores[i][0] -= valor\n        credores[j][0] -= valor\n        if devedores[i][0] == 0:\n            i += 1\n        if credores[j][0] == 0:\n            j += 1\n    return pagamentos\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 28,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Primeiro calcule o saldo de cada pessoa em centavos: quem pagou ganha o total, e cada um de `entre` perde a sua parte. `divmod(total, n)` dá a parte e a sobra de uma vez."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Separe credores (saldo positivo) e devedores (negativo, guardado como positivo), cada lista ordenada do maior para o menor e, no empate, pelo nome."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Com um índice em cada lista: pague `min(devedor, credor)`, desconte dos dois e avance o índice de quem zerou. Formate com `f\"{v:,.2f}\"` e troque vírgula e ponto."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Uma conta dividida",
+          "expression": "acertar_contas([{\"pagou\": \"Bia\", \"valor\": 90, \"entre\": [\"Bia\", \"Caio\", \"Duda\"]}])",
+          "expected": [
+            "Caio paga R$ 30,00 para Bia",
+            "Duda paga R$ 30,00 para Bia"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Centavos que sobram",
+          "expression": "acertar_contas([{\"pagou\": \"Bia\", \"valor\": 100, \"entre\": [\"Bia\", \"Caio\", \"Duda\"]}])",
+          "expected": [
+            "Caio paga R$ 33,33 para Bia",
+            "Duda paga R$ 33,33 para Bia"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Dois credores",
+          "expression": "acertar_contas([{\"pagou\": \"Ana\", \"valor\": 100, \"entre\": [\"Ana\", \"Bia\", \"Caio\", \"Duda\"]}, {\"pagou\": \"Bia\", \"valor\": 60, \"entre\": [\"Bia\", \"Caio\", \"Duda\"]}])",
+          "expected": [
+            "Caio paga R$ 45,00 para Ana",
+            "Duda paga R$ 30,00 para Ana",
+            "Duda paga R$ 15,00 para Bia"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Maior devedor primeiro",
+          "expression": "acertar_contas([{\"pagou\": \"Bia\", \"valor\": 120, \"entre\": [\"Bia\", \"Caio\", \"Duda\", \"Eva\"]}, {\"pagou\": \"Caio\", \"valor\": 40, \"entre\": [\"Caio\", \"Eva\"]}])",
+          "expected": [
+            "Eva paga R$ 50,00 para Bia",
+            "Duda paga R$ 30,00 para Bia",
+            "Caio paga R$ 10,00 para Bia"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Contas que se anulam",
+          "expression": "acertar_contas([{\"pagou\": \"Bia\", \"valor\": 60, \"entre\": [\"Bia\", \"Caio\"]}, {\"pagou\": \"Caio\", \"valor\": 60, \"entre\": [\"Bia\", \"Caio\"]}])",
+          "expected": []
+        },
+        {
+          "id": "t6",
+          "label": "Aluguel com milhar",
+          "expression": "acertar_contas([{\"pagou\": \"Bia\", \"valor\": 3000, \"entre\": [\"Bia\", \"Caio\"]}])",
+          "expected": [
+            "Caio paga R$ 1.500,00 para Bia"
+          ]
+        },
+        {
+          "id": "t7",
+          "label": "Valor com centavos",
+          "expression": "acertar_contas([{\"pagou\": \"Teo\", \"valor\": 19.99, \"entre\": [\"Rui\", \"Teo\"]}])",
+          "expected": [
+            "Rui paga R$ 10,00 para Teo"
+          ]
+        },
+        {
+          "id": "t8",
+          "label": "Sobra para quem não pagou",
+          "expression": "acertar_contas([{\"pagou\": \"Teo\", \"valor\": 10, \"entre\": [\"Rui\", \"Ana\", \"Teo\"]}])",
+          "expected": [
+            "Rui paga R$ 3,34 para Teo",
+            "Ana paga R$ 3,33 para Teo"
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "dicionários",
+        "algoritmo guloso",
+        "dinheiro em centavos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

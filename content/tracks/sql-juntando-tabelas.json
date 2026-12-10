@@ -1,0 +1,863 @@
+{
+  "slug": "sql-juntando-tabelas",
+  "title": "SQL: juntando tabelas",
+  "description": "Os dados de verdade ficam espalhados em várias tabelas. Aqui você junta tudo: INNER JOIN e LEFT JOIN, três tabelas de uma vez, contagens que não esquecem quem tem zero, tabelas de ligação, UNION, a armadilha do NOT IN com NULL, CROSS JOIN e junções por faixa. Fecha com o painel de vendas de uma rede de lojas.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "sql",
+  "estimated_minutes": 111,
+  "order_index": 42,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "sqj-inner-join-turmas",
+      "title": "Em que turma cada aluno está",
+      "summary": "INNER JOIN com ON e apelidos de tabela.",
+      "content_md": "### Desafio\nOs alunos estão em `alunos_lab (id, nome, turma_id)` e as turmas em `turmas_lab (id, nome, professor)`. Complete a consulta que mostra o nome do aluno, o nome da turma e o professor.\n\n### Regras\n- Aluno sem turma (`turma_id` nulo ou de uma turma que não existe) não aparece.\n- Ordem: turma e depois aluno.\n\n### Apelidos\n`alunos_lab a` dá o apelido `a` para a tabela. Daí em diante, `a.nome` é o nome do aluno e `t.nome` é o nome da turma, sem confusão entre as duas colunas `nome`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"A ponte liga cada aluno à sua turma.\",\n    \"success\": \"Cada aluno ligado à sua turma!\",\n    \"fail\": \"A ligação entre as tabelas saiu errada.\"\n  },\n  \"blocks\": {\n    \"template\": \"SELECT a.nome AS aluno, t.nome AS turma, t.professor\\nFROM alunos_lab a\\n{{0}} turmas_lab t {{1}} t.id = a.{{2}}\\nORDER BY {{3}}, aluno;\\n\",\n    \"chips\": [\n      \"JOIN\",\n      \"ON\",\n      \"turma_id\",\n      \"turma\",\n      \"WHERE\",\n      \"id\",\n      \"LEFT JOIN\",\n      \"professor\"\n    ]\n  }\n}\n```",
+      "starter_code": "SELECT a.nome AS aluno, t.nome AS turma, t.professor\nFROM alunos_lab a\n___ turmas_lab t ___ t.id = a.___\nORDER BY ___, aluno;\n",
+      "solution_code": "SELECT a.nome AS aluno, t.nome AS turma, t.professor\nFROM alunos_lab a\nJOIN turmas_lab t ON t.id = a.turma_id\nORDER BY turma, aluno;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 6,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`JOIN tabela ON condição` junta cada linha da esquerda com as linhas da direita que passam na condição."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A ligação é: o `id` da turma é igual ao `turma_id` do aluno."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`JOIN`, `ON`, `turma_id` e ordem por `turma`. O `JOIN` sozinho (INNER) descarta quem não tem par."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas turmas",
+          "expression": "CREATE TABLE turmas_lab (id INTEGER PRIMARY KEY, nome TEXT, professor TEXT); CREATE TABLE alunos_lab (id INTEGER PRIMARY KEY, nome TEXT, turma_id INTEGER); INSERT INTO turmas_lab VALUES (1, '8A', 'Rita'), (2, '8B', 'Paulo'); INSERT INTO alunos_lab VALUES (1, 'Caio', 2), (2, 'Ana', 1), (3, 'Bia', 2), (4, 'Duda', 1);",
+          "expected": [
+            [
+              "Ana",
+              "8A",
+              "Rita"
+            ],
+            [
+              "Duda",
+              "8A",
+              "Rita"
+            ],
+            [
+              "Bia",
+              "8B",
+              "Paulo"
+            ],
+            [
+              "Caio",
+              "8B",
+              "Paulo"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Sem turma fica fora",
+          "expression": "CREATE TABLE turmas_lab (id INTEGER PRIMARY KEY, nome TEXT, professor TEXT); CREATE TABLE alunos_lab (id INTEGER PRIMARY KEY, nome TEXT, turma_id INTEGER); INSERT INTO turmas_lab VALUES (1, '9A', 'Lia'); INSERT INTO alunos_lab VALUES (1, 'Eva', NULL), (2, 'Rui', 1), (3, 'Teo', 7);",
+          "expected": [
+            [
+              "Rui",
+              "9A",
+              "Lia"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Turma vazia",
+          "expression": "CREATE TABLE turmas_lab (id INTEGER PRIMARY KEY, nome TEXT, professor TEXT); CREATE TABLE alunos_lab (id INTEGER PRIMARY KEY, nome TEXT, turma_id INTEGER); INSERT INTO turmas_lab VALUES (1, '7A', 'Lia');",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "JOIN",
+        "ON",
+        "apelidos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqj-clientes-sumidos",
+      "title": "Os clientes que nunca compraram",
+      "summary": "LEFT JOIN e IS NULL para achar quem não tem par.",
+      "content_md": "### Desafio\nA loja quer mandar um cupom para quem se cadastrou e **nunca fez pedido**. Complete a consulta com `clientes_lab (id, nome, cidade)` e `pedidos_lab (id, cliente_id, data)`.\n\n### Regras\n- Colunas: `nome` e `cidade`. Ordem: nome.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"Um coração para cada cliente que ainda não voltou.\",\n    \"success\": \"Cupons a caminho!\",\n    \"fail\": \"O cupom foi para quem já compra.\"\n  },\n  \"blocks\": {\n    \"template\": \"SELECT c.nome, c.cidade\\nFROM clientes_lab c\\n{{0}} pedidos_lab p ON p.cliente_id = c.id\\nWHERE p.id {{1}}\\nORDER BY c.nome;\\n\",\n    \"chips\": [\n      \"LEFT JOIN\",\n      \"IS NULL\",\n      \"JOIN\",\n      \"= NULL\",\n      \"IS NOT NULL\",\n      \"<> 0\",\n      \"RIGHT\"\n    ]\n  }\n}\n```",
+      "starter_code": "SELECT c.nome, c.cidade\nFROM clientes_lab c\n___ pedidos_lab p ON p.cliente_id = c.id\nWHERE p.id ___\nORDER BY c.nome;\n",
+      "solution_code": "SELECT c.nome, c.cidade\nFROM clientes_lab c\nLEFT JOIN pedidos_lab p ON p.cliente_id = c.id\nWHERE p.id IS NULL\nORDER BY c.nome;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 6,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`LEFT JOIN` mantém todos os clientes. Quem não tem pedido aparece com `NULL` nas colunas de `p`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Então quem nunca comprou é exatamente quem ficou com `p.id` vazio."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`LEFT JOIN` e `IS NULL`. Lembre: `= NULL` nunca é verdadeiro."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois sumidos",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER PRIMARY KEY, nome TEXT, cidade TEXT); CREATE TABLE pedidos_lab (id INTEGER PRIMARY KEY, cliente_id INTEGER, data TEXT); INSERT INTO clientes_lab VALUES (1, 'Ana', 'Recife'), (2, 'Bia', 'Olinda'), (3, 'Caio', 'Recife'), (4, 'Duda', 'Natal'); INSERT INTO pedidos_lab VALUES (10, 1, '2026-03-01'), (11, 3, '2026-03-02'), (12, 1, '2026-03-05');",
+          "expected": [
+            [
+              "Bia",
+              "Olinda"
+            ],
+            [
+              "Duda",
+              "Natal"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Todos compraram",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER PRIMARY KEY, nome TEXT, cidade TEXT); CREATE TABLE pedidos_lab (id INTEGER PRIMARY KEY, cliente_id INTEGER, data TEXT); INSERT INTO clientes_lab VALUES (1, 'Eva', 'Natal'); INSERT INTO pedidos_lab VALUES (1, 1, '2026-01-01');",
+          "expected": []
+        },
+        {
+          "id": "t3",
+          "label": "Pedido de cliente apagado",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER PRIMARY KEY, nome TEXT, cidade TEXT); CREATE TABLE pedidos_lab (id INTEGER PRIMARY KEY, cliente_id INTEGER, data TEXT); INSERT INTO clientes_lab VALUES (2, 'Rui', 'Caruaru'); INSERT INTO pedidos_lab VALUES (1, 9, '2026-01-01');",
+          "expected": [
+            [
+              "Rui",
+              "Caruaru"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "LEFT JOIN",
+        "IS NULL"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqj-tres-tabelas",
+      "title": "A lista de entregas do dia",
+      "summary": "Dois JOINs seguidos para juntar três tabelas.",
+      "content_md": "### Desafio\nO entregador precisa saber o nome do cliente, o produto e a quantidade de cada pedido **pronto** para sair. Ordene as linhas da consulta com `pedidos_lab (id, cliente_id, produto_id, qtd, status)`, `clientes_lab (id, nome)` e `produtos_lab (id, nome)`.\n\n### Regras\n- Só pedidos com `status = 'pronto'`. Ordem: cliente e depois produto.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Os pacotes prontos descem a esteira para a van.\",\n    \"success\": \"Lista de entregas montada!\",\n    \"fail\": \"A van saiu com o pacote errado.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"SELECT c.nome AS cliente, pr.nome AS produto, p.qtd\",\n      \"FROM pedidos_lab p\",\n      \"JOIN clientes_lab c ON c.id = p.cliente_id\",\n      \"JOIN produtos_lab pr ON pr.id = p.produto_id\",\n      \"WHERE p.status = 'pronto'\",\n      \"ORDER BY cliente, produto;\"\n    ]\n  }\n}\n```",
+      "starter_code": "FROM pedidos_lab p\nSELECT c.nome AS cliente, pr.nome AS produto, p.qtd\nWHERE p.status = 'pronto'\nORDER BY cliente, produto;\nJOIN clientes_lab c ON c.id = p.cliente_id\nJOIN produtos_lab pr ON pr.id = p.produto_id\n",
+      "solution_code": "SELECT c.nome AS cliente, pr.nome AS produto, p.qtd\nFROM pedidos_lab p\nJOIN clientes_lab c ON c.id = p.cliente_id\nJOIN produtos_lab pr ON pr.id = p.produto_id\nWHERE p.status = 'pronto'\nORDER BY cliente, produto;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 7,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A tabela do meio (`pedidos_lab`) é a que conhece as outras duas: comece por ela no `FROM`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Cada `JOIN` vem com o seu `ON` logo em seguida, e os dois `JOIN` ficam antes do `WHERE`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ordem das cláusulas: `SELECT`, `FROM`, `JOIN`, `JOIN`, `WHERE`, `ORDER BY`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Só os prontos",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE produtos_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE pedidos_lab (id INTEGER PRIMARY KEY, cliente_id INTEGER, produto_id INTEGER, qtd INTEGER, status TEXT); INSERT INTO clientes_lab VALUES (1, 'Bia'), (2, 'Ana'); INSERT INTO produtos_lab VALUES (1, 'Mesa'), (2, 'Cadeira'); INSERT INTO pedidos_lab VALUES (1, 1, 1, 1, 'pronto'), (2, 2, 2, 4, 'pronto'), (3, 1, 2, 2, 'pronto'), (4, 2, 1, 1, 'separando');",
+          "expected": [
+            [
+              "Ana",
+              "Cadeira",
+              "4"
+            ],
+            [
+              "Bia",
+              "Cadeira",
+              "2"
+            ],
+            [
+              "Bia",
+              "Mesa",
+              "1"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Nada pronto",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE produtos_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE pedidos_lab (id INTEGER PRIMARY KEY, cliente_id INTEGER, produto_id INTEGER, qtd INTEGER, status TEXT); INSERT INTO clientes_lab VALUES (1, 'Caio'); INSERT INTO produtos_lab VALUES (1, 'Sofá'); INSERT INTO pedidos_lab VALUES (1, 1, 1, 1, 'entregue');",
+          "expected": []
+        },
+        {
+          "id": "t3",
+          "label": "Um pedido",
+          "expression": "CREATE TABLE clientes_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE produtos_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE pedidos_lab (id INTEGER PRIMARY KEY, cliente_id INTEGER, produto_id INTEGER, qtd INTEGER, status TEXT); INSERT INTO clientes_lab VALUES (5, 'Duda'); INSERT INTO produtos_lab VALUES (9, 'Estante'); INSERT INTO pedidos_lab VALUES (1, 5, 9, 3, 'pronto');",
+          "expected": [
+            [
+              "Duda",
+              "Estante",
+              "3"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "JOIN",
+        "várias tabelas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqj-contagem-com-zero",
+      "title": "Quantos produtos tem cada categoria",
+      "summary": "LEFT JOIN com COUNT(coluna) e COALESCE para não perder quem tem zero.",
+      "content_md": "### Desafio\nO mercado quer ver, para **todas** as categorias, quantos produtos existem e quantas unidades há no estoque. Use `categorias_lab (id, nome)` e `produtos_lab (id, nome, categoria_id, estoque)`.\n\n### Regras\n- Colunas: `categoria`, `produtos` e `unidades`. Categoria sem produto aparece com 0 e 0.\n- Ordem: mais unidades primeiro; empate pelo nome da categoria.\n\n### Por que `COUNT(p.id)` e não `COUNT(*)`?\nNo `LEFT JOIN`, a categoria vazia vira **uma** linha com `NULL` no lado do produto. `COUNT(*)` contaria essa linha (1). `COUNT(p.id)` ignora o `NULL` e dá 0.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"Cada aquário mostra quantos peixes tem, até os vazios.\",\n    \"success\": \"Todas as categorias contadas!\",\n    \"fail\": \"Uma categoria vazia sumiu ou contou 1.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT c.nome AS categoria,\n  COUNT(p.id) AS produtos,\n  COALESCE(SUM(p.estoque), 0) AS unidades\nFROM categorias_lab c\nLEFT JOIN produtos_lab p ON p.categoria_id = c.id\nGROUP BY c.id, c.nome\nORDER BY unidades DESC, categoria;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Comece pela tabela que não pode perder ninguém (`categorias_lab`) e use `LEFT JOIN` para os produtos."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`COUNT(p.id)` conta só os produtos que existem. `SUM` de nada é `NULL`: envolva em `COALESCE(..., 0)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Agrupe por `c.id, c.nome` (duas categorias podem ter o mesmo nome) e ordene por `unidades DESC, categoria`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Categoria vazia aparece",
+          "expression": "CREATE TABLE categorias_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE produtos_lab (id INTEGER PRIMARY KEY, nome TEXT, categoria_id INTEGER, estoque INTEGER); INSERT INTO categorias_lab VALUES (1, 'bebidas'), (2, 'limpeza'), (3, 'frios'); INSERT INTO produtos_lab VALUES (1, 'Suco', 1, 30), (2, 'Água', 1, 50), (3, 'Sabão', 2, 12);",
+          "expected": [
+            [
+              "bebidas",
+              "2",
+              "80"
+            ],
+            [
+              "limpeza",
+              "1",
+              "12"
+            ],
+            [
+              "frios",
+              "0",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Duas vazias",
+          "expression": "CREATE TABLE categorias_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE produtos_lab (id INTEGER PRIMARY KEY, nome TEXT, categoria_id INTEGER, estoque INTEGER); INSERT INTO categorias_lab VALUES (1, 'padaria'), (2, 'açougue');",
+          "expected": [
+            [
+              "açougue",
+              "0",
+              "0"
+            ],
+            [
+              "padaria",
+              "0",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Produto sem estoque",
+          "expression": "CREATE TABLE categorias_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE produtos_lab (id INTEGER PRIMARY KEY, nome TEXT, categoria_id INTEGER, estoque INTEGER); INSERT INTO categorias_lab VALUES (1, 'hortifrúti'); INSERT INTO produtos_lab VALUES (1, 'Alface', 1, 0), (2, 'Tomate', 1, 0);",
+          "expected": [
+            [
+              "hortifrúti",
+              "2",
+              "0"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "LEFT JOIN",
+        "COUNT",
+        "COALESCE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqj-oficinas-matriculas",
+      "title": "As vagas das oficinas",
+      "summary": "Tabela de ligação, vagas restantes e group_concat com os nomes.",
+      "content_md": "### Desafio\nNa escola, um aluno pode fazer várias oficinas e cada oficina tem vários alunos. A ligação fica em `matriculas_lab (aluno_id, oficina_id)`. Monte o quadro das oficinas com `alunos_lab (id, nome)` e `oficinas_lab (id, nome, vagas)`.\n\n### Regras\n- Colunas: `oficina`, `inscritos`, `restantes` (vagas menos inscritos) e `alunos` (nomes em ordem alfabética, separados por `, `).\n- Oficina sem ninguém aparece com 0 inscritos e `alunos` vazio (`''`).\n- Ordem: nome da oficina.\n\n### group_concat\n`group_concat(coluna, ', ' ORDER BY coluna)` junta os valores de cada grupo num texto só, na ordem pedida. Valores `NULL` são ignorados; se todos forem `NULL`, o resultado é `NULL`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"Cada oficina monta a sua banda.\",\n    \"success\": \"Quadro de oficinas pronto!\",\n    \"fail\": \"As vagas de uma oficina não bateram.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT o.nome AS oficina,\n  COUNT(a.id) AS inscritos,\n  o.vagas - COUNT(a.id) AS restantes,\n  COALESCE(group_concat(a.nome, ', ' ORDER BY a.nome), '') AS alunos\nFROM oficinas_lab o\nLEFT JOIN matriculas_lab m ON m.oficina_id = o.id\nLEFT JOIN alunos_lab a ON a.id = m.aluno_id\nGROUP BY o.id, o.nome, o.vagas\nORDER BY oficina;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A tabela de ligação fica no meio: oficinas, depois matrículas, depois alunos. São dois `LEFT JOIN` para não perder a oficina vazia."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Conte `a.id`, não `m.aluno_id`: assim, uma matrícula que aponta para um aluno que não existe mais não conta."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`COALESCE(group_concat(a.nome, ', ' ORDER BY a.nome), '')` lista os nomes e troca o `NULL` da oficina vazia por texto vazio."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Três oficinas",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE oficinas_lab (id INTEGER PRIMARY KEY, nome TEXT, vagas INTEGER); CREATE TABLE matriculas_lab (aluno_id INTEGER, oficina_id INTEGER); INSERT INTO alunos_lab VALUES (1, 'Caio'), (2, 'Ana'), (3, 'Bia'); INSERT INTO oficinas_lab VALUES (1, 'Robótica', 3), (2, 'Teatro', 3), (3, 'Xadrez', 4); INSERT INTO matriculas_lab VALUES (1, 1), (2, 1), (3, 2), (2, 2), (1, 2);",
+          "expected": [
+            [
+              "Robótica",
+              "2",
+              "1",
+              "Ana, Caio"
+            ],
+            [
+              "Teatro",
+              "3",
+              "0",
+              "Ana, Bia, Caio"
+            ],
+            [
+              "Xadrez",
+              "0",
+              "4",
+              ""
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Aluno que saiu da escola",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE oficinas_lab (id INTEGER PRIMARY KEY, nome TEXT, vagas INTEGER); CREATE TABLE matriculas_lab (aluno_id INTEGER, oficina_id INTEGER); INSERT INTO alunos_lab VALUES (1, 'Eva'); INSERT INTO oficinas_lab VALUES (1, 'Dança', 5); INSERT INTO matriculas_lab VALUES (1, 1), (8, 1);",
+          "expected": [
+            [
+              "Dança",
+              "1",
+              "4",
+              "Eva"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém matriculado",
+          "expression": "CREATE TABLE alunos_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE oficinas_lab (id INTEGER PRIMARY KEY, nome TEXT, vagas INTEGER); CREATE TABLE matriculas_lab (aluno_id INTEGER, oficina_id INTEGER); INSERT INTO oficinas_lab VALUES (1, 'Coral', 10);",
+          "expected": [
+            [
+              "Coral",
+              "0",
+              "10",
+              ""
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "tabela de ligação",
+        "LEFT JOIN",
+        "group_concat"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqj-union-newsletter",
+      "title": "A lista do jornalzinho da escola",
+      "summary": "UNION para juntar resultados e tirar repetidos, e NOT IN para excluir.",
+      "content_md": "### Desafio\nO jornalzinho vai por e-mail para alunos e responsáveis. Junte os e-mails de `alunos_lab (nome, email)` e `responsaveis_lab (nome, email)` numa lista só, sem repetir ninguém e sem quem pediu para sair em `descadastros_lab (email)`.\n\n### Regras\n- Uma coluna, `email`, em minúsculas e sem espaços nas pontas, em ordem alfabética.\n- E-mails `NULL` ficam fora. Compare os descadastros também normalizados.\n\n### UNION ou UNION ALL?\n`UNION` empilha dois resultados e tira as linhas repetidas. `UNION ALL` só empilha, mantendo tudo. As duas consultas precisam ter o mesmo número de colunas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O jornalzinho voa para cada caixa de entrada uma vez só.\",\n    \"success\": \"Lista do jornalzinho fechada!\",\n    \"fail\": \"Alguém vai receber o jornal em dobro.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT email FROM (\n  SELECT LOWER(TRIM(email)) AS email FROM alunos_lab WHERE email IS NOT NULL\n  UNION\n  SELECT LOWER(TRIM(email)) FROM responsaveis_lab WHERE email IS NOT NULL\n)\nWHERE email NOT IN (SELECT LOWER(TRIM(email)) FROM descadastros_lab WHERE email IS NOT NULL)\nORDER BY email;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Normalize em cada lado do `UNION`: `LOWER(TRIM(email))`. O `UNION` tira os repetidos depois de normalizar."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para filtrar o resultado do `UNION`, coloque-o dentro de um `SELECT ... FROM ( ... )`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`WHERE email NOT IN (SELECT ... FROM descadastros_lab WHERE email IS NOT NULL)`. O filtro do `NULL` dentro do `NOT IN` importa: a próxima lição explica por quê."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Repetidos e descadastro",
+          "expression": "CREATE TABLE alunos_lab (nome TEXT, email TEXT); CREATE TABLE responsaveis_lab (nome TEXT, email TEXT); CREATE TABLE descadastros_lab (email TEXT); INSERT INTO alunos_lab VALUES ('Ana', 'ana@x.com'), ('Bia', ' Bia@x.com'), ('Caio', NULL); INSERT INTO responsaveis_lab VALUES ('Rita', 'rita@x.com'), ('Pai da Ana', 'ANA@x.com '), ('Paulo', 'paulo@x.com'); INSERT INTO descadastros_lab VALUES ('Paulo@X.com');",
+          "expected": [
+            [
+              "ana@x.com"
+            ],
+            [
+              "bia@x.com"
+            ],
+            [
+              "rita@x.com"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Descadastro nulo não apaga a lista",
+          "expression": "CREATE TABLE alunos_lab (nome TEXT, email TEXT); CREATE TABLE responsaveis_lab (nome TEXT, email TEXT); CREATE TABLE descadastros_lab (email TEXT); INSERT INTO alunos_lab VALUES ('Eva', 'eva@x.com'); INSERT INTO descadastros_lab VALUES (NULL);",
+          "expected": [
+            [
+              "eva@x.com"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Repetido na mesma tabela",
+          "expression": "CREATE TABLE alunos_lab (nome TEXT, email TEXT); CREATE TABLE responsaveis_lab (nome TEXT, email TEXT); CREATE TABLE descadastros_lab (email TEXT); INSERT INTO alunos_lab VALUES ('Rui', 'rui@x.com'), ('Rui de novo', 'rui@x.com');",
+          "expected": [
+            [
+              "rui@x.com"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "UNION",
+        "subconsultas",
+        "NOT IN"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqj-not-exists-encalhe",
+      "title": "Os produtos encalhados",
+      "summary": "NOT EXISTS e a armadilha do NOT IN quando a subconsulta tem NULL.",
+      "content_md": "### Desafio\nA loja quer saber quais produtos de `produtos_lab (id, nome, preco)` **nunca** apareceram em `vendas_lab (id, produto_id, qtd)`. Algumas vendas antigas foram registradas sem produto (`produto_id` nulo).\n\n### Regras\n- Colunas: `nome` e `preco`. Ordem: maior preço primeiro.\n\n### A armadilha\n`x NOT IN (1, 2, NULL)` quer dizer \"x é diferente de 1, de 2 **e de um valor desconhecido**\". Diferente de desconhecido é desconhecido, e o `WHERE` descarta a linha. Resultado: nenhum produto aparece. `NOT EXISTS` não tem esse problema, porque só pergunta se existe alguma linha.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre guarda o que ninguém levou.\",\n    \"success\": \"Encalhe encontrado!\",\n    \"fail\": \"A lista de encalhados veio vazia.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT p.nome, p.preco\nFROM produtos_lab p\nWHERE NOT EXISTS (\n  SELECT 1 FROM vendas_lab v WHERE v.produto_id = p.id\n)\nORDER BY p.preco DESC;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`NOT IN (SELECT produto_id FROM vendas_lab)` parece certo, mas a venda com `produto_id` nulo faz a lista inteira sumir."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`NOT EXISTS (subconsulta)` é verdadeiro quando a subconsulta não devolve nenhuma linha."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Dentro dela, ligue a venda ao produto de fora: `SELECT 1 FROM vendas_lab v WHERE v.produto_id = p.id`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Com venda sem produto",
+          "expression": "CREATE TABLE produtos_lab (id INTEGER PRIMARY KEY, nome TEXT, preco REAL); CREATE TABLE vendas_lab (id INTEGER PRIMARY KEY, produto_id INTEGER, qtd INTEGER); INSERT INTO produtos_lab VALUES (1, 'Caneca', 25), (2, 'Camiseta', 59.9), (3, 'Boné', 35), (4, 'Chaveiro', 8); INSERT INTO vendas_lab VALUES (1, 1, 2), (2, NULL, 1), (3, 4, 10);",
+          "expected": [
+            [
+              "Camiseta",
+              "59.9"
+            ],
+            [
+              "Boné",
+              "35"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Tudo vendido",
+          "expression": "CREATE TABLE produtos_lab (id INTEGER PRIMARY KEY, nome TEXT, preco REAL); CREATE TABLE vendas_lab (id INTEGER PRIMARY KEY, produto_id INTEGER, qtd INTEGER); INSERT INTO produtos_lab VALUES (1, 'Caneta', 3); INSERT INTO vendas_lab VALUES (1, 1, 5);",
+          "expected": []
+        },
+        {
+          "id": "t3",
+          "label": "Nenhuma venda",
+          "expression": "CREATE TABLE produtos_lab (id INTEGER PRIMARY KEY, nome TEXT, preco REAL); CREATE TABLE vendas_lab (id INTEGER PRIMARY KEY, produto_id INTEGER, qtd INTEGER); INSERT INTO produtos_lab VALUES (1, 'Lápis', 2), (2, 'Cola', 6);",
+          "expected": [
+            [
+              "Cola",
+              "6"
+            ],
+            [
+              "Lápis",
+              "2"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "NOT EXISTS",
+        "NULL",
+        "subconsultas correlacionadas"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqj-cross-join-grade",
+      "title": "A grade de camisetas",
+      "summary": "CROSS JOIN para gerar todas as combinações e LEFT JOIN para marcar as que faltam.",
+      "content_md": "### Desafio\nA loja vende camisetas em vários tamanhos e cores. Monte a grade com **todas** as combinações de `tamanhos_lab (tamanho, ordem)` e `cores_lab (cor)`, dizendo quais estão em `esgotados_lab (tamanho, cor)`.\n\n### Regras\n- Colunas: `tamanho`, `cor` e `situacao` (`'esgotado'` ou `'disponível'`).\n- Ordem: pela coluna `ordem` do tamanho (P, M, G...) e depois pela cor.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"Verde para disponível, vermelho para esgotado.\",\n    \"success\": \"Grade completa!\",\n    \"fail\": \"Faltou uma combinação na grade.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT t.tamanho, c.cor,\n  CASE WHEN e.tamanho IS NULL THEN 'disponível' ELSE 'esgotado' END AS situacao\nFROM tamanhos_lab t\nCROSS JOIN cores_lab c\nLEFT JOIN esgotados_lab e ON e.tamanho = t.tamanho AND e.cor = c.cor\nORDER BY t.ordem, c.cor;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`CROSS JOIN` combina cada linha de uma tabela com cada linha da outra: 3 tamanhos e 2 cores dão 6 linhas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Depois, um `LEFT JOIN` com os esgotados, ligando pelas **duas** colunas: tamanho e cor."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Quem não achou par em `esgotados_lab` tem `e.tamanho` nulo: use isso num `CASE`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Grade 3 x 2",
+          "expression": "CREATE TABLE tamanhos_lab (tamanho TEXT, ordem INTEGER); CREATE TABLE cores_lab (cor TEXT); CREATE TABLE esgotados_lab (tamanho TEXT, cor TEXT); INSERT INTO tamanhos_lab VALUES ('G', 3), ('P', 1), ('M', 2); INSERT INTO cores_lab VALUES ('preta'), ('branca'); INSERT INTO esgotados_lab VALUES ('M', 'preta'), ('G', 'branca');",
+          "expected": [
+            [
+              "P",
+              "branca",
+              "disponível"
+            ],
+            [
+              "P",
+              "preta",
+              "disponível"
+            ],
+            [
+              "M",
+              "branca",
+              "disponível"
+            ],
+            [
+              "M",
+              "preta",
+              "esgotado"
+            ],
+            [
+              "G",
+              "branca",
+              "esgotado"
+            ],
+            [
+              "G",
+              "preta",
+              "disponível"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Tamanho certo, cor errada",
+          "expression": "CREATE TABLE tamanhos_lab (tamanho TEXT, ordem INTEGER); CREATE TABLE cores_lab (cor TEXT); CREATE TABLE esgotados_lab (tamanho TEXT, cor TEXT); INSERT INTO tamanhos_lab VALUES ('U', 1); INSERT INTO cores_lab VALUES ('azul'), ('verde'); INSERT INTO esgotados_lab VALUES ('U', 'roxa');",
+          "expected": [
+            [
+              "U",
+              "azul",
+              "disponível"
+            ],
+            [
+              "U",
+              "verde",
+              "disponível"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem cores",
+          "expression": "CREATE TABLE tamanhos_lab (tamanho TEXT, ordem INTEGER); CREATE TABLE cores_lab (cor TEXT); CREATE TABLE esgotados_lab (tamanho TEXT, cor TEXT); INSERT INTO tamanhos_lab VALUES ('P', 1);",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "CROSS JOIN",
+        "LEFT JOIN",
+        "CASE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqj-faixas-frete",
+      "title": "O frete por faixa de peso",
+      "summary": "JOIN com uma condição de intervalo em vez de igualdade.",
+      "content_md": "### Desafio\nA transportadora cobra por faixa de peso, guardada em `faixas_lab (min_kg, max_kg, valor)`. Calcule o frete de cada envio de `envios_lab (id, destino, peso)`.\n\n### Regras\n- Um envio cai na faixa em que `peso >= min_kg` e `peso < max_kg`.\n- Envio que não cai em nenhuma faixa (pesado demais) aparece com o frete `'consultar'`.\n- Colunas: `id`, `destino` e `frete`. Ordem: `id`.\n\n### O ON não precisa ser igualdade\nQualquer condição serve para ligar as tabelas. Com `BETWEEN` as duas pontas entrariam, e um envio de exatamente 5 kg cairia em duas faixas: por isso `>=` numa ponta e `<` na outra.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"Cada pacote sobe no foguete da sua faixa.\",\n    \"success\": \"Fretes calculados!\",\n    \"fail\": \"Um pacote caiu em duas faixas.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT e.id, e.destino, COALESCE(f.valor, 'consultar') AS frete\nFROM envios_lab e\nLEFT JOIN faixas_lab f ON e.peso >= f.min_kg AND e.peso < f.max_kg\nORDER BY e.id;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O `ON` pode ter qualquer condição. Aqui ela compara o peso do envio com as duas pontas da faixa."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Use `LEFT JOIN`: o envio sem faixa precisa continuar no resultado."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`COALESCE(f.valor, 'consultar')` cobre o envio que ficou sem faixa."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Limites das faixas",
+          "expression": "CREATE TABLE faixas_lab (min_kg REAL, max_kg REAL, valor REAL); CREATE TABLE envios_lab (id INTEGER PRIMARY KEY, destino TEXT, peso REAL); INSERT INTO faixas_lab VALUES (0, 1, 15), (1, 5, 25.5), (5, 20, 48); INSERT INTO envios_lab VALUES (1, 'Recife', 0.4), (2, 'Natal', 1), (3, 'Maceió', 5), (4, 'Salvador', 19.99), (5, 'Manaus', 20);",
+          "expected": [
+            [
+              "1",
+              "Recife",
+              "15"
+            ],
+            [
+              "2",
+              "Natal",
+              "25.5"
+            ],
+            [
+              "3",
+              "Maceió",
+              "48"
+            ],
+            [
+              "4",
+              "Salvador",
+              "48"
+            ],
+            [
+              "5",
+              "Manaus",
+              "consultar"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Uma faixa só",
+          "expression": "CREATE TABLE faixas_lab (min_kg REAL, max_kg REAL, valor REAL); CREATE TABLE envios_lab (id INTEGER PRIMARY KEY, destino TEXT, peso REAL); INSERT INTO faixas_lab VALUES (0, 10, 12); INSERT INTO envios_lab VALUES (7, 'Olinda', 3);",
+          "expected": [
+            [
+              "7",
+              "Olinda",
+              "12"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem faixas cadastradas",
+          "expression": "CREATE TABLE faixas_lab (min_kg REAL, max_kg REAL, valor REAL); CREATE TABLE envios_lab (id INTEGER PRIMARY KEY, destino TEXT, peso REAL); INSERT INTO envios_lab VALUES (1, 'Caruaru', 2);",
+          "expected": [
+            [
+              "1",
+              "Caruaru",
+              "consultar"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "JOIN por intervalo",
+        "LEFT JOIN",
+        "COALESCE"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "sqj-capsula-rede-lojas",
+      "title": "Projeto: o painel da rede de lojas",
+      "summary": "Três tabelas, LEFT JOIN com filtro no ON e COUNT DISTINCT.",
+      "content_md": "### Desafio\nA rede quer um painel por loja. Use `lojas_lab (id, nome)`, `vendedores_lab (id, nome, loja_id)` e `vendas_lab (id, vendedor_id, valor, status)`.\n\n### Regras\n- Colunas: `loja`, `vendedores` (quantos vendedores a loja tem), `vendas` (vendas **pagas**), `faturamento` (soma das pagas, 2 casas) e `ticket_medio` (faturamento dividido pelas vendas pagas, 2 casas; 0 se não houver).\n- Toda loja aparece, mesmo sem vendedor ou sem venda.\n- Ordem: maior faturamento primeiro; empate pelo nome da loja.\n\n### Cuidado com a multiplicação de linhas\nDepois de juntar vendedores e vendas, um vendedor com 3 vendas aparece em 3 linhas. Contar vendedores com `COUNT(ve.id)` daria 3: use `COUNT(DISTINCT ve.id)`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O caixa de cada loja acende no painel.\",\n    \"success\": \"Painel da rede no ar!\",\n    \"fail\": \"Os números de uma loja não bateram.\"\n  }\n}\n```",
+      "starter_code": "-- Escreva sua consulta\nSELECT\n",
+      "solution_code": "SELECT l.nome AS loja,\n  COUNT(DISTINCT ve.id) AS vendedores,\n  COUNT(v.id) AS vendas,\n  ROUND(COALESCE(SUM(v.valor), 0), 2) AS faturamento,\n  CASE WHEN COUNT(v.id) = 0 THEN 0\n       ELSE ROUND(SUM(v.valor) / COUNT(v.id), 2) END AS ticket_medio\nFROM lojas_lab l\nLEFT JOIN vendedores_lab ve ON ve.loja_id = l.id\nLEFT JOIN vendas_lab v ON v.vendedor_id = ve.id AND v.status = 'paga'\nGROUP BY l.id, l.nome\nORDER BY faturamento DESC, loja;\n",
+      "language": "sql",
+      "difficulty": "intermediate",
+      "estimated_minutes": 20,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Lojas, depois vendedores, depois vendas, com dois `LEFT JOIN` para nenhuma loja sumir."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O filtro `status = 'paga'` vai no `ON` da junção com as vendas. No `WHERE`, ele apagaria as lojas sem venda paga."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`COUNT(DISTINCT ve.id)` para os vendedores, `COUNT(v.id)` para as vendas e um `CASE` para não dividir por zero no ticket médio."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Rede com três lojas",
+          "expression": "CREATE TABLE lojas_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE vendedores_lab (id INTEGER PRIMARY KEY, nome TEXT, loja_id INTEGER); CREATE TABLE vendas_lab (id INTEGER PRIMARY KEY, vendedor_id INTEGER, valor REAL, status TEXT); INSERT INTO lojas_lab VALUES (1, 'Centro'), (2, 'Shopping'), (3, 'Praia'); INSERT INTO vendedores_lab VALUES (1, 'Ana', 1), (2, 'Bia', 1), (3, 'Caio', 2); INSERT INTO vendas_lab VALUES (1, 1, 100, 'paga'), (2, 1, 50, 'paga'), (3, 2, 30, 'cancelada'), (4, 3, 200, 'paga'), (5, 2, 25.5, 'paga');",
+          "expected": [
+            [
+              "Shopping",
+              "1",
+              "1",
+              "200",
+              "200"
+            ],
+            [
+              "Centro",
+              "2",
+              "3",
+              "175.5",
+              "58.5"
+            ],
+            [
+              "Praia",
+              "0",
+              "0",
+              "0",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Só canceladas",
+          "expression": "CREATE TABLE lojas_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE vendedores_lab (id INTEGER PRIMARY KEY, nome TEXT, loja_id INTEGER); CREATE TABLE vendas_lab (id INTEGER PRIMARY KEY, vendedor_id INTEGER, valor REAL, status TEXT); INSERT INTO lojas_lab VALUES (1, 'Bairro'); INSERT INTO vendedores_lab VALUES (1, 'Duda', 1), (2, 'Eva', 1); INSERT INTO vendas_lab VALUES (1, 1, 80, 'cancelada');",
+          "expected": [
+            [
+              "Bairro",
+              "2",
+              "0",
+              "0",
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Empate no faturamento",
+          "expression": "CREATE TABLE lojas_lab (id INTEGER PRIMARY KEY, nome TEXT); CREATE TABLE vendedores_lab (id INTEGER PRIMARY KEY, nome TEXT, loja_id INTEGER); CREATE TABLE vendas_lab (id INTEGER PRIMARY KEY, vendedor_id INTEGER, valor REAL, status TEXT); INSERT INTO lojas_lab VALUES (1, 'Sul'), (2, 'Norte'); INSERT INTO vendedores_lab VALUES (1, 'Rui', 1), (2, 'Teo', 2); INSERT INTO vendas_lab VALUES (1, 1, 10, 'paga'), (2, 1, 10, 'paga'), (3, 1, 10, 'paga'), (4, 2, 30, 'paga');",
+          "expected": [
+            [
+              "Norte",
+              "1",
+              "1",
+              "30",
+              "30"
+            ],
+            [
+              "Sul",
+              "1",
+              "3",
+              "30",
+              "10"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "LEFT JOIN",
+        "COUNT DISTINCT",
+        "agregação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

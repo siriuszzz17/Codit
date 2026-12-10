@@ -1,0 +1,1206 @@
+{
+  "slug": "algoritmos-avancados",
+  "title": "Algoritmos avançados",
+  "description": "Técnicas que separam o código que funciona do código que aguenta: dois ponteiros, janela deslizante, BFS e flood fill em mapas, intervalos, somas de prefixos, programação dinâmica, ordenação topológica, Dijkstra e backtracking. Vários testes usam entradas enormes: a solução ingênua estoura o tempo. Fecha com a rota do robô de entregas e a distribuição de salas de um evento.",
+  "category": "programming",
+  "level": "advanced",
+  "difficulty": "advanced",
+  "language": "javascript",
+  "estimated_minutes": 228,
+  "order_index": 41,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "alga-dois-ponteiros-vale",
+      "title": "O vale-presente na medida",
+      "summary": "Encontre o par que soma o alvo com dois ponteiros.",
+      "content_md": "### Desafio\nA Bia ganhou um vale-presente e quer gastar **exatamente** o valor em dois produtos. Os preços já vêm em ordem crescente. Monte `parQueSoma(precos, alvo)` com dois ponteiros, um em cada ponta, andando um passo por vez.\n\n### Regras\n- Devolva `[menor, maior]` com os dois preços, ou `null` se não houver par.\n- Com mais de um par possível, devolva o que tem o menor preço.\n- A loja tem 200 mil produtos: testar todos os pares demora demais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"Os ponteiros andam um em direção ao outro.\",\n    \"success\": \"Par encontrado sem olhar produto por produto!\",\n    \"fail\": \"Os ponteiros se cruzaram sem achar o par.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"function parQueSoma(precos, alvo) {\",\n      \"  let esquerda = 0;\",\n      \"  let direita = precos.length - 1;\",\n      \"  while (esquerda < direita) {\",\n      \"    const soma = precos[esquerda] + precos[direita];\",\n      \"    if (soma === alvo) return [precos[esquerda], precos[direita]];\",\n      \"    if (soma < alvo) esquerda += 1;\",\n      \"    else direita -= 1;\",\n      \"  }\",\n      \"  return null;\",\n      \"}\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Preços: 3, 5, 8, 12, 15 e 21. Escolha o valor do vale.\",\n    \"expression\": \"JSON.stringify(parQueSoma([3, 5, 8, 12, 15, 21], {{alvo}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"alvo\",\n        \"label\": \"Vale (R$)\",\n        \"min\": 2,\n        \"max\": 40,\n        \"step\": 1,\n        \"default\": 20\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function parQueSoma(precos, alvo) {\n    else direita -= 1;\n    if (soma === alvo) return [precos[esquerda], precos[direita]];\n  while (esquerda < direita) {\n}\n    const soma = precos[esquerda] + precos[direita];\n  return null;\n  }\n  let direita = precos.length - 1;\n  let esquerda = 0;\n    if (soma < alvo) esquerda += 1;\n",
+      "solution_code": "function parQueSoma(precos, alvo) {\n  let esquerda = 0;\n  let direita = precos.length - 1;\n  while (esquerda < direita) {\n    const soma = precos[esquerda] + precos[direita];\n    if (soma === alvo) return [precos[esquerda], precos[direita]];\n    if (soma < alvo) esquerda += 1;\n    else direita -= 1;\n  }\n  return null;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 10,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Com a lista ordenada, a soma dos extremos diz para onde andar: se está pequena, o ponteiro da esquerda precisa de um preço maior."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Se a soma passou do alvo, o maior preço não serve com ninguém que sobrou: o ponteiro da direita anda para a esquerda."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O laço roda `while (esquerda < direita)`. Ao achar a soma exata, devolva o par; se os ponteiros se encontrarem, `null`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Vale de R$ 20",
+          "expression": "parQueSoma([3, 5, 8, 12, 15], 20)",
+          "expected": [
+            5,
+            15
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Menor preço primeiro",
+          "expression": "parQueSoma([1, 4, 6, 9, 11], 15)",
+          "expected": [
+            4,
+            11
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Preços repetidos",
+          "expression": "parQueSoma([5, 5, 7], 10)",
+          "expected": [
+            5,
+            5
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Sem par possível",
+          "expression": "[parQueSoma([1, 2, 4], 10), parQueSoma([10], 20), parQueSoma([], 5)]",
+          "expected": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Rápido com 200 mil preços",
+          "expression": "parQueSoma(Array.from({ length: 200000 }, (_, i) => i), 399997)",
+          "expected": [
+            199998,
+            199999
+          ]
+        }
+      ],
+      "concepts": [
+        "dois ponteiros",
+        "complexidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-janela-fixa-vendas",
+      "title": "A melhor semana da lanchonete",
+      "summary": "Some janelas de tamanho fixo sem recalcular tudo.",
+      "content_md": "### Desafio\nA lanchonete quer saber qual sequência de `k` dias seguidos teve o maior lucro. Escreva `melhoresDias(lucros, k)` que devolve `{ inicio, soma }`, com `inicio` sendo o índice do primeiro dia.\n\n### Regras\n- Empate: fica a sequência que começa antes.\n- Lucro pode ser negativo.\n- `k` zero, negativo ou maior que a quantidade de dias: `null`.\n- São 300 mil dias e janelas de 50 mil: somar cada janela do zero demora demais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"coffee\",\n    \"caption\": \"A janela desliza um dia por vez sobre o caderno de contas.\",\n    \"success\": \"Melhor semana encontrada num passo só!\",\n    \"fail\": \"A janela somou os dias errados.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Lucros: 10, 50, 20, 40, 5, 60, 30. Mude o tamanho da janela.\",\n    \"expression\": \"JSON.stringify(melhoresDias([10, 50, 20, 40, 5, 60, 30], {{k}}))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"k\",\n        \"label\": \"Dias seguidos\",\n        \"min\": 1,\n        \"max\": 7,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function melhoresDias(lucros, k) {\n  return null;\n}\n",
+      "solution_code": "function melhoresDias(lucros, k) {\n  if (k <= 0 || k > lucros.length) return null;\n  let soma = 0;\n  for (let i = 0; i < k; i += 1) soma += lucros[i];\n  let melhor = { inicio: 0, soma };\n  for (let i = k; i < lucros.length; i += 1) {\n    soma += lucros[i] - lucros[i - k];\n    if (soma > melhor.soma) melhor = { inicio: i - k + 1, soma };\n  }\n  return melhor;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 14,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Duas janelas vizinhas têm quase os mesmos dias: muda só o dia que sai pela esquerda e o que entra pela direita."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Some a primeira janela com um laço. Depois, para cada novo dia `i`, faça `soma += lucros[i] - lucros[i - k]`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Comece o melhor com a primeira janela (e não com 0, por causa dos negativos) e troque só quando a soma for **maior**, para manter o empate na primeira."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Janela de 2 dias",
+          "expression": "melhoresDias([10, 50, 20, 40, 5], 2)",
+          "expected": {
+            "inicio": 1,
+            "soma": 70
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Empate fica com a primeira",
+          "expression": "melhoresDias([3, 1, 2, 2], 2)",
+          "expected": {
+            "inicio": 0,
+            "soma": 4
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Janela do tamanho da lista",
+          "expression": "melhoresDias([4, -1, 2], 3)",
+          "expected": {
+            "inicio": 0,
+            "soma": 5
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Só prejuízo",
+          "expression": "melhoresDias([-5, -2, -8, -1], 2)",
+          "expected": {
+            "inicio": 0,
+            "soma": -7
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Janela impossível",
+          "expression": "[melhoresDias([1, 2], 3), melhoresDias([1, 2], 0)]",
+          "expected": [
+            null,
+            null
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Rápido com 300 mil dias",
+          "expression": "melhoresDias(Array.from({ length: 300000 }, (_, i) => (i >= 200000 && i < 200010 ? 100 : 1)), 50000)",
+          "expected": {
+            "inicio": 150010,
+            "soma": 50990
+          }
+        }
+      ],
+      "concepts": [
+        "janela deslizante",
+        "complexidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-janela-variavel-playlist",
+      "title": "A playlist sem repetir música",
+      "summary": "Janela de tamanho variável com Map das últimas posições.",
+      "content_md": "### Desafio\nA rádio da escola quer o maior trecho seguido do histórico em que nenhuma música se repetiu. Escreva `maiorTrechoSemRepetir(musicas)` que devolve esse trecho.\n\n### Regras\n- Empate: o trecho que começa antes.\n- Lista vazia devolve `[]`.\n- O histórico tem 100 mil músicas: recomeçar a busca a cada posição demora demais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"A janela cresce enquanto nenhuma música repete.\",\n    \"success\": \"Maior trecho sem repetição encontrado!\",\n    \"fail\": \"Uma música repetida entrou no trecho.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite o histórico separado por vírgula.\",\n    \"expression\": \"maiorTrechoSemRepetir({{historico}}.split(\\\",\\\").map((m) => m.trim())).join(\\\", \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"historico\",\n        \"label\": \"Histórico\",\n        \"default\": \"A, B, C, A, D, E, B\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function maiorTrechoSemRepetir(musicas) {\n  return [];\n}\n",
+      "solution_code": "function maiorTrechoSemRepetir(musicas) {\n  const ultimaPosicao = new Map();\n  let inicio = 0;\n  let melhorInicio = 0;\n  let melhorTamanho = 0;\n  for (let fim = 0; fim < musicas.length; fim += 1) {\n    const musica = musicas[fim];\n    if (ultimaPosicao.has(musica) && ultimaPosicao.get(musica) >= inicio) {\n      inicio = ultimaPosicao.get(musica) + 1;\n    }\n    ultimaPosicao.set(musica, fim);\n    if (fim - inicio + 1 > melhorTamanho) {\n      melhorInicio = inicio;\n      melhorTamanho = fim - inicio + 1;\n    }\n  }\n  return musicas.slice(melhorInicio, melhorInicio + melhorTamanho);\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Use dois índices, `inicio` e `fim`. O `fim` avança sempre; o `inicio` só pula para frente quando aparece uma repetição dentro da janela."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Um `Map` com a última posição de cada música diz para onde o `inicio` pula: uma posição depois da repetição."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Cuidado: só pule se a última posição for `>= inicio`. Uma repetição que já ficou para trás da janela não conta. Guarde o melhor início e tamanho e faça o `slice` uma vez só, no fim."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Trecho no meio",
+          "expression": "maiorTrechoSemRepetir([\"A\", \"B\", \"C\", \"A\", \"D\", \"E\"])",
+          "expected": [
+            "B",
+            "C",
+            "A",
+            "D",
+            "E"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Empate fica com o primeiro",
+          "expression": "maiorTrechoSemRepetir([\"A\", \"B\", \"B\", \"C\"])",
+          "expected": [
+            "A",
+            "B"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Repetição que já saiu da janela",
+          "expression": "maiorTrechoSemRepetir([\"A\", \"B\", \"C\", \"B\", \"A\", \"D\"])",
+          "expected": [
+            "C",
+            "B",
+            "A",
+            "D"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Tudo igual",
+          "expression": "maiorTrechoSemRepetir([\"X\", \"X\", \"X\"])",
+          "expected": [
+            "X"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Histórico vazio",
+          "expression": "maiorTrechoSemRepetir([])",
+          "expected": []
+        },
+        {
+          "id": "t6",
+          "label": "Rápido com 100 mil músicas",
+          "expression": "maiorTrechoSemRepetir(Array.from({ length: 100000 }, (_, i) => \"m\" + (i % 20000))).length",
+          "expected": 20000
+        }
+      ],
+      "concepts": [
+        "janela deslizante",
+        "Map",
+        "complexidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-bfs-robo-escola",
+      "title": "O robô que entrega bilhetes",
+      "summary": "Busca em largura para o menor caminho num mapa.",
+      "content_md": "### Desafio\nO robô do clube de robótica leva bilhetes pela escola. O mapa é uma lista de textos: `S` é a saída do robô, `E` é o destino, `#` é parede e `.` é corredor. Escreva `menorCaminho(mapa)` com o menor número de passos (cima, baixo, esquerda, direita).\n\n### Regras\n- Sem caminho possível, ou sem `S` no mapa: `-1`.\n- O mapa pode ter 300 por 300 casas.\n\n### Exemplo\n```\nS.#\n..#\n#.E\n```\nO menor caminho tem 4 passos.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô espalha a busca em ondas, como água no chão.\",\n    \"success\": \"Bilhete entregue pelo caminho mais curto!\",\n    \"fail\": \"O robô deu uma volta desnecessária (ou bateu na parede).\"\n  }\n}\n```",
+      "starter_code": "function menorCaminho(mapa) {\n  return -1;\n}\n",
+      "solution_code": "function menorCaminho(mapa) {\n  let inicio = null;\n  for (let l = 0; l < mapa.length; l += 1) {\n    const c = mapa[l].indexOf(\"S\");\n    if (c >= 0) inicio = [l, c];\n  }\n  if (!inicio) return -1;\n  const visitado = new Set([inicio.join(\",\")]);\n  let fila = [inicio];\n  let passos = 0;\n  while (fila.length > 0) {\n    const proxima = [];\n    for (const [l, c] of fila) {\n      if (mapa[l][c] === \"E\") return passos;\n      for (const [nl, nc] of [[l + 1, c], [l - 1, c], [l, c + 1], [l, c - 1]]) {\n        const chave = nl + \",\" + nc;\n        if (nl < 0 || nc < 0 || nl >= mapa.length || nc >= mapa[nl].length) continue;\n        if (mapa[nl][nc] === \"#\" || visitado.has(chave)) continue;\n        visitado.add(chave);\n        proxima.push([nl, nc]);\n      }\n    }\n    fila = proxima;\n    passos += 1;\n  }\n  return -1;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "A busca em largura (BFS) visita primeiro todas as casas a 1 passo, depois todas a 2 passos, e assim por diante. A primeira vez que encontra o `E` é pelo menor caminho."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Guarde a \"onda\" atual numa lista e monte a próxima onda com os vizinhos que ainda não foram visitados. Cada onda é um passo."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Marque a casa como visitada **quando a coloca na fila**, e não quando a tira. Sem isso, a mesma casa entra várias vezes na fila e a busca fica bem mais lenta."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Mapa pequeno",
+          "expression": "menorCaminho([\"S.#\", \"..#\", \"#.E\"])",
+          "expected": 4
+        },
+        {
+          "id": "t2",
+          "label": "Desvia de paredes compridas",
+          "expression": "menorCaminho([\"S#...\", \".#.#.\", \".#.#.\", \"...#E\"])",
+          "expected": 13
+        },
+        {
+          "id": "t3",
+          "label": "Campo aberto",
+          "expression": "menorCaminho([\"S....\", \".....\", \".....\", \".....\", \"....E\"])",
+          "expected": 8
+        },
+        {
+          "id": "t4",
+          "label": "Sem caminho ou sem saída",
+          "expression": "[menorCaminho([\"S#E\"]), menorCaminho([\"..E\"])]",
+          "expected": [
+            -1,
+            -1
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Mapa de 300 por 300",
+          "expression": "(() => { const m = Array.from({ length: 300 }, () => \".\".repeat(300)); m[0] = \"S\" + m[0].slice(1); m[299] = m[299].slice(0, 299) + \"E\"; return menorCaminho(m); })()",
+          "expected": 598
+        }
+      ],
+      "concepts": [
+        "BFS",
+        "grafos",
+        "matrizes"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-flood-fill-canteiros",
+      "title": "Os canteiros da horta",
+      "summary": "Conte regiões conectadas com uma pilha explícita.",
+      "content_md": "### Desafio\nNa foto aérea da horta, `*` é terra plantada e `.` é caminho. Canteiros são grupos de `*` ligados por cima, baixo, esquerda ou direita (diagonal não liga). Escreva `canteiros(mapa)` que devolve `{ quantidade, maior }`, com o tamanho do maior canteiro.\n\n### Regras\n- Mapa sem canteiros (ou vazio): `{ quantidade: 0, maior: 0 }`.\n- O mapa pode ser um canteiro só de 400 por 400. Recursão com 160 mil chamadas estoura a pilha: use uma pilha (ou fila) sua.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"Cada canteiro encontrado brota na tela.\",\n    \"success\": \"Todos os canteiros contados e medidos!\",\n    \"fail\": \"Dois canteiros foram contados como um (ou o contrário).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Desenhe a horta: linhas separadas por barra (/).\",\n    \"expression\": \"JSON.stringify(canteiros({{mapa}}.split(\\\"/\\\")))\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"mapa\",\n        \"label\": \"Mapa\",\n        \"default\": \"**../*..*/...*\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function canteiros(mapa) {\n  return { quantidade: 0, maior: 0 };\n}\n",
+      "solution_code": "function canteiros(mapa) {\n  const visitado = mapa.map((linha) => Array(linha.length).fill(false));\n  let quantidade = 0;\n  let maior = 0;\n  for (let l = 0; l < mapa.length; l += 1) {\n    for (let c = 0; c < mapa[l].length; c += 1) {\n      if (mapa[l][c] !== \"*\" || visitado[l][c]) continue;\n      quantidade += 1;\n      let tamanho = 0;\n      const pilha = [[l, c]];\n      visitado[l][c] = true;\n      while (pilha.length > 0) {\n        const [al, ac] = pilha.pop();\n        tamanho += 1;\n        for (const [nl, nc] of [[al + 1, ac], [al - 1, ac], [al, ac + 1], [al, ac - 1]]) {\n          if (mapa[nl]?.[nc] === \"*\" && !visitado[nl][nc]) {\n            visitado[nl][nc] = true;\n            pilha.push([nl, nc]);\n          }\n        }\n      }\n      maior = Math.max(maior, tamanho);\n    }\n  }\n  return { quantidade, maior };\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Percorra o mapa inteiro. Cada `*` ainda não visitado é o começo de um canteiro novo: conte e \"pinte\" o canteiro todo a partir dele."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para pintar, use uma pilha: tire uma casa, conte, e coloque os vizinhos `*` não visitados. Quando a pilha esvazia, o canteiro acabou."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`mapa[nl]?.[nc]` devolve `undefined` fora do mapa, sem precisar conferir os limites um por um."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois canteiros",
+          "expression": "canteiros([\"**..\", \"*..*\", \"...*\"])",
+          "expected": {
+            "quantidade": 2,
+            "maior": 3
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Diagonal não liga",
+          "expression": "canteiros([\"*.\", \".*\"])",
+          "expected": {
+            "quantidade": 2,
+            "maior": 1
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Canteiro em U",
+          "expression": "canteiros([\"*.*\", \"*.*\", \"***\"])",
+          "expected": {
+            "quantidade": 1,
+            "maior": 7
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Sem canteiros",
+          "expression": "[canteiros([\"....\", \"....\"]), canteiros([])]",
+          "expected": [
+            {
+              "quantidade": 0,
+              "maior": 0
+            },
+            {
+              "quantidade": 0,
+              "maior": 0
+            }
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Um canteiro de 400 por 400",
+          "expression": "canteiros(Array.from({ length: 400 }, () => \"*\".repeat(400)))",
+          "expected": {
+            "quantidade": 1,
+            "maior": 160000
+          }
+        }
+      ],
+      "concepts": [
+        "flood fill",
+        "DFS",
+        "pilhas",
+        "matrizes"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-mesclar-intervalos",
+      "title": "Quando o laboratório está ocupado",
+      "summary": "Ordene e junte intervalos que se sobrepõem.",
+      "content_md": "### Desafio\nCada professor reservou o laboratório num horário `[inicio, fim]`, em horas. A coordenação quer ver os blocos ocupados, sem sobreposição. Escreva `mesclar(intervalos)`.\n\n### Regras\n- Intervalos que se sobrepõem ou se encostam (`[8, 9]` e `[9, 10]`) viram um só.\n- O resultado sai em ordem de início.\n- Não altere a lista recebida nem os intervalos dentro dela.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"Os blocos ocupados se juntam como tábuas da ponte.\",\n    \"success\": \"Agenda do laboratório limpa e sem buracos!\",\n    \"fail\": \"Um horário ficou sobreposto ou separado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Digite reservas como 9-11, 10-12, 14-15.\",\n    \"expression\": \"mesclar({{reservas}}.split(\\\",\\\").map((p) => p.split(\\\"-\\\").map(Number))).map((i) => i.join(\\\"–\\\")).join(\\\", \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"reservas\",\n        \"label\": \"Reservas\",\n        \"default\": \"9-11, 10-12, 14-15, 8-9\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function mesclar(intervalos) {\n  return intervalos;\n}\n",
+      "solution_code": "function mesclar(intervalos) {\n  const ordenados = [...intervalos].sort((a, b) => a[0] - b[0]);\n  const resultado = [];\n  for (const [inicio, fim] of ordenados) {\n    const ultimo = resultado[resultado.length - 1];\n    if (ultimo && inicio <= ultimo[1]) {\n      ultimo[1] = Math.max(ultimo[1], fim);\n    } else {\n      resultado.push([inicio, fim]);\n    }\n  }\n  return resultado;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Depois de ordenar por início, um intervalo só pode se juntar com o último bloco montado."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Se o início do atual é `<=` ao fim do último bloco, eles se tocam: o fim do bloco vira o maior dos dois fins."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para não mexer na entrada, copie a lista antes de ordenar e crie arrays novos (`[inicio, fim]`) no resultado."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Junta os que se sobrepõem",
+          "expression": "mesclar([[9, 11], [10, 12], [14, 15]])",
+          "expected": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              15
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Fora de ordem",
+          "expression": "mesclar([[14, 15], [9, 10], [8, 9.5]])",
+          "expected": [
+            [
+              8,
+              10
+            ],
+            [
+              14,
+              15
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Encostados viram um",
+          "expression": "mesclar([[8, 9], [9, 10]])",
+          "expected": [
+            [
+              8,
+              10
+            ]
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Um dentro do outro",
+          "expression": "mesclar([[8, 18], [9, 10], [12, 13]])",
+          "expected": [
+            [
+              8,
+              18
+            ]
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Sem reservas",
+          "expression": "mesclar([])",
+          "expected": []
+        },
+        {
+          "id": "t6",
+          "label": "Não altera a entrada",
+          "expression": "(() => { const a = [[9, 11], [10, 12]]; mesclar(a); return a; })()",
+          "expected": [
+            [
+              9,
+              11
+            ],
+            [
+              10,
+              12
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "intervalos",
+        "ordenação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-soma-de-prefixos",
+      "title": "Os passos do pedômetro",
+      "summary": "Responda milhares de somas de intervalo com somas de prefixos.",
+      "content_md": "### Desafio\nO app de caminhada guarda os passos de cada dia e responde perguntas como \"quantos passos do dia 3 ao dia 10?\". Escreva `criarConsulta(passos)`, que prepara os dados uma vez e devolve uma função `(de, ate)` com a soma dos dias `de` a `ate` (inclusive, a partir de 0).\n\n### Regras\n- Os valores podem ser negativos (correção de leitura).\n- O app faz 100 mil perguntas sobre 100 mil dias: somar o intervalo a cada pergunta demora demais.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"O coração marca o ritmo de cada consulta.\",\n    \"success\": \"Cada pergunta respondida na hora!\",\n    \"fail\": \"A soma de algum intervalo saiu errada.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Passos da semana: 4000, 8000, 6500, 12000, 3000, 9000, 7000.\",\n    \"expression\": \"criarConsulta([4000, 8000, 6500, 12000, 3000, 9000, 7000])({{de}}, {{ate}})\",\n    \"output\": \"number\",\n    \"max\": 50000,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"de\",\n        \"label\": \"Do dia\",\n        \"min\": 0,\n        \"max\": 6,\n        \"step\": 1,\n        \"default\": 1\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"ate\",\n        \"label\": \"Até o dia\",\n        \"min\": 0,\n        \"max\": 6,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function criarConsulta(passos) {\n  return (de, ate) => 0;\n}\n",
+      "solution_code": "function criarConsulta(passos) {\n  const prefixo = [0];\n  for (const p of passos) prefixo.push(prefixo[prefixo.length - 1] + p);\n  return (de, ate) => prefixo[ate + 1] - prefixo[de];\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 14,
+      "xp_reward": 45,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Guarde a soma acumulada: `prefixo[i]` é a soma dos `i` primeiros dias. Com `prefixo[0] = 0`, a lista fica um item maior que a original."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A soma de `de` até `ate` é tudo até `ate` menos tudo antes de `de`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`return (de, ate) => prefixo[ate + 1] - prefixo[de];`: a função devolvida lembra o `prefixo` pela closure."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois dias no meio",
+          "expression": "criarConsulta([100, 200, 300, 400])(1, 2)",
+          "expected": 500
+        },
+        {
+          "id": "t2",
+          "label": "Um dia só",
+          "expression": "criarConsulta([100, 200, 300, 400])(2, 2)",
+          "expected": 300
+        },
+        {
+          "id": "t3",
+          "label": "Todos os dias",
+          "expression": "criarConsulta([100, 200, 300, 400])(0, 3)",
+          "expected": 1000
+        },
+        {
+          "id": "t4",
+          "label": "Várias perguntas na mesma consulta",
+          "expression": "(() => { const s = criarConsulta([5, 5, 5]); return [s(0, 0), s(0, 2), s(1, 2)]; })()",
+          "expected": [
+            5,
+            15,
+            10
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Com correções negativas",
+          "expression": "(() => { const s = criarConsulta([10, -5, 3]); return [s(0, 2), s(1, 1)]; })()",
+          "expected": [
+            8,
+            -5
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "100 mil perguntas",
+          "expression": "(() => { const n = 100000; const s = criarConsulta(Array.from({ length: n }, (_, i) => i % 10)); let total = 0; for (let q = 0; q < 100000; q += 1) total += s(q % 1000, n - 1 - (q % 100)); return total; })()",
+          "expected": 44752950000
+        }
+      ],
+      "concepts": [
+        "somas de prefixos",
+        "closures",
+        "complexidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-dp-troco-fichas",
+      "title": "O troco com fichas estranhas",
+      "summary": "Programação dinâmica onde o guloso erra.",
+      "content_md": "### Desafio\nA cantina da escola usa fichas de valores esquisitos, como 1, 3 e 4. Escreva `menorTroco(fichas, valor)` com o menor número de fichas para formar o valor exato.\n\n### Regras\n- Pode usar quantas fichas de cada tipo quiser.\n- Valor impossível de formar: `-1`. Valor 0: `0` fichas.\n- Pegar sempre a maior ficha que cabe não funciona: com 1, 3 e 4, o valor 6 sai com 3 + 3, e não 4 + 1 + 1.\n- O valor pode chegar a 10 mil.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"O cofre guarda a melhor resposta para cada valor.\",\n    \"success\": \"Troco com o mínimo de fichas!\",\n    \"fail\": \"Sobraram fichas no troco.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Fichas de 1, 3 e 4. Escolha o valor do troco.\",\n    \"expression\": \"menorTroco([1, 3, 4], {{valor}})\",\n    \"output\": \"number\",\n    \"max\": 10,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"valor\",\n        \"label\": \"Troco\",\n        \"min\": 0,\n        \"max\": 30,\n        \"step\": 1,\n        \"default\": 6\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function menorTroco(fichas, valor) {\n  // Pegar a maior ficha primeiro nem sempre dá o menor troco.\n  return -1;\n}\n",
+      "solution_code": "function menorTroco(fichas, valor) {\n  const minimo = Array(valor + 1).fill(Infinity);\n  minimo[0] = 0;\n  for (let v = 1; v <= valor; v += 1) {\n    for (const ficha of fichas) {\n      if (ficha <= v && minimo[v - ficha] + 1 < minimo[v]) {\n        minimo[v] = minimo[v - ficha] + 1;\n      }\n    }\n  }\n  return minimo[valor] === Infinity ? -1 : minimo[valor];\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Programação dinâmica: resolva o problema para todos os valores menores e reaproveite. O melhor troco de `v` é 1 + o melhor troco de `v - ficha`, para alguma ficha."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Monte uma lista `minimo` de 0 até `valor`, começando com `Infinity` (impossível) e `minimo[0] = 0`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para cada `v` de 1 até `valor`, teste cada ficha que cabe e fique com o menor `minimo[v - ficha] + 1`. No fim, `Infinity` vira `-1`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Onde o guloso erra",
+          "expression": "menorTroco([1, 3, 4], 6)",
+          "expected": 2
+        },
+        {
+          "id": "t2",
+          "label": "Moedas comuns",
+          "expression": "menorTroco([1, 5, 10, 25], 63)",
+          "expected": 6
+        },
+        {
+          "id": "t3",
+          "label": "Ordem das fichas não importa",
+          "expression": "menorTroco([4, 1, 3], 6)",
+          "expected": 2
+        },
+        {
+          "id": "t4",
+          "label": "Impossível",
+          "expression": "menorTroco([5, 10], 3)",
+          "expected": -1
+        },
+        {
+          "id": "t5",
+          "label": "Troco zero",
+          "expression": "menorTroco([1, 2], 0)",
+          "expected": 0
+        },
+        {
+          "id": "t6",
+          "label": "Valor de 10 mil",
+          "expression": "menorTroco([7, 11, 13], 10000)",
+          "expected": 770
+        }
+      ],
+      "concepts": [
+        "programação dinâmica",
+        "algoritmos gulosos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-dp-mochila-excursao",
+      "title": "A mochila da excursão",
+      "summary": "Mochila 0/1: cada item entra uma vez, no máximo.",
+      "content_md": "### Desafio\nNa excursão, cada aluno leva uma mochila com limite de peso. Cada item tem `peso` e `valor` (o quanto ajuda na trilha) e só existe um de cada. Escreva `melhorMochila(itens, capacidade)` com o maior valor total que cabe.\n\n### Regras\n- Pesos e capacidade são inteiros.\n- Nada cabe, lista vazia ou capacidade 0: `0`.\n- Escolher pelos itens de melhor valor por quilo nem sempre dá o melhor total.\n- Com 100 itens, testar todas as combinações é impossível.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O foguete decola quando a mochila está no ponto.\",\n    \"success\": \"Mochila perfeita para a trilha!\",\n    \"fail\": \"A mochila ficou pesada demais (ou leve demais).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Lanterna (1 kg, 6), barraca (4 kg, 10), fogareiro (3 kg, 7), livro (2 kg, 3).\",\n    \"expression\": \"melhorMochila([{ peso: 1, valor: 6 }, { peso: 4, valor: 10 }, { peso: 3, valor: 7 }, { peso: 2, valor: 3 }], {{capacidade}})\",\n    \"output\": \"number\",\n    \"max\": 26,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"capacidade\",\n        \"label\": \"Capacidade (kg)\",\n        \"min\": 0,\n        \"max\": 10,\n        \"step\": 1,\n        \"default\": 5\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function melhorMochila(itens, capacidade) {\n  return 0;\n}\n",
+      "solution_code": "function melhorMochila(itens, capacidade) {\n  const melhor = Array(capacidade + 1).fill(0);\n  for (const { peso, valor } of itens) {\n    for (let c = capacidade; c >= peso; c -= 1) {\n      melhor[c] = Math.max(melhor[c], melhor[c - peso] + valor);\n    }\n  }\n  return melhor[capacidade];\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`melhor[c]` guarda o maior valor possível com capacidade `c`, usando só os itens vistos até agora."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para cada item, decida em cada capacidade: deixar o item (`melhor[c]`) ou levar (`melhor[c - peso] + valor`)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Percorra as capacidades **de trás para frente** (`c` de `capacidade` até `peso`). De frente para trás, o mesmo item entraria várias vezes."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Mochila de 5 kg",
+          "expression": "melhorMochila([{ peso: 1, valor: 6 }, { peso: 4, valor: 10 }, { peso: 3, valor: 7 }, { peso: 2, valor: 3 }], 5)",
+          "expected": 16
+        },
+        {
+          "id": "t2",
+          "label": "Melhor por quilo não é melhor total",
+          "expression": "melhorMochila([{ peso: 3, valor: 9 }, { peso: 2, valor: 5 }, { peso: 2, valor: 5 }], 4)",
+          "expected": 10
+        },
+        {
+          "id": "t3",
+          "label": "Cada item entra uma vez",
+          "expression": "melhorMochila([{ peso: 1, valor: 10 }], 5)",
+          "expected": 10
+        },
+        {
+          "id": "t4",
+          "label": "Nada cabe",
+          "expression": "melhorMochila([{ peso: 6, valor: 100 }], 5)",
+          "expected": 0
+        },
+        {
+          "id": "t5",
+          "label": "Sem itens ou sem espaço",
+          "expression": "[melhorMochila([], 10), melhorMochila([{ peso: 1, valor: 1 }], 0)]",
+          "expected": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Cem itens",
+          "expression": "melhorMochila(Array.from({ length: 100 }, (_, i) => ({ peso: (i * 37) % 97 + 1, valor: (i * 53) % 89 + 1 })), 1000)",
+          "expected": 2176
+        }
+      ],
+      "concepts": [
+        "programação dinâmica",
+        "mochila"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-ordem-das-materias",
+      "title": "A ordem das matérias",
+      "summary": "Ordenação topológica com pré-requisitos e detecção de ciclo.",
+      "content_md": "### Desafio\nO curso técnico tem matérias com pré-requisitos. Escreva `ordemDasMaterias(materias, preRequisitos)` com uma ordem em que ninguém cursa uma matéria antes dos pré-requisitos dela.\n\n### Regras\n- `preRequisitos` é uma lista de pares `[antes, depois]`.\n- Quando mais de uma matéria pode ser cursada, vem primeiro a de nome menor em ordem alfabética (com acentos, `\"pt-BR\"`).\n- Se os pré-requisitos formam um ciclo (A pede B e B pede A), devolva `null`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"As matérias liberadas seguem pela esteira.\",\n    \"success\": \"Grade montada sem pular nenhum pré-requisito!\",\n    \"fail\": \"Alguém foi cursar uma matéria antes da hora.\"\n  }\n}\n```",
+      "starter_code": "function ordemDasMaterias(materias, preRequisitos) {\n  return [...materias];\n}\n",
+      "solution_code": "function ordemDasMaterias(materias, preRequisitos) {\n  const faltam = new Map(materias.map((m) => [m, 0]));\n  const libera = new Map(materias.map((m) => [m, []]));\n  for (const [antes, depois] of preRequisitos) {\n    faltam.set(depois, faltam.get(depois) + 1);\n    libera.get(antes).push(depois);\n  }\n  const alfabetica = (a, b) => a.localeCompare(b, \"pt-BR\");\n  const prontas = materias.filter((m) => faltam.get(m) === 0).sort(alfabetica);\n  const ordem = [];\n  while (prontas.length > 0) {\n    const atual = prontas.shift();\n    ordem.push(atual);\n    for (const proxima of libera.get(atual)) {\n      faltam.set(proxima, faltam.get(proxima) - 1);\n      if (faltam.get(proxima) === 0) {\n        prontas.push(proxima);\n        prontas.sort(alfabetica);\n      }\n    }\n  }\n  return ordem.length === materias.length ? ordem : null;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Conte quantos pré-requisitos faltam para cada matéria. As que têm 0 podem ser cursadas já."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Ao cursar uma matéria, desconte 1 de cada matéria que ela libera. Quem chegar a 0 entra na lista de prontas (mantida em ordem alfabética)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Se a lista de prontas esvaziar antes de todas as matérias entrarem na ordem, sobrou um ciclo: devolva `null`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Duas trilhas independentes",
+          "expression": "ordemDasMaterias([\"Lógica\", \"Física\", \"Cálculo\", \"Programação\"], [[\"Lógica\", \"Programação\"], [\"Cálculo\", \"Física\"]])",
+          "expected": [
+            "Cálculo",
+            "Física",
+            "Lógica",
+            "Programação"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Corrente",
+          "expression": "ordemDasMaterias([\"C\", \"B\", \"A\"], [[\"A\", \"B\"], [\"B\", \"C\"]])",
+          "expected": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Dois pré-requisitos",
+          "expression": "ordemDasMaterias([\"Projeto Final\", \"Programação\", \"Lógica\", \"Banco de Dados\"], [[\"Lógica\", \"Programação\"], [\"Programação\", \"Projeto Final\"], [\"Banco de Dados\", \"Projeto Final\"]])",
+          "expected": [
+            "Banco de Dados",
+            "Lógica",
+            "Programação",
+            "Projeto Final"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Sem pré-requisitos",
+          "expression": "ordemDasMaterias([\"Química\", \"Artes\", \"Música\"], [])",
+          "expected": [
+            "Artes",
+            "Música",
+            "Química"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Ciclo",
+          "expression": "ordemDasMaterias([\"A\", \"B\", \"C\"], [[\"A\", \"B\"], [\"B\", \"C\"], [\"C\", \"B\"]])",
+          "expected": null
+        }
+      ],
+      "concepts": [
+        "grafos",
+        "ordenação topológica"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-dijkstra-onibus",
+      "title": "O caminho mais rápido de ônibus",
+      "summary": "Dijkstra: menor tempo num grafo com pesos.",
+      "content_md": "### Desafio\nO mapa de ônibus da cidade diz quantos minutos leva cada trecho entre dois pontos (nos dois sentidos). Escreva `menorTempo(trechos, origem, destino)` com o menor tempo total.\n\n### Regras\n- Trecho: `[pontoA, pontoB, minutos]`.\n- Origem igual ao destino: `0`. Sem caminho: `-1`.\n- O caminho com menos trechos nem sempre é o mais rápido.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"traffic\",\n    \"caption\": \"O sinal abre para a rota mais rápida.\",\n    \"success\": \"Rota mais rápida encontrada!\",\n    \"fail\": \"O ônibus pegou um caminho mais lento.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Escola–Praça 10 min, Praça–Estação 5, Escola–Estação direto, Estação–Shopping 7.\",\n    \"expression\": \"menorTempo([[\\\"Escola\\\", \\\"Praça\\\", 10], [\\\"Praça\\\", \\\"Estação\\\", 5], [\\\"Escola\\\", \\\"Estação\\\", {{direto}}], [\\\"Estação\\\", \\\"Shopping\\\", 7]], \\\"Escola\\\", \\\"Shopping\\\")\",\n    \"output\": \"number\",\n    \"max\": 40,\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"direto\",\n        \"label\": \"Escola–Estação (min)\",\n        \"min\": 1,\n        \"max\": 30,\n        \"step\": 1,\n        \"default\": 20\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function menorTempo(trechos, origem, destino) {\n  return -1;\n}\n",
+      "solution_code": "function menorTempo(trechos, origem, destino) {\n  const vizinhos = new Map();\n  for (const [a, b, minutos] of trechos) {\n    if (!vizinhos.has(a)) vizinhos.set(a, []);\n    if (!vizinhos.has(b)) vizinhos.set(b, []);\n    vizinhos.get(a).push([b, minutos]);\n    vizinhos.get(b).push([a, minutos]);\n  }\n  const tempo = new Map([[origem, 0]]);\n  const fechados = new Set();\n  while (true) {\n    let atual = null;\n    for (const [ponto, t] of tempo) {\n      if (!fechados.has(ponto) && (atual === null || t < tempo.get(atual))) atual = ponto;\n    }\n    if (atual === null) return -1;\n    if (atual === destino) return tempo.get(atual);\n    fechados.add(atual);\n    for (const [vizinho, minutos] of vizinhos.get(atual) ?? []) {\n      const novo = tempo.get(atual) + minutos;\n      if (novo < (tempo.get(vizinho) ?? Infinity)) tempo.set(vizinho, novo);\n    }\n  }\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 18,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Dijkstra fecha um ponto por vez: sempre o ponto ainda aberto com o menor tempo conhecido. O tempo de um ponto fechado não melhora mais."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Ao fechar um ponto, tente melhorar o tempo de cada vizinho: `tempo[atual] + minutos do trecho`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Guarde os tempos num `Map` começando com a origem em 0. Se não houver ponto aberto com tempo conhecido, o destino é inalcançável."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Desvio mais rápido que o direto",
+          "expression": "menorTempo([[\"Escola\", \"Praça\", 10], [\"Praça\", \"Estação\", 5], [\"Escola\", \"Estação\", 20], [\"Estação\", \"Shopping\", 7]], \"Escola\", \"Estação\")",
+          "expected": 15
+        },
+        {
+          "id": "t2",
+          "label": "Dois trechos depois",
+          "expression": "menorTempo([[\"Escola\", \"Praça\", 10], [\"Praça\", \"Estação\", 5], [\"Escola\", \"Estação\", 20], [\"Estação\", \"Shopping\", 7]], \"Escola\", \"Shopping\")",
+          "expected": 22
+        },
+        {
+          "id": "t3",
+          "label": "Mais trechos, menos tempo",
+          "expression": "menorTempo([[\"A\", \"D\", 50], [\"A\", \"B\", 5], [\"B\", \"C\", 5], [\"C\", \"D\", 5]], \"A\", \"D\")",
+          "expected": 15
+        },
+        {
+          "id": "t4",
+          "label": "Origem igual ao destino",
+          "expression": "menorTempo([[\"Escola\", \"Praça\", 10], [\"Praça\", \"Estação\", 5], [\"Escola\", \"Estação\", 20], [\"Estação\", \"Shopping\", 7]], \"Praça\", \"Praça\")",
+          "expected": 0
+        },
+        {
+          "id": "t5",
+          "label": "Sem caminho",
+          "expression": "[menorTempo([[\"Escola\", \"Praça\", 10], [\"Praça\", \"Estação\", 5], [\"Escola\", \"Estação\", 20], [\"Estação\", \"Shopping\", 7]], \"Escola\", \"Lua\"), menorTempo([[\"A\", \"B\", 1], [\"C\", \"D\", 1]], \"A\", \"D\")]",
+          "expected": [
+            -1,
+            -1
+          ]
+        }
+      ],
+      "concepts": [
+        "grafos",
+        "Dijkstra"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-backtracking-lanches",
+      "title": "Gastar o vale do lanche certinho",
+      "summary": "Backtracking: escolha, explore e desfaça.",
+      "content_md": "### Desafio\nO vale do lanche tem um valor fixo. Escreva `combinacoes(cardapio, valor)` com todas as combinações de itens (cada item no máximo uma vez) que somam **exatamente** o valor.\n\n### Regras\n- Cardápio: lista de `[nome, preco]`, com preços inteiros. O valor é maior que 0.\n- Cada combinação é um texto com os nomes na ordem do cardápio, separados por `\" + \"`: `\"coxinha + bolo\"`.\n- A lista de combinações sai em ordem alfabética (`sort()`). Nenhuma combinação: `[]`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"cake\",\n    \"caption\": \"Cada combinação certa vira uma fatia de bolo.\",\n    \"success\": \"Todas as combinações encontradas!\",\n    \"fail\": \"Faltou combinação (ou sobrou uma que não fecha).\"\n  },\n  \"playground\": {\n    \"prompt\": \"Coxinha 6, suco 5, pastel 7, bolo 4, água 3. Qual o valor do vale?\",\n    \"expression\": \"combinacoes([[\\\"coxinha\\\", 6], [\\\"suco\\\", 5], [\\\"pastel\\\", 7], [\\\"bolo\\\", 4], [\\\"agua\\\", 3]], {{valor}}).join(\\\" | \\\") || \\\"nenhuma combinação\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"valor\",\n        \"label\": \"Vale (R$)\",\n        \"min\": 1,\n        \"max\": 25,\n        \"step\": 1,\n        \"default\": 10\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function combinacoes(cardapio, valor) {\n  const resultado = [];\n  return resultado;\n}\n",
+      "solution_code": "function combinacoes(cardapio, valor) {\n  const resultado = [];\n  const escolhidos = [];\n  function explorar(i, restante) {\n    if (restante === 0) {\n      resultado.push(escolhidos.join(\" + \"));\n      return;\n    }\n    if (i === cardapio.length || restante < 0) return;\n    const [nome, preco] = cardapio[i];\n    escolhidos.push(nome);\n    explorar(i + 1, restante - preco);\n    escolhidos.pop();\n    explorar(i + 1, restante);\n  }\n  explorar(0, valor);\n  return resultado.sort();\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 16,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Para cada item há duas escolhas: levar ou não levar. Backtracking percorre essa árvore de decisões com uma função recursiva."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Leve o item (`push`), explore o resto com o valor que sobrou e, ao voltar, desfaça a escolha (`pop`) antes de explorar sem ele."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Pare quando o restante chegar a 0 (achou: guarde `escolhidos.join(\" + \")`) ou quando os itens acabarem ou o restante ficar negativo."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Vale de R$ 10",
+          "expression": "combinacoes([[\"coxinha\", 6], [\"suco\", 5], [\"pastel\", 7], [\"bolo\", 4], [\"agua\", 3]], 10)",
+          "expected": [
+            "coxinha + bolo",
+            "pastel + agua"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Vale de R$ 12",
+          "expression": "combinacoes([[\"coxinha\", 6], [\"suco\", 5], [\"pastel\", 7], [\"bolo\", 4], [\"agua\", 3]], 12)",
+          "expected": [
+            "suco + bolo + agua",
+            "suco + pastel"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Tudo junto",
+          "expression": "combinacoes([[\"coxinha\", 6], [\"suco\", 5], [\"pastel\", 7], [\"bolo\", 4], [\"agua\", 3]], 25)",
+          "expected": [
+            "coxinha + suco + pastel + bolo + agua"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Nenhuma fecha",
+          "expression": "combinacoes([[\"coxinha\", 6], [\"suco\", 5], [\"pastel\", 7], [\"bolo\", 4], [\"agua\", 3]], 1)",
+          "expected": []
+        },
+        {
+          "id": "t5",
+          "label": "Cada item uma vez só",
+          "expression": "combinacoes([[\"pao\", 2]], 4)",
+          "expected": []
+        },
+        {
+          "id": "t6",
+          "label": "Muitas combinações",
+          "expression": "combinacoes(Array.from({ length: 16 }, (_, i) => [\"item\" + i, 1]), 2).length",
+          "expected": 120
+        }
+      ],
+      "concepts": [
+        "backtracking",
+        "recursão"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-capsula-rota-entregas",
+      "title": "Projeto: a rota do robô de entregas",
+      "summary": "Reaproveite a BFS para somar trechos de uma rota com paradas.",
+      "content_md": "### Desafio\nO robô sai do `R` e precisa passar pelos pontos de entrega numa ordem dada, como `\"BCA\"`. Escreva `rotaDeEntregas(mapa, entregas)` com o total de passos da rota inteira.\n\n### Regras\n- Mapa: `R` é o robô, letras maiúsculas são pontos de entrega, `#` é parede e `.` é corredor. Dá para passar por cima de outros pontos.\n- Cada trecho usa o menor caminho (cima, baixo, esquerda, direita).\n- Se algum ponto não existe no mapa ou não dá para chegar nele: `-1`. Sem entregas: `0`.\n\n### Exemplo\n```\nR.#.A\n.#...\nB...C\n```\nA rota `\"BCA\"` tem 2 + 4 + 2 = 8 passos.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô cumpre a rota, parada por parada.\",\n    \"success\": \"Todas as entregas feitas pelo caminho mais curto!\",\n    \"fail\": \"O robô andou mais do que precisava.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Mapa do exemplo. Escolha a ordem das entregas (letras A, B e C).\",\n    \"expression\": \"rotaDeEntregas([\\\"R.#.A\\\", \\\".#...\\\", \\\"B...C\\\"], {{ordem}})\",\n    \"output\": \"number\",\n    \"max\": 30,\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"ordem\",\n        \"label\": \"Ordem\",\n        \"default\": \"BCA\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function rotaDeEntregas(mapa, entregas) {\n  return -1;\n}\n",
+      "solution_code": "function encontrar(mapa, alvo) {\n  for (let l = 0; l < mapa.length; l += 1) {\n    const c = mapa[l].indexOf(alvo);\n    if (c >= 0) return [l, c];\n  }\n  return null;\n}\n\nfunction distancia(mapa, [ol, oc], [dl, dc]) {\n  const visitado = new Set([ol + \",\" + oc]);\n  let fila = [[ol, oc]];\n  let passos = 0;\n  while (fila.length > 0) {\n    const proxima = [];\n    for (const [l, c] of fila) {\n      if (l === dl && c === dc) return passos;\n      for (const [nl, nc] of [[l + 1, c], [l - 1, c], [l, c + 1], [l, c - 1]]) {\n        const chave = nl + \",\" + nc;\n        if (nl < 0 || nc < 0 || nl >= mapa.length || nc >= mapa[nl].length) continue;\n        if (mapa[nl][nc] === \"#\" || visitado.has(chave)) continue;\n        visitado.add(chave);\n        proxima.push([nl, nc]);\n      }\n    }\n    fila = proxima;\n    passos += 1;\n  }\n  return -1;\n}\n\nfunction rotaDeEntregas(mapa, entregas) {\n  let atual = encontrar(mapa, \"R\");\n  let total = 0;\n  for (const ponto of entregas) {\n    const destino = encontrar(mapa, ponto);\n    if (!atual || !destino) return -1;\n    const trecho = distancia(mapa, atual, destino);\n    if (trecho < 0) return -1;\n    total += trecho;\n    atual = destino;\n  }\n  return total;\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 22,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Quebre em funções: achar a posição de uma letra, medir a distância entre duas posições (BFS) e somar os trechos."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A BFS de um trecho é a mesma da lição do robô de bilhetes, só que o alvo é uma coordenada e não a letra `E`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Ande pela string de entregas: a cada parada, some a distância do ponto atual até ela e mude o ponto atual. Qualquer trecho `-1` encerra com `-1`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Rota do exemplo",
+          "expression": "rotaDeEntregas([\"R.#.A\", \".#...\", \"B...C\"], \"BCA\")",
+          "expected": 8
+        },
+        {
+          "id": "t2",
+          "label": "A ordem muda o total",
+          "expression": "[rotaDeEntregas([\"R.#.A\", \".#...\", \"B...C\"], \"A\"), rotaDeEntregas([\"R.#.A\", \".#...\", \"B...C\"], \"AB\")]",
+          "expected": [
+            8,
+            14
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem entregas",
+          "expression": "rotaDeEntregas([\"R.#.A\", \".#...\", \"B...C\"], \"\")",
+          "expected": 0
+        },
+        {
+          "id": "t4",
+          "label": "Ponto que não existe",
+          "expression": "rotaDeEntregas([\"R.#.A\", \".#...\", \"B...C\"], \"BZ\")",
+          "expected": -1
+        },
+        {
+          "id": "t5",
+          "label": "Ponto isolado por paredes",
+          "expression": "rotaDeEntregas([\"R#A\", \"##.\"], \"A\")",
+          "expected": -1
+        },
+        {
+          "id": "t6",
+          "label": "Mapa grande",
+          "expression": "(() => { const m = Array.from({ length: 200 }, () => \".\".repeat(200)); m[0] = \"R\" + m[0].slice(1); m[199] = \"A\" + m[199].slice(1); m[100] = \".\".repeat(199) + \"B\"; return rotaDeEntregas(m, \"BA\"); })()",
+          "expected": 597
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "BFS",
+        "funções",
+        "grafos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "alga-capsula-salas-evento",
+      "title": "Projeto: as salas da feira de profissões",
+      "summary": "Ordene eventos, reaproveite salas livres e conte quantas foram usadas.",
+      "content_md": "### Desafio\nA feira de profissões tem várias palestras ao mesmo tempo. Escreva `distribuirPalestras(palestras)` que coloca cada palestra numa sala, usando o mínimo de salas, e devolve `{ salas, distribuicao }`, com `distribuicao` dizendo a sala (1, 2, 3...) de cada título.\n\n### Regras\n- Palestra: `{ titulo, inicio: \"09:00\", fim: \"10:30\" }`. A hora pode vir sem o zero: `\"9:00\"`.\n- Distribua em ordem de início (no empate, a ordem da lista). Cada palestra vai para a sala livre de **menor número**; se nenhuma estiver livre, abre uma sala nova.\n- Uma sala que fica livre às 10:00 já recebe a palestra que começa às 10:00.\n- Sem palestras: `{ salas: 0, distribuicao: {} }`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"Cada sala é um aquário que enche e esvazia.\",\n    \"success\": \"Feira organizada com o mínimo de salas!\",\n    \"fail\": \"Duas palestras caíram na mesma sala ao mesmo tempo.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Medicina 9h–10h, Direito 9h30–11h, Design 10h–11h. Quando começa Games?\",\n    \"expression\": \"(() => { const r = distribuirPalestras([{ titulo: \\\"Medicina\\\", inicio: \\\"09:00\\\", fim: \\\"10:00\\\" }, { titulo: \\\"Direito\\\", inicio: \\\"09:30\\\", fim: \\\"11:00\\\" }, { titulo: \\\"Design\\\", inicio: \\\"10:00\\\", fim: \\\"11:00\\\" }, { titulo: \\\"Games\\\", inicio: {{inicio}}, fim: \\\"12:00\\\" }]); return r.salas; })()\",\n    \"output\": \"number\",\n    \"max\": 4,\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"inicio\",\n        \"label\": \"Início de Games\",\n        \"default\": \"10:30\"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function distribuirPalestras(palestras) {\n  return { salas: 0, distribuicao: {} };\n}\n",
+      "solution_code": "function paraMinutos(hora) {\n  const [h, m] = hora.split(\":\").map(Number);\n  return h * 60 + m;\n}\n\nfunction distribuirPalestras(palestras) {\n  const ordenadas = [...palestras].sort((a, b) => paraMinutos(a.inicio) - paraMinutos(b.inicio));\n  const livreEm = [];\n  const distribuicao = {};\n  for (const palestra of ordenadas) {\n    const inicio = paraMinutos(palestra.inicio);\n    let sala = livreEm.findIndex((fim) => fim <= inicio);\n    if (sala === -1) {\n      sala = livreEm.length;\n      livreEm.push(0);\n    }\n    livreEm[sala] = paraMinutos(palestra.fim);\n    distribuicao[palestra.titulo] = sala + 1;\n  }\n  return { salas: livreEm.length, distribuicao };\n}\n",
+      "language": "javascript",
+      "difficulty": "advanced",
+      "estimated_minutes": 22,
+      "xp_reward": 60,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Ordene pelo início e guarde, para cada sala aberta, a hora em que ela fica livre. A quantidade de salas é o tamanho dessa lista."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para cada palestra, procure a primeira sala com `livreEm <= inicio` (`findIndex` já devolve a de menor número). Se não houver, crie uma sala nova."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Converta as horas para minutos antes de comparar: como texto, `\"9:00\"` vem depois de `\"10:00\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Feira com duas salas",
+          "expression": "distribuirPalestras([{ titulo: \"Medicina\", inicio: \"09:00\", fim: \"10:00\" }, { titulo: \"Direito\", inicio: \"09:30\", fim: \"11:00\" }, { titulo: \"Design\", inicio: \"10:00\", fim: \"11:00\" }, { titulo: \"Games\", inicio: \"11:00\", fim: \"12:00\" }])",
+          "expected": {
+            "salas": 2,
+            "distribuicao": {
+              "Medicina": 1,
+              "Direito": 2,
+              "Design": 1,
+              "Games": 1
+            }
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Todas ao mesmo tempo",
+          "expression": "distribuirPalestras([{ titulo: \"A\", inicio: \"08:00\", fim: \"09:00\" }, { titulo: \"B\", inicio: \"08:00\", fim: \"09:00\" }, { titulo: \"C\", inicio: \"08:30\", fim: \"09:30\" }])",
+          "expected": {
+            "salas": 3,
+            "distribuicao": {
+              "A": 1,
+              "B": 2,
+              "C": 3
+            }
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Lista fora de ordem",
+          "expression": "distribuirPalestras([{ titulo: \"Games\", inicio: \"11:00\", fim: \"12:00\" }, { titulo: \"Medicina\", inicio: \"09:00\", fim: \"10:00\" }])",
+          "expected": {
+            "salas": 1,
+            "distribuicao": {
+              "Games": 1,
+              "Medicina": 1
+            }
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Sala livre de menor número",
+          "expression": "distribuirPalestras([{ titulo: \"X\", inicio: \"08:00\", fim: \"09:00\" }, { titulo: \"Y\", inicio: \"08:00\", fim: \"10:00\" }, { titulo: \"Z\", inicio: \"09:00\", fim: \"10:00\" }, { titulo: \"W\", inicio: \"10:00\", fim: \"11:00\" }])",
+          "expected": {
+            "salas": 2,
+            "distribuicao": {
+              "X": 1,
+              "Y": 2,
+              "Z": 1,
+              "W": 1
+            }
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Hora sem o zero",
+          "expression": "distribuirPalestras([{ titulo: \"B\", inicio: \"10:00\", fim: \"11:00\" }, { titulo: \"A\", inicio: \"9:00\", fim: \"10:30\" }])",
+          "expected": {
+            "salas": 2,
+            "distribuicao": {
+              "A": 1,
+              "B": 2
+            }
+          }
+        },
+        {
+          "id": "t6",
+          "label": "Sem palestras",
+          "expression": "distribuirPalestras([])",
+          "expected": {
+            "salas": 0,
+            "distribuicao": {}
+          }
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "intervalos",
+        "ordenação",
+        "algoritmos gulosos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

@@ -1,0 +1,885 @@
+{
+  "slug": "javascript-arrays-na-pratica",
+  "title": "JavaScript: arrays na prática",
+  "description": "Os métodos de array que resolvem o dia a dia: includes, find, some, every, sort com comparador, splice sem estragar o original, split para ler textos, arrays dentro de arrays e Array.from. Fecha com o sorteio de times equilibrados.",
+  "category": "programming",
+  "level": "beginner",
+  "difficulty": "beginner",
+  "language": "javascript",
+  "estimated_minutes": 114,
+  "order_index": 15,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "jsr-convidados-includes",
+      "title": "Está na lista de convidados?",
+      "summary": "includes, indexOf e length.",
+      "content_md": "### Desafio\nNa portaria da festa, o segurança confere o nome na lista. Complete `confirmarPresenca(convidados, nome)`.\n\n### Regras\n- O nome digitado pode ter espaços nas pontas.\n- Na lista: `\"Presença confirmada: Bia (convite 2 de 5)\"`. O número do convite é a posição na lista, começando em 1.\n- Fora da lista: `\"Bia não está na lista\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"A porta da festa só abre para quem está na lista.\",\n    \"success\": \"Portaria funcionando!\",\n    \"fail\": \"Alguém entrou sem convite.\"\n  },\n  \"blocks\": {\n    \"template\": \"function confirmarPresenca(convidados, nome) {\\n  const limpo = nome.trim();\\n  if (!convidados.{{0}}(limpo)) {\\n    return `${limpo} não está na lista`;\\n  }\\n  const posicao = convidados.{{1}}(limpo) {{2}} 1;\\n  return `Presença confirmada: ${limpo} (convite ${posicao} de ${convidados.{{3}}})`;\\n}\\n\",\n    \"chips\": [\n      \"includes\",\n      \"indexOf\",\n      \"+\",\n      \"length\",\n      \"find\",\n      \"size\",\n      \"-\",\n      \"push\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"A lista é Ana, Bia, Caio, Duda e Eva. Quem chegou?\",\n    \"expression\": \"confirmarPresenca([\\\"Ana\\\", \\\"Bia\\\", \\\"Caio\\\", \\\"Duda\\\", \\\"Eva\\\"], {{nome}})\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"text\",\n        \"id\": \"nome\",\n        \"label\": \"Nome\",\n        \"default\": \" Bia \"\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function confirmarPresenca(convidados, nome) {\n  const limpo = nome.trim();\n  if (!convidados.___(limpo)) {\n    return `${limpo} não está na lista`;\n  }\n  const posicao = convidados.___(limpo) ___ 1;\n  return `Presença confirmada: ${limpo} (convite ${posicao} de ${convidados.___})`;\n}\n",
+      "solution_code": "function confirmarPresenca(convidados, nome) {\n  const limpo = nome.trim();\n  if (!convidados.includes(limpo)) {\n    return `${limpo} não está na lista`;\n  }\n  const posicao = convidados.indexOf(limpo) + 1;\n  return `Presença confirmada: ${limpo} (convite ${posicao} de ${convidados.length})`;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 6,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`array.includes(x)` responde se `x` está no array. `array.indexOf(x)` diz em que posição, começando do 0."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Como a contagem do array começa em 0, o convite número 1 está na posição 0: some 1."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`array.length` é o tamanho do array (é uma propriedade, sem parênteses)."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Convidada na lista",
+          "expression": "confirmarPresenca([\"Ana\", \"Bia\", \"Caio\", \"Duda\", \"Eva\"], \"Bia\")",
+          "expected": "Presença confirmada: Bia (convite 2 de 5)"
+        },
+        {
+          "id": "t2",
+          "label": "Espaços nas pontas",
+          "expression": "confirmarPresenca([\"Ana\", \"Bia\"], \"  Ana \")",
+          "expected": "Presença confirmada: Ana (convite 1 de 2)"
+        },
+        {
+          "id": "t3",
+          "label": "Fora da lista",
+          "expression": "confirmarPresenca([\"Ana\"], \"Rui\")",
+          "expected": "Rui não está na lista"
+        },
+        {
+          "id": "t4",
+          "label": "Último da lista",
+          "expression": "confirmarPresenca([\"Ana\", \"Bia\", \"Caio\"], \"Caio\")",
+          "expected": "Presença confirmada: Caio (convite 3 de 3)"
+        }
+      ],
+      "concepts": [
+        "arrays",
+        "includes",
+        "indexOf"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsr-emprestimo-livro",
+      "title": "O empréstimo da biblioteca",
+      "summary": "find com uma função e alterar o objeto encontrado.",
+      "content_md": "### Desafio\nA biblioteca da escola guarda os livros como objetos `{ titulo, disponivel }`. Complete `emprestar(livros, titulo)`.\n\n### Regras\n- O título é procurado sem diferenciar maiúsculas.\n- Respostas: `\"Livro não encontrado\"`, `\"\\\"O Cortiço\\\" está emprestado\"` ou `\"\\\"Iracema\\\" emprestado\"` (com o título como está cadastrado).\n- Ao emprestar, o livro fica com `disponivel: false`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô bibliotecário busca o livro na estante.\",\n    \"success\": \"Empréstimo registrado!\",\n    \"fail\": \"O robô entregou o livro errado.\"\n  },\n  \"blocks\": {\n    \"template\": \"function emprestar(livros, titulo) {\\n  const livro = livros.{{0}}((l) => l.titulo.toLowerCase() {{1}} titulo.toLowerCase());\\n  if (livro {{2}} undefined) return \\\"Livro não encontrado\\\";\\n  if (!livro.disponivel) return `\\\"${livro.titulo}\\\" está emprestado`;\\n  livro.disponivel = {{3}};\\n  return `\\\"${livro.titulo}\\\" emprestado`;\\n}\\n\",\n    \"chips\": [\n      \"find\",\n      \"===\",\n      \"===\",\n      \"false\",\n      \"filter\",\n      \"=\",\n      \"true\",\n      \"some\"\n    ]\n  }\n}\n```",
+      "starter_code": "function emprestar(livros, titulo) {\n  const livro = livros.___((l) => l.titulo.toLowerCase() ___ titulo.toLowerCase());\n  if (livro ___ undefined) return \"Livro não encontrado\";\n  if (!livro.disponivel) return `\"${livro.titulo}\" está emprestado`;\n  livro.disponivel = ___;\n  return `\"${livro.titulo}\" emprestado`;\n}\n",
+      "solution_code": "function emprestar(livros, titulo) {\n  const livro = livros.find((l) => l.titulo.toLowerCase() === titulo.toLowerCase());\n  if (livro === undefined) return \"Livro não encontrado\";\n  if (!livro.disponivel) return `\"${livro.titulo}\" está emprestado`;\n  livro.disponivel = false;\n  return `\"${livro.titulo}\" emprestado`;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 20,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`array.find(funcao)` devolve o **primeiro** item em que a função dá verdadeiro, ou `undefined` se nenhum der."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A função recebe cada livro (`l`) e compara os títulos em minúsculas com `===`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois de achar, mude `livro.disponivel` para `false`: o objeto dentro do array muda junto."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Empresta um livro disponível",
+          "expression": "emprestar([{ titulo: \"Dom Casmurro\", disponivel: true }, { titulo: \"O Cortiço\", disponivel: false }, { titulo: \"Iracema\", disponivel: true }], \"iracema\")",
+          "expected": "\"Iracema\" emprestado"
+        },
+        {
+          "id": "t2",
+          "label": "Livro já emprestado",
+          "expression": "emprestar([{ titulo: \"Dom Casmurro\", disponivel: true }, { titulo: \"O Cortiço\", disponivel: false }, { titulo: \"Iracema\", disponivel: true }], \"O CORTIÇO\")",
+          "expected": "\"O Cortiço\" está emprestado"
+        },
+        {
+          "id": "t3",
+          "label": "Não existe",
+          "expression": "emprestar([{ titulo: \"Dom Casmurro\", disponivel: true }, { titulo: \"O Cortiço\", disponivel: false }, { titulo: \"Iracema\", disponivel: true }], \"Memórias\")",
+          "expected": "Livro não encontrado"
+        },
+        {
+          "id": "t4",
+          "label": "Emprestar duas vezes",
+          "expression": "(() => { const l = [{ titulo: \"Dom Casmurro\", disponivel: true }, { titulo: \"O Cortiço\", disponivel: false }, { titulo: \"Iracema\", disponivel: true }]; return [emprestar(l, \"Dom Casmurro\"), emprestar(l, \"dom casmurro\"), l[0].disponivel]; })()",
+          "expected": [
+            "\"Dom Casmurro\" emprestado",
+            "\"Dom Casmurro\" está emprestado",
+            false
+          ]
+        }
+      ],
+      "concepts": [
+        "arrays de objetos",
+        "find",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsr-mochila-some-every",
+      "title": "A mochila está pronta?",
+      "summary": "every, some e map numa sequência de passos.",
+      "content_md": "### Desafio\nAntes de sair, o app confere a mochila. Ordene as linhas de `statusMochila(itens)`.\n\n### Regras\n- Estojo, caderno e garrafa são obrigatórios. Sem algum deles: `\"Falta material\"`.\n- Com tudo e algum item que começa com `\"lanche\"`: `\"Pronta\"`. Sem lanche: `\"Pronta, sem lanche\"`.\n- Os itens podem vir em maiúsculas.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"O foguete só decola com a mochila conferida.\",\n    \"success\": \"Mochila pronta para a aula!\",\n    \"fail\": \"Ficou material para trás.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"function statusMochila(itens) {\",\n      \"  const obrigatorios = [\\\"estojo\\\", \\\"caderno\\\", \\\"garrafa\\\"];\",\n      \"  const nomes = itens.map((item) => item.toLowerCase());\",\n      \"  const completa = obrigatorios.every((item) => nomes.includes(item));\",\n      \"  const temLanche = nomes.some((item) => item.startsWith(\\\"lanche\\\"));\",\n      \"  if (!completa) return \\\"Falta material\\\";\",\n      \"  return temLanche ? \\\"Pronta\\\" : \\\"Pronta, sem lanche\\\";\",\n      \"}\"\n    ]\n  },\n  \"playground\": {\n    \"prompt\": \"Monte a mochila.\",\n    \"expression\": \"statusMochila([\\\"Estojo\\\", \\\"caderno\\\"].concat({{garrafa}} ? [\\\"garrafa\\\"] : [], {{lanche}} ? [\\\"lanche de frutas\\\"] : []))\",\n    \"output\": \"text\",\n    \"onValues\": [\n      \"Pronta\"\n    ],\n    \"controls\": [\n      {\n        \"type\": \"toggle\",\n        \"id\": \"garrafa\",\n        \"label\": \"Garrafa\",\n        \"default\": true\n      },\n      {\n        \"type\": \"toggle\",\n        \"id\": \"lanche\",\n        \"label\": \"Lanche\",\n        \"default\": false\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "  const nomes = itens.map((item) => item.toLowerCase());\nfunction statusMochila(itens) {\n}\n  const temLanche = nomes.some((item) => item.startsWith(\"lanche\"));\n  if (!completa) return \"Falta material\";\n  return temLanche ? \"Pronta\" : \"Pronta, sem lanche\";\n  const obrigatorios = [\"estojo\", \"caderno\", \"garrafa\"];\n  const completa = obrigatorios.every((item) => nomes.includes(item));\n",
+      "solution_code": "function statusMochila(itens) {\n  const obrigatorios = [\"estojo\", \"caderno\", \"garrafa\"];\n  const nomes = itens.map((item) => item.toLowerCase());\n  const completa = obrigatorios.every((item) => nomes.includes(item));\n  const temLanche = nomes.some((item) => item.startsWith(\"lanche\"));\n  if (!completa) return \"Falta material\";\n  return temLanche ? \"Pronta\" : \"Pronta, sem lanche\";\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 7,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`every` é verdadeiro quando a função dá verdadeiro para **todos** os itens; `some`, quando dá para **pelo menos um**."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Antes de usar `nomes`, ele precisa existir: o `map` que põe tudo em minúsculas vem logo depois da lista de obrigatórios."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Os dois `return` ficam no fim: primeiro o caso de faltar material, depois a resposta com ou sem lanche."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Pronta",
+          "expression": "statusMochila([\"Estojo\", \"caderno\", \"garrafa\", \"lanche de frutas\"])",
+          "expected": "Pronta"
+        },
+        {
+          "id": "t2",
+          "label": "Sem lanche",
+          "expression": "statusMochila([\"garrafa\", \"CADERNO\", \"estojo\"])",
+          "expected": "Pronta, sem lanche"
+        },
+        {
+          "id": "t3",
+          "label": "Falta material",
+          "expression": "statusMochila([\"estojo\", \"lanche\", \"garrafa\"])",
+          "expected": "Falta material"
+        },
+        {
+          "id": "t4",
+          "label": "Mochila vazia",
+          "expression": "statusMochila([])",
+          "expected": "Falta material"
+        }
+      ],
+      "concepts": [
+        "every e some",
+        "map",
+        "arrays"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsr-ordenar-precos",
+      "title": "Do mais barato ao mais caro",
+      "summary": "sort com comparador, sem mexer no array original.",
+      "content_md": "### Desafio\nO comparador de preços recebe uma lista de preços (alguns com defeito) e mostra em ordem. Escreva `ordenarPrecos(precos, ordem)`.\n\n### Regras\n- `ordem` é `\"crescente\"` (o padrão) ou `\"decrescente\"`.\n- Só entram números de verdade, maiores ou iguais a zero. `NaN`, `Infinity`, negativos e textos ficam de fora.\n- O array recebido não pode mudar.\n\n### A pegadinha do sort\nSem comparador, `[10, 9, 100].sort()` dá `[10, 100, 9]`: ele compara como texto. Com `sort((a, b) => a - b)`, compara como número.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Os preços passam pela esteira em ordem.\",\n    \"success\": \"Preços em ordem certinha!\",\n    \"fail\": \"O 100 ficou antes do 9.\"\n  }\n}\n```",
+      "starter_code": "function ordenarPrecos(precos, ordem) {\n  return precos;\n}\n",
+      "solution_code": "function ordenarPrecos(precos, ordem = \"crescente\") {\n  const validos = precos.filter((p) => Number.isFinite(p) && p >= 0);\n  validos.sort((a, b) => a - b);\n  if (ordem === \"decrescente\") validos.reverse();\n  return validos;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`filter` cria um array novo, então ordenar o resultado não mexe no original. `Number.isFinite(p)` é falso para textos, `NaN` e `Infinity`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O comparador `(a, b) => a - b` devolve negativo quando `a` deve vir antes: isso ordena do menor para o maior."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para decrescente, use `b - a` ou `reverse()` depois. E não esqueça o padrão: `ordem = \"crescente\"`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Números como números",
+          "expression": "ordenarPrecos([10, 9, 100, 2.5])",
+          "expected": [
+            2.5,
+            9,
+            10,
+            100
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Decrescente",
+          "expression": "ordenarPrecos([10, 9, 100], \"decrescente\")",
+          "expected": [
+            100,
+            10,
+            9
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Valores com defeito",
+          "expression": "ordenarPrecos([5, NaN, -1, \"8\", Infinity, 0, 3])",
+          "expected": [
+            0,
+            3,
+            5
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Original intacto",
+          "expression": "(() => { const p = [3, 1, 2]; ordenarPrecos(p); return p; })()",
+          "expected": [
+            3,
+            1,
+            2
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Lista vazia",
+          "expression": "ordenarPrecos([])",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "sort",
+        "filter",
+        "imutabilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsr-mover-musica",
+      "title": "Mudando a ordem da playlist",
+      "summary": "splice numa cópia para tirar e inserir sem estragar o original.",
+      "content_md": "### Desafio\nNo app de música, você arrasta uma faixa para outra posição. Escreva `moverMusica(lista, de, para)`, que devolve uma lista **nova** com a música da posição `de` agora na posição `para`.\n\n### Regras\n- As posições começam em 0.\n- Se `de` ou `para` estiverem fora da lista, devolva uma cópia sem mudanças.\n- A lista original não muda.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"A playlist toca na nova ordem.\",\n    \"success\": \"Faixa no lugar certo!\",\n    \"fail\": \"Uma música sumiu da playlist.\"\n  },\n  \"playground\": {\n    \"prompt\": \"A playlist é A, B, C, D, E. Mova uma faixa.\",\n    \"expression\": \"moverMusica([\\\"A\\\", \\\"B\\\", \\\"C\\\", \\\"D\\\", \\\"E\\\"], {{de}}, {{para}}).join(\\\" \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"de\",\n        \"label\": \"De\",\n        \"min\": 0,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 0\n      },\n      {\n        \"type\": \"number\",\n        \"id\": \"para\",\n        \"label\": \"Para\",\n        \"min\": 0,\n        \"max\": 5,\n        \"step\": 1,\n        \"default\": 3\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function moverMusica(lista, de, para) {\n  return lista;\n}\n",
+      "solution_code": "function moverMusica(lista, de, para) {\n  const copia = [...lista];\n  const valida = (i) => Number.isInteger(i) && i >= 0 && i < lista.length;\n  if (!valida(de) || !valida(para)) return copia;\n  const [musica] = copia.splice(de, 1);\n  copia.splice(para, 0, musica);\n  return copia;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 10,
+      "xp_reward": 25,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`[...lista]` faz uma cópia rasa. Tudo o que você fizer com a cópia não afeta a original."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`copia.splice(de, 1)` tira 1 item na posição `de` e devolve um array com ele. `copia.splice(para, 0, item)` insere sem tirar nada."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Confira as posições antes de mexer: inteiras, maiores ou iguais a 0 e menores que o tamanho."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Para frente",
+          "expression": "moverMusica([\"A\", \"B\", \"C\", \"D\"], 0, 2)",
+          "expected": [
+            "B",
+            "C",
+            "A",
+            "D"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Para trás",
+          "expression": "moverMusica([\"A\", \"B\", \"C\", \"D\"], 3, 1)",
+          "expected": [
+            "A",
+            "D",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Para o fim",
+          "expression": "moverMusica([\"A\", \"B\", \"C\"], 0, 2)",
+          "expected": [
+            "B",
+            "C",
+            "A"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Posição inválida",
+          "expression": "[moverMusica([\"A\", \"B\"], 0, 5), moverMusica([\"A\", \"B\"], -1, 0)]",
+          "expected": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "A",
+              "B"
+            ]
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Original intacta",
+          "expression": "(() => { const l = [\"A\", \"B\", \"C\"]; moverMusica(l, 0, 2); return l; })()",
+          "expected": [
+            "A",
+            "B",
+            "C"
+          ]
+        }
+      ],
+      "concepts": [
+        "splice",
+        "spread",
+        "imutabilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsr-ler-notas-csv",
+      "title": "As notas que vieram da planilha",
+      "summary": "split, trim e Number para transformar texto em objetos.",
+      "content_md": "### Desafio\nA professora colou as notas da planilha como texto, uma linha por aluno: `\"Bia; 8,5\"`. Escreva `lerNotas(texto)`, que devolve `{ alunos, erros }`.\n\n### Regras\n- `alunos` é um array de `{ nome, nota }`, na ordem do texto, com a nota como número (a vírgula vira ponto).\n- Linhas vazias e a linha de cabeçalho `\"nome;nota\"` (em qualquer caixa) são puladas sem contar como erro.\n- Linhas sem `;`, sem nome, ou com nota que não é número entre 0 e 10 contam em `erros` e ficam de fora.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada linha da planilha vira uma caixinha na esteira.\",\n    \"success\": \"Planilha importada!\",\n    \"fail\": \"Uma nota foi lida errado.\"\n  }\n}\n```",
+      "starter_code": "function lerNotas(texto) {\n  return { alunos: [], erros: 0 };\n}\n",
+      "solution_code": "function lerNotas(texto) {\n  const alunos = [];\n  let erros = 0;\n  for (const linha of texto.split(\"\\n\")) {\n    const limpa = linha.trim();\n    if (limpa === \"\" || limpa.replace(/\\s/g, \"\").toLowerCase() === \"nome;nota\") continue;\n    const partes = limpa.split(\";\");\n    const nome = (partes[0] ?? \"\").trim();\n    const nota = Number((partes[1] ?? \"\").trim().replace(\",\", \".\"));\n    if (partes.length !== 2 || nome === \"\" || partes[1].trim() === \"\" || !(nota >= 0 && nota <= 10)) {\n      erros += 1;\n      continue;\n    }\n    alunos.push({ nome, nota });\n  }\n  return { alunos, erros };\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`texto.split(\"\\n\")` dá as linhas. Para cada uma, `trim()` e depois `split(\";\")` separa nome e nota."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`Number(\"8.5\")` dá 8.5, mas `Number(\"\")` dá 0 (cuidado!) e `Number(\"abc\")` dá `NaN`. Confira a nota vazia antes de converter."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`!(nota >= 0 && nota <= 10)` também pega o `NaN`, porque qualquer comparação com `NaN` dá falso."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Planilha simples",
+          "expression": "lerNotas(\"nome;nota\\nBia; 8,5\\nCaio;7\")",
+          "expected": {
+            "alunos": [
+              {
+                "nome": "Bia",
+                "nota": 8.5
+              },
+              {
+                "nome": "Caio",
+                "nota": 7
+              }
+            ],
+            "erros": 0
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Linhas vazias e espaços",
+          "expression": "lerNotas(\"\\n  Duda ; 10 \\n\\n\")",
+          "expected": {
+            "alunos": [
+              {
+                "nome": "Duda",
+                "nota": 10
+              }
+            ],
+            "erros": 0
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Linhas com erro",
+          "expression": "lerNotas(\"Eva;abc\\nRui;11\\nsem nota\\n;5\\nTeo;\\nAna;0\")",
+          "expected": {
+            "alunos": [
+              {
+                "nome": "Ana",
+                "nota": 0
+              }
+            ],
+            "erros": 5
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Cabeçalho em maiúsculas",
+          "expression": "lerNotas(\"NOME ; NOTA\\nLia;9\")",
+          "expected": {
+            "alunos": [
+              {
+                "nome": "Lia",
+                "nota": 9
+              }
+            ],
+            "erros": 0
+          }
+        },
+        {
+          "id": "t5",
+          "label": "Texto vazio",
+          "expression": "lerNotas(\"\")",
+          "expected": {
+            "alunos": [],
+            "erros": 0
+          }
+        }
+      ],
+      "concepts": [
+        "strings",
+        "split",
+        "conversão de tipos",
+        "validação"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsr-jogo-da-velha",
+      "title": "Quem ganhou o jogo da velha?",
+      "summary": "Arrays dentro de arrays e uma lista de linhas vencedoras.",
+      "content_md": "### Desafio\nO tabuleiro do jogo da velha é um array de 3 linhas, cada uma com 3 casas: `\"X\"`, `\"O\"` ou `\"\"`. Escreva `vencedor(tabuleiro)`.\n\n### Regras\n- Três iguais numa linha, coluna ou diagonal: devolva `\"X\"` ou `\"O\"`.\n- Sem vencedor e sem casas vazias: `\"empate\"`. Sem vencedor e com casas vazias: `\"em andamento\"`.\n- Três casas vazias alinhadas não são vitória de ninguém.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"As três casas vencedoras acendem.\",\n    \"success\": \"Resultado certo em todos os jogos!\",\n    \"fail\": \"O juiz apontou o vencedor errado.\"\n  }\n}\n```",
+      "starter_code": "function vencedor(tabuleiro) {\n  return \"em andamento\";\n}\n",
+      "solution_code": "const LINHAS = [\n  [[0, 0], [0, 1], [0, 2]], [[1, 0], [1, 1], [1, 2]], [[2, 0], [2, 1], [2, 2]],\n  [[0, 0], [1, 0], [2, 0]], [[0, 1], [1, 1], [2, 1]], [[0, 2], [1, 2], [2, 2]],\n  [[0, 0], [1, 1], [2, 2]], [[0, 2], [1, 1], [2, 0]],\n];\n\nfunction vencedor(tabuleiro) {\n  for (const linha of LINHAS) {\n    const [a, b, c] = linha.map(([l, col]) => tabuleiro[l][col]);\n    if (a !== \"\" && a === b && b === c) return a;\n  }\n  const temVazia = tabuleiro.some((linha) => linha.includes(\"\"));\n  return temVazia ? \"em andamento\" : \"empate\";\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`tabuleiro[linha][coluna]` lê uma casa. Existem só 8 jeitos de ganhar: 3 linhas, 3 colunas e 2 diagonais."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Guarde as 8 combinações num array de coordenadas e confira cada uma: as três casas iguais **e** diferentes de `\"\"`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Sem vencedor, `tabuleiro.some((linha) => linha.includes(\"\"))` diz se ainda tem casa vazia."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Linha",
+          "expression": "vencedor([[\"X\", \"X\", \"X\"], [\"O\", \"O\", \"\"], [\"\", \"\", \"\"]])",
+          "expected": "X"
+        },
+        {
+          "id": "t2",
+          "label": "Coluna",
+          "expression": "vencedor([[\"X\", \"O\", \"X\"], [\"\", \"O\", \"X\"], [\"\", \"O\", \"\"]])",
+          "expected": "O"
+        },
+        {
+          "id": "t3",
+          "label": "Diagonal invertida",
+          "expression": "vencedor([[\"O\", \"O\", \"X\"], [\"\", \"X\", \"\"], [\"X\", \"\", \"O\"]])",
+          "expected": "X"
+        },
+        {
+          "id": "t4",
+          "label": "Empate",
+          "expression": "vencedor([[\"X\", \"O\", \"X\"], [\"X\", \"O\", \"O\"], [\"O\", \"X\", \"X\"]])",
+          "expected": "empate"
+        },
+        {
+          "id": "t5",
+          "label": "Em andamento",
+          "expression": "vencedor([[\"X\", \"\", \"\"], [\"\", \"O\", \"\"], [\"\", \"\", \"\"]])",
+          "expected": "em andamento"
+        },
+        {
+          "id": "t6",
+          "label": "Tabuleiro vazio",
+          "expression": "vencedor([[\"\", \"\", \"\"], [\"\", \"\", \"\"], [\"\", \"\", \"\"]])",
+          "expected": "em andamento"
+        }
+      ],
+      "concepts": [
+        "arrays aninhados",
+        "desestruturação",
+        "laços"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsr-alunos-das-oficinas",
+      "title": "Quem está em mais de uma oficina",
+      "summary": "flatMap, Set e localeCompare para nomes com acento.",
+      "content_md": "### Desafio\nCada oficina tem a lista dos seus alunos. Escreva `todosOsAlunos(oficinas)` e `emMaisDeUma(oficinas)`.\n\n### Regras\n- `todosOsAlunos`: cada aluno uma vez só, em ordem alfabética do português (`\"Álvaro\"` vem antes de `\"Bia\"`).\n- `emMaisDeUma`: os alunos que aparecem em duas ou mais oficinas, na mesma ordem alfabética.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"bridge\",\n    \"caption\": \"As pontes ligam as oficinas que dividem alunos.\",\n    \"success\": \"Listas das oficinas conferidas!\",\n    \"fail\": \"Um aluno apareceu duas vezes.\"\n  }\n}\n```",
+      "starter_code": "function todosOsAlunos(oficinas) {\n  return [];\n}\n\nfunction emMaisDeUma(oficinas) {\n  return [];\n}\n",
+      "solution_code": "const emOrdem = (nomes) => [...nomes].sort((a, b) => a.localeCompare(b, \"pt-BR\"));\n\nfunction todosOsAlunos(oficinas) {\n  const todos = oficinas.flatMap((oficina) => oficina.alunos);\n  return emOrdem(new Set(todos));\n}\n\nfunction emMaisDeUma(oficinas) {\n  const contagem = new Map();\n  for (const nome of oficinas.flatMap((oficina) => oficina.alunos)) {\n    contagem.set(nome, (contagem.get(nome) ?? 0) + 1);\n  }\n  return emOrdem([...contagem].filter(([, vezes]) => vezes >= 2).map(([nome]) => nome));\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 12,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`flatMap` junta os arrays de alunos de todas as oficinas num array só. `new Set(array)` tira os repetidos."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Para ordenar com acentos, use `a.localeCompare(b, \"pt-BR\")`. Com `<`, o `\"Á\"` iria parar depois do `\"Z\"`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para quem está em mais de uma, conte as aparições num `Map` e fique com quem tem contagem 2 ou mais."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Todos, sem repetir",
+          "expression": "todosOsAlunos([{ nome: \"Robótica\", alunos: [\"Caio\", \"Bia\", \"Álvaro\"] }, { nome: \"Xadrez\", alunos: [\"Bia\", \"Duda\"] }, { nome: \"Teatro\", alunos: [\"Eva\", \"Caio\", \"Bia\"] }])",
+          "expected": [
+            "Álvaro",
+            "Bia",
+            "Caio",
+            "Duda",
+            "Eva"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Em mais de uma",
+          "expression": "emMaisDeUma([{ nome: \"Robótica\", alunos: [\"Caio\", \"Bia\", \"Álvaro\"] }, { nome: \"Xadrez\", alunos: [\"Bia\", \"Duda\"] }, { nome: \"Teatro\", alunos: [\"Eva\", \"Caio\", \"Bia\"] }])",
+          "expected": [
+            "Bia",
+            "Caio"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Ninguém repetido",
+          "expression": "emMaisDeUma([{ nome: \"A\", alunos: [\"Rui\"] }, { nome: \"B\", alunos: [\"Teo\"] }])",
+          "expected": []
+        },
+        {
+          "id": "t4",
+          "label": "Sem oficinas",
+          "expression": "[todosOsAlunos([]), emMaisDeUma([])]",
+          "expected": [
+            [],
+            []
+          ]
+        }
+      ],
+      "concepts": [
+        "flatMap",
+        "Set",
+        "Map",
+        "localeCompare"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsr-calendario-mes",
+      "title": "O calendário do mês",
+      "summary": "Array.from e fatias de 7 para montar as semanas.",
+      "content_md": "### Desafio\nO app da agenda desenha o mês em semanas de domingo a sábado. Escreva `calendario(dias, inicio)`: `dias` é quantos dias o mês tem e `inicio` é o dia da semana do dia 1 (0 = domingo, 6 = sábado).\n\n### Regras\n- Devolva um array de semanas, cada uma com exatamente 7 posições.\n- As posições antes do dia 1 e depois do último dia são `null`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O calendário vira as páginas do mês.\",\n    \"success\": \"Mês desenhado certinho!\",\n    \"fail\": \"O dia 1 caiu no dia da semana errado.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Em que dia da semana o mês começa?\",\n    \"expression\": \"calendario(30, {{inicio}}).map((s) => s.map((d) => (d === null ? \\\"··\\\" : String(d).padStart(2, \\\"0\\\"))).join(\\\" \\\")).join(\\\" / \\\")\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"select\",\n        \"id\": \"inicio\",\n        \"label\": \"Dia 1 cai num(a)\",\n        \"options\": [\n          {\n            \"label\": \"Domingo\",\n            \"value\": 0\n          },\n          {\n            \"label\": \"Quarta\",\n            \"value\": 3\n          },\n          {\n            \"label\": \"Sábado\",\n            \"value\": 6\n          }\n        ],\n        \"default\": 1\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function calendario(dias, inicio) {\n  return [];\n}\n",
+      "solution_code": "function calendario(dias, inicio) {\n  const casas = [\n    ...Array(inicio).fill(null),\n    ...Array.from({ length: dias }, (_, i) => i + 1),\n  ];\n  while (casas.length % 7 !== 0) casas.push(null);\n  const semanas = [];\n  for (let i = 0; i < casas.length; i += 7) {\n    semanas.push(casas.slice(i, i + 7));\n  }\n  return semanas;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 14,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`Array(3).fill(null)` cria `[null, null, null]`. `Array.from({ length: 30 }, (_, i) => i + 1)` cria os números de 1 a 30."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Junte os dois com `...` num array só e complete com `null` até o tamanho ser múltiplo de 7."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois, corte de 7 em 7 com `slice(i, i + 7)` num `for` que soma 7 a cada volta."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Começa na quarta",
+          "expression": "calendario(30, 3)[0]",
+          "expected": [
+            null,
+            null,
+            null,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Última semana",
+          "expression": "calendario(30, 3).at(-1)",
+          "expected": [
+            26,
+            27,
+            28,
+            29,
+            30,
+            null,
+            null
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Fevereiro certinho",
+          "expression": "calendario(28, 0)",
+          "expected": [
+            [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            [
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14
+            ],
+            [
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21
+            ],
+            [
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Seis semanas",
+          "expression": "[calendario(31, 6).length, calendario(31, 6)[5]]",
+          "expected": [
+            6,
+            [
+              30,
+              31,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "Array.from",
+        "spread",
+        "laços"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "jsr-capsula-sorteio-times",
+      "title": "Projeto: times equilibrados",
+      "summary": "Ordene por nível e distribua em zigue-zague.",
+      "content_md": "### Desafio\nNa aula de educação física, o professor quer times equilibrados. Escreva `montarTimes(jogadores, quantidade)` usando a escolha em zigue-zague.\n\n### Regras\n- Ordene os jogadores do maior nível para o menor; empate pelo nome (ordem alfabética do português).\n- Zigue-zague: na primeira rodada, os times 1, 2, 3... escolhem; na segunda, a ordem inverte (..., 3, 2, 1); e assim por diante.\n- Devolva `[{ jogadores: [nomes], forca: soma dos níveis }]`, um por time.\n- Menos de 2 times, ou mais times do que jogadores: `null`. A lista recebida não pode mudar.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"heart\",\n    \"caption\": \"Times equilibrados, jogo animado.\",\n    \"success\": \"Times sorteados com justiça!\",\n    \"fail\": \"Um time ficou forte demais.\"\n  },\n  \"playground\": {\n    \"prompt\": \"Ana 5, Bia 4, Caio 4, Duda 3, Eva 2, Rui 1. Quantos times?\",\n    \"expression\": \"(montarTimes([{ nome: \\\"Ana\\\", nivel: 5 }, { nome: \\\"Bia\\\", nivel: 4 }, { nome: \\\"Caio\\\", nivel: 4 }, { nome: \\\"Duda\\\", nivel: 3 }, { nome: \\\"Eva\\\", nivel: 2 }, { nome: \\\"Rui\\\", nivel: 1 }], {{n}}) || []).map((t) => t.jogadores.join(\\\"+\\\") + \\\" = \\\" + t.forca).join(\\\" | \\\") || \\\"não dá\\\"\",\n    \"output\": \"text\",\n    \"controls\": [\n      {\n        \"type\": \"number\",\n        \"id\": \"n\",\n        \"label\": \"Times\",\n        \"min\": 1,\n        \"max\": 7,\n        \"step\": 1,\n        \"default\": 2\n      }\n    ]\n  }\n}\n```",
+      "starter_code": "function montarTimes(jogadores, quantidade) {\n  return null;\n}\n",
+      "solution_code": "function montarTimes(jogadores, quantidade) {\n  if (quantidade < 2 || quantidade > jogadores.length) return null;\n  const ordem = [...jogadores].sort((a, b) => b.nivel - a.nivel || a.nome.localeCompare(b.nome, \"pt-BR\"));\n  const times = Array.from({ length: quantidade }, () => ({ jogadores: [], forca: 0 }));\n  ordem.forEach((jogador, i) => {\n    const rodada = Math.floor(i / quantidade);\n    const posicao = i % quantidade;\n    const time = times[rodada % 2 === 0 ? posicao : quantidade - 1 - posicao];\n    time.jogadores.push(jogador.nome);\n    time.forca += jogador.nivel;\n  });\n  return times;\n}\n",
+      "language": "javascript",
+      "difficulty": "beginner",
+      "estimated_minutes": 22,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Ordene uma cópia com `[...jogadores].sort(...)`. No comparador, `b.nivel - a.nivel || a.nome.localeCompare(b.nome, \"pt-BR\")` desempata pelo nome quando a diferença é 0."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Crie os times vazios com `Array.from({ length: quantidade }, () => ({ jogadores: [], forca: 0 }))`: cada time precisa ser um objeto diferente."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para o jogador `i`: a rodada é `Math.floor(i / quantidade)` e a posição na rodada é `i % quantidade`. Em rodada ímpar, o time é `quantidade - 1 - posicao`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Dois times",
+          "expression": "montarTimes([{ nome: \"Ana\", nivel: 5 }, { nome: \"Bia\", nivel: 4 }, { nome: \"Caio\", nivel: 4 }, { nome: \"Duda\", nivel: 3 }, { nome: \"Eva\", nivel: 2 }, { nome: \"Rui\", nivel: 1 }], 2)",
+          "expected": [
+            {
+              "jogadores": [
+                "Ana",
+                "Duda",
+                "Eva"
+              ],
+              "forca": 10
+            },
+            {
+              "jogadores": [
+                "Bia",
+                "Caio",
+                "Rui"
+              ],
+              "forca": 9
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Três times",
+          "expression": "montarTimes([{ nome: \"Ana\", nivel: 5 }, { nome: \"Bia\", nivel: 4 }, { nome: \"Caio\", nivel: 4 }, { nome: \"Duda\", nivel: 3 }, { nome: \"Eva\", nivel: 2 }, { nome: \"Rui\", nivel: 1 }], 3)",
+          "expected": [
+            {
+              "jogadores": [
+                "Ana",
+                "Rui"
+              ],
+              "forca": 6
+            },
+            {
+              "jogadores": [
+                "Bia",
+                "Eva"
+              ],
+              "forca": 6
+            },
+            {
+              "jogadores": [
+                "Caio",
+                "Duda"
+              ],
+              "forca": 7
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Empate com acento",
+          "expression": "montarTimes([{ nome: \"Bia\", nivel: 3 }, { nome: \"Álvaro\", nivel: 3 }], 2).map((t) => t.jogadores[0])",
+          "expected": [
+            "Álvaro",
+            "Bia"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Quantidade inválida",
+          "expression": "[montarTimes([{ nome: \"Ana\", nivel: 5 }, { nome: \"Bia\", nivel: 4 }, { nome: \"Caio\", nivel: 4 }, { nome: \"Duda\", nivel: 3 }, { nome: \"Eva\", nivel: 2 }, { nome: \"Rui\", nivel: 1 }], 1), montarTimes([{ nome: \"Ana\", nivel: 5 }, { nome: \"Bia\", nivel: 4 }, { nome: \"Caio\", nivel: 4 }, { nome: \"Duda\", nivel: 3 }, { nome: \"Eva\", nivel: 2 }, { nome: \"Rui\", nivel: 1 }], 7)]",
+          "expected": [
+            null,
+            null
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Lista intacta",
+          "expression": "(() => { const j = [{ nome: \"Rui\", nivel: 1 }, { nome: \"Ana\", nivel: 5 }, { nome: \"Eva\", nivel: 2 }]; montarTimes(j, 2); return j.map((x) => x.nome); })()",
+          "expected": [
+            "Rui",
+            "Ana",
+            "Eva"
+          ]
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "sort",
+        "Array.from",
+        "objetos"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}

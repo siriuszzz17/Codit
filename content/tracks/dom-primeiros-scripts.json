@@ -1,0 +1,915 @@
+{
+  "slug": "dom-primeiros-scripts",
+  "title": "JavaScript na página: primeiros scripts",
+  "description": "O JavaScript que mexe na página: achar elementos, reagir a cliques e digitação, trocar textos e classes, criar e remover itens, filtrar com data-atributos, calcular na hora e montar uma tabela a partir dos dados. Fecha com um quiz que se corrige sozinho.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "html",
+  "estimated_minutes": 119,
+  "order_index": 45,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "dom-primeiro-clique",
+      "title": "O botão de boas-vindas",
+      "summary": "getElementById, addEventListener e textContent.",
+      "content_md": "### Desafio\nNa página da feira de ciências, o botão \"Mostrar\" deve trocar o texto do parágrafo para \"Bem-vindo à feira!\". Complete o script.\n\n### Regras\n- O script acha os elementos pelo `id`.\n- O texto entra com `textContent`, que trata tudo como texto puro.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"lamp\",\n    \"caption\": \"A lâmpada acende no clique.\",\n    \"success\": \"O botão responde!\",\n    \"fail\": \"O clique não fez nada.\"\n  },\n  \"blocks\": {\n    \"template\": \"<p id=\\\"mensagem\\\">Clique no botão.</p>\\n<button id=\\\"botao\\\" type=\\\"button\\\">Mostrar</button>\\n<script>\\n  const botao = document.{{0}}(\\\"botao\\\");\\n  const mensagem = document.getElementById(\\\"mensagem\\\");\\n  botao.{{1}}(\\\"{{2}}\\\", function () {\\n    mensagem.{{3}} = \\\"Bem-vindo à feira!\\\";\\n  });\\n</script>\\n\",\n    \"chips\": [\n      \"getElementById\",\n      \"addEventListener\",\n      \"click\",\n      \"textContent\",\n      \"querySelectorAll\",\n      \"onclick\",\n      \"hover\",\n      \"value\",\n      \"submit\"\n    ]\n  }\n}\n```",
+      "starter_code": "<p id=\"mensagem\">Clique no botão.</p>\n<button id=\"botao\" type=\"button\">Mostrar</button>\n<script>\n  const botao = document.___(\"botao\");\n  const mensagem = document.getElementById(\"mensagem\");\n  botao.___(\"___\", function () {\n    mensagem.___ = \"Bem-vindo à feira!\";\n  });\n</script>\n",
+      "solution_code": "<p id=\"mensagem\">Clique no botão.</p>\n<button id=\"botao\" type=\"button\">Mostrar</button>\n<script>\n  const botao = document.getElementById(\"botao\");\n  const mensagem = document.getElementById(\"mensagem\");\n  botao.addEventListener(\"click\", function () {\n    mensagem.textContent = \"Bem-vindo à feira!\";\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 6,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`document.getElementById(\"botao\")` devolve o elemento com aquele `id`."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`elemento.addEventListener(\"click\", função)` guarda a função para rodar a cada clique."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`getElementById`, `addEventListener`, `click` e `textContent`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Antes do clique",
+          "expression": "document.getElementById(\"mensagem\").textContent",
+          "expected": "Clique no botão."
+        },
+        {
+          "id": "t2",
+          "label": "Depois do clique",
+          "expression": "(function () { document.getElementById(\"botao\").click(); return document.getElementById(\"mensagem\").textContent; })()",
+          "expected": "Bem-vindo à feira!"
+        },
+        {
+          "id": "t3",
+          "label": "Clicar de novo não estraga",
+          "expression": "(function () { document.getElementById(\"botao\").click(); document.getElementById(\"botao\").click(); return document.getElementById(\"mensagem\").textContent; })()",
+          "expected": "Bem-vindo à feira!"
+        }
+      ],
+      "concepts": [
+        "DOM",
+        "eventos",
+        "textContent"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dom-tema-escuro",
+      "title": "O botão de modo escuro",
+      "summary": "classList.toggle, setAttribute e aria-pressed.",
+      "content_md": "### Desafio\nO botão de tema liga e desliga a classe `escuro` no `body`. Ele também precisa avisar o leitor de tela se está ligado (`aria-pressed`) e trocar o próprio texto.\n\n### Regras\n- `classList.toggle` liga a classe se ela está desligada e desliga se está ligada, e devolve `true` ou `false` com o estado novo.\n- `aria-pressed` é texto: `\"true\"` ou `\"false\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"blocks\",\n  \"scene\": {\n    \"kind\": \"weather\",\n    \"caption\": \"O dia vira noite e a noite vira dia.\",\n    \"success\": \"Tema que liga e desliga!\",\n    \"fail\": \"O tema não voltou ao normal.\"\n  },\n  \"blocks\": {\n    \"template\": \"<button id=\\\"tema\\\" type=\\\"button\\\" aria-pressed=\\\"false\\\">Modo escuro</button>\\n<script>\\n  const tema = document.getElementById(\\\"tema\\\");\\n  tema.addEventListener(\\\"click\\\", function () {\\n    const ligado = document.body.classList.{{0}}(\\\"escuro\\\");\\n    tema.{{1}}(\\\"aria-pressed\\\", {{2}}(ligado));\\n    tema.textContent = ligado ? \\\"Modo claro\\\" : \\\"Modo escuro\\\";\\n  });\\n</script>\\n\",\n    \"chips\": [\n      \"toggle\",\n      \"setAttribute\",\n      \"String\",\n      \"add\",\n      \"remove\",\n      \"getAttribute\",\n      \"Number\",\n      \"contains\"\n    ]\n  }\n}\n```",
+      "starter_code": "<button id=\"tema\" type=\"button\" aria-pressed=\"false\">Modo escuro</button>\n<script>\n  const tema = document.getElementById(\"tema\");\n  tema.addEventListener(\"click\", function () {\n    const ligado = document.body.classList.___(\"escuro\");\n    tema.___(\"aria-pressed\", ___(ligado));\n    tema.textContent = ligado ? \"Modo claro\" : \"Modo escuro\";\n  });\n</script>\n",
+      "solution_code": "<button id=\"tema\" type=\"button\" aria-pressed=\"false\">Modo escuro</button>\n<script>\n  const tema = document.getElementById(\"tema\");\n  tema.addEventListener(\"click\", function () {\n    const ligado = document.body.classList.toggle(\"escuro\");\n    tema.setAttribute(\"aria-pressed\", String(ligado));\n    tema.textContent = ligado ? \"Modo claro\" : \"Modo escuro\";\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 7,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`add` só liga e `remove` só desliga. Para alternar a cada clique, use o método que faz as duas coisas."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Atributos são escritos com `setAttribute(nome, valor)`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`String(true)` vira `\"true\"`. Resposta: `toggle`, `setAttribute`, `String`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Começa desligado",
+          "expression": "[document.body.classList.contains(\"escuro\"), document.getElementById(\"tema\").getAttribute(\"aria-pressed\")]",
+          "expected": [
+            false,
+            "false"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Primeiro clique liga",
+          "expression": "(function () { var t = document.getElementById(\"tema\"); t.click(); var r = [document.body.classList.contains(\"escuro\"), t.getAttribute(\"aria-pressed\"), t.textContent]; t.click(); return r; })()",
+          "expected": [
+            true,
+            "true",
+            "Modo claro"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Segundo clique desliga",
+          "expression": "(function () { var t = document.getElementById(\"tema\"); t.click(); t.click(); return [document.body.classList.contains(\"escuro\"), t.getAttribute(\"aria-pressed\"), t.textContent]; })()",
+          "expected": [
+            false,
+            "false",
+            "Modo escuro"
+          ]
+        }
+      ],
+      "concepts": [
+        "classList",
+        "atributos",
+        "acessibilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dom-placar",
+      "title": "O placar do interclasse",
+      "summary": "Uma variável de estado e uma função que mostra o estado.",
+      "content_md": "### Desafio\nO placar tem um botão para somar e outro para tirar um gol (para corrigir erros). Ordene as linhas do script. O placar nunca fica negativo.\n\n### Regras\n- O número de gols fica numa variável; a tela só mostra o que a variável diz.\n- A função `mostrar` recebe o valor novo, guarda e escreve na tela.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"order\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"O placar gira a cada gol.\",\n    \"success\": \"Placar funcionando!\",\n    \"fail\": \"O placar marcou gol negativo.\"\n  },\n  \"order\": {\n    \"lines\": [\n      \"<p>Gols: <output id=\\\"placar\\\">0</output></p>\",\n      \"<button id=\\\"mais\\\" type=\\\"button\\\">+1</button>\",\n      \"<button id=\\\"menos\\\" type=\\\"button\\\">-1</button>\",\n      \"<script>\",\n      \"  let gols = 0;\",\n      \"  const placar = document.getElementById(\\\"placar\\\");\",\n      \"  function mostrar(novo) {\",\n      \"    gols = novo;\",\n      \"    placar.textContent = String(gols);\",\n      \"  }\",\n      \"  document.getElementById(\\\"mais\\\").addEventListener(\\\"click\\\", () => mostrar(gols + 1));\",\n      \"  document.getElementById(\\\"menos\\\").addEventListener(\\\"click\\\", () => mostrar(Math.max(0, gols - 1)));\",\n      \"</script>\"\n    ]\n  }\n}\n```",
+      "starter_code": "<button id=\"mais\" type=\"button\">+1</button>\n  }\n</script>\n  const placar = document.getElementById(\"placar\");\n  document.getElementById(\"menos\").addEventListener(\"click\", () => mostrar(Math.max(0, gols - 1)));\n  function mostrar(novo) {\n<button id=\"menos\" type=\"button\">-1</button>\n  let gols = 0;\n    placar.textContent = String(gols);\n    gols = novo;\n  document.getElementById(\"mais\").addEventListener(\"click\", () => mostrar(gols + 1));\n<p>Gols: <output id=\"placar\">0</output></p>\n<script>\n",
+      "solution_code": "<p>Gols: <output id=\"placar\">0</output></p>\n<button id=\"mais\" type=\"button\">+1</button>\n<button id=\"menos\" type=\"button\">-1</button>\n<script>\n  let gols = 0;\n  const placar = document.getElementById(\"placar\");\n  function mostrar(novo) {\n    gols = novo;\n    placar.textContent = String(gols);\n  }\n  document.getElementById(\"mais\").addEventListener(\"click\", () => mostrar(gols + 1));\n  document.getElementById(\"menos\").addEventListener(\"click\", () => mostrar(Math.max(0, gols - 1)));\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 7,
+      "xp_reward": 30,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O HTML vem primeiro, depois o `<script>`. Dentro dele, comece pela variável `gols` e pela referência ao placar."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "A função `mostrar` abre com `{`, guarda o valor, escreve na tela e fecha com `}`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Os dois ouvintes de clique vêm por último. `Math.max(0, ...)` impede o número negativo."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Começa em zero",
+          "expression": "document.getElementById(\"placar\").textContent",
+          "expected": "0"
+        },
+        {
+          "id": "t2",
+          "label": "Três gols",
+          "expression": "(function () { for (var i = 0; i < 30; i++) document.getElementById(\"menos\").click();for (var j = 0; j < 3; j++) document.getElementById(\"mais\").click(); return document.getElementById(\"placar\").textContent; })()",
+          "expected": "3"
+        },
+        {
+          "id": "t3",
+          "label": "Não fica negativo",
+          "expression": "(function () { for (var i = 0; i < 30; i++) document.getElementById(\"menos\").click();for (var j = 0; j < 2; j++) document.getElementById(\"menos\").click(); var a = document.getElementById(\"placar\").textContent; for (var j = 0; j < 1; j++) document.getElementById(\"mais\").click(); return [a, document.getElementById(\"placar\").textContent]; })()",
+          "expected": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Tirar gol desconta",
+          "expression": "(function () { for (var i = 0; i < 30; i++) document.getElementById(\"menos\").click();for (var j = 0; j < 5; j++) document.getElementById(\"mais\").click();for (var j = 0; j < 2; j++) document.getElementById(\"menos\").click(); return document.getElementById(\"placar\").textContent; })()",
+          "expected": "3"
+        }
+      ],
+      "concepts": [
+        "estado",
+        "eventos",
+        "funções"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dom-contador-recado",
+      "title": "O contador do mural de recados",
+      "summary": "O evento input e classList.toggle com condição.",
+      "content_md": "### Desafio\nO mural aceita recados de até 140 caracteres. Mostre a contagem enquanto a pessoa digita e deixe o contador vermelho quando faltarem 20 ou menos.\n\n### Regras\n- A cada digitação, `#contador` mostra `usados/140` (por exemplo, `12/140`).\n- Com 20 caracteres ou menos sobrando, `#contador` ganha a classe `perto`; com mais, perde.\n\n### input ou change?\nO evento `input` dispara a cada tecla (e ao colar ou apagar). O `change` só dispara quando a pessoa sai do campo, tarde demais para um contador.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O termômetro esquenta conforme o recado cresce.\",\n    \"success\": \"Contador ao vivo!\",\n    \"fail\": \"O contador ficou parado.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .perto {\n    color: rgb(185, 28, 28);\n  }\n</style>\n<label for=\"recado\">Recado para o mural</label>\n<textarea id=\"recado\" maxlength=\"140\"></textarea>\n<p id=\"contador\" aria-live=\"polite\">0/140</p>\n<script>\n  // escreva o seu código aqui\n</script>\n",
+      "solution_code": "<style>\n  .perto {\n    color: rgb(185, 28, 28);\n  }\n</style>\n<label for=\"recado\">Recado para o mural</label>\n<textarea id=\"recado\" maxlength=\"140\"></textarea>\n<p id=\"contador\" aria-live=\"polite\">0/140</p>\n<script>\n  const recado = document.getElementById(\"recado\");\n  const contador = document.getElementById(\"contador\");\n  recado.addEventListener(\"input\", function () {\n    const usados = recado.value.length;\n    const restam = 140 - usados;\n    contador.textContent = usados + \"/140\";\n    contador.classList.toggle(\"perto\", restam <= 20);\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 10,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Ouça o evento `input` no `textarea`: ele dispara a cada mudança no texto."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`recado.value.length` é quantos caracteres já foram usados."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`classList.toggle(\"perto\", condição)` liga a classe quando a condição é verdadeira e desliga quando é falsa."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Conta enquanto digita",
+          "expression": "(function () { (function (c) { c.value = \"Oi, turma!\"; c.dispatchEvent(new Event(\"input\")); })(document.getElementById(\"recado\")); return document.getElementById(\"contador\").textContent; })()",
+          "expected": "10/140"
+        },
+        {
+          "id": "t2",
+          "label": "Longe do limite",
+          "expression": "(function () { (function (c) { c.value = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"; c.dispatchEvent(new Event(\"input\")); })(document.getElementById(\"recado\")); var c = document.getElementById(\"contador\"); return [c.textContent, c.classList.contains(\"perto\")]; })()",
+          "expected": [
+            "119/140",
+            false
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Faltando 20",
+          "expression": "(function () { (function (c) { c.value = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"; c.dispatchEvent(new Event(\"input\")); })(document.getElementById(\"recado\")); var c = document.getElementById(\"contador\"); return [c.textContent, c.classList.contains(\"perto\")]; })()",
+          "expected": [
+            "120/140",
+            true
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Apagou, volta ao normal",
+          "expression": "(function () { (function (c) { c.value = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"; c.dispatchEvent(new Event(\"input\")); })(document.getElementById(\"recado\")); (function (c) { c.value = \"\"; c.dispatchEvent(new Event(\"input\")); })(document.getElementById(\"recado\")); var c = document.getElementById(\"contador\"); return [c.textContent, c.classList.contains(\"perto\")]; })()",
+          "expected": [
+            "0/140",
+            false
+          ]
+        }
+      ],
+      "concepts": [
+        "evento input",
+        "classList",
+        "strings"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dom-lista-compras",
+      "title": "A lista de compras da excursão",
+      "summary": "createElement, append, remove e o perigo do innerHTML.",
+      "content_md": "### Desafio\nA turma monta a lista de compras da excursão. Cada item adicionado vira uma linha com o nome e um botão \"Remover\".\n\n### Regras\n- Clicar em `#adicionar` cria um `li` com um `span` (o nome, sem espaços nas pontas) e um `button` \"Remover\", e limpa o campo.\n- Texto vazio (ou só espaços) não entra.\n- \"Remover\" apaga só aquela linha.\n- `#total` mostra `0 itens`, `1 item`, `2 itens`...\n- O nome entra como texto: quem digitar `<b>oi</b>` deve ver isso escrito, e não um negrito.\n\n### Por que não innerHTML?\n`innerHTML` interpreta o texto como HTML. Se o texto veio de alguém, essa pessoa pode injetar tags e até scripts na página. `textContent` sempre trata como texto.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada item desce a esteira para a mochila.\",\n    \"success\": \"Lista da excursão pronta!\",\n    \"fail\": \"Um item sumiu ou entrou errado.\"\n  }\n}\n```",
+      "starter_code": "<label for=\"item\">Item</label>\n<input id=\"item\" type=\"text\" />\n<button id=\"adicionar\" type=\"button\">Adicionar</button>\n<ul id=\"lista\"></ul>\n<p id=\"total\">0 itens</p>\n<script>\n  // escreva o seu código aqui\n</script>\n",
+      "solution_code": "<label for=\"item\">Item</label>\n<input id=\"item\" type=\"text\" />\n<button id=\"adicionar\" type=\"button\">Adicionar</button>\n<ul id=\"lista\"></ul>\n<p id=\"total\">0 itens</p>\n<script>\n  const campo = document.getElementById(\"item\");\n  const lista = document.getElementById(\"lista\");\n  const total = document.getElementById(\"total\");\n\n  function atualizarTotal() {\n    const n = lista.children.length;\n    total.textContent = n === 1 ? \"1 item\" : n + \" itens\";\n  }\n\n  document.getElementById(\"adicionar\").addEventListener(\"click\", function () {\n    const texto = campo.value.trim();\n    if (!texto) return;\n    const li = document.createElement(\"li\");\n    const nome = document.createElement(\"span\");\n    nome.textContent = texto;\n    const remover = document.createElement(\"button\");\n    remover.type = \"button\";\n    remover.textContent = \"Remover\";\n    remover.addEventListener(\"click\", function () {\n      li.remove();\n      atualizarTotal();\n    });\n    li.append(nome, remover);\n    lista.append(li);\n    campo.value = \"\";\n    atualizarTotal();\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`document.createElement(\"li\")` cria um elemento solto; ele só aparece depois de um `append` em algo que já está na página."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Crie o ouvinte do botão \"Remover\" junto com ele, dentro da função que cria a linha: assim ele sabe qual `li` apagar (`li.remove()`)."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Depois de adicionar ou remover, recalcule o total a partir de `lista.children.length`. Para o texto, `textContent`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Adiciona e limpa o campo",
+          "expression": "(function () { Array.from(document.querySelectorAll(\"#lista li button\")).forEach(function (b) { b.click(); }); var add = function (v) { document.getElementById(\"item\").value = v; document.getElementById(\"adicionar\").click(); }; var itens = function () { return Array.from(document.querySelectorAll(\"#lista li span\")).map(function (s) { return s.textContent; }); }; add(\"Arroz\"); add(\"  Feijão  \"); return [itens(), document.getElementById(\"item\").value, document.getElementById(\"total\").textContent]; })()",
+          "expected": [
+            [
+              "Arroz",
+              "Feijão"
+            ],
+            "",
+            "2 itens"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Cada linha tem o botão Remover",
+          "expression": "(function () { Array.from(document.querySelectorAll(\"#lista li button\")).forEach(function (b) { b.click(); }); var add = function (v) { document.getElementById(\"item\").value = v; document.getElementById(\"adicionar\").click(); }; var itens = function () { return Array.from(document.querySelectorAll(\"#lista li span\")).map(function (s) { return s.textContent; }); }; add(\"Pão\"); var li = document.querySelector(\"#lista li\"); return [li.children.length, li.querySelector(\"button\").textContent]; })()",
+          "expected": [
+            2,
+            "Remover"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Texto vazio não entra",
+          "expression": "(function () { Array.from(document.querySelectorAll(\"#lista li button\")).forEach(function (b) { b.click(); }); var add = function (v) { document.getElementById(\"item\").value = v; document.getElementById(\"adicionar\").click(); }; var itens = function () { return Array.from(document.querySelectorAll(\"#lista li span\")).map(function (s) { return s.textContent; }); }; add(\"   \"); add(\"\"); return [itens().length, document.getElementById(\"total\").textContent]; })()",
+          "expected": [
+            0,
+            "0 itens"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Remove só a linha certa",
+          "expression": "(function () { Array.from(document.querySelectorAll(\"#lista li button\")).forEach(function (b) { b.click(); }); var add = function (v) { document.getElementById(\"item\").value = v; document.getElementById(\"adicionar\").click(); }; var itens = function () { return Array.from(document.querySelectorAll(\"#lista li span\")).map(function (s) { return s.textContent; }); }; add(\"Água\"); add(\"Suco\"); add(\"Bolo\"); document.querySelectorAll(\"#lista li button\")[1].click(); return [itens(), document.getElementById(\"total\").textContent]; })()",
+          "expected": [
+            [
+              "Água",
+              "Bolo"
+            ],
+            "2 itens"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Singular",
+          "expression": "(function () { Array.from(document.querySelectorAll(\"#lista li button\")).forEach(function (b) { b.click(); }); var add = function (v) { document.getElementById(\"item\").value = v; document.getElementById(\"adicionar\").click(); }; var itens = function () { return Array.from(document.querySelectorAll(\"#lista li span\")).map(function (s) { return s.textContent; }); }; add(\"Banana\"); return document.getElementById(\"total\").textContent; })()",
+          "expected": "1 item"
+        },
+        {
+          "id": "t6",
+          "label": "Tags aparecem como texto",
+          "expression": "(function () { Array.from(document.querySelectorAll(\"#lista li button\")).forEach(function (b) { b.click(); }); var add = function (v) { document.getElementById(\"item\").value = v; document.getElementById(\"adicionar\").click(); }; var itens = function () { return Array.from(document.querySelectorAll(\"#lista li span\")).map(function (s) { return s.textContent; }); }; add(\"<b>oi</b>\"); return [itens()[0], document.querySelectorAll(\"#lista b\").length]; })()",
+          "expected": [
+            "<b>oi</b>",
+            0
+          ]
+        }
+      ],
+      "concepts": [
+        "createElement",
+        "eventos",
+        "segurança"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dom-filtro-feira",
+      "title": "O filtro da barraca da feira",
+      "summary": "data-atributos, dataset, hidden e aria-pressed.",
+      "content_md": "### Desafio\nA barraca da feira mostra frutas, legumes e verduras. Os botões de cima filtram a lista. Use os atributos `data-filtro` (nos botões) e `data-tipo` (nos itens) que já estão no HTML.\n\n### Regras\n- Ao clicar num botão, só ficam visíveis os itens daquele tipo (os outros ganham `hidden`). \"Todos\" mostra tudo.\n- O botão clicado fica com `aria-pressed=\"true\"`; os outros, `\"false\"`.\n- `#contagem` mostra `1 produto` ou `N produtos` visíveis.\n\n### dataset\nUm atributo `data-tipo=\"fruta\"` aparece no JavaScript como `elemento.dataset.tipo`. Assim o HTML guarda a informação e o script não precisa repetir a lista de produtos.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"plant\",\n    \"caption\": \"A barraca mostra só o que foi pedido.\",\n    \"success\": \"Filtro funcionando!\",\n    \"fail\": \"Apareceu legume no meio das frutas.\"\n  }\n}\n```",
+      "starter_code": "<div id=\"filtros\">\n  <button type=\"button\" data-filtro=\"todos\" aria-pressed=\"true\">Todos</button>\n  <button type=\"button\" data-filtro=\"fruta\" aria-pressed=\"false\">Frutas</button>\n  <button type=\"button\" data-filtro=\"legume\" aria-pressed=\"false\">Legumes</button>\n  <button type=\"button\" data-filtro=\"verdura\" aria-pressed=\"false\">Verduras</button>\n</div>\n<ul id=\"feira\">\n  <li data-tipo=\"fruta\">Banana</li>\n  <li data-tipo=\"legume\">Cenoura</li>\n  <li data-tipo=\"fruta\">Manga</li>\n  <li data-tipo=\"legume\">Abóbora</li>\n  <li data-tipo=\"verdura\">Alface</li>\n</ul>\n<p id=\"contagem\">5 produtos</p>\n<script>\n  // escreva o seu código aqui\n</script>\n",
+      "solution_code": "<div id=\"filtros\">\n  <button type=\"button\" data-filtro=\"todos\" aria-pressed=\"true\">Todos</button>\n  <button type=\"button\" data-filtro=\"fruta\" aria-pressed=\"false\">Frutas</button>\n  <button type=\"button\" data-filtro=\"legume\" aria-pressed=\"false\">Legumes</button>\n  <button type=\"button\" data-filtro=\"verdura\" aria-pressed=\"false\">Verduras</button>\n</div>\n<ul id=\"feira\">\n  <li data-tipo=\"fruta\">Banana</li>\n  <li data-tipo=\"legume\">Cenoura</li>\n  <li data-tipo=\"fruta\">Manga</li>\n  <li data-tipo=\"legume\">Abóbora</li>\n  <li data-tipo=\"verdura\">Alface</li>\n</ul>\n<p id=\"contagem\">5 produtos</p>\n<script>\n  const botoes = document.querySelectorAll(\"#filtros button\");\n  const contagem = document.getElementById(\"contagem\");\n\n  function filtrar(tipo) {\n    let visiveis = 0;\n    document.querySelectorAll(\"#feira li\").forEach(function (item) {\n      const mostra = tipo === \"todos\" || item.dataset.tipo === tipo;\n      item.hidden = !mostra;\n      if (mostra) visiveis += 1;\n    });\n    botoes.forEach(function (botao) {\n      botao.setAttribute(\"aria-pressed\", String(botao.dataset.filtro === tipo));\n    });\n    contagem.textContent = visiveis === 1 ? \"1 produto\" : visiveis + \" produtos\";\n  }\n\n  botoes.forEach(function (botao) {\n    botao.addEventListener(\"click\", function () {\n      filtrar(botao.dataset.filtro);\n    });\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 35,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Use `querySelectorAll` para pegar todos os botões e `forEach` para dar um ouvinte a cada um."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Busque os itens dentro da função de filtrar (e não uma vez só no começo): assim, um produto que chegar depois também é filtrado. Compare `item.dataset.tipo` com o `dataset.filtro` do botão. `item.hidden = true` esconde o item."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Conte os visíveis enquanto percorre a lista, e atualize o `aria-pressed` de **todos** os botões, não só do clicado."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Frutas",
+          "expression": "(function () { document.querySelector(\"[data-filtro=fruta]\").click(); return [Array.from(document.querySelectorAll(\"#feira li\")).filter(function (l) { return !l.hidden; }).map(function (l) { return l.textContent; }), Array.from(document.querySelectorAll(\"#filtros button\")).map(function (b) { return b.getAttribute(\"aria-pressed\"); }), document.getElementById(\"contagem\").textContent]; })()",
+          "expected": [
+            [
+              "Banana",
+              "Manga"
+            ],
+            [
+              "false",
+              "true",
+              "false",
+              "false"
+            ],
+            "2 produtos"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Legumes",
+          "expression": "(function () { document.querySelector(\"[data-filtro=legume]\").click(); return [Array.from(document.querySelectorAll(\"#feira li\")).filter(function (l) { return !l.hidden; }).map(function (l) { return l.textContent; }), Array.from(document.querySelectorAll(\"#filtros button\")).map(function (b) { return b.getAttribute(\"aria-pressed\"); }), document.getElementById(\"contagem\").textContent]; })()",
+          "expected": [
+            [
+              "Cenoura",
+              "Abóbora"
+            ],
+            [
+              "false",
+              "false",
+              "true",
+              "false"
+            ],
+            "2 produtos"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Singular",
+          "expression": "(function () { document.querySelector(\"[data-filtro=verdura]\").click(); return [Array.from(document.querySelectorAll(\"#feira li\")).filter(function (l) { return !l.hidden; }).map(function (l) { return l.textContent; }), Array.from(document.querySelectorAll(\"#filtros button\")).map(function (b) { return b.getAttribute(\"aria-pressed\"); }), document.getElementById(\"contagem\").textContent]; })()",
+          "expected": [
+            [
+              "Alface"
+            ],
+            [
+              "false",
+              "false",
+              "false",
+              "true"
+            ],
+            "1 produto"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Todos volta tudo",
+          "expression": "(function () { document.querySelector(\"[data-filtro=todos]\").click(); return [Array.from(document.querySelectorAll(\"#feira li\")).filter(function (l) { return !l.hidden; }).map(function (l) { return l.textContent; }), Array.from(document.querySelectorAll(\"#filtros button\")).map(function (b) { return b.getAttribute(\"aria-pressed\"); }), document.getElementById(\"contagem\").textContent]; })()",
+          "expected": [
+            [
+              "Banana",
+              "Cenoura",
+              "Manga",
+              "Abóbora",
+              "Alface"
+            ],
+            [
+              "true",
+              "false",
+              "false",
+              "false"
+            ],
+            "5 produtos"
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Item novo também filtra",
+          "expression": "(function () { var li = document.createElement(\"li\"); li.dataset.tipo = \"fruta\"; li.textContent = \"Caju\"; document.getElementById(\"feira\").append(li); var r = (function () { document.querySelector(\"[data-filtro=legume]\").click(); return [Array.from(document.querySelectorAll(\"#feira li\")).filter(function (l) { return !l.hidden; }).map(function (l) { return l.textContent; }), Array.from(document.querySelectorAll(\"#filtros button\")).map(function (b) { return b.getAttribute(\"aria-pressed\"); }), document.getElementById(\"contagem\").textContent]; })(); li.remove(); document.querySelector(\"[data-filtro=todos]\").click(); return [r[0], r[2], li.hidden]; })()",
+          "expected": [
+            [
+              "Cenoura",
+              "Abóbora"
+            ],
+            "2 produtos",
+            true
+          ]
+        }
+      ],
+      "concepts": [
+        "dataset",
+        "hidden",
+        "aria-pressed"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dom-gorjeta",
+      "title": "A calculadora da conta da pizzaria",
+      "summary": "Ler números de campos, os eventos input e change, e formatar em reais.",
+      "content_md": "### Desafio\nA turma saiu para comer pizza. Faça a calculadora mostrar a gorjeta e quanto cada um paga, atualizando na hora em que qualquer campo muda.\n\n### Regras\n- Gorjeta = conta vezes a porcentagem escolhida. Cada um paga (conta + gorjeta) dividido pelas pessoas.\n- Texto: `Gorjeta: R$ 12,00. Cada um paga R$ 33,00.` (2 casas, com vírgula).\n- Conta menor ou igual a zero, ou pessoas que não seja um inteiro de 1 para cima: `Preencha a conta e o número de pessoas.`\n- Atualize no `input` da conta e das pessoas, e no `change` da porcentagem.\n\n### O valor de um campo é texto\nMesmo num `type=\"number\"`, `campo.value` é uma string: `\"120\"`. Use `Number(campo.value)` antes de fazer contas, senão `\"120\" + 12` vira `\"12012\"`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A máquina da pizzaria imprime a divisão da conta.\",\n    \"success\": \"Conta dividida certinho!\",\n    \"fail\": \"A divisão da conta saiu errada.\"\n  }\n}\n```",
+      "starter_code": "<label for=\"conta\">Valor da conta</label>\n<input id=\"conta\" type=\"number\" min=\"0\" step=\"0.01\" />\n<label for=\"porcentagem\">Gorjeta</label>\n<select id=\"porcentagem\">\n  <option value=\"10\">10%</option>\n  <option value=\"15\">15%</option>\n  <option value=\"20\">20%</option>\n</select>\n<label for=\"pessoas\">Pessoas</label>\n<input id=\"pessoas\" type=\"number\" min=\"1\" value=\"1\" />\n<p id=\"resultado\" aria-live=\"polite\">Preencha a conta e o número de pessoas.</p>\n<script>\n  // escreva o seu código aqui\n</script>\n",
+      "solution_code": "<label for=\"conta\">Valor da conta</label>\n<input id=\"conta\" type=\"number\" min=\"0\" step=\"0.01\" />\n<label for=\"porcentagem\">Gorjeta</label>\n<select id=\"porcentagem\">\n  <option value=\"10\">10%</option>\n  <option value=\"15\">15%</option>\n  <option value=\"20\">20%</option>\n</select>\n<label for=\"pessoas\">Pessoas</label>\n<input id=\"pessoas\" type=\"number\" min=\"1\" value=\"1\" />\n<p id=\"resultado\" aria-live=\"polite\">Preencha a conta e o número de pessoas.</p>\n<script>\n  const conta = document.getElementById(\"conta\");\n  const porcentagem = document.getElementById(\"porcentagem\");\n  const pessoas = document.getElementById(\"pessoas\");\n  const resultado = document.getElementById(\"resultado\");\n\n  function reais(valor) {\n    return \"R$ \" + valor.toFixed(2).replace(\".\", \",\");\n  }\n\n  function calcular() {\n    const valor = Number(conta.value);\n    const quantas = Number(pessoas.value);\n    if (!(valor > 0) || !Number.isInteger(quantas) || quantas < 1) {\n      resultado.textContent = \"Preencha a conta e o número de pessoas.\";\n      return;\n    }\n    const gorjeta = valor * Number(porcentagem.value) / 100;\n    const cadaUm = (valor + gorjeta) / quantas;\n    resultado.textContent = \"Gorjeta: \" + reais(gorjeta) + \". Cada um paga \" + reais(cadaUm) + \".\";\n  }\n\n  conta.addEventListener(\"input\", calcular);\n  pessoas.addEventListener(\"input\", calcular);\n  porcentagem.addEventListener(\"change\", calcular);\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 14,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Escreva uma função `calcular()` que lê os três campos, faz a conta e escreve o resultado. Depois ligue os três eventos a ela."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Converta com `Number(...)`. Um campo vazio vira `0`, e `!(valor > 0)` pega tanto o zero quanto o `NaN`."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`valor.toFixed(2)` dá `\"12.00\"`; troque o ponto por vírgula com `.replace(\".\", \",\")`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Conta de 120 para 4",
+          "expression": "(function () { var g = function (i) { return document.getElementById(i); }; g(\"conta\").value = \"120\"; g(\"porcentagem\").value = \"10\"; g(\"pessoas\").value = \"4\"; g(\"conta\").dispatchEvent(new Event(\"input\")); return g(\"resultado\").textContent; })()",
+          "expected": "Gorjeta: R$ 12,00. Cada um paga R$ 33,00."
+        },
+        {
+          "id": "t2",
+          "label": "Troca a porcentagem",
+          "expression": "(function () { var g = function (i) { return document.getElementById(i); }; (function () { var g = function (i) { return document.getElementById(i); }; g(\"conta\").value = \"120\"; g(\"porcentagem\").value = \"10\"; g(\"pessoas\").value = \"4\"; g(\"conta\").dispatchEvent(new Event(\"input\")); return g(\"resultado\").textContent; })(); g(\"porcentagem\").value = \"15\"; g(\"porcentagem\").dispatchEvent(new Event(\"change\")); return g(\"resultado\").textContent; })()",
+          "expected": "Gorjeta: R$ 18,00. Cada um paga R$ 34,50."
+        },
+        {
+          "id": "t3",
+          "label": "Troca as pessoas",
+          "expression": "(function () { var g = function (i) { return document.getElementById(i); }; (function () { var g = function (i) { return document.getElementById(i); }; g(\"conta\").value = \"99.9\"; g(\"porcentagem\").value = \"20\"; g(\"pessoas\").value = \"1\"; g(\"conta\").dispatchEvent(new Event(\"input\")); return g(\"resultado\").textContent; })(); g(\"pessoas\").value = \"3\"; g(\"pessoas\").dispatchEvent(new Event(\"input\")); return g(\"resultado\").textContent; })()",
+          "expected": "Gorjeta: R$ 19,98. Cada um paga R$ 39,96."
+        },
+        {
+          "id": "t4",
+          "label": "Conta vazia ou zero",
+          "expression": "[(function () { var g = function (i) { return document.getElementById(i); }; g(\"conta\").value = \"\"; g(\"porcentagem\").value = \"10\"; g(\"pessoas\").value = \"2\"; g(\"conta\").dispatchEvent(new Event(\"input\")); return g(\"resultado\").textContent; })(), (function () { var g = function (i) { return document.getElementById(i); }; g(\"conta\").value = \"0\"; g(\"porcentagem\").value = \"10\"; g(\"pessoas\").value = \"2\"; g(\"conta\").dispatchEvent(new Event(\"input\")); return g(\"resultado\").textContent; })()]",
+          "expected": [
+            "Preencha a conta e o número de pessoas.",
+            "Preencha a conta e o número de pessoas."
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Pessoas inválidas",
+          "expression": "[(function () { var g = function (i) { return document.getElementById(i); }; g(\"conta\").value = \"50\"; g(\"porcentagem\").value = \"10\"; g(\"pessoas\").value = \"0\"; g(\"conta\").dispatchEvent(new Event(\"input\")); return g(\"resultado\").textContent; })(), (function () { var g = function (i) { return document.getElementById(i); }; g(\"conta\").value = \"50\"; g(\"porcentagem\").value = \"10\"; g(\"pessoas\").value = \"2.5\"; g(\"conta\").dispatchEvent(new Event(\"input\")); return g(\"resultado\").textContent; })()]",
+          "expected": [
+            "Preencha a conta e o número de pessoas.",
+            "Preencha a conta e o número de pessoas."
+          ]
+        }
+      ],
+      "concepts": [
+        "formulários",
+        "eventos",
+        "Number e toFixed"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dom-senha-requisitos",
+      "title": "Os requisitos da senha",
+      "summary": "Regras em um array, test com expressões regulares e disabled.",
+      "content_md": "### Desafio\nNo cadastro, cada requisito da senha fica verde quando é cumprido, e o botão \"Criar conta\" só é liberado quando todos estão cumpridos.\n\n### Regras\n- Requisitos: pelo menos 8 caracteres (`#req-tamanho`), um número (`#req-numero`) e uma letra maiúscula de A a Z (`#req-maiuscula`).\n- Cada `li` cumprido ganha a classe `ok`; o que deixa de ser cumprido perde.\n- `#criar` fica `disabled` enquanto faltar algum requisito.\n- Confira a cada digitação.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"vault\",\n    \"caption\": \"Cada requisito cumprido gira uma trava do cofre.\",\n    \"success\": \"Senha forte, cofre aberto!\",\n    \"fail\": \"O cofre abriu com uma senha fraca.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  #requisitos .ok {\n    color: rgb(21, 128, 61);\n  }\n</style>\n<label for=\"senha\">Crie uma senha</label>\n<input id=\"senha\" type=\"password\" aria-describedby=\"requisitos\" />\n<ul id=\"requisitos\">\n  <li id=\"req-tamanho\">Pelo menos 8 caracteres</li>\n  <li id=\"req-numero\">Um número</li>\n  <li id=\"req-maiuscula\">Uma letra maiúscula (A a Z)</li>\n</ul>\n<button id=\"criar\" type=\"button\" disabled>Criar conta</button>\n<script>\n  // escreva o seu código aqui\n</script>\n",
+      "solution_code": "<style>\n  #requisitos .ok {\n    color: rgb(21, 128, 61);\n  }\n</style>\n<label for=\"senha\">Crie uma senha</label>\n<input id=\"senha\" type=\"password\" aria-describedby=\"requisitos\" />\n<ul id=\"requisitos\">\n  <li id=\"req-tamanho\">Pelo menos 8 caracteres</li>\n  <li id=\"req-numero\">Um número</li>\n  <li id=\"req-maiuscula\">Uma letra maiúscula (A a Z)</li>\n</ul>\n<button id=\"criar\" type=\"button\" disabled>Criar conta</button>\n<script>\n  const senha = document.getElementById(\"senha\");\n  const criar = document.getElementById(\"criar\");\n  const regras = [\n    [\"req-tamanho\", function (v) { return v.length >= 8; }],\n    [\"req-numero\", function (v) { return /\\d/.test(v); }],\n    [\"req-maiuscula\", function (v) { return /[A-Z]/.test(v); }],\n  ];\n\n  senha.addEventListener(\"input\", function () {\n    let todas = true;\n    regras.forEach(function (regra) {\n      const ok = regra[1](senha.value);\n      document.getElementById(regra[0]).classList.toggle(\"ok\", ok);\n      if (!ok) todas = false;\n    });\n    criar.disabled = !todas;\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 12,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Guarde cada requisito como um par: o `id` do `li` e uma função que recebe a senha e diz se ela passa."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`/\\d/.test(v)` diz se há um dígito; `/[A-Z]/.test(v)`, se há uma maiúscula."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "No `input`, percorra as regras, use `classList.toggle(\"ok\", passou)` e, no fim, `criar.disabled = !todas`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Senha curta",
+          "expression": "(function () { var s = document.getElementById(\"senha\"); s.value = \"Ab1\"; s.dispatchEvent(new Event(\"input\")); return [[\"req-tamanho\", \"req-numero\", \"req-maiuscula\"].map(function (id) { return document.getElementById(id).classList.contains(\"ok\"); }), document.getElementById(\"criar\").disabled]; })()",
+          "expected": [
+            [
+              false,
+              true,
+              true
+            ],
+            true
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Sem número",
+          "expression": "(function () { var s = document.getElementById(\"senha\"); s.value = \"Abcdefgh\"; s.dispatchEvent(new Event(\"input\")); return [[\"req-tamanho\", \"req-numero\", \"req-maiuscula\"].map(function (id) { return document.getElementById(id).classList.contains(\"ok\"); }), document.getElementById(\"criar\").disabled]; })()",
+          "expected": [
+            [
+              true,
+              false,
+              true
+            ],
+            true
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Sem maiúscula",
+          "expression": "(function () { var s = document.getElementById(\"senha\"); s.value = \"abcdefg1\"; s.dispatchEvent(new Event(\"input\")); return [[\"req-tamanho\", \"req-numero\", \"req-maiuscula\"].map(function (id) { return document.getElementById(id).classList.contains(\"ok\"); }), document.getElementById(\"criar\").disabled]; })()",
+          "expected": [
+            [
+              true,
+              true,
+              false
+            ],
+            true
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Tudo certo libera",
+          "expression": "(function () { var s = document.getElementById(\"senha\"); s.value = \"Feira2026\"; s.dispatchEvent(new Event(\"input\")); return [[\"req-tamanho\", \"req-numero\", \"req-maiuscula\"].map(function (id) { return document.getElementById(id).classList.contains(\"ok\"); }), document.getElementById(\"criar\").disabled]; })()",
+          "expected": [
+            [
+              true,
+              true,
+              true
+            ],
+            false
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Apagar trava de novo",
+          "expression": "(function () { (function () { var s = document.getElementById(\"senha\"); s.value = \"Feira2026\"; s.dispatchEvent(new Event(\"input\")); return [[\"req-tamanho\", \"req-numero\", \"req-maiuscula\"].map(function (id) { return document.getElementById(id).classList.contains(\"ok\"); }), document.getElementById(\"criar\").disabled]; })(); return (function () { var s = document.getElementById(\"senha\"); s.value = \"Feira\"; s.dispatchEvent(new Event(\"input\")); return [[\"req-tamanho\", \"req-numero\", \"req-maiuscula\"].map(function (id) { return document.getElementById(id).classList.contains(\"ok\"); }), document.getElementById(\"criar\").disabled]; })(); })()",
+          "expected": [
+            [
+              false,
+              false,
+              true
+            ],
+            true
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Acento não é A a Z",
+          "expression": "(function () { var s = document.getElementById(\"senha\"); s.value = \"ébano123\"; s.dispatchEvent(new Event(\"input\")); return [[\"req-tamanho\", \"req-numero\", \"req-maiuscula\"].map(function (id) { return document.getElementById(id).classList.contains(\"ok\"); }), document.getElementById(\"criar\").disabled]; })()",
+          "expected": [
+            [
+              true,
+              true,
+              false
+            ],
+            true
+          ]
+        }
+      ],
+      "concepts": [
+        "regex",
+        "funções em arrays",
+        "disabled"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dom-quadro-medalhas",
+      "title": "O quadro de medalhas",
+      "summary": "Montar as linhas de uma tabela a partir de um array de objetos.",
+      "content_md": "### Desafio\nOs jogos escolares acabaram. Escreva a função `montarQuadro(turmas)`, que recebe um array como `[{ turma: \"8A\", ouro: 2, prata: 3, bronze: 1 }]` e preenche a tabela. No fim do script, chame a função com os dados dos jogos.\n\n### Regras\n- Cada turma vira uma linha no `#corpo`: um `th` (com `scope=\"row\"`) com a turma e `td` com ouro, prata, bronze e total.\n- Ordem: mais ouros; empate, mais pratas; depois mais bronzes; depois pelo nome da turma.\n- O rodapé (`#total-ouro`, `#total-prata`, `#total-bronze`, `#total-geral`) soma as colunas.\n- Chamar a função de novo **substitui** as linhas, sem duplicar. Não altere o array recebido.\n- Dados dos jogos: 8A (2, 3, 1), 8B (4, 0, 2), 9A (2, 3, 4) e 9B (0, 1, 1).\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"rocket\",\n    \"caption\": \"As turmas sobem ao pódio na ordem certa.\",\n    \"success\": \"Quadro de medalhas no ar!\",\n    \"fail\": \"O pódio saiu fora de ordem.\"\n  }\n}\n```",
+      "starter_code": "<table>\n  <caption>Quadro de medalhas dos jogos escolares</caption>\n  <thead>\n    <tr><th scope=\"col\">Turma</th><th scope=\"col\">Ouro</th><th scope=\"col\">Prata</th><th scope=\"col\">Bronze</th><th scope=\"col\">Total</th></tr>\n  </thead>\n  <tbody id=\"corpo\"></tbody>\n  <tfoot>\n    <tr><th scope=\"row\">Total</th><td id=\"total-ouro\"></td><td id=\"total-prata\"></td><td id=\"total-bronze\"></td><td id=\"total-geral\"></td></tr>\n  </tfoot>\n</table>\n<script>\n  // escreva o seu código aqui\n</script>\n",
+      "solution_code": "<table>\n  <caption>Quadro de medalhas dos jogos escolares</caption>\n  <thead>\n    <tr><th scope=\"col\">Turma</th><th scope=\"col\">Ouro</th><th scope=\"col\">Prata</th><th scope=\"col\">Bronze</th><th scope=\"col\">Total</th></tr>\n  </thead>\n  <tbody id=\"corpo\"></tbody>\n  <tfoot>\n    <tr><th scope=\"row\">Total</th><td id=\"total-ouro\"></td><td id=\"total-prata\"></td><td id=\"total-bronze\"></td><td id=\"total-geral\"></td></tr>\n  </tfoot>\n</table>\n<script>\n  function montarQuadro(turmas) {\n    const corpo = document.getElementById(\"corpo\");\n    const ordenadas = turmas.slice().sort(function (a, b) {\n      return b.ouro - a.ouro || b.prata - a.prata || b.bronze - a.bronze || a.turma.localeCompare(b.turma, \"pt-BR\");\n    });\n    const soma = { ouro: 0, prata: 0, bronze: 0 };\n    corpo.replaceChildren();\n    ordenadas.forEach(function (t) {\n      const linha = document.createElement(\"tr\");\n      const nome = document.createElement(\"th\");\n      nome.scope = \"row\";\n      nome.textContent = t.turma;\n      linha.append(nome);\n      [t.ouro, t.prata, t.bronze, t.ouro + t.prata + t.bronze].forEach(function (n) {\n        const celula = document.createElement(\"td\");\n        celula.textContent = String(n);\n        linha.append(celula);\n      });\n      corpo.append(linha);\n      soma.ouro += t.ouro;\n      soma.prata += t.prata;\n      soma.bronze += t.bronze;\n    });\n    document.getElementById(\"total-ouro\").textContent = String(soma.ouro);\n    document.getElementById(\"total-prata\").textContent = String(soma.prata);\n    document.getElementById(\"total-bronze\").textContent = String(soma.bronze);\n    document.getElementById(\"total-geral\").textContent = String(soma.ouro + soma.prata + soma.bronze);\n  }\n\n  montarQuadro([\n    { turma: \"8A\", ouro: 2, prata: 3, bronze: 1 },\n    { turma: \"8B\", ouro: 4, prata: 0, bronze: 2 },\n    { turma: \"9A\", ouro: 2, prata: 3, bronze: 4 },\n    { turma: \"9B\", ouro: 0, prata: 1, bronze: 1 },\n  ]);\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 15,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Ordene uma cópia (`turmas.slice().sort(...)`). No comparador, `b.ouro - a.ouro || b.prata - a.prata || ...` passa para o próximo critério quando dá empate (zero)."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Antes de criar as linhas, esvazie o corpo com `corpo.replaceChildren()`; assim, chamar de novo não duplica."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Para cada turma: um `tr`, um `th` com `scope = \"row\"` e quatro `td`. Vá somando as colunas para o rodapé."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Ordem do pódio",
+          "expression": "Array.from(document.querySelectorAll(\"#corpo tr\")).map(function (tr) { return Array.from(tr.cells).map(function (c) { return c.textContent; }).join(\" \"); })",
+          "expected": [
+            "8B 4 0 2 6",
+            "9A 2 3 4 9",
+            "8A 2 3 1 6",
+            "9B 0 1 1 2"
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Rodapé com as somas",
+          "expression": "[\"total-ouro\", \"total-prata\", \"total-bronze\", \"total-geral\"].map(function (id) { return document.getElementById(id).textContent; })",
+          "expected": [
+            "8",
+            "7",
+            "8",
+            "23"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Nome da turma é cabeçalho de linha",
+          "expression": "Array.from(document.querySelectorAll(\"#corpo tr\")).map(function (tr) { var c = tr.cells[0]; return c.tagName + \":\" + c.scope; })",
+          "expected": [
+            "TH:row",
+            "TH:row",
+            "TH:row",
+            "TH:row"
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Chamar de novo substitui",
+          "expression": "(function () { montarQuadro([{ turma: \"7B\", ouro: 1, prata: 0, bronze: 0 }, { turma: \"7A\", ouro: 1, prata: 0, bronze: 0 }]); return [Array.from(document.querySelectorAll(\"#corpo tr\")).map(function (tr) { return Array.from(tr.cells).map(function (c) { return c.textContent; }).join(\" \"); }), [\"total-ouro\", \"total-prata\", \"total-bronze\", \"total-geral\"].map(function (id) { return document.getElementById(id).textContent; })]; })()",
+          "expected": [
+            [
+              "7A 1 0 0 1",
+              "7B 1 0 0 1"
+            ],
+            [
+              "2",
+              "0",
+              "0",
+              "2"
+            ]
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Não mexe no array recebido",
+          "expression": "(function () { var d = [{ turma: \"6A\", ouro: 0, prata: 0, bronze: 1 }, { turma: \"6B\", ouro: 3, prata: 0, bronze: 0 }]; montarQuadro(d); return d.map(function (t) { return t.turma; }); })()",
+          "expected": [
+            "6A",
+            "6B"
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Lista vazia",
+          "expression": "(function () { montarQuadro([]); return [document.querySelectorAll(\"#corpo tr\").length, [\"total-ouro\", \"total-prata\", \"total-bronze\", \"total-geral\"].map(function (id) { return document.getElementById(id).textContent; })]; })()",
+          "expected": [
+            0,
+            [
+              "0",
+              "0",
+              "0",
+              "0"
+            ]
+          ]
+        }
+      ],
+      "concepts": [
+        "arrays de objetos",
+        "sort",
+        "tabelas pelo DOM"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "dom-capsula-quiz",
+      "title": "Projeto: o quiz que se corrige sozinho",
+      "summary": "Ler respostas marcadas, comparar com data-certa e mostrar o resultado.",
+      "content_md": "### Desafio\nO quiz de revisão tem três perguntas de escolha única. A resposta certa de cada uma está no atributo `data-certa` do seu `fieldset`. Faça os botões funcionarem.\n\n### Regras\n- `#corrigir`: se faltar resposta, `#resultado` diz `Responda todas: falta 1 pergunta.` ou `Responda todas: faltam N perguntas.`, e nada é marcado.\n- Com tudo respondido, cada `fieldset` ganha a classe `certa` ou `errada` (só uma das duas) e `#resultado` diz `Você acertou X de 3.`.\n- `#reiniciar` desmarca as respostas, tira as classes e limpa o `#resultado`.\n- A correção lê o `data-certa`: nada de respostas escritas no script.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô professor corrige a prova.\",\n    \"success\": \"Quiz corrigindo sozinho!\",\n    \"fail\": \"O robô deu nota errada.\"\n  }\n}\n```",
+      "starter_code": "<style>\n  .certa {\n    border-color: rgb(21, 128, 61);\n  }\n  .errada {\n    border-color: rgb(185, 28, 28);\n  }\n</style>\n<div id=\"quiz\">\n  <fieldset data-certa=\"b\">\n    <legend>1. Qual tag cria um link?</legend>\n    <label><input type=\"radio\" name=\"p1\" value=\"a\" /> &lt;link&gt;</label>\n    <label><input type=\"radio\" name=\"p1\" value=\"b\" /> &lt;a&gt;</label>\n    <label><input type=\"radio\" name=\"p1\" value=\"c\" /> &lt;href&gt;</label>\n  </fieldset>\n  <fieldset data-certa=\"c\">\n    <legend>2. Qual propriedade troca o texto de um elemento com segurança?</legend>\n    <label><input type=\"radio\" name=\"p2\" value=\"a\" /> innerHTML</label>\n    <label><input type=\"radio\" name=\"p2\" value=\"b\" /> value</label>\n    <label><input type=\"radio\" name=\"p2\" value=\"c\" /> textContent</label>\n  </fieldset>\n  <fieldset data-certa=\"a\">\n    <legend>3. Qual seletor pega o elemento com id=\"topo\"?</legend>\n    <label><input type=\"radio\" name=\"p3\" value=\"a\" /> #topo</label>\n    <label><input type=\"radio\" name=\"p3\" value=\"b\" /> .topo</label>\n    <label><input type=\"radio\" name=\"p3\" value=\"c\" /> topo</label>\n  </fieldset>\n  <button id=\"corrigir\" type=\"button\">Corrigir</button>\n  <button id=\"reiniciar\" type=\"button\">Tentar de novo</button>\n  <p id=\"resultado\" aria-live=\"polite\"></p>\n</div>\n<script>\n  // escreva o seu código aqui\n</script>\n",
+      "solution_code": "<style>\n  .certa {\n    border-color: rgb(21, 128, 61);\n  }\n  .errada {\n    border-color: rgb(185, 28, 28);\n  }\n</style>\n<div id=\"quiz\">\n  <fieldset data-certa=\"b\">\n    <legend>1. Qual tag cria um link?</legend>\n    <label><input type=\"radio\" name=\"p1\" value=\"a\" /> &lt;link&gt;</label>\n    <label><input type=\"radio\" name=\"p1\" value=\"b\" /> &lt;a&gt;</label>\n    <label><input type=\"radio\" name=\"p1\" value=\"c\" /> &lt;href&gt;</label>\n  </fieldset>\n  <fieldset data-certa=\"c\">\n    <legend>2. Qual propriedade troca o texto de um elemento com segurança?</legend>\n    <label><input type=\"radio\" name=\"p2\" value=\"a\" /> innerHTML</label>\n    <label><input type=\"radio\" name=\"p2\" value=\"b\" /> value</label>\n    <label><input type=\"radio\" name=\"p2\" value=\"c\" /> textContent</label>\n  </fieldset>\n  <fieldset data-certa=\"a\">\n    <legend>3. Qual seletor pega o elemento com id=\"topo\"?</legend>\n    <label><input type=\"radio\" name=\"p3\" value=\"a\" /> #topo</label>\n    <label><input type=\"radio\" name=\"p3\" value=\"b\" /> .topo</label>\n    <label><input type=\"radio\" name=\"p3\" value=\"c\" /> topo</label>\n  </fieldset>\n  <button id=\"corrigir\" type=\"button\">Corrigir</button>\n  <button id=\"reiniciar\" type=\"button\">Tentar de novo</button>\n  <p id=\"resultado\" aria-live=\"polite\"></p>\n</div>\n<script>\n  const perguntas = Array.from(document.querySelectorAll(\"#quiz fieldset\"));\n  const resultado = document.getElementById(\"resultado\");\n\n  document.getElementById(\"corrigir\").addEventListener(\"click\", function () {\n    const respostas = perguntas.map(function (pergunta) {\n      const marcada = pergunta.querySelector(\"input:checked\");\n      return marcada ? marcada.value : null;\n    });\n    const faltam = respostas.filter(function (r) { return r === null; }).length;\n    if (faltam > 0) {\n      resultado.textContent = faltam === 1\n        ? \"Responda todas: falta 1 pergunta.\"\n        : \"Responda todas: faltam \" + faltam + \" perguntas.\";\n      return;\n    }\n    let acertos = 0;\n    perguntas.forEach(function (pergunta, i) {\n      const certa = respostas[i] === pergunta.dataset.certa;\n      pergunta.classList.toggle(\"certa\", certa);\n      pergunta.classList.toggle(\"errada\", !certa);\n      if (certa) acertos += 1;\n    });\n    resultado.textContent = \"Você acertou \" + acertos + \" de \" + perguntas.length + \".\";\n  });\n\n  document.getElementById(\"reiniciar\").addEventListener(\"click\", function () {\n    perguntas.forEach(function (pergunta) {\n      pergunta.classList.remove(\"certa\", \"errada\");\n      pergunta.querySelectorAll(\"input\").forEach(function (opcao) {\n        opcao.checked = false;\n      });\n    });\n    resultado.textContent = \"\";\n  });\n</script>\n",
+      "language": "html",
+      "difficulty": "intermediate",
+      "estimated_minutes": 22,
+      "xp_reward": 50,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`pergunta.querySelector(\"input:checked\")` devolve a opção marcada daquele `fieldset`, ou `null` se nenhuma foi marcada."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Monte primeiro o array de respostas e conte os `null`. Só corrija se não faltar nenhuma."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Compare `resposta === pergunta.dataset.certa` e use `classList.toggle(\"certa\", acertou)` e `classList.toggle(\"errada\", !acertou)`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Nada respondido",
+          "expression": "(function () { document.getElementById(\"reiniciar\").click(); [null,null,null].forEach(function (r, i) { if (r) document.querySelector(\"input[name=p\" + (i + 1) + \"][value=\" + r + \"]\").checked = true; }); document.getElementById(\"corrigir\").click(); return [document.getElementById(\"resultado\").textContent, Array.from(document.querySelectorAll(\"#quiz fieldset\")).map(function (f) { return f.className; })]; })()",
+          "expected": [
+            "Responda todas: faltam 3 perguntas.",
+            [
+              "",
+              "",
+              ""
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Falta uma",
+          "expression": "(function () { document.getElementById(\"reiniciar\").click(); [\"b\",null,\"a\"].forEach(function (r, i) { if (r) document.querySelector(\"input[name=p\" + (i + 1) + \"][value=\" + r + \"]\").checked = true; }); document.getElementById(\"corrigir\").click(); return [document.getElementById(\"resultado\").textContent, Array.from(document.querySelectorAll(\"#quiz fieldset\")).map(function (f) { return f.className; })]; })()",
+          "expected": [
+            "Responda todas: falta 1 pergunta.",
+            [
+              "",
+              "",
+              ""
+            ]
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Tudo certo",
+          "expression": "(function () { document.getElementById(\"reiniciar\").click(); [\"b\",\"c\",\"a\"].forEach(function (r, i) { if (r) document.querySelector(\"input[name=p\" + (i + 1) + \"][value=\" + r + \"]\").checked = true; }); document.getElementById(\"corrigir\").click(); return [document.getElementById(\"resultado\").textContent, Array.from(document.querySelectorAll(\"#quiz fieldset\")).map(function (f) { return f.className; })]; })()",
+          "expected": [
+            "Você acertou 3 de 3.",
+            [
+              "certa",
+              "certa",
+              "certa"
+            ]
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Uma errada",
+          "expression": "(function () { document.getElementById(\"reiniciar\").click(); [\"b\",\"a\",\"a\"].forEach(function (r, i) { if (r) document.querySelector(\"input[name=p\" + (i + 1) + \"][value=\" + r + \"]\").checked = true; }); document.getElementById(\"corrigir\").click(); return [document.getElementById(\"resultado\").textContent, Array.from(document.querySelectorAll(\"#quiz fieldset\")).map(function (f) { return f.className; })]; })()",
+          "expected": [
+            "Você acertou 2 de 3.",
+            [
+              "certa",
+              "errada",
+              "certa"
+            ]
+          ]
+        },
+        {
+          "id": "t5",
+          "label": "Corrigir de novo troca as classes",
+          "expression": "(function () { (function () { document.getElementById(\"reiniciar\").click(); [\"a\",\"a\",\"b\"].forEach(function (r, i) { if (r) document.querySelector(\"input[name=p\" + (i + 1) + \"][value=\" + r + \"]\").checked = true; }); document.getElementById(\"corrigir\").click(); return [document.getElementById(\"resultado\").textContent, Array.from(document.querySelectorAll(\"#quiz fieldset\")).map(function (f) { return f.className; })]; })(); document.querySelector(\"input[name=p1][value=b]\").checked = true; document.getElementById(\"corrigir\").click(); return [document.getElementById(\"resultado\").textContent, Array.from(document.querySelectorAll(\"#quiz fieldset\")).map(function (f) { return f.className; })]; })()",
+          "expected": [
+            "Você acertou 1 de 3.",
+            [
+              "certa",
+              "errada",
+              "errada"
+            ]
+          ]
+        },
+        {
+          "id": "t6",
+          "label": "Tentar de novo limpa tudo",
+          "expression": "(function () { (function () { document.getElementById(\"reiniciar\").click(); [\"b\",\"c\",\"a\"].forEach(function (r, i) { if (r) document.querySelector(\"input[name=p\" + (i + 1) + \"][value=\" + r + \"]\").checked = true; }); document.getElementById(\"corrigir\").click(); return [document.getElementById(\"resultado\").textContent, Array.from(document.querySelectorAll(\"#quiz fieldset\")).map(function (f) { return f.className; })]; })(); document.getElementById(\"reiniciar\").click(); return [document.querySelectorAll(\"#quiz input:checked\").length, document.querySelectorAll(\"#quiz .certa, #quiz .errada\").length, document.getElementById(\"resultado\").textContent]; })()",
+          "expected": [
+            0,
+            0,
+            ""
+          ]
+        },
+        {
+          "id": "t7",
+          "label": "Lê o data-certa",
+          "expression": "(function () { var f = document.querySelector(\"#quiz fieldset\"); f.dataset.certa = \"a\"; var r = (function () { document.getElementById(\"reiniciar\").click(); [\"a\",\"c\",\"a\"].forEach(function (r, i) { if (r) document.querySelector(\"input[name=p\" + (i + 1) + \"][value=\" + r + \"]\").checked = true; }); document.getElementById(\"corrigir\").click(); return [document.getElementById(\"resultado\").textContent, Array.from(document.querySelectorAll(\"#quiz fieldset\")).map(function (f) { return f.className; })]; })(); f.dataset.certa = \"b\"; return r[0]; })()",
+          "expected": "Você acertou 3 de 3."
+        }
+      ],
+      "concepts": [
+        "projeto",
+        "formulários",
+        "dataset",
+        "classList"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ]
+}
