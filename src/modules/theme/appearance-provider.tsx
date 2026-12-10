@@ -30,6 +30,7 @@ import {
   readLocalAppearance,
   readLocalEditorPrefs,
   resolveUserEditorPrefs,
+  setAppearancePendingSync,
   writeLocalAppearance,
   writeLocalEditorPrefs,
 } from "@/modules/theme/appearance-service";
@@ -114,6 +115,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const schedulePersistence = useCallback(
     (nextPrefs: AppAppearancePrefs) => {
       writeLocalAppearance(nextPrefs, userId);
+      if (userId) setAppearancePendingSync(userId, true);
 
       if (!userId || !isConfigured || !isOnline) {
         return;
@@ -131,6 +133,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       persistTimerRef.current = setTimeout(() => {
         setIsSyncing(true);
         void persistUserAppearance(userId, nextPrefs, client)
+          .then(() => setAppearancePendingSync(userId, false))
           .catch(() => undefined)
           .finally(() => {
             setIsSyncing(false);

@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 
+import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
@@ -102,7 +103,7 @@ export function TrackPickerSheet({
                         <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
                       </svg>
                     ) : (
-                      language.short
+                      <LanguageIcon language={item.track.language} size={24} />
                     )}
                   </span>
                   <span className="min-w-0 flex-1">

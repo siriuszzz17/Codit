@@ -64,6 +64,15 @@ function getModeQuerySnapshot(): AuthMode | null {
   return null;
 }
 
+/** Destino depois do login: só caminhos internos (`/x`, nunca `//host`). */
+function readPostAuthPath(): string {
+  if (typeof window === "undefined") return "/conta";
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
+    ? next
+    : "/conta";
+}
+
 function getServerModeQuerySnapshot(): AuthMode | null {
   return null;
 }
@@ -348,7 +357,7 @@ export function AuthScreen() {
       setSubmittingAction("email");
       try {
         await signInWithEmail(parsed.data, client);
-        router.push("/conta");
+        router.push(readPostAuthPath());
       } catch (error) {
         setFormError(
           error instanceof Error
@@ -397,7 +406,7 @@ export function AuthScreen() {
         setPassword("");
         setConfirmPassword("");
       } else {
-        router.push("/conta");
+        router.push(readPostAuthPath());
       }
     } catch (error) {
       setFormError(

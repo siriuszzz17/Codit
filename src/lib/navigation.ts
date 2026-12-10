@@ -94,20 +94,6 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   },
 ];
 
-/** Só na barra lateral (desktop): a barra inferior do celular tem 5 lugares. */
-export const SIDEBAR_EXTRA_NAV_ITEMS: readonly PrimaryNavItem[] = [
-  {
-    href: "/turmas",
-    label: "Turmas",
-    shortLabel: "Turmas",
-    description: "Turmas com professor, lições com prazo e aula ao vivo",
-    labelKey: "nav.classrooms",
-    shortLabelKey: "nav.classrooms",
-    descriptionKey: "nav.classroomsDesc",
-    icon: "classroom",
-  },
-];
-
 export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     href: "/",
@@ -158,6 +144,16 @@ export const SHELL_NAV_ITEMS: readonly PrimaryNavItem[] = [
     shortLabelKey: "nav.messagesShort",
     descriptionKey: "nav.messagesDesc",
     icon: "messages",
+  },
+  {
+    href: "/turmas",
+    label: "Turmas",
+    shortLabel: "Turmas",
+    description: "Turmas com professor, lições com prazo e aula ao vivo",
+    labelKey: "nav.classrooms",
+    shortLabelKey: "nav.classrooms",
+    descriptionKey: "nav.classroomsDesc",
+    icon: "classroom",
   },
 ];
 

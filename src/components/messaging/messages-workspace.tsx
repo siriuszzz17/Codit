@@ -324,6 +324,16 @@ export function MessagesWorkspace() {
     [conversations, selectedId],
   );
 
+  // Conversa aberta no celular: a barra inferior some (CSS em globals.css) e
+  // volta quando o aluno sai para a lista ou para outra aba.
+  const threadOpen = mobileView === "thread" && Boolean(selectedSummary);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (threadOpen) root.setAttribute("data-chat-thread-open", "true");
+    else root.removeAttribute("data-chat-thread-open");
+    return () => root.removeAttribute("data-chat-thread-open");
+  }, [threadOpen]);
+
   const {
     searchOpen,
     searchQuery,

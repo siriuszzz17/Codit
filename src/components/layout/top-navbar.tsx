@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, ViewTransition } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { SeasonalGarland } from "@/components/seasonal/seasonal-garland";
+import { useShowTabLabels } from "@/modules/settings/nav-labels-settings";
 import { AppearanceNavbarControl } from "@/components/layout/appearance-menu";
 import {
   isCommandPaletteShortcut,
@@ -19,7 +20,6 @@ import {
   isNavItemActive,
   resolveRouteTitleKey,
   SHELL_NAV_ITEMS,
-  SIDEBAR_EXTRA_NAV_ITEMS,
   shouldShowTopNavbar,
   type NavIconKey,
 } from "@/lib/navigation";
@@ -212,6 +212,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
   const pathname = usePathname();
   const isOnline = useIsOnline();
   const { user, isAdmin, isLoading: isAuthLoading, isConfigured } = useAuth();
+  const showTabLabels = useShowTabLabels();
   const { t } = useI18n();
   const { activeCall } = useVoiceCall();
   const notifications = useNotificationsOptional();
@@ -490,7 +491,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
           aria-label={t("nav.mainNavigation")}
           className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3"
         >
-          {[...SHELL_NAV_ITEMS, ...SIDEBAR_EXTRA_NAV_ITEMS].map((item) => {
+          {SHELL_NAV_ITEMS.map((item) => {
             const active = isNavItemActive(pathname, item.href);
             const isMessages = item.icon === "messages";
             const itemLabel = t(item.labelKey);
@@ -737,7 +738,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         className="codit-vt-bottombar codit-snowbank codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
         style={{ paddingBottom: "var(--codit-safe-bottom)" }}
       >
-        <div className="grid h-14 grid-cols-5 items-stretch px-1">
+        <div className="grid h-14 grid-cols-6 items-stretch px-0.5">
           {SHELL_NAV_ITEMS.map((item) => {
             const active = isNavItemActive(pathname, item.href);
             const isMessages = item.icon === "messages";
@@ -746,7 +747,8 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-xs font-medium transition-colors ${
+                title={t(item.labelKey)}
+                className={`relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0.5 font-medium transition-colors ${
                   active
                     ? "text-[var(--accent-primary)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -764,8 +766,18 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                     />
                   </ViewTransition>
                 ) : null}
-                <NavItemIcon icon={item.icon} size={18} />
-                <span className="truncate">{t(item.shortLabelKey)}</span>
+                <NavItemIcon icon={item.icon} size={showTabLabels ? 18 : 22} />
+                {/* Largura da coluna limita o nome: com fonte grande do sistema
+                    ele corta com reticências em vez de invadir a aba vizinha. */}
+                <span
+                  className={
+                    showTabLabels
+                      ? "block w-full truncate text-center text-[11px] leading-tight tracking-[-0.01em]"
+                      : "sr-only"
+                  }
+                >
+                  {t(showTabLabels ? item.shortLabelKey : item.labelKey)}
+                </span>
                 {isMessages && activeCall ? (
                   <span
                     aria-label={t("nav.activeCall")}

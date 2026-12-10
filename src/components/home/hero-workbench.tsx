@@ -7,7 +7,10 @@ import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import type { AppLocale } from "@/modules/i18n/locale-catalog";
+import { learningAuthHref, TUTORIAL_FIRST_LESSON_HREF } from "@/modules/learning/track-unlock";
 import {
   getContinueLearningLesson,
   type ContinueLearningTarget,
@@ -16,7 +19,7 @@ import {
 interface HeroChallengeOption {
   value: string;
   correct: boolean;
-  feedback: string;
+  feedback: TranslationKey;
 }
 
 interface HeroChallengeItem {
@@ -29,12 +32,14 @@ interface HeroChallengeItem {
 
 // Desafios "qual é a saída?" que rodam sem sandbox: a resposta já é conhecida,
 // e o Octopy responde com uma pergunta em vez de entregar a solução.
-const HERO_CHALLENGES: ReadonlyArray<HeroChallengeItem> = [
-  {
-    id: "media",
-    languageLabel: "JavaScript",
-    fileName: "media.js",
-    code: `const notas = [7, 9, 8];
+// O código também muda de idioma: nomes de variáveis fazem parte do texto.
+const HERO_CHALLENGES: Record<AppLocale, ReadonlyArray<HeroChallengeItem>> = {
+  "pt-BR": [
+    {
+      id: "media",
+      languageLabel: "JavaScript",
+      fileName: "media.js",
+      code: `const notas = [7, 9, 8];
 let soma = 0;
 
 for (const nota of notas) {
@@ -42,62 +47,75 @@ for (const nota of notas) {
 }
 
 console.log(soma / notas.length);`,
-    options: [
-      {
-        value: "24",
-        correct: false,
-        feedback: "24 é a soma das notas. O que a última linha faz com a soma antes de mostrar?",
-      },
-      {
-        value: "8",
-        correct: true,
-        feedback: "Isso: 24 dividido por 3 notas. Nas lições você escreve esse código e os testes conferem na hora.",
-      },
-      {
-        value: "7",
-        correct: false,
-        feedback: "7 é só a primeira nota. Quantas vezes o laço passa por notas?",
-      },
-    ],
-  },
-  {
-    id: "lista",
-    languageLabel: "Python",
-    fileName: "lista.py",
-    code: `nomes = ["Ana", "Bia", "Caio"]
+      options: [
+        { value: "24", correct: false, feedback: "home.challenge.average.wrongSum" },
+        { value: "8", correct: true, feedback: "home.challenge.average.correct" },
+        { value: "7", correct: false, feedback: "home.challenge.average.wrongFirst" },
+      ],
+    },
+    {
+      id: "lista",
+      languageLabel: "Python",
+      fileName: "lista.py",
+      code: `nomes = ["Ana", "Bia", "Caio"]
 nomes.append("Duda")
 
 print(len(nomes))`,
-    options: [
-      {
-        value: "3",
-        correct: false,
-        feedback: "Eram 3 nomes no começo. O que muda na lista na segunda linha?",
-      },
-      {
-        value: "Duda",
-        correct: false,
-        feedback: "Duda entrou na lista, mas o print não mostra a lista. O que len devolve?",
-      },
-      {
-        value: "4",
-        correct: true,
-        feedback: "Isso: append coloca Duda no fim e len conta 4 nomes. Nas lições você escreve esse código e os testes conferem na hora.",
-      },
-    ],
-  },
-];
+      options: [
+        { value: "3", correct: false, feedback: "home.challenge.list.wrongStart" },
+        { value: "Duda", correct: false, feedback: "home.challenge.list.wrongName" },
+        { value: "4", correct: true, feedback: "home.challenge.list.correct" },
+      ],
+    },
+  ],
+  en: [
+    {
+      id: "media",
+      languageLabel: "JavaScript",
+      fileName: "average.js",
+      code: `const grades = [7, 9, 8];
+let sum = 0;
+
+for (const grade of grades) {
+  sum += grade;
+}
+
+console.log(sum / grades.length);`,
+      options: [
+        { value: "24", correct: false, feedback: "home.challenge.average.wrongSum" },
+        { value: "8", correct: true, feedback: "home.challenge.average.correct" },
+        { value: "7", correct: false, feedback: "home.challenge.average.wrongFirst" },
+      ],
+    },
+    {
+      id: "lista",
+      languageLabel: "Python",
+      fileName: "names.py",
+      code: `names = ["Ana", "Bia", "Caio"]
+names.append("Duda")
+
+print(len(names))`,
+      options: [
+        { value: "3", correct: false, feedback: "home.challenge.list.wrongStart" },
+        { value: "Duda", correct: false, feedback: "home.challenge.list.wrongName" },
+        { value: "4", correct: true, feedback: "home.challenge.list.correct" },
+      ],
+    },
+  ],
+};
 
 export function HeroChallenge() {
+  const { locale, t } = useI18n();
   const [challengeIndex, setChallengeIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const headingId = useId();
-  const challenge = HERO_CHALLENGES[challengeIndex] ?? HERO_CHALLENGES[0]!;
+  const challenges = HERO_CHALLENGES[locale] ?? HERO_CHALLENGES["pt-BR"];
+  const challenge = challenges[challengeIndex] ?? challenges[0]!;
   const pickedOption = challenge.options.find((option) => option.value === picked) ?? null;
   const solved = pickedOption?.correct === true;
 
   function nextChallenge() {
-    setChallengeIndex((current) => (current + 1) % HERO_CHALLENGES.length);
+    setChallengeIndex((current) => (current + 1) % challenges.length);
     setPicked(null);
   }
 
@@ -108,7 +126,7 @@ export function HeroChallenge() {
     >
       <div className="flex min-h-10 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2">
         <h2 id={headingId} className="text-sm font-semibold text-[var(--text-primary)]">
-          Desafio rápido: o que aparece na tela?
+          {t("home.challenge.title")}
         </h2>
         <span className="shrink-0 text-xs text-[var(--text-secondary)]">
           {challenge.languageLabel}
@@ -123,7 +141,7 @@ export function HeroChallenge() {
       </div>
 
       <div className="space-y-3 border-t border-[var(--border-subtle)] px-4 py-3.5">
-        <div role="group" aria-label="Escolha a saída" className="grid grid-cols-3 gap-2">
+        <div role="group" aria-label={t("home.challenge.choose")} className="grid grid-cols-3 gap-2">
           {challenge.options.map((option) => {
             const isPicked = picked === option.value;
             const tone = !isPicked
@@ -155,8 +173,8 @@ export function HeroChallenge() {
             <p className="font-medium text-[var(--octopy-accent)]">Octopy</p>
             <p className="text-[var(--text-secondary)]">
               {pickedOption
-                ? pickedOption.feedback
-                : "Leia o código linha por linha antes de escolher. Eu não entrego a resposta, mas te ajudo a chegar nela."}
+                ? t(pickedOption.feedback)
+                : t("home.challenge.intro")}
             </p>
             {solved ? (
               <button
@@ -164,7 +182,7 @@ export function HeroChallenge() {
                 onClick={nextChallenge}
                 className="text-xs font-medium text-[var(--accent-primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
               >
-                Tentar outro desafio
+                {t("home.challenge.next")}
               </button>
             ) : null}
           </div>
@@ -225,7 +243,7 @@ export function ContinueLearningCard({
       <div className="space-y-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 px-4 py-3 sm:px-5">
         <div className="flex items-center justify-between gap-2 font-mono text-xs">
           <span className="text-[var(--text-secondary)]">
-            Progresso na trilha
+            {t("home.progress.label")}
           </span>
           <span className="font-medium text-[var(--text-primary)]">
             {target.completedInTrack}/{target.totalInTrack} ({target.percentComplete}%)
@@ -236,7 +254,7 @@ export function ContinueLearningCard({
           aria-valuenow={target.percentComplete}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`Progresso em ${target.track.title}`}
+          aria-label={t("home.progress.aria", { track: target.track.title })}
           className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
         >
           <div
@@ -250,7 +268,7 @@ export function ContinueLearningCard({
 }
 
 /** Ações do hero: visitante vê o convite; quem tem conta vai para as trilhas. */
-export function HomeHeroActions({ firstLessonHref }: { firstLessonHref: string }) {
+export function HomeHeroActions() {
   const { user } = useAuth();
   const { t } = useI18n();
 
@@ -271,16 +289,16 @@ export function HomeHeroActions({ firstLessonHref }: { firstLessonHref: string }
     <>
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <Link
-          href={firstLessonHref}
+          href={learningAuthHref()}
           className={buttonClasses({ size: "lg" })}
         >
           {t("home.hero.startFirstLesson")}
         </Link>
         <Link
-          href="/auth?mode=signup"
+          href={`/auth?mode=login&next=${encodeURIComponent(TUTORIAL_FIRST_LESSON_HREF)}`}
           className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
         >
-          {t("home.hero.signup")}
+          {t("home.hero.login")}
         </Link>
       </div>
       <p className="text-sm text-[var(--text-secondary)]">{t("home.hero.signupNote")}</p>

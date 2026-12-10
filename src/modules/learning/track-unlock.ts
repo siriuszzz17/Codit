@@ -12,6 +12,14 @@ import type {
 
 export const TUTORIAL_CATEGORY = "tutorial";
 
+/** Primeira lição da trilha tutorial: ponto de partida de quem acabou de entrar. */
+export const TUTORIAL_FIRST_LESSON_HREF = "/trilhas/licao?slug=pp-o-que-e-programar";
+
+/** Login/cadastro que devolve o aluno para `next` (só caminhos internos). */
+export function learningAuthHref(next: string = TUTORIAL_FIRST_LESSON_HREF): string {
+  return `/auth?mode=signup&next=${encodeURIComponent(next)}`;
+}
+
 export interface TrackUnlockInfo {
   isUnlocked: boolean;
   lockReason: TrackLockReason | null;

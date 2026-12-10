@@ -28,6 +28,7 @@ import type {
   SandboxCodeEditorHandle,
 } from "@/components/sandbox/sandbox-code-editor";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
+import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { emitAppToast } from "@/lib/app-toast";
 import { celebrate } from "@/lib/feedback/celebrate";
@@ -57,7 +58,7 @@ import {
 } from "@/modules/learning/lesson-language-runner";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
 import { parseLessonExplainer } from "@/modules/learning/lesson-explainer";
-import { resolveTrackUnlock } from "@/modules/learning/track-unlock";
+import { learningAuthHref, resolveTrackUnlock } from "@/modules/learning/track-unlock";
 import { useTrackUnlock } from "@/modules/learning/use-track-unlock";
 import {
   readLessonBundle,
@@ -522,6 +523,24 @@ export function LessonWorkbench() {
     }
   }
 
+  // Trilhas só com conta: o visitante entra e volta direto para esta lição.
+  if (isConfigured && !isAuthLoading && !user) {
+    return (
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
+        <EmptyStateCard
+          title={t("learning.gate.title")}
+          description={t("learning.gate.detail")}
+          action={{
+            label: t("learning.gate.cta"),
+            href: learningAuthHref(
+              slug ? `/trilhas/licao?slug=${encodeURIComponent(slug)}` : undefined,
+            ),
+          }}
+        />
+      </main>
+    );
+  }
+
   if (!slug) {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
@@ -819,8 +838,9 @@ export function LessonWorkbench() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
               <div className="flex items-center gap-2 font-mono text-xs">
-                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                  {languageMeta.short}
+                <span title={languageMeta.label} className="inline-flex items-center">
+                  <LanguageIcon language={lessonLanguage} size={18} />
+                  <span className="sr-only">{languageMeta.label}</span>
                 </span>
                 <span className="text-[var(--text-primary)]">
                   {interactiveMode === "blocks"

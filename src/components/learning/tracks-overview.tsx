@@ -59,6 +59,7 @@ import { formatNextReviewLabel } from "@/modules/learning/spaced-repetition";
 import {
   buildGuestUnlockMap,
   fetchTrackUnlockMap,
+  learningAuthHref,
   sortTutorialFirst,
   type TrackUnlockMap,
 } from "@/modules/learning/track-unlock";
@@ -347,6 +348,19 @@ export function TracksOverview() {
 
   const practiceCount =
     dueReviews.length + (dailyChallenge && !dailyChallenge.completedToday ? 1 : 0);
+
+  // Trilhas só com conta; depois do login o aluno começa pelo tutorial.
+  if (isConfigured && !isAuthLoading && !user) {
+    return (
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
+        <EmptyStateCard
+          title={t("learning.gate.title")}
+          description={t("learning.gate.detail")}
+          action={{ label: t("learning.gate.cta"), href: learningAuthHref() }}
+        />
+      </main>
+    );
+  }
 
   return (
     <main className="flex w-full flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">

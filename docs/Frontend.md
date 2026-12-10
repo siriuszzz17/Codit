@@ -64,7 +64,7 @@
 | Chave / Prefixo | Módulo Responsável | Uso |
 | :--- | :--- | :--- |
 | `codit-supabase-auth` | `src/lib/supabase/client.ts` | Sessão PKCE (`access_token`, `refresh_token`) gerenciada pelo `@supabase/supabase-js`. |
-| `codit:appearance:*` | `src/modules/theme/appearance-service.ts` | Cache instantâneo (anti-FOUC) de tema, modo de cor, papel de parede, intensidade e preferências do editor (`fontSize`, `tabSize`, `lineWrapping`, `lineNumbers`) escopadas por `userId`. |
+| `codit:appearance:*` | `src/modules/theme/appearance-service.ts` | Cache instantâneo (anti-FOUC) de tema, modo de cor, papel de parede, intensidade e preferências do editor (`fontSize`, `tabSize`, `lineWrapping`, `lineNumbers`) escopadas por `userId`. `codit:appearance:boot` guarda o snapshot que `APPEARANCE_BOOT_SCRIPT` (`appearance-boot.ts`, inline no `<head>` do layout) reaplica antes do primeiro paint; `codit:appearance:pending:<userId>` marca salvamento que não chegou ao banco (o local vence e reenvia). |
 | `codit:locale` | `src/modules/i18n/i18n-service.ts` | Preferência de idioma (`system`, `pt-BR`, `en`) sincronizada com `profiles.preferred_locale`. |
 | `codit:ide-layout:*` | `src/components/account/project-studio/ide-layout-prefs.ts` | Dimensões dos painéis da IDE em tela cheia e estado de painéis recolhidos. |
 | `codit:chat-wallpaper:v2:{userId}` | `src/modules/messaging/chat-wallpaper.ts` | Fundo padrão + fundos por conversa (claro/escuro, estilo, cor ou id de imagem), só neste aparelho e por usuário. A `v1` (sem usuário, imagem em data URL) é migrada no primeiro acesso e apagada. Imagens ficam no IndexedDB `codit-chat-wallpapers` (`chat-wallpaper-images.ts`), com chave `{userId}:{uuid}` e limpeza das não usadas. |
@@ -100,7 +100,7 @@
 
 ## Auditoria v0.1.47 (frontend)
 - **JS inicial (PERF-01):** `CommandPalette` e `FriendshipsDrawer` só montam abertos (`next/dynamic`); Ctrl+K e `?` ficam no `AppShell` via `command-palette-shortcuts.ts`. `AppChrome` carrega sob demanda novidades, atualização, downloads e, só para quem está logado, consentimento, MFA e overlay de chamada. Dicionário inglês chega por `loadDictionary`. Rastreio da lição (`execution-trace`, parser do CodeMirror) carrega ao pedir; `trace-support.ts` responde se há suporte.
-- **Flags (PROD-01):** `src/lib/feature-flags.ts` + `useFeatureFlag`; ligadas por `NEXT_PUBLIC_CODIT_FEATURES` ou `localStorage["codit.features"]` (lista separada por vírgula): `gamePresence`, `nameplates`, `localTools`, `englishLocale`.
+- **Flags (PROD-01):** `src/lib/feature-flags.ts` + `useFeatureFlag`; ligadas por `NEXT_PUBLIC_CODIT_FEATURES` ou `localStorage["codit.features"]` (lista separada por vírgula): `gamePresence`, `nameplates`, `localTools`, `englishLocale`. `nameplates` e `englishLocale` já vêm ligadas (`DEFAULT_ENABLED_FLAGS`).
 - **Navegação:** Turmas no menu principal e na lateral; `EmptyStateCard` usa `h2` por padrão (`headingLevel`).
 - **Telemetria:** `privacyControlsStore` guarda `errorTelemetry` + `errorTelemetryDecidedAt` + `errorTelemetryPolicyVersion`; sem decisão, nada é enviado.
 
@@ -117,7 +117,7 @@
 
 ## Chaves de `localStorage` (prefixo `codit:`)
 
-`codit:ide-layout:v1` (painéis do IDE) · `codit:voice-prefs:v1` · `codit:accessibility-prefs:v1` · `codit:privacy-controls:v1` (fábrica `createDevicePrefsStore`, `src/modules/settings/device-prefs-store.ts`) · `codit:locale:v1` · `codit:appearance:v1` · `codit:editor-prefs:v1` · `codit:notifications:prefs:v1` · `codit:native-notification-prompted:v2:<userId|guest>` · `codit:android-push-token` · `codit:web-push-endpoint` · `codit:ai-model` · `codit:dismissed-update-version` · `codit:native-oauth-pending-ts`. Chaves por usuário recebem sufixo `:<userId>`. Não renomear sem migração de leitura: reseta preferências.
+`codit:ide-layout:v1` (painéis do IDE) · `codit:voice-prefs:v1` · `codit:accessibility-prefs:v1` · `codit:nav-labels:v1` · `codit:privacy-controls:v1` (fábrica `createDevicePrefsStore`, `src/modules/settings/device-prefs-store.ts`) · `codit:locale:v1` · `codit:appearance:v1` · `codit:editor-prefs:v1` · `codit:notifications:prefs:v1` · `codit:native-notification-prompted:v2:<userId|guest>` · `codit:android-push-token` · `codit:web-push-endpoint` · `codit:ai-model` · `codit:dismissed-update-version` · `codit:native-oauth-pending-ts`. Chaves por usuário recebem sufixo `:<userId>`. Não renomear sem migração de leitura: reseta preferências.
 
 ## Busca e substituição no projeto (IDE)
 
@@ -151,6 +151,7 @@
 - **Onde aparece:** `LessonWorkbench` e `QuickPracticeModal` (sem laboratório).
 - **Correção:** os testes continuam decidindo a aprovação.
 - **Layout da lição:** objetivo, cena e código aparecem direto. Ficam recolhidos: "Regras e detalhes" (`<details>`; assinatura só no modo código), "Casos de teste" (linha com placar), laboratório (botão na linha de status da cena), Octopy e histórico/corrida. Falhas aparecem abaixo do código; o console só com saída. No celular não há abas.
+- **Barra inferior (celular):** 6 abas de `SHELL_NAV_ITEMS` com nomes curtos; some com conversa aberta (`html[data-chat-thread-open]`); opção "só ícones" em Aparência (`codit:nav-labels:v1`).
 - **Trilhas:** o título da trilha abre `TrackPickerSheet` (`useDialogA11y`); o caminho usa `.codit-path*` (coluna no celular, zigue-zague a partir de 640px).
 - **Desbloqueio:** `src/modules/learning/track-unlock.ts` (mapa da RPC `get_track_unlock_states`; visitante usa `buildGuestUnlockMap`, só o tutorial aberto; sem RPC tudo abre e o servidor barra). `LearningPath` põe o tutorial primeiro, mostra cadeado nos nós, `TrackLockNotice` com as trilhas que liberam e `TrackPathEndCard` (mini prova → certificado). `LessonWorkbench` mostra tela de trilha bloqueada (`useTrackUnlock`).
 - **Explicação animada:** bloco ` ```codit-explainer ` (`src/modules/learning/lesson-explainer.ts`). A lição abre na etapa "Explicação" (`LessonExplainerStage` + `lesson-explainer-scenario.tsx`: código com linha ativa, memória por chamada, saída, fala do Octopy, pergunta de previsão que trava o avanço, resumo) e depois "Atividade". Animações `.codit-explainer-*` com `prefers-reduced-motion`.

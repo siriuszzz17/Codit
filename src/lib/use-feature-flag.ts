@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import {
+  DEFAULT_ENABLED_FLAGS,
   isFeatureEnabled,
   parseFeatureList,
   type FeatureFlag,
@@ -21,6 +22,8 @@ export function useFeatureFlag(flag: FeatureFlag): boolean {
   return useSyncExternalStore(
     subscribe,
     () => isFeatureEnabled(flag),
-    () => parseFeatureList(process.env.NEXT_PUBLIC_CODIT_FEATURES).has(flag),
+    () =>
+      DEFAULT_ENABLED_FLAGS.includes(flag) ||
+      parseFeatureList(process.env.NEXT_PUBLIC_CODIT_FEATURES).has(flag),
   );
 }

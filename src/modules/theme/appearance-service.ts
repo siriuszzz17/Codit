@@ -1,4 +1,5 @@
 import type { User } from "@supabase/supabase-js";
+import { APPEARANCE_BOOT_STORAGE_KEY } from "@/modules/theme/appearance-boot";
 import { z } from "zod";
 import {
   requireSupabaseClient,
@@ -193,11 +194,38 @@ export function applyAppearanceToDocument(
 
   const normalized = normalizeAppearancePrefs(prefs);
   const root = targetDoc.documentElement;
-  root.setAttribute("data-color-mode", normalized.colorMode);
-  root.setAttribute("data-ui-theme", normalized.appTheme);
-  root.setAttribute("data-wallpaper", normalized.wallpaperPreset);
-  root.setAttribute("data-wallpaper-intensity", normalized.wallpaperIntensity);
+  const attrs: Record<string, string> = {
+    "data-color-mode": normalized.colorMode,
+    "data-ui-theme": normalized.appTheme,
+    "data-wallpaper": normalized.wallpaperPreset,
+    "data-wallpaper-intensity": normalized.wallpaperIntensity,
+  };
+  for (const [name, value] of Object.entries(attrs)) root.setAttribute(name, value);
   applyAccent(root, normalized.accentHex ?? null);
+  writeAppearanceBootSnapshot(attrs, normalized.accentHex ?? null);
+}
+
+/** Snapshot lido pelo `APPEARANCE_BOOT_SCRIPT` (`appearance-boot.ts`). */
+function writeAppearanceBootSnapshot(
+  attrs: Record<string, string>,
+  accentHex: string | null,
+): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  const derived = accentHex ? deriveAccent(accentHex) : null;
+  const vars: Record<string, string> = {};
+  if (derived) {
+    attrs = { ...attrs, "data-accent": "custom" };
+    for (const mode of ["dark", "light"] as const) {
+      for (const key of ACCENT_VARS) {
+        vars[`--user-accent-${mode}${key === "primary" ? "" : `-${key}`}`] = derived[mode][key];
+      }
+    }
+  }
+  try {
+    window.localStorage.setItem(APPEARANCE_BOOT_STORAGE_KEY, JSON.stringify({ a: attrs, v: vars }));
+  } catch {
+    // Ignora falha de cota ou modo privado.
+  }
 }
 
 function readMetadataAppearance(
@@ -214,12 +242,45 @@ function readMetadataAppearance(
   return normalizeAppearancePrefs(candidate);
 }
 
+const APPEARANCE_PENDING_PREFIX = "codit:appearance:pending:";
+
+/** Marca que a última mudança local ainda não chegou ao banco. */
+export function setAppearancePendingSync(userId: string, pending: boolean): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    if (pending) window.localStorage.setItem(`${APPEARANCE_PENDING_PREFIX}${userId}`, "1");
+    else window.localStorage.removeItem(`${APPEARANCE_PENDING_PREFIX}${userId}`);
+  } catch {
+    // Ignora falha de cota ou modo privado.
+  }
+}
+
+function hasAppearancePendingSync(userId: string): boolean {
+  try {
+    return (
+      typeof window !== "undefined" &&
+      window.localStorage?.getItem(`${APPEARANCE_PENDING_PREFIX}${userId}`) === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchUserAppearance(
   user: Pick<User, "id" | "user_metadata">,
   client: CoditSupabaseClient = requireSupabaseClient(),
 ): Promise<AppAppearancePrefs> {
   const localPrefs = readLocalAppearance(user.id);
   const metadataPrefs = readMetadataAppearance(user);
+
+  // Salvamento anterior falhou: o banco está velho. Vale o local e tenta de novo,
+  // em vez de trocar o tema do aluno pelo que ficou no banco.
+  if (localPrefs && hasAppearancePendingSync(user.id)) {
+    void persistUserAppearance(user.id, localPrefs, client)
+      .then(() => setAppearancePendingSync(user.id, false))
+      .catch(() => undefined);
+    return localPrefs;
+  }
 
   const { data, error } = await client
     .from("profiles")

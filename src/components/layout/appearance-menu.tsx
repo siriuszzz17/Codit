@@ -25,6 +25,7 @@ import {
   setChristmasThemeEnabled,
   useChristmasThemeActive,
 } from "@/modules/settings/seasonal-settings";
+import { setShowTabLabels, useShowTabLabels } from "@/modules/settings/nav-labels-settings";
 
 function AppearanceControlsBody({
   compact = false,
@@ -52,6 +53,7 @@ function AppearanceControlsBody({
   } = useI18n();
   const localeOptions = visibleLocaleOptions(useFeatureFlag("englishLocale"));
   const christmasActive = useChristmasThemeActive();
+  const showTabLabels = useShowTabLabels();
   const usingDefault =
     isDefaultAppearance(prefs) && isDefaultEditorPrefs(editorPrefs);
 
@@ -144,6 +146,14 @@ function AppearanceControlsBody({
         description={t("appearance.christmasHint")}
         checked={christmasActive}
         onChange={setChristmasThemeEnabled}
+      />
+
+      {/* Barra inferior do celular: ícone + nome ou só ícones (por dispositivo) */}
+      <ToggleRow
+        label={t("appearance.tabLabels")}
+        description={t("appearance.tabLabelsHint")}
+        checked={showTabLabels}
+        onChange={setShowTabLabels}
       />
 
       {/* Temas globais */}

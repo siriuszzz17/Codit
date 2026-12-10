@@ -6,6 +6,7 @@ import { I18nProvider } from "@/modules/i18n/i18n-provider";
 import { AccessibilityApplier } from "@/modules/settings/accessibility-applier";
 import { SeasonalApplier } from "@/modules/settings/seasonal-applier";
 import { AppearanceProvider } from "@/modules/theme/appearance-provider";
+import { APPEARANCE_BOOT_SCRIPT } from "@/modules/theme/appearance-boot";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -80,6 +81,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${plusJakarta.variable} ${geist.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        {/* Tema salvo antes do primeiro paint: evita o pisca ao recarregar. */}
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
+      </head>
       <body className="codit-app-shell bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
         <AccessibilityApplier />
         <SeasonalApplier />

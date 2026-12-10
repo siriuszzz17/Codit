@@ -525,7 +525,7 @@ figcaption {
 
 /* --bg-code é escuro nos dois modos: dentro dele os tokens de texto usam
    sempre a escala escura, senão o tema claro põe cinza escuro sobre preto. */
-[class*="bg-[var(--bg-code)]"] {
+[class~="bg-[var(--bg-code)]"] {
   --text-primary: #ECEEF2;
   --text-secondary: #9AA0AE;
   --text-muted: #858B9A;
@@ -790,6 +790,22 @@ textarea {
       var(--codit-mobile-bottombar-height) - var(--codit-offline-banner-height, 0px) -
       var(--codit-announcement-banner-height, 0px)
   );
+}
+
+/* Conversa aberta no celular (só o painel da conversa visível): sem barra
+   inferior, e o espaço dela volta para as mensagens e o campo de texto. */
+@media (max-width: 767.98px) {
+  html[data-chat-thread-open="true"] {
+    --codit-mobile-bottombar-height: 0px;
+  }
+
+  html[data-chat-thread-open="true"] .codit-vt-bottombar {
+    display: none;
+  }
+
+  html[data-chat-thread-open="true"] .codit-messages-viewport {
+    padding-bottom: var(--codit-safe-bottom);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -2043,17 +2059,56 @@ html[data-seasonal="christmas"] .codit-octopy-badge::after {
   }
 }
 
-/* Movimento reduzido: a neve fica parada, espalhada pela tela. */
+/* Movimento reduzido (sistema ou Acessibilidade): sem neve caindo. Flocos
+   parados pareciam o app congelado. */
 @media (prefers-reduced-motion: reduce) {
-  .codit-snowflake,
-  .codit-snowflake-shape {
-    animation: none;
+  .codit-snowfall {
+    display: none;
   }
 }
 
-html[data-reduce-motion="true"] .codit-snowflake,
-html[data-reduce-motion="true"] .codit-snowflake-shape {
-  animation: none !important;
+html[data-reduce-motion="true"] .codit-snowfall {
+  display: none;
+}
+
+/* A neve só aparece nos vãos entre os blocos: títulos, parágrafos e listas
+   ganham o fundo de onde estão (--codit-snow-shield) e cobrem os flocos.
+   Fundo desconhecido (imagem, cor fora dos tokens) fica transparente. */
+html[data-seasonal="christmas"] .codit-app-content {
+  --codit-snow-shield: var(--bg-canvas);
+}
+
+html[data-seasonal="christmas"] .codit-app-content [class^="bg-"],
+html[data-seasonal="christmas"] .codit-app-content [class*=" bg-"],
+html[data-seasonal="christmas"] .codit-app-content [style*="background"] {
+  --codit-snow-shield: transparent;
+}
+
+html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--bg-canvas)]"] {
+  --codit-snow-shield: var(--bg-canvas);
+}
+
+html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--bg-surface)]"],
+html[data-seasonal="christmas"] .codit-app-content .codit-panel {
+  --codit-snow-shield: var(--bg-surface);
+}
+
+html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--bg-elevated)]"] {
+  --codit-snow-shield: var(--bg-elevated);
+}
+
+html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--bg-code)]"] {
+  --codit-snow-shield: var(--bg-code);
+}
+
+html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--accent-soft)]"] {
+  --codit-snow-shield: var(--accent-soft);
+}
+
+html[data-seasonal="christmas"]
+  .codit-app-content
+  :where(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, legend, label) {
+  background-color: var(--codit-snow-shield);
 }
 
 /* Neve acumulada: montinhos sobre a borda de cima e pingentes caindo. */

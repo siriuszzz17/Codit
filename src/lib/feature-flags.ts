@@ -16,11 +16,14 @@ export const FEATURE_FLAGS = [
   "nameplates",
   /** Terminal local e sidecar de agentes no aplicativo desktop. */
   "localTools",
-  /** Interface em inglês: só liga quando todas as telas estiverem traduzidas (I18N-01). */
+  /** Interface em inglês (I18N-01). */
   "englishLocale",
 ] as const;
 
 export type FeatureFlag = (typeof FEATURE_FLAGS)[number];
+
+/** Recursos já liberados para todos, sem depender do build ou do navegador. */
+export const DEFAULT_ENABLED_FLAGS: readonly FeatureFlag[] = ["nameplates", "englishLocale"];
 
 const STORAGE_KEY = "codit.features";
 
@@ -49,5 +52,9 @@ export function isFeatureEnabled(
   flag: FeatureFlag,
   buildValue: string | undefined = process.env.NEXT_PUBLIC_CODIT_FEATURES,
 ): boolean {
-  return parseFeatureList(buildValue).has(flag) || readLocalOverrides().has(flag);
+  return (
+    DEFAULT_ENABLED_FLAGS.includes(flag) ||
+    parseFeatureList(buildValue).has(flag) ||
+    readLocalOverrides().has(flag)
+  );
 }
