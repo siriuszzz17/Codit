@@ -225,9 +225,9 @@ export function MessageComposer({
   }
 
   return (
-    <footer className="shrink-0 border-t border-border bg-surface px-2.5 py-2 sm:px-4 sm:py-2.5">
+    <footer className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 sm:px-4 sm:py-2.5">
       {!selectedSummary.canSendMessages ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-4 py-2.5 text-xs text-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
           <p>
             Apenas <strong>amigos aceitos</strong> podem enviar mensagens ou
             iniciar chamadas de voz entre si.
@@ -235,7 +235,7 @@ export function MessageComposer({
           {selectedSummary.directPeer ? (
             <Link
               href={`/comunidade/perfil?u=${encodeURIComponent(selectedSummary.directPeer.username)}`}
-              className="inline-flex min-h-8 items-center justify-center rounded-full border border-border bg-surface px-3 py-1 font-semibold text-accent-strong hover:border-accent"
+              className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-semibold text-[var(--accent-primary-hover)] hover:border-[var(--accent-primary)]"
             >
               Abrir perfil de @{selectedSummary.directPeer.username}
             </Link>
@@ -244,13 +244,13 @@ export function MessageComposer({
       ) : (
         <div className="space-y-2">
           {showEmojiTray ? (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-surface-muted/75 px-2.5 py-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/75 px-2.5 py-1.5">
               {QUICK_EMOJIS.map((emoji) => (
                 <button
                   key={emoji}
                   type="button"
                   onClick={() => onInsertEmoji(emoji)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform hover:scale-110 hover:bg-surface"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform hover:scale-110 hover:bg-[var(--bg-surface)]"
                 >
                   {emoji}
                 </button>
@@ -261,14 +261,14 @@ export function MessageComposer({
           {codeComposerOpen ? (
             <form
               onSubmit={onSendCodeMessage}
-              className="space-y-2 rounded-lg border border-border bg-surface-muted/75 p-3"
+              className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/75 p-3"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   aria-label="Linguagem do código"
                   value={codeLanguage}
                   onChange={(event) => onCodeLanguageChange(event.target.value)}
-                  className="min-h-8 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground focus:border-accent focus:outline-none"
+                  className="min-h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 >
                   <option value="javascript">JavaScript</option>
                   <option value="typescript">TypeScript</option>
@@ -287,12 +287,12 @@ export function MessageComposer({
                   onChange={(event) => onCodeFilenameChange(event.target.value)}
                   maxLength={80}
                   placeholder="Arquivo (opcional, ex.: app.ts)"
-                  className="min-h-8 flex-1 rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+                  className="min-h-8 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={onCloseCodeComposer}
-                  className="rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-muted hover:text-foreground"
+                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   Fechar
                 </button>
@@ -303,16 +303,16 @@ export function MessageComposer({
                 value={codeContent}
                 onChange={(event) => onCodeContentChange(event.target.value)}
                 placeholder="Cole ou escreva seu trecho de código aqui..."
-                className="w-full rounded-xl border border-border bg-background p-2.5 font-mono text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted">
+                <span className="text-[11px] text-[var(--text-secondary)]">
                   {codeContent.length}/{MAX_CODE_MESSAGE_LENGTH}
                 </span>
                 <button
                   type="submit"
                   disabled={!isOnline || sendingMessage || !codeContent.trim()}
-                  className="inline-flex min-h-8 items-center justify-center rounded-full bg-accent px-3.5 text-xs font-semibold text-accent-foreground disabled:opacity-60"
+                  className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
                 >
                   {sendingMessage ? "Enviando..." : "Enviar código"}
                 </button>
@@ -321,25 +321,25 @@ export function MessageComposer({
           ) : null}
 
           {projectPickerOpen ? (
-            <div className="space-y-2 rounded-lg border border-border bg-surface-muted/75 p-3">
+            <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/75 p-3">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-foreground">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
                   Compartilhar mini-projeto do Sandbox
                 </p>
                 <button
                   type="button"
                   onClick={onCloseProjectPicker}
-                  className="text-xs font-semibold text-muted hover:text-foreground"
+                  className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   Fechar
                 </button>
               </div>
               {loadingMyProjects ? (
-                <p className="text-xs text-muted">
+                <p className="text-xs text-[var(--text-secondary)]">
                   Carregando seus projetos...
                 </p>
               ) : myProjects.length === 0 ? (
-                <p className="text-xs text-muted">
+                <p className="text-xs text-[var(--text-secondary)]">
                   Você ainda não possui mini-projetos salvos.
                 </p>
               ) : (
@@ -350,12 +350,12 @@ export function MessageComposer({
                         type="button"
                         disabled={sendingMessage || !isOnline}
                         onClick={() => onShareProject(proj)}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-left text-xs transition-colors hover:border-accent disabled:opacity-60"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
                       >
-                        <span className="min-w-0 truncate font-semibold text-foreground">
+                        <span className="min-w-0 truncate font-semibold text-[var(--text-primary)]">
                           {proj.title}
                         </span>
-                        <span className="shrink-0 rounded bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent-strong">
+                        <span className="shrink-0 rounded bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-primary-hover)]">
                           {SANDBOX_LANGUAGE_LABELS[proj.primary_language] ??
                             proj.primary_language}
                         </span>
@@ -377,13 +377,13 @@ export function MessageComposer({
           ) : null}
 
           {replyTarget ? (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--accent-primary)] bg-accent-soft px-3 py-1.5 text-xs">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-accent-strong">
+                <p className="truncate font-semibold text-[var(--accent-primary-hover)]">
                   Respondendo a{" "}
                   {replyTarget.sender?.full_name ?? "Participante"}
                 </p>
-                <p className="truncate text-muted">
+                <p className="truncate text-[var(--text-secondary)]">
                   {replyTarget.message.content}
                 </p>
               </div>
@@ -391,7 +391,7 @@ export function MessageComposer({
                 type="button"
                 onClick={onCancelReply}
                 aria-label="Cancelar resposta"
-                className="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold text-muted hover:text-foreground"
+                className="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 Cancelar
               </button>
@@ -425,7 +425,7 @@ export function MessageComposer({
                 role="menu"
                 aria-label="Opções de anexo"
                 onKeyDown={handleAttachmentMenuKeyDown}
-                className="absolute bottom-full left-0 z-30 mb-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-surface p-1.5 shadow-lg"
+                className="absolute bottom-full left-0 z-30 mb-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg"
               >
                 <button
                   type="button"
@@ -436,8 +436,8 @@ export function MessageComposer({
                   }}
                   className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
                     showEmojiTray
-                      ? "bg-accent-soft text-accent-strong"
-                      : "text-foreground hover:bg-surface-muted"
+                      ? "bg-accent-soft text-[var(--accent-primary-hover)]"
+                      : "text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                   }`}
                 >
                   <svg
@@ -450,7 +450,7 @@ export function MessageComposer({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className="shrink-0 text-muted"
+                    className="shrink-0 text-[var(--text-secondary)]"
                   >
                     <circle cx="12" cy="12" r="10" />
                     <path d="M8 14s1.5 2 4 2 4-2 4-2" />
@@ -469,8 +469,8 @@ export function MessageComposer({
                   }}
                   className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
                     codeComposerOpen
-                      ? "bg-accent-soft text-accent-strong"
-                      : "text-foreground hover:bg-surface-muted"
+                      ? "bg-accent-soft text-[var(--accent-primary-hover)]"
+                      : "text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                   }`}
                 >
                   <svg
@@ -483,7 +483,7 @@ export function MessageComposer({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className="shrink-0 text-muted"
+                    className="shrink-0 text-[var(--text-secondary)]"
                   >
                     <path d="m18 16 4-4-4-4" />
                     <path d="m6 8-4 4 4 4" />
@@ -500,10 +500,10 @@ export function MessageComposer({
                     imageInputRef.current?.click();
                     setAttachmentMenuOpen(false);
                   }}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted disabled:opacity-50"
+                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-50"
                 >
                   {uploadingImage ? (
-                    <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-border border-t-accent" />
+                    <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
                   ) : (
                     <svg
                       width="17"
@@ -515,7 +515,7 @@ export function MessageComposer({
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
-                      className="shrink-0 text-muted"
+                      className="shrink-0 text-[var(--text-secondary)]"
                     >
                       <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
                       <circle cx="9" cy="9" r="2" />
@@ -535,10 +535,10 @@ export function MessageComposer({
                     fileInputRef.current?.click();
                     setAttachmentMenuOpen(false);
                   }}
-                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted disabled:opacity-50"
+                  className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-50"
                 >
                   {uploadingFile ? (
-                    <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-border border-t-accent" />
+                    <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
                   ) : (
                     <svg
                       width="17"
@@ -550,7 +550,7 @@ export function MessageComposer({
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
-                      className="shrink-0 text-muted"
+                      className="shrink-0 text-[var(--text-secondary)]"
                     >
                       <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                     </svg>
@@ -569,8 +569,8 @@ export function MessageComposer({
                   }}
                   className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
                     projectPickerOpen
-                      ? "bg-accent-soft text-accent-strong"
-                      : "text-foreground hover:bg-surface-muted"
+                      ? "bg-accent-soft text-[var(--accent-primary-hover)]"
+                      : "text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                   }`}
                 >
                   <svg
@@ -583,7 +583,7 @@ export function MessageComposer({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className="shrink-0 text-muted"
+                    className="shrink-0 text-[var(--text-secondary)]"
                   >
                     <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
                     <path d="m3.3 7 8.7 5 8.7-5" />
@@ -599,7 +599,7 @@ export function MessageComposer({
                 id="codit-mention-list"
                 role="listbox"
                 aria-label="Mencionar participante"
-                className="mb-1.5 overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
+                className="mb-1.5 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg"
               >
                 {mentionCandidates.map((item, index) => (
                   <li
@@ -613,14 +613,14 @@ export function MessageComposer({
                       onClick={() => pickMention(item.profile.username)}
                       className={`flex min-h-9 w-full items-center gap-2 px-3 py-1.5 text-left text-xs ${
                         index === activeMentionIndex
-                          ? "bg-accent-soft text-accent-strong"
-                          : "text-foreground hover:bg-surface-muted"
+                          ? "bg-accent-soft text-[var(--accent-primary-hover)]"
+                          : "text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                       }`}
                     >
                       <span className="font-medium">
                         @{item.profile.username}
                       </span>
-                      <span className="truncate text-muted">
+                      <span className="truncate text-[var(--text-secondary)]">
                         {item.profile.full_name}
                       </span>
                     </button>
@@ -631,7 +631,7 @@ export function MessageComposer({
 
             <form
               onSubmit={onSendMessage}
-              className="codit-snowcap relative flex items-end gap-1.5 rounded-lg border border-border bg-surface-muted/65 px-2 py-1.5 focus-within:border-accent"
+              className="codit-snowcap relative flex items-end gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 px-2 py-1.5 focus-within:border-[var(--accent-primary)]"
             >
               <button
                 ref={attachmentTriggerRef}
@@ -644,12 +644,12 @@ export function MessageComposer({
                 title="Anexar código, imagem, arquivo ou projeto"
                 className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
                   attachmentMenuOpen
-                    ? "bg-accent-soft text-accent-strong"
-                    : "text-muted hover:bg-surface hover:text-foreground"
+                    ? "bg-accent-soft text-[var(--accent-primary-hover)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {isUploadingAttachment ? (
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-accent" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
                 ) : (
                   <svg
                     width="18"
@@ -721,7 +721,7 @@ export function MessageComposer({
                     ? t("chat.composer.placeholder")
                     : t("chat.composer.offlinePlaceholder")
                 }
-                className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base text-foreground placeholder:text-muted focus:outline-none sm:text-sm"
+                className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none sm:text-sm"
               />
 
               {messageInput.trim() ? (
@@ -746,7 +746,7 @@ export function MessageComposer({
                       event.currentTarget.form?.requestSubmit();
                     }
                   }}
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-accent px-4 text-xs font-bold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] px-4 text-xs font-bold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   {sendingMessage ? "..." : "Enviar"}
                 </button>
@@ -764,8 +764,8 @@ export function MessageComposer({
                   aria-pressed={voiceRecorderOpen}
                   className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-55 ${
                     voiceRecorderOpen
-                      ? "bg-accent-soft text-accent-strong"
-                      : "text-muted hover:bg-surface hover:text-foreground"
+                      ? "bg-accent-soft text-[var(--accent-primary-hover)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <svg

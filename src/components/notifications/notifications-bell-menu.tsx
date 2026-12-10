@@ -299,12 +299,12 @@ export function NotificationsNavbarControl() {
             ref={dialogRef}
             className="relative z-10 flex max-h-[calc(100dvh-var(--codit-safe-top)-var(--codit-safe-bottom)-1.5rem)] w-full flex-col overflow-hidden rounded-t-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm lg:ml-[228px] lg:mt-3 lg:max-h-[calc(100dvh-2rem)] lg:w-[420px] lg:rounded-lg"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-border px-4 pb-3 pt-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 pb-3 pt-4">
               <div>
-                <h2 className="text-sm font-bold text-foreground">
+                <h2 className="text-sm font-bold text-[var(--text-primary)]">
                   Notificações
                 </h2>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-[var(--text-secondary)]">
                   {prefs.muteAll
                     ? "Modo silencioso ativo no momento."
                     : unreadBadgeCount > 0
@@ -315,21 +315,21 @@ export function NotificationsNavbarControl() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-semibold text-foreground hover:border-accent"
+                className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
               >
                 Fechar
               </button>
             </div>
 
             {/* Abas Atividade / Preferências */}
-            <div className="flex items-center gap-1 border-b border-border px-4 py-2">
+            <div className="flex items-center gap-1 border-b border-[var(--border-subtle)] px-4 py-2">
               <button
                 type="button"
                 onClick={() => setActiveTab("activity")}
                 className={`min-h-8 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
                   activeTab === "activity"
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted hover:bg-surface-muted hover:text-foreground"
+                    ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 Atividade
@@ -342,8 +342,8 @@ export function NotificationsNavbarControl() {
                 onClick={() => setActiveTab("preferences")}
                 className={`min-h-8 rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
                   activeTab === "preferences"
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted hover:bg-surface-muted hover:text-foreground"
+                    ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 Preferências e mudo
@@ -352,19 +352,19 @@ export function NotificationsNavbarControl() {
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1.25rem+var(--codit-safe-bottom))] md:pb-4">
               {activeTab === "activity" && browserPermission === "default" ? (
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/35 bg-accent-soft/40 p-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent-primary)]/35 bg-accent-soft/40 p-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-foreground">
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">
                       Receba alertas fora do Codit
                     </p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                       O sistema pode avisar quando o app estiver em segundo plano.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void requestBrowserPermission()}
-                    className="inline-flex min-h-9 items-center justify-center rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+                    className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
                   >
                     Ativar alertas
                   </button>
@@ -372,7 +372,7 @@ export function NotificationsNavbarControl() {
               ) : browserPermission === "denied" && activeTab === "activity" ? (
                 <p
                   role="status"
-                  className="mb-3 rounded-xl border border-border bg-surface-muted/60 p-3 text-[11px] leading-relaxed text-muted"
+                  className="mb-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-3 text-[11px] leading-relaxed text-[var(--text-secondary)]"
                 >
                   Alertas bloqueados nas configurações do sistema. Reative as notificações do Codit para receber avisos fora do app.
                 </p>
@@ -385,16 +385,16 @@ export function NotificationsNavbarControl() {
                   {migrationMissing ? (
                     <div
                       role="status"
-                      className="rounded-xl border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3 text-xs leading-relaxed text-foreground"
+                      className="rounded-xl border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3 text-xs leading-relaxed text-[var(--text-primary)]"
                     >
                       <p className="font-semibold">
                         Histórico de notificações no banco ainda pendente
                       </p>
-                      <p className="mt-0.5 text-[11px] text-muted">
+                      <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                         Alertas de mensagens e ligações já funcionam ao vivo.
                         Para receber curtidas, comentários e pedidos de amizade
                         salvos, execute{" "}
-                        <code className="font-mono text-foreground">
+                        <code className="font-mono text-[var(--text-primary)]">
                           20261124000004_add_notifications_system.sql
                         </code>{" "}
                         no Supabase.
@@ -418,8 +418,8 @@ export function NotificationsNavbarControl() {
                             onClick={() => setFilter(tab.id)}
                             className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                               selected
-                                ? "bg-foreground text-background"
-                                : "bg-surface-muted text-muted hover:text-foreground"
+                                ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
+                                : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             }`}
                           >
                             {tab.label}
@@ -433,7 +433,7 @@ export function NotificationsNavbarControl() {
                         <button
                           type="button"
                           onClick={() => void markAllAsRead()}
-                          className="text-xs font-semibold text-accent-strong hover:underline"
+                          className="text-xs font-semibold text-[var(--accent-primary-hover)] hover:underline"
                         >
                           Marcar lidas
                         </button>
@@ -442,7 +442,7 @@ export function NotificationsNavbarControl() {
                         <button
                           type="button"
                           onClick={() => void clearRead()}
-                          className="text-xs font-semibold text-muted hover:text-foreground hover:underline"
+                          className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
                         >
                           Limpar lidas
                         </button>
@@ -451,19 +451,19 @@ export function NotificationsNavbarControl() {
                   </div>
 
                   {isLoading && filteredItems.length === 0 ? (
-                    <div className="py-10 text-center text-xs text-muted">
+                    <div className="py-10 text-center text-xs text-[var(--text-secondary)]">
                       Carregando notificações...
                     </div>
                   ) : filteredItems.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-border bg-surface-muted/35 p-6 text-center">
-                      <p className="text-sm font-semibold text-foreground">
+                    <div className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-6 text-center">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">
                         {prefs.muteAll
                           ? "Notificações silenciadas"
                           : filter === "unread"
                             ? "Nenhuma notificação pendente"
                             : "Nenhuma atividade por aqui ainda"}
                       </p>
-                      <p className="mt-1 text-xs text-muted">
+                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
                         {prefs.muteAll
                           ? "Desative o modo silencioso na aba Preferências e mudo quando quiser voltar a ver alertas."
                           : "Mensagens, ligações de voz, curtidas, comentários e amizades aparecerão aqui."}
@@ -472,7 +472,7 @@ export function NotificationsNavbarControl() {
                         <button
                           type="button"
                           onClick={() => setActiveTab("preferences")}
-                          className="mt-3 inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface px-3 py-1 text-xs font-semibold text-foreground hover:border-accent"
+                          className="mt-3 inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                         >
                           Ajustar preferências
                         </button>
@@ -487,8 +487,8 @@ export function NotificationsNavbarControl() {
                             key={item.id}
                             className={`rounded-lg border p-3 transition-colors ${
                               item.isUnread
-                                ? "border-accent/45 bg-accent-soft/35"
-                                : "border-border bg-surface/80"
+                                ? "border-[var(--accent-primary)]/45 bg-accent-soft/35"
+                                : "border-[var(--border-subtle)] bg-[var(--bg-surface)]/80"
                             }`}
                           >
                             <div className="flex items-start gap-2.5">
@@ -501,7 +501,7 @@ export function NotificationsNavbarControl() {
                                     size="sm"
                                   />
                                 ) : (
-                                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface-muted text-accent-strong">
+                                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--accent-primary-hover)]">
                                     <CategoryMiniIcon
                                       category={item.category}
                                     />
@@ -518,7 +518,7 @@ export function NotificationsNavbarControl() {
                                   className="block w-full text-left focus:outline-none"
                                 >
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                                       <CategoryMiniIcon
                                         category={item.category}
                                       />
@@ -526,24 +526,24 @@ export function NotificationsNavbarControl() {
                                         {CATEGORY_LABELS[item.category]}
                                       </span>
                                     </span>
-                                    <span className="flex items-center gap-1.5 text-[11px] text-muted">
+                                    <span className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
                                       <span>
                                         {formatNotificationTime(item.createdAt)}
                                       </span>
                                       {item.isUnread ? (
                                         <span
                                           aria-label="Não lida"
-                                          className="h-2 w-2 rounded-full bg-accent"
+                                          className="h-2 w-2 rounded-full bg-[var(--accent-primary)]"
                                         />
                                       ) : null}
                                     </span>
                                   </div>
 
-                                  <p className="mt-1 text-xs font-semibold leading-snug text-foreground">
+                                  <p className="mt-1 text-xs font-semibold leading-snug text-[var(--text-primary)]">
                                     {item.title}
                                   </p>
                                   {item.body ? (
-                                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-muted">
+                                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                                       {item.body}
                                     </p>
                                   ) : null}
@@ -558,7 +558,7 @@ export function NotificationsNavbarControl() {
                                         setOpen(false);
                                         emitOpenFriendshipsDrawer("requests");
                                       }}
-                                      className="text-[11px] font-semibold text-accent-strong hover:underline"
+                                      className="text-[11px] font-semibold text-[var(--accent-primary-hover)] hover:underline"
                                     >
                                       Ver pedidos
                                     </button>
@@ -574,7 +574,7 @@ export function NotificationsNavbarControl() {
                                           item.conversationId!,
                                         )
                                       }
-                                      className="text-[11px] font-medium text-muted hover:text-foreground hover:underline"
+                                      className="text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
                                     >
                                       Silenciar conversa
                                     </button>
@@ -584,7 +584,7 @@ export function NotificationsNavbarControl() {
                                       onClick={() =>
                                         setCategoryEnabled(prefKey, false)
                                       }
-                                      className="text-[11px] font-medium text-muted hover:text-foreground hover:underline"
+                                      className="text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
                                     >
                                       Silenciar categoria
                                     </button>
@@ -596,7 +596,7 @@ export function NotificationsNavbarControl() {
                                       onClick={() =>
                                         void removeNotificationItem(item)
                                       }
-                                      className="ml-auto text-[11px] font-medium text-muted hover:text-foreground"
+                                      className="ml-auto text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                     >
                                       Remover
                                     </button>

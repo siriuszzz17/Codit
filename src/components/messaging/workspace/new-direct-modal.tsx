@@ -53,24 +53,24 @@ export function NewDirectModal({
 
       <div
         ref={dialogRef}
-        className="relative z-10 flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-border bg-surface-elevated "
+        className="relative z-10 flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] "
       >
-        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div>
             <h2
               id="codit-new-direct-title"
-              className="text-base font-bold text-foreground"
+              className="text-base font-bold text-[var(--text-primary)]"
             >
               Nova mensagem
             </h2>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[var(--text-secondary)]">
               Somente amigos aceitos podem trocar mensagens diretas.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-9 items-center justify-center rounded-full border border-border bg-surface-muted px-3 text-xs font-semibold text-foreground"
+            className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)]"
           >
             Fechar
           </button>
@@ -78,11 +78,11 @@ export function NewDirectModal({
 
         <div className="flex-1 space-y-3 overflow-y-auto p-5">
           {friends.length === 0 ? (
-            <div className="space-y-3 rounded-lg border border-dashed border-border bg-surface-muted/35 p-5 text-center">
-              <p className="text-sm font-semibold text-foreground">
+            <div className="space-y-3 rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-5 text-center">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
                 Você ainda não possui amigos aceitos.
               </p>
-              <p className="text-xs text-muted">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Adicione pessoas por <code className="font-mono">@usuário</code>{" "}
                 para liberar mensagens e chamadas de voz.
               </p>
@@ -92,7 +92,7 @@ export function NewDirectModal({
                   onClose();
                   emitOpenFriendshipsDrawer("find");
                 }}
-                className="inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90"
+                className="inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
               >
                 Buscar pessoas por @
               </button>
@@ -105,7 +105,7 @@ export function NewDirectModal({
                 onChange={(event) => onSearchChange(event.target.value)}
                 placeholder="Filtrar amigos por @usuário ou nome..."
                 aria-label="Filtrar amigos"
-                className="min-h-9 w-full rounded-full border border-border bg-background px-3.5 py-1.5 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+                className="min-h-9 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
               <ul className="space-y-2">
                 {filteredDirectFriends.map(({ profile: friend }) => (
@@ -114,7 +114,7 @@ export function NewDirectModal({
                       type="button"
                       disabled={creatingDirect || !isOnline}
                       onClick={() => onStartDirectConversation(friend.id)}
-                      className="flex w-full items-center gap-3 rounded-lg border border-border bg-surface-muted/35 p-2.5 text-left transition-colors hover:border-accent disabled:opacity-60"
+                      className="flex w-full items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-2.5 text-left transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
                     >
                       <UserAvatar
                         userId={friend.id}
@@ -126,15 +126,15 @@ export function NewDirectModal({
                         className="rounded-full"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-foreground">
+                        <p className="truncate text-sm font-bold text-[var(--text-primary)]">
                           {friend.full_name}
                         </p>
-                        <p className="truncate font-mono text-xs text-accent-strong">
+                        <p className="truncate font-mono text-xs text-[var(--accent-primary-hover)]">
                           @{friend.username}
                         </p>
                         <UserStatusLine userId={friend.id} />
                       </div>
-                      <span className="rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold text-accent-strong">
+                      <span className="rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold text-[var(--accent-primary-hover)]">
                         Conversar
                       </span>
                     </button>

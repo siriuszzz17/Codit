@@ -248,6 +248,45 @@ export function ContinueLearningCard({
   );
 }
 
+/** Ações do hero: visitante vê o convite; quem tem conta vai para as trilhas. */
+export function HomeHeroActions({ firstLessonHref }: { firstLessonHref: string }) {
+  const { user } = useAuth();
+  const { t } = useI18n();
+
+  if (user) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <Link
+          href="/trilhas"
+          className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
+        >
+          {t("home.hero.browseTracks")}
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <Link
+          href={firstLessonHref}
+          className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+        >
+          {t("home.hero.startFirstLesson")}
+        </Link>
+        <Link
+          href="/auth?mode=signup"
+          className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
+        >
+          {t("home.hero.signup")}
+        </Link>
+      </div>
+      <p className="text-sm text-[var(--text-secondary)]">{t("home.hero.signupNote")}</p>
+    </>
+  );
+}
+
 export function HomeLearningProgressSlot() {
   const { user, isLoading: isAuthLoading, isConfigured } = useAuth();
   const [target, setTarget] = useState<ContinueLearningTarget | null>(null);

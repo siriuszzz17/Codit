@@ -163,7 +163,7 @@ export function ChatAudioAttachment({
 
   if (failed || (!storagePath && !srcUrl)) {
     return (
-      <div className="rounded-xl border border-dashed border-border/70 px-3 py-2 text-xs opacity-80">
+      <div className="rounded-xl border border-dashed border-[var(--border-subtle)]/70 px-3 py-2 text-xs opacity-80">
         Áudio indisponível
       </div>
     );
@@ -173,8 +173,8 @@ export function ChatAudioAttachment({
     <div
       className={`flex min-w-[230px] max-w-xs items-center gap-2.5 rounded-xl border px-3 py-2 ${
         isOwn
-          ? "border-white/20 bg-black/15 text-accent-foreground"
-          : "border-border bg-surface text-foreground"
+          ? "border-white/20 bg-black/15 text-[var(--accent-primary-fg)]"
+          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
       }`}
     >
       {resolvedUrl ? (
@@ -216,8 +216,8 @@ export function ChatAudioAttachment({
         }
         className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
           isOwn
-            ? "bg-white/20 text-accent-foreground hover:bg-white/30"
-            : "bg-accent text-accent-foreground hover:opacity-90"
+            ? "bg-white/20 text-[var(--accent-primary-fg)] hover:bg-white/30"
+            : "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:opacity-90"
         }`}
       >
         {isPlaying ? (
@@ -267,7 +267,7 @@ export function ChatAudioAttachment({
               handleSeekRatio(progress - 0.1);
             }
           }}
-          className="flex h-7 cursor-pointer items-center gap-[2px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex h-7 cursor-pointer items-center gap-[2px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
         >
           {bars.map((amplitude, idx) => {
             const barRatio = (idx + 0.5) / bars.length;
@@ -282,10 +282,10 @@ export function ChatAudioAttachment({
                   active
                     ? isOwn
                       ? "bg-white"
-                      : "bg-accent"
+                      : "bg-[var(--accent-primary)]"
                     : isOwn
                       ? "bg-white/35"
-                      : "bg-border"
+                      : "bg-[var(--border-subtle)]"
                 }`}
               />
             );
@@ -309,8 +309,8 @@ export function ChatAudioAttachment({
             aria-label={`Velocidade de reprodução ${playbackRate}x`}
             className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors ${
               isOwn
-                ? "bg-white/15 text-accent-foreground hover:bg-white/25"
-                : "bg-surface-muted text-foreground hover:bg-border/60"
+                ? "bg-white/15 text-[var(--accent-primary-fg)] hover:bg-white/25"
+                : "bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--border-subtle)]/60"
             }`}
           >
             {playbackRate}x

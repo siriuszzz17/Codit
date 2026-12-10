@@ -14,8 +14,6 @@ export const FEATURE_FLAGS = [
   "gamePresence",
   /** Faixas de nome (nameplates) personalizadas no perfil e nas listas. */
   "nameplates",
-  /** Papel de parede das conversas. */
-  "chatWallpapers",
   /** Terminal local e sidecar de agentes no aplicativo desktop. */
   "localTools",
   /** Interface em inglês: só liga quando todas as telas estiverem traduzidas (I18N-01). */

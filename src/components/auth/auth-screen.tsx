@@ -275,7 +275,7 @@ export function AuthScreen() {
 
     if (!isOnline) {
       setResendError(
-        "Você está offline. Reconecte-se à internet para reenviar o e-mail.",
+        t("auth.error.offlineResend"),
       );
       return;
     }
@@ -297,7 +297,7 @@ export function AuthScreen() {
       setResendCountdown(result.cooldownSeconds);
       setResendRemainingAttempts(result.remainingAttempts);
       setResendSuccess(
-        `Novo link de confirmação enviado para ${pendingConfirmationEmail}. Verifique caixa de entrada, spam e aba Promoções.`,
+        t("auth.resend.sent", { email: pendingConfirmationEmail }),
       );
     } catch (error) {
       const latest = getEmailResendStatus(pendingConfirmationEmail);
@@ -306,7 +306,7 @@ export function AuthScreen() {
       setResendError(
         error instanceof Error
           ? error.message
-          : "Não foi possível reenviar o e-mail de confirmação agora.",
+          : t("auth.error.resend"),
       );
     } finally {
       setResendingEmail(false);
@@ -325,7 +325,7 @@ export function AuthScreen() {
 
     if (!isOnline) {
       setFormError(
-        "Você está offline. Reconecte-se à internet para entrar ou criar uma conta.",
+        t("auth.error.offlineForm"),
       );
       return;
     }
@@ -353,7 +353,7 @@ export function AuthScreen() {
         setFormError(
           error instanceof Error
             ? error.message
-            : "Não foi possível entrar na sua conta.",
+            : t("auth.error.signIn"),
         );
         if (
           error instanceof AuthServiceError &&
@@ -392,7 +392,7 @@ export function AuthScreen() {
       } else if (result.needsEmailConfirmation) {
         syncResendUiState(parsed.data.email);
         setSuccessMessage(
-          `Conta criada para ${parsed.data.email}! Enviamos um link de confirmação. Confirme o endereço para acessar o Codit.`,
+          t("auth.signup.created", { email: parsed.data.email }),
         );
         setPassword("");
         setConfirmPassword("");
@@ -403,7 +403,7 @@ export function AuthScreen() {
       setFormError(
         error instanceof Error
           ? error.message
-          : "Não foi possível concluir seu cadastro.",
+          : t("auth.error.signUp"),
       );
     } finally {
       setSubmittingAction(null);
@@ -419,7 +419,7 @@ export function AuthScreen() {
 
     if (!isOnline) {
       setFormError(
-        `Você está offline. Conecte-se à internet para continuar com o ${providerLabel}.`,
+        t("auth.error.offlineOAuth", { provider: providerLabel }),
       );
       return;
     }
@@ -447,7 +447,7 @@ export function AuthScreen() {
       setFormError(
         error instanceof Error
           ? error.message
-          : `Não foi possível iniciar o login com o ${providerLabel}.`,
+          : t("auth.error.oauth", { provider: providerLabel }),
       );
       setExternalAuthPlatform(null);
       setSubmittingAction(null);
@@ -459,12 +459,12 @@ export function AuthScreen() {
     setSubmittingAction("signout");
     try {
       await signOut();
-      setSuccessMessage("Você saiu da sua conta com segurança.");
+      setSuccessMessage(t("auth.signedOut"));
     } catch (error) {
       setFormError(
         error instanceof Error
           ? error.message
-          : "Não foi possível encerrar a sessão agora.",
+          : t("auth.error.signOut"),
       );
     } finally {
       setSubmittingAction(null);
@@ -489,47 +489,45 @@ export function AuthScreen() {
             <div>
               <h1
                 id="octopy-welcome-title"
-                className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+                className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
               >
                 {mode === "login"
-                  ? "Entre para continuar de onde parou."
-                  : "Crie sua conta e salve seu progresso."}
+                  ? t("auth.hero.loginTitle")
+                  : t("auth.hero.signupTitle")}
               </h1>
-              <p className="mt-1 text-sm text-muted">
-                Aprenda a programar resolvendo desafios, com um tutor que te faz pensar.
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                {t("auth.hero.tagline")}
               </p>
             </div>
           </div>
 
-          <p className="max-w-[54ch] border-l-2 border-accent/50 pl-4 text-sm leading-relaxed text-foreground/90">
+          <p className="max-w-[54ch] border-l-2 border-[var(--accent-primary)]/50 pl-4 text-sm leading-relaxed text-[var(--text-primary)]/90">
             {mode === "login"
-              ? "Suas lições, XP e sequência de estudo continuam exatamente onde você deixou, no navegador, no Windows ou no Android."
-              : "A conta é grátis. Com ela, cada lição concluída fica salva, você ganha XP e recebe um certificado ao terminar uma trilha."}
+              ? t("auth.hero.loginBody")
+              : t("auth.hero.signupBody")}
           </p>
 
-          <ul className="space-y-2.5 text-sm text-muted">
+          <ul className="space-y-2.5 text-sm text-[var(--text-secondary)]">
             <li className="flex items-start gap-2.5">
               <span
                 aria-hidden="true"
-                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
               />
-              <span>Lições curtas no navegador, com correção na hora</span>
+              <span>{t("auth.hero.point1")}</span>
             </li>
             <li className="flex items-start gap-2.5">
               <span
                 aria-hidden="true"
-                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
               />
-              <span>
-                O Octopy dá pistas em forma de pergunta, sem entregar a resposta
-              </span>
+              <span>{t("auth.hero.point2")}</span>
             </li>
             <li className="flex items-start gap-2.5">
               <span
                 aria-hidden="true"
-                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
               />
-              <span>Turmas com professor e projetos para mostrar o que você aprendeu</span>
+              <span>{t("auth.hero.point3")}</span>
             </li>
           </ul>
         </section>
@@ -542,16 +540,16 @@ export function AuthScreen() {
           {!isConfigured ? (
             <div
               role="status"
-              className="mb-4 rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-4 py-3 text-xs leading-relaxed text-foreground"
+              className="mb-4 rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-4 py-3 text-xs leading-relaxed text-[var(--text-primary)]"
             >
               <p className="font-semibold">Configuração do Supabase pendente</p>
-              <p className="mt-1 text-muted">
+              <p className="mt-1 text-[var(--text-secondary)]">
                 Adicione{" "}
-                <code className="font-mono text-foreground">
+                <code className="font-mono text-[var(--text-primary)]">
                   NEXT_PUBLIC_SUPABASE_URL
                 </code>{" "}
                 e{" "}
-                <code className="font-mono text-foreground">
+                <code className="font-mono text-[var(--text-primary)]">
                   NEXT_PUBLIC_SUPABASE_ANON_KEY
                 </code>{" "}
                 em <code className="font-mono">.env.local</code> para ativar o
@@ -563,17 +561,16 @@ export function AuthScreen() {
           {!isOnline ? (
             <div
               role="status"
-              className="mb-4 rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-4 py-3 text-xs leading-relaxed text-foreground"
+              className="mb-4 rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-4 py-3 text-xs leading-relaxed text-[var(--text-primary)]"
             >
-              Você está offline no momento. Conecte-se à internet para entrar ou
-              criar sua conta.
+              {t("auth.offlineBanner")}
             </div>
           ) : null}
 
           {authError ? (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-3 text-xs leading-relaxed text-foreground"
+              className="mb-4 rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-3 text-xs leading-relaxed text-[var(--text-primary)]"
             >
               {authError}
             </div>
@@ -581,23 +578,23 @@ export function AuthScreen() {
 
           {isLoading ? (
             <div className="space-y-4 py-8 text-center">
-              <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-border border-t-accent" />
-              <p className="text-sm text-muted">
-                Verificando sua sessão no Codit...
+              <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
+              <p className="text-sm text-[var(--text-secondary)]">
+                {t("auth.checkingSession")}
               </p>
             </div>
           ) : user ? (
             <div className="space-y-5 py-2">
               <div className="space-y-1.5">
-                <span className="inline-flex items-center rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-strong">
-                  Sessão ativa
+                <span className="inline-flex items-center rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-[var(--accent-primary-hover)]">
+                  {t("auth.session.active")}
                 </span>
-                <h2 className="text-xl font-bold text-foreground">
-                  Olá, {profile?.full_name || user.email}
+                <h2 className="text-xl font-bold text-[var(--text-primary)]">
+                  {t("auth.session.hello", { name: profile?.full_name || user.email || "" })}
                 </h2>
-                <p className="text-sm text-muted">
-                  Autenticado como{" "}
-                  <span className="font-medium text-foreground">
+                <p className="text-sm text-[var(--text-secondary)]">
+                  {t("auth.session.signedInAs")}{" "}
+                  <span className="font-medium text-[var(--text-primary)]">
                     {user.email}
                   </span>
                   .
@@ -607,7 +604,7 @@ export function AuthScreen() {
               {successMessage ? (
                 <p
                   role="status"
-                  className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                  className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
                 >
                   {successMessage}
                 </p>
@@ -616,13 +613,13 @@ export function AuthScreen() {
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <Link
                   href="/projetos"
-                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
                 >
-                  Abrir projetos
+                  {t("auth.session.openProjects")}
                 </Link>
                 <Link
                   href="/conta"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                 >
                   {t("auth.goToProfile")}
                 </Link>
@@ -630,7 +627,7 @@ export function AuthScreen() {
                   type="button"
                   onClick={() => void handleSignOut()}
                   disabled={effectiveAction === "signout"}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:border-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {effectiveAction === "signout"
                     ? t("auth.signingOut")
@@ -642,8 +639,8 @@ export function AuthScreen() {
             <div className="space-y-5">
               <div
                 role="tablist"
-                aria-label="Alternar entre entrar e criar conta"
-                className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface-muted p-1"
+                aria-label={t("auth.modeSwitch")}
+                className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
               >
                 <button
                   type="button"
@@ -652,8 +649,8 @@ export function AuthScreen() {
                   onClick={() => switchMode("login")}
                   className={`min-h-10 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                     mode === "login"
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {t("auth.signIn")}
@@ -665,8 +662,8 @@ export function AuthScreen() {
                   onClick={() => switchMode("signup")}
                   className={`min-h-10 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                     mode === "signup"
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {t("auth.signUp")}
@@ -676,22 +673,20 @@ export function AuthScreen() {
               {isWaitingExternalOAuth ? (
                 <div
                   role="status"
-                  className="space-y-3 rounded-xl border border-accent/40 bg-accent-soft/50 px-4 py-3 text-xs leading-relaxed text-foreground"
+                  className="space-y-3 rounded-xl border border-[var(--accent-primary)]/40 bg-accent-soft/50 px-4 py-3 text-xs leading-relaxed text-[var(--text-primary)]"
                 >
-                  <p className="font-semibold text-accent-strong">
-                    Aguardando conclusão no navegador...
+                  <p className="font-semibold text-[var(--accent-primary-hover)]">
+                    {t("auth.oauth.waiting")}
                   </p>
-                  <p className="text-muted">
-                    Conclua o acesso com{" "}
-                    {oauthProvider === "github" ? "GitHub" : "Google"} na janela aberta. Assim que
-                    finalizar, o retorno para o Codit acontece automaticamente.
+                  <p className="text-[var(--text-secondary)]">
+                    {t("auth.oauth.waitingBody", { provider: oauthProvider === "github" ? "GitHub" : "Google" })}
                   </p>
                   <button
                     type="button"
                     onClick={() => void handleCancelExternalWait()}
-                    className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+                    className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                   >
-                    Cancelar espera
+                    {t("auth.oauth.cancel")}
                   </button>
                 </div>
               ) : null}
@@ -700,7 +695,7 @@ export function AuthScreen() {
                 type="button"
                 onClick={() => void handleOAuthLogin("google")}
                 disabled={actionsDisabled}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-surface-muted/70 px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <GoogleIcon />
                 <span>
@@ -716,7 +711,7 @@ export function AuthScreen() {
                 type="button"
                 onClick={() => void handleOAuthLogin("github")}
                 disabled={actionsDisabled}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-surface-muted/70 px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <GitHubIcon />
                 <span>
@@ -727,11 +722,11 @@ export function AuthScreen() {
               </button>
 
               <div className="relative flex items-center py-0.5">
-                <div className="grow border-t border-border" />
-                <span className="mx-3 shrink-0 text-xs text-muted">
+                <div className="grow border-t border-[var(--border-subtle)]" />
+                <span className="mx-3 shrink-0 text-xs text-[var(--text-secondary)]">
                   {t("auth.orWithEmail")}
                 </span>
-                <div className="grow border-t border-border" />
+                <div className="grow border-t border-[var(--border-subtle)]" />
               </div>
 
               <form
@@ -744,7 +739,7 @@ export function AuthScreen() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="codit-auth-fullname"
-                        className="block text-xs font-semibold text-foreground"
+                        className="block text-xs font-semibold text-[var(--text-primary)]"
                       >
                         {t("auth.fullNameLabel")}
                       </label>
@@ -762,7 +757,7 @@ export function AuthScreen() {
                             ? "codit-auth-fullname-error"
                             : undefined
                         }
-                        className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-foreground placeholder:text-muted focus:border-accent focus:outline-none sm:text-sm"
+                        className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none sm:text-sm"
                       />
                       {fieldErrors.fullName ? (
                         <p
@@ -777,14 +772,14 @@ export function AuthScreen() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="codit-auth-username"
-                        className="block text-xs font-semibold text-foreground"
+                        className="block text-xs font-semibold text-[var(--text-primary)]"
                       >
                         @usuário na Comunidade (opcional)
                       </label>
-                      <div className="flex min-h-11 items-center rounded-xl border border-border bg-background px-3.5 focus-within:border-accent">
+                      <div className="flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 focus-within:border-[var(--accent-primary)]">
                         <span
                           aria-hidden="true"
-                          className="pr-1 font-mono text-sm text-muted"
+                          className="pr-1 font-mono text-sm text-[var(--text-secondary)]"
                         >
                           @
                         </span>
@@ -793,7 +788,7 @@ export function AuthScreen() {
                           name="username"
                           type="text"
                           autoComplete="username"
-                          placeholder="ex.: maria.dev"
+                          placeholder={t("auth.username.placeholder")}
                           value={username}
                           onChange={(event) => setUsername(event.target.value)}
                           aria-invalid={Boolean(fieldErrors.username)}
@@ -802,16 +797,15 @@ export function AuthScreen() {
                               ? "codit-auth-username-error"
                               : "codit-auth-username-hint"
                           }
-                          className="w-full bg-transparent py-2.5 font-mono text-base text-foreground placeholder:text-muted focus:outline-none sm:text-sm"
+                          className="w-full bg-transparent py-2.5 font-mono text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none sm:text-sm"
                         />
                       </div>
                       {!fieldErrors.username ? (
                         <p
                           id="codit-auth-username-hint"
-                          className="text-[11px] text-muted"
+                          className="text-[11px] text-[var(--text-secondary)]"
                         >
-                          Se deixar em branco, criamos um @usuário automático
-                          para você.
+                          {t("auth.username.hint")}
                         </p>
                       ) : (
                         <p
@@ -828,7 +822,7 @@ export function AuthScreen() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="codit-auth-email"
-                    className="block text-xs font-semibold text-foreground"
+                    className="block text-xs font-semibold text-[var(--text-primary)]"
                   >
                     {t("auth.emailLabel")}
                   </label>
@@ -845,7 +839,7 @@ export function AuthScreen() {
                     aria-describedby={
                       fieldErrors.email ? "codit-auth-email-error" : undefined
                     }
-                    className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-foreground placeholder:text-muted focus:border-accent focus:outline-none sm:text-sm"
+                    className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none sm:text-sm"
                   />
                   {fieldErrors.email ? (
                     <p
@@ -861,14 +855,14 @@ export function AuthScreen() {
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="codit-auth-password"
-                      className="block text-xs font-semibold text-foreground"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
                     >
                       {t("auth.passwordLabel")}
                     </label>
                     <button
                       type="button"
                       onClick={() => setShowPassword((current) => !current)}
-                      className="text-xs font-medium text-accent-strong hover:underline"
+                      className="text-xs font-medium text-[var(--accent-primary-hover)] hover:underline"
                     >
                       {showPassword ? "Ocultar" : "Mostrar"}
                     </button>
@@ -882,8 +876,8 @@ export function AuthScreen() {
                     }
                     placeholder={
                       mode === "login"
-                        ? "Digite sua senha"
-                        : "Mínimo de 8 caracteres"
+                        ? t("auth.password.placeholderLogin")
+                        : t("auth.password.placeholderSignup")
                     }
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
@@ -895,7 +889,7 @@ export function AuthScreen() {
                           ? "codit-auth-password-hint"
                           : undefined
                     }
-                    className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-foreground placeholder:text-muted focus:border-accent focus:outline-none sm:text-sm"
+                    className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none sm:text-sm"
                   />
                   {mode === "login" ? (
                     <Link
@@ -904,7 +898,7 @@ export function AuthScreen() {
                           ? `${PASSWORD_RESET_REQUEST_PATH}?email=${encodeURIComponent(email.trim())}`
                           : PASSWORD_RESET_REQUEST_PATH
                       }
-                      className="inline-flex min-h-6 items-center text-xs font-medium text-accent-strong underline-offset-4 hover:underline"
+                      className="inline-flex min-h-6 items-center text-xs font-medium text-[var(--accent-primary-hover)] underline-offset-4 hover:underline"
                     >
                       {t("auth.forgotPassword")}
                     </Link>
@@ -912,9 +906,9 @@ export function AuthScreen() {
                   {mode === "signup" && !fieldErrors.password ? (
                     <p
                       id="codit-auth-password-hint"
-                      className="text-[11px] text-muted"
+                      className="text-[11px] text-[var(--text-secondary)]"
                     >
-                      Use pelo menos 8 caracteres combinando letras e números.
+                      {t("auth.password.hint")}
                     </p>
                   ) : null}
                   {fieldErrors.password ? (
@@ -931,7 +925,7 @@ export function AuthScreen() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="codit-auth-confirm-password"
-                      className="block text-xs font-semibold text-foreground"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
                     >
                       {t("auth.confirmPasswordLabel")}
                     </label>
@@ -951,7 +945,7 @@ export function AuthScreen() {
                           ? "codit-auth-confirm-password-error"
                           : undefined
                       }
-                      className="min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-foreground placeholder:text-muted focus:border-accent focus:outline-none sm:text-sm"
+                      className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none sm:text-sm"
                     />
                     {fieldErrors.confirmPassword ? (
                       <p
@@ -963,7 +957,7 @@ export function AuthScreen() {
                     ) : null}
 
                     <div className="space-y-1 pt-1">
-                      <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-muted">
+                      <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                         <input
                           id="codit-auth-accept-terms"
                           name="acceptedTerms"
@@ -973,20 +967,20 @@ export function AuthScreen() {
                             setAcceptedTerms(event.target.checked)
                           }
                           aria-invalid={Boolean(fieldErrors.acceptedTerms)}
-                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-accent"
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-subtle)] accent-[var(--accent-primary)]"
                         />
                         <span>
                           {t("auth.termsPrefix")}{" "}
                           <Link
                             href="/privacidade"
-                            className="font-semibold text-accent-strong underline"
+                            className="font-semibold text-[var(--accent-primary-hover)] underline"
                           >
                             {t("auth.termsLink")}
                           </Link>{" "}
                           {t("auth.termsAnd")}{" "}
                           <Link
                             href="/termos"
-                            className="font-semibold text-accent-strong underline"
+                            className="font-semibold text-[var(--accent-primary-hover)] underline"
                           >
                             {t("auth.termsOfUseLink")}
                           </Link>
@@ -998,7 +992,7 @@ export function AuthScreen() {
                           {fieldErrors.acceptedTerms}
                         </p>
                       ) : null}
-                      <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-muted">
+                      <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                         <input
                           name="shareErrorReports"
                           type="checkbox"
@@ -1006,7 +1000,7 @@ export function AuthScreen() {
                           onChange={(event) =>
                             setShareErrorReports(event.target.checked)
                           }
-                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-accent"
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-subtle)] accent-[var(--accent-primary)]"
                         />
                         <span>{t("auth.shareErrors")}</span>
                       </label>
@@ -1017,7 +1011,7 @@ export function AuthScreen() {
                 {formError ? (
                   <p
                     role="alert"
-                    className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                    className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
                   >
                     {formError}
                   </p>
@@ -1026,7 +1020,7 @@ export function AuthScreen() {
                 {successMessage ? (
                   <p
                     role="status"
-                    className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                    className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
                   >
                     {successMessage}
                   </p>
@@ -1035,31 +1029,21 @@ export function AuthScreen() {
                 {alreadyRegisteredNotice && pendingConfirmationEmail ? (
                   <div
                     role="status"
-                    className="space-y-2.5 rounded-xl border border-[var(--status-warning)]/45 bg-[var(--status-warning)]/10 px-3.5 py-3 text-xs leading-relaxed text-foreground"
+                    className="space-y-2.5 rounded-xl border border-[var(--status-warning)]/45 bg-[var(--status-warning)]/10 px-3.5 py-3 text-xs leading-relaxed text-[var(--text-primary)]"
                   >
                     <p className="font-semibold">
-                      Este e-mail já possui uma conta vinculada no Codit
+                      {t("auth.registered.title")}
                     </p>
-                    <p className="text-muted">
-                      O endereço{" "}
-                      <strong className="text-foreground">
-                        {pendingConfirmationEmail}
-                      </strong>{" "}
-                      já está registrado (por senha ou pelo Google). Entre com
-                      sua senha ou clique em{" "}
-                      <strong className="text-foreground">
-                        Continuar com Google
-                      </strong>{" "}
-                      acima. Caso a conta nunca tenha sido confirmada, você pode
-                      reenviar o link abaixo.
+                    <p className="text-[var(--text-secondary)]">
+                      {t("auth.registered.body", { email: pendingConfirmationEmail })}
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       <button
                         type="button"
                         onClick={() => switchMode("login")}
-                        className="inline-flex min-h-9 items-center justify-center rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground hover:opacity-90"
+                        className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                       >
-                        Ir para login com senha
+                        {t("auth.registered.goLogin")}
                       </button>
                       <button
                         type="button"
@@ -1071,13 +1055,13 @@ export function AuthScreen() {
                           !isOnline ||
                           !isConfigured
                         }
-                        className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {resendingEmail
-                          ? "Reenviando..."
+                          ? t("auth.resend.sending")
                           : resendCountdown > 0
-                            ? `Reenviar em ${resendCountdown}s`
-                            : "Reenviar confirmação"}
+                            ? t("auth.resend.countdown", { seconds: resendCountdown })
+                            : t("auth.resend.short")}
                       </button>
                     </div>
                   </div>
@@ -1086,17 +1070,17 @@ export function AuthScreen() {
                 {pendingConfirmationEmail && !alreadyRegisteredNotice ? (
                   <div
                     role="status"
-                    className="space-y-2.5 rounded-xl border border-accent/35 bg-accent-soft/35 px-3.5 py-3 text-xs leading-relaxed text-foreground"
+                    className="space-y-2.5 rounded-xl border border-[var(--accent-primary)]/35 bg-accent-soft/35 px-3.5 py-3 text-xs leading-relaxed text-[var(--text-primary)]"
                   >
-                    <p className="font-semibold text-accent-strong">
-                      Confirmação de e-mail para {pendingConfirmationEmail}
+                    <p className="font-semibold text-[var(--accent-primary-hover)]">
+                      {t("auth.confirm.title", { email: pendingConfirmationEmail })}
                     </p>
-                    <ul className="list-disc space-y-1 pl-4 text-muted">
+                    <ul className="list-disc space-y-1 pl-4 text-[var(--text-secondary)]">
                       <li>
-                        Verifique a caixa de entrada, Spam e a aba Promoções.
+                        {t("auth.confirm.tip1")}
                       </li>
                       <li>
-                        O link pode levar alguns instantes para chegar.
+                        {t("auth.confirm.tip2")}
                       </li>
                     </ul>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -1110,19 +1094,18 @@ export function AuthScreen() {
                           !isOnline ||
                           !isConfigured
                         }
-                        className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {resendingEmail
-                          ? "Reenviando..."
+                          ? t("auth.resend.sending")
                           : resendCountdown > 0
-                            ? `Reenviar em ${resendCountdown}s`
+                            ? t("auth.resend.countdown", { seconds: resendCountdown })
                             : resendRemainingAttempts <= 0
-                              ? "Limite de reenvios atingido"
-                              : "Reenviar e-mail de confirmação"}
+                              ? t("auth.resend.limit")
+                              : t("auth.resend.full")}
                       </button>
-                      <span className="text-[11px] text-muted">
-                        Tentativas restantes: {resendRemainingAttempts} de{" "}
-                        {EMAIL_RESEND_MAX_ATTEMPTS}
+                      <span className="text-[11px] text-[var(--text-secondary)]">
+                        {t("auth.resend.remaining", { left: resendRemainingAttempts, max: EMAIL_RESEND_MAX_ATTEMPTS })}
                       </span>
                     </div>
                   </div>
@@ -1131,7 +1114,7 @@ export function AuthScreen() {
                 {resendError ? (
                   <p
                     role="alert"
-                    className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                    className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
                   >
                     {resendError}
                   </p>
@@ -1140,7 +1123,7 @@ export function AuthScreen() {
                 {resendSuccess ? (
                   <p
                     role="status"
-                    className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                    className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
                   >
                     {resendSuccess}
                   </p>
@@ -1149,7 +1132,7 @@ export function AuthScreen() {
                 <button
                   type="submit"
                   disabled={actionsDisabled}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {effectiveAction === "email"
                     ? t("auth.submitting")

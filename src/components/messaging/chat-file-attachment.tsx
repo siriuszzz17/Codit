@@ -68,16 +68,16 @@ export function ChatFileAttachment({
     <div
       className={`flex min-w-[210px] max-w-xs items-center gap-3 rounded-xl border px-3 py-2.5 ${
         isOwn
-          ? "border-white/20 bg-black/15 text-accent-foreground"
-          : "border-border bg-surface text-foreground"
+          ? "border-white/20 bg-black/15 text-[var(--accent-primary-fg)]"
+          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
       }`}
     >
       <span
         aria-hidden="true"
         className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-bold ${
           isOwn
-            ? "bg-white/15 text-accent-foreground"
-            : "bg-accent-soft text-accent-strong"
+            ? "bg-white/15 text-[var(--accent-primary-fg)]"
+            : "bg-accent-soft text-[var(--accent-primary-hover)]"
         }`}
       >
         {badge}
@@ -93,7 +93,7 @@ export function ChatFileAttachment({
             type="button"
             onClick={() => void downloadFromUrl(signedUrl, filename)}
             className={`mt-1 inline-flex items-center text-[11px] font-semibold underline-offset-2 hover:underline ${
-              isOwn ? "text-accent-foreground" : "text-accent-strong"
+              isOwn ? "text-[var(--accent-primary-fg)]" : "text-[var(--accent-primary-hover)]"
             }`}
           >
             Baixar arquivo

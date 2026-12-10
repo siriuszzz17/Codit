@@ -8,7 +8,7 @@ export function Skeleton({ className = "", ...props }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-lg bg-surface-muted/85 motion-reduce:animate-none ${className}`.trim()}
+      className={`animate-pulse rounded-lg bg-[var(--bg-elevated)]/85 motion-reduce:animate-none ${className}`.trim()}
       {...props}
     />
   );
@@ -39,7 +39,7 @@ export function SkeletonList({
         <div
           key={index}
           aria-hidden="true"
-          className={`rounded-2xl border border-border bg-surface ${compact ? "p-3" : "p-4"}`}
+          className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${compact ? "p-3" : "p-4"}`}
         >
           <div className="flex items-center gap-3">
             <Skeleton className={compact ? "h-8 w-8 rounded-full" : "h-10 w-10 rounded-full"} />

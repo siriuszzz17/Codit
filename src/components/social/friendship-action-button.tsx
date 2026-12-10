@@ -34,7 +34,7 @@ export function FriendshipActionButton({
 
   if (relation.status === "self") {
     return (
-      <span className="inline-flex min-h-10 items-center rounded-xl border border-border bg-surface-muted px-3 py-1.5 text-xs font-semibold text-accent-strong">
+      <span className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-hover)]">
         Seu perfil
       </span>
     );
@@ -44,7 +44,7 @@ export function FriendshipActionButton({
     return (
       <Link
         href="/auth"
-        className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface-muted px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+        className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
       >
         Entrar para adicionar
       </Link>

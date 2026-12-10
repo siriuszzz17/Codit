@@ -19,14 +19,14 @@ export function AccentPicker() {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-foreground">
+        <span className="text-xs font-semibold text-[var(--text-primary)]">
           Cor de destaque
         </span>
         {current ? (
           <button
             type="button"
             onClick={() => apply(null)}
-            className="text-[11px] text-muted underline underline-offset-2 hover:text-foreground"
+            className="text-[11px] text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--text-primary)]"
           >
             Usar a cor do tema
           </button>

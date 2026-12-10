@@ -23,12 +23,12 @@ export function SettingsPanel({
         <div className="space-y-1">
           <h2
             id={headingId}
-            className="text-base font-bold text-foreground sm:text-lg"
+            className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
           >
             {title}
           </h2>
           {description ? (
-            <p className="text-xs text-muted sm:text-sm">{description}</p>
+            <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{description}</p>
           ) : null}
         </div>
         {actions}
@@ -40,7 +40,7 @@ export function SettingsPanel({
 
 export function SettingsGroupTitle({ children }: { children: ReactNode }) {
   return (
-    <h3 className="border-b border-border pb-1.5 text-xs font-bold text-foreground">
+    <h3 className="border-b border-[var(--border-subtle)] pb-1.5 text-xs font-bold text-[var(--text-primary)]">
       {children}
     </h3>
   );
@@ -61,13 +61,13 @@ export function ToggleRow({
 }) {
   const labelId = useId();
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface-muted/40 px-3.5 py-3">
+    <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-3">
       <div className="min-w-0 space-y-0.5">
-        <p id={labelId} className="text-sm font-semibold text-foreground">
+        <p id={labelId} className="text-sm font-semibold text-[var(--text-primary)]">
           {label}
         </p>
         {description ? (
-          <p className="text-xs leading-relaxed text-muted">{description}</p>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{description}</p>
         ) : null}
       </div>
       <button
@@ -78,7 +78,7 @@ export function ToggleRow({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-          checked ? "border-accent bg-accent" : "border-border bg-surface-muted"
+          checked ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]" : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
         }`}
       >
         <span
@@ -115,15 +115,15 @@ export function SliderRow({
 }) {
   const inputId = useId();
   return (
-    <div className="space-y-2 rounded-xl border border-border bg-surface-muted/40 px-3.5 py-3">
+    <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-3">
       <div className="flex items-baseline justify-between gap-3">
         <label
           htmlFor={inputId}
-          className="text-sm font-semibold text-foreground"
+          className="text-sm font-semibold text-[var(--text-primary)]"
         >
           {label}
         </label>
-        <span className="font-mono text-xs text-muted" aria-hidden="true">
+        <span className="font-mono text-xs text-[var(--text-secondary)]" aria-hidden="true">
           {value}
           {unit}
         </span>
@@ -141,7 +141,7 @@ export function SliderRow({
         className="h-2 w-full cursor-pointer accent-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
       />
       {description ? (
-        <p className="text-xs leading-relaxed text-muted">{description}</p>
+        <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{description}</p>
       ) : null}
     </div>
   );
@@ -164,10 +164,10 @@ export function SelectRow({
 }) {
   const selectId = useId();
   return (
-    <div className="space-y-1.5 rounded-xl border border-border bg-surface-muted/40 px-3.5 py-3">
+    <div className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-3">
       <label
         htmlFor={selectId}
-        className="block text-sm font-semibold text-foreground"
+        className="block text-sm font-semibold text-[var(--text-primary)]"
       >
         {label}
       </label>
@@ -176,7 +176,7 @@ export function SelectRow({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-10 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -185,7 +185,7 @@ export function SelectRow({
         ))}
       </select>
       {description ? (
-        <p className="text-xs leading-relaxed text-muted">{description}</p>
+        <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{description}</p>
       ) : null}
     </div>
   );
@@ -205,7 +205,7 @@ export function SecondaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
     >
       {children}
     </button>

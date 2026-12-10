@@ -21,13 +21,13 @@ export default function NotFoundPage() {
         </div>
 
         <div className="space-y-2">
-          <p className="codit-num text-xs font-semibold text-accent-strong">
+          <p className="codit-num text-xs font-semibold text-[var(--accent-primary-hover)]">
             404
           </p>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
             Página não encontrada
           </h1>
-          <p className="text-sm leading-relaxed text-muted">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
             Este endereço não existe ou mudou de lugar. Confira o link ou siga
             por um destes caminhos.
           </p>
@@ -35,7 +35,7 @@ export default function NotFoundPage() {
 
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
         >
           Voltar para o início
         </Link>

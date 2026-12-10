@@ -239,26 +239,26 @@ export default function AuthCallbackPage() {
               <span className="inline-block rounded-lg bg-[var(--status-error)]/15 px-3 py-1 text-xs font-semibold text-[var(--status-error)]">
                 Falha na autenticação
               </span>
-              <h1 className="text-xl font-bold text-foreground">
+              <h1 className="text-xl font-bold text-[var(--text-primary)]">
                 Não foi possível concluir seu acesso
               </h1>
-              <p className="text-sm leading-relaxed text-muted">
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                 {errorMessage}
               </p>
             </div>
 
             <Link
               href="/auth"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
               Voltar para o login
             </Link>
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-border border-t-accent" />
-            <h1 className="text-lg font-bold text-foreground">{statusTitle}</h1>
-            <p className="text-sm text-muted">
+            <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
+            <h1 className="text-lg font-bold text-[var(--text-primary)]">{statusTitle}</h1>
+            <p className="text-sm text-[var(--text-secondary)]">
               O Octopy está preparando seu perfil e seus projetos no Codit.
             </p>
           </div>

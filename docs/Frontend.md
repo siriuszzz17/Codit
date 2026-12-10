@@ -46,7 +46,9 @@
 - **Foto de outros usuários:** sempre `resolveAvatarSrc()` ou `avatarPath` no `UserAvatar`. Upload/GIF fica em `avatar_path` e deixa `avatar_url` nulo.
 - **Viewport de Chat (`.codit-messages-viewport` em `src/app/globals.css`):** calcula a altura exata descontando barra mobile/safe-area/teclado virtual, sem `min-h` rígido que gere scroll duplo ou vão vazio inferior.
 - **Ações da mensagem:** mouse → barra de ícones ao passar o mouse ao lado da bolha; toque → segurar a bolha 450 ms abre `MessageActionSheet` (reações rápidas + ações com ícones). Sem botão `...`; voz só no microfone do composer.
-- **Plano de fundo do chat:** `chat-wallpaper-dialog.tsx` (menu `⋮` → Plano de fundo): 7 estilos CSS (`.codit-chat-wallpaper[data-chat-wallpaper]`) ou imagem própria (JPEG ≤1440 px), escurecimento, escopo "só esta conversa" ou "todas". Salvo só no aparelho (`src/modules/messaging/chat-wallpaper.ts`).
+- **Plano de fundo do chat (sem flag):** `chat-wallpaper-dialog.tsx`, aberto pelo menu `⋮` da conversa (escopo "só esta conversa" ou "todas"), por Aparência › "Plano de fundo das conversas" e pelo `Ctrl+K` (fundo padrão, via `openChatWallpaperSettings()` → `ChatWallpaperHost` em `app-chrome.tsx`). 8 estilos (`.codit-chat-wallpaper[data-chat-wallpaper]`), 8 cores sólidas (`data-chat-solid`), imagem própria (JPEG ≤2048 px no IndexedDB `codit-chat-wallpapers`, suavização sugerida pela luminância), desenhos por cima de cor/imagem, variante opcional para o modo escuro e "remover todos". Sobre o fundo, `.codit-chat-thread[data-wallpaper="on"]` transforma data, horário, "Visto", remetente e fila em pílulas opacas (`.codit-chat-float`).
+- **Conflito no Estúdio:** quando o auto-save recebe `SandboxProjectConflictError`, `project-studio/project-conflict-dialog.tsx` explica o conflito e oferece "Baixar minhas alterações (.zip)" antes de "Carregar a versão mais nova" (que substitui o editor).
+- **Home:** `HomeHeroActions` (`home/hero-workbench.tsx`) troca os CTAs de cadastro por "Ver todas as trilhas" para quem tem conta; `HomeLearningProgressSlot` vem antes do hero.
 - **Voz & Mídia:** `voice-note-recorder.tsx` (`MediaRecorder` cross-browser `audio/webm` ou `audio/mp4`, máx. `120s`, preview antes de enviar) e `chat-audio-attachment.tsx` (player com `1x`/`1.5x`/`2x` e barras de onda).
 
 ### 2.3 Acessibilidade, Feedback & Internacionalização
@@ -64,7 +66,7 @@
 | `codit:appearance:*` | `src/modules/theme/appearance-service.ts` | Cache instantâneo (anti-FOUC) de tema, modo de cor, papel de parede, intensidade e preferências do editor (`fontSize`, `tabSize`, `lineWrapping`, `lineNumbers`) escopadas por `userId`. |
 | `codit:locale` | `src/modules/i18n/i18n-service.ts` | Preferência de idioma (`system`, `pt-BR`, `en`) sincronizada com `profiles.preferred_locale`. |
 | `codit:ide-layout:*` | `src/components/account/project-studio/ide-layout-prefs.ts` | Dimensões dos painéis da IDE em tela cheia e estado de painéis recolhidos. |
-| `codit:chat-wallpaper:v1` | `src/modules/messaging/chat-wallpaper.ts` | Fundo padrão + fundos por conversa (presets ou data URL JPEG), só neste aparelho. |
+| `codit:chat-wallpaper:v2:{userId}` | `src/modules/messaging/chat-wallpaper.ts` | Fundo padrão + fundos por conversa (claro/escuro, estilo, cor ou id de imagem), só neste aparelho e por usuário. A `v1` (sem usuário, imagem em data URL) é migrada no primeiro acesso e apagada. Imagens ficam no IndexedDB `codit-chat-wallpapers` (`chat-wallpaper-images.ts`), com chave `{userId}:{uuid}` e limpeza das não usadas. |
 | `codit:learning-path:track` | `src/components/learning/learning-path.tsx` | Última trilha escolhida no caminho de `/trilhas`. |
 | `codit:recent-projects:*` | `src/components/layout/command-palette.tsx` | Atalhos rápidos de projetos abertos recentemente na paleta `Ctrl+K`. |
 | Caches Service Worker (`v3-<versão>`) | `public/sw.js` | Registrado como `/sw.js?v=<NEXT_PUBLIC_APP_VERSION>`: os nomes viram `codit-static-v3-<versão>`, `codit-next-static-v3-<versão>` (stale-while-revalidate para `/_next/static/`) e `codit-shell-v3-<versão>` (`/offline`); cada release apaga os caches anteriores. **Nunca** faz cache de chamadas `*.supabase.co` ou rotas autenticadas. |
@@ -97,7 +99,7 @@
 
 ## Auditoria v0.1.47 (frontend)
 - **JS inicial (PERF-01):** `CommandPalette` e `FriendshipsDrawer` só montam abertos (`next/dynamic`); Ctrl+K e `?` ficam no `AppShell` via `command-palette-shortcuts.ts`. `AppChrome` carrega sob demanda novidades, atualização, downloads e, só para quem está logado, consentimento, MFA e overlay de chamada. Dicionário inglês chega por `loadDictionary`. Rastreio da lição (`execution-trace`, parser do CodeMirror) carrega ao pedir; `trace-support.ts` responde se há suporte.
-- **Flags (PROD-01):** `src/lib/feature-flags.ts` + `useFeatureFlag`; ligadas por `NEXT_PUBLIC_CODIT_FEATURES` ou `localStorage["codit.features"]` (lista separada por vírgula): `gamePresence`, `nameplates`, `chatWallpapers`, `localTools`, `englishLocale`.
+- **Flags (PROD-01):** `src/lib/feature-flags.ts` + `useFeatureFlag`; ligadas por `NEXT_PUBLIC_CODIT_FEATURES` ou `localStorage["codit.features"]` (lista separada por vírgula): `gamePresence`, `nameplates`, `localTools`, `englishLocale`.
 - **Navegação:** Turmas no menu principal e na lateral; `EmptyStateCard` usa `h2` por padrão (`headingLevel`).
 - **Telemetria:** `privacyControlsStore` guarda `errorTelemetry` + `errorTelemetryDecidedAt` + `errorTelemetryPolicyVersion`; sem decisão, nada é enviado.
 

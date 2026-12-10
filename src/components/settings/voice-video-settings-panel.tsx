@@ -205,7 +205,7 @@ export function VoiceVideoSettingsPanel() {
           />
         </div>
         {labelsHidden ? (
-          <p className="text-xs text-muted">
+          <p className="text-xs text-[var(--text-secondary)]">
             Os nomes dos dispositivos só aparecem depois de liberar o microfone.
             Use &quot;Testar microfone&quot; para conceder acesso.
           </p>
@@ -233,7 +233,7 @@ export function VoiceVideoSettingsPanel() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-muted/40 px-3.5 py-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-3">
           <div className="flex items-center gap-2">
             {testState === "running" ? (
               <SecondaryButton onClick={stopMicTest}>

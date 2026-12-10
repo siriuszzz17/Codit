@@ -11,13 +11,13 @@ export default function OfflinePage() {
         </div>
 
         <div className="space-y-2">
-          <span className="inline-block rounded-lg bg-surface-muted px-2.5 py-1 text-xs font-semibold text-accent-strong">
+          <span className="inline-block rounded-lg bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-primary-hover)]">
             Sem conexão
           </span>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
             Você está offline no momento
           </h1>
-          <p className="text-sm leading-relaxed text-muted">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
             O aplicativo continua disponível no dispositivo, mas recursos que
             dependem do servidor aguardam conexão com a internet.
           </p>
@@ -27,7 +27,7 @@ export default function OfflinePage() {
           <ReloadButton />
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-accent"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
           >
             Voltar ao início
           </Link>

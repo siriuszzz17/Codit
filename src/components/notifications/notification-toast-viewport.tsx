@@ -47,9 +47,9 @@ const APP_TOAST_TONE_STYLES: Record<
     border: "border-[var(--status-warning)]/35",
   },
   info: {
-    badge: "bg-accent-soft text-accent-strong",
+    badge: "bg-accent-soft text-[var(--accent-primary-hover)]",
     label: "Aviso",
-    border: "border-border",
+    border: "border-[var(--border-subtle)]",
   },
   success: {
     badge: "bg-[var(--status-success)]/15 text-[var(--status-success)] dark:text-[var(--status-success)]",
@@ -113,7 +113,7 @@ export function NotificationToastViewport() {
             key={toast.id}
             role={isAlert ? "alert" : "status"}
             aria-live={isAlert ? "assertive" : "polite"}
-            className={`codit-toast pointer-events-auto w-full rounded-2xl border ${toneStyle.border} bg-surface-elevated/95 p-3.5 shadow-xl backdrop-blur-md transition-opacity motion-reduce:transition-none`}
+            className={`codit-toast pointer-events-auto w-full rounded-2xl border ${toneStyle.border} bg-[var(--bg-elevated)]/95 p-3.5 shadow-xl backdrop-blur-md transition-opacity motion-reduce:transition-none`}
           >
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -126,14 +126,14 @@ export function NotificationToastViewport() {
                   type="button"
                   onClick={() => dismissAppToast(toast.id)}
                   aria-label="Fechar aviso"
-                  className="rounded px-1 text-[11px] font-medium text-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="rounded px-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
                 >
                   Fechar
                 </button>
               </div>
-              <p className="text-xs font-bold text-foreground">{toast.title}</p>
+              <p className="text-xs font-bold text-[var(--text-primary)]">{toast.title}</p>
               {toast.detail ? (
-                <p className="text-[11px] leading-relaxed text-muted">
+                <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
                   {toast.detail}
                 </p>
               ) : null}
@@ -142,7 +142,7 @@ export function NotificationToastViewport() {
                   <button
                     type="button"
                     onClick={() => runAppToastAction(toast.id)}
-                    className="rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:bg-[var(--bg-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
                   >
                     {toast.action.label}
                   </button>
@@ -157,7 +157,7 @@ export function NotificationToastViewport() {
         <div
           key={toast.id}
           role="status"
-          className="codit-toast pointer-events-auto w-full rounded-2xl border border-border bg-surface-elevated/95 p-3.5 shadow-xl backdrop-blur-md transition-opacity motion-reduce:transition-none"
+          className="codit-toast pointer-events-auto w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 p-3.5 shadow-xl backdrop-blur-md transition-opacity motion-reduce:transition-none"
         >
           <div className="flex items-start gap-2.5">
             {toast.actor ? (
@@ -171,14 +171,14 @@ export function NotificationToastViewport() {
 
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent-strong">
+                <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-primary-hover)]">
                   {TOAST_CATEGORY_LABELS[toast.category]}
                 </span>
                 <button
                   type="button"
                   onClick={() => notifications?.dismissToast(toast.id)}
                   aria-label="Fechar notificação"
-                  className="rounded px-1 text-[11px] font-medium text-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="rounded px-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
                 >
                   Fechar
                 </button>
@@ -187,13 +187,13 @@ export function NotificationToastViewport() {
               <button
                 type="button"
                 onClick={() => handleOpenToast(toast)}
-                className="block w-full rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="block w-full rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
               >
-                <p className="truncate text-xs font-bold text-foreground">
+                <p className="truncate text-xs font-bold text-[var(--text-primary)]">
                   {toast.title}
                 </p>
                 {toast.body ? (
-                  <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">
+                  <p className="mt-0.5 line-clamp-2 text-[11px] text-[var(--text-secondary)]">
                     {toast.body}
                   </p>
                 ) : null}
@@ -204,7 +204,7 @@ export function NotificationToastViewport() {
                   <button
                     type="button"
                     onClick={() => handleOpenToast(toast)}
-                    className="rounded text-[11px] font-semibold text-accent-strong hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="rounded text-[11px] font-semibold text-[var(--accent-primary-hover)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
                   >
                     Abrir
                   </button>
@@ -214,7 +214,7 @@ export function NotificationToastViewport() {
                 <button
                   type="button"
                   onClick={() => handleMuteToastSource(toast)}
-                  className="rounded text-[11px] font-medium text-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="rounded text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
                 >
                   {toast.conversationId && toast.category === "message"
                     ? "Mutar conversa"

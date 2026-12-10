@@ -19,7 +19,7 @@ function renderInlineTokens(tokens: readonly MarkdownInlineToken[]) {
     }
     if (token.type === "strong") {
       return (
-        <strong key={idx} className="font-semibold text-foreground">
+        <strong key={idx} className="font-semibold text-[var(--text-primary)]">
           {token.value}
         </strong>
       );
@@ -38,14 +38,14 @@ export function LessonMarkdownBlocks({ blocks }: LessonMarkdownBlocksProps) {
   }
 
   return (
-    <div className="space-y-2.5 text-sm leading-relaxed text-foreground/90">
+    <div className="space-y-2.5 text-sm leading-relaxed text-[var(--text-primary)]/90">
       {blocks.map((block, index) => {
         if (block.type === "heading") {
           const Tag = block.level === 2 ? "h3" : "h4";
           return (
             <Tag
               key={index}
-              className="pt-1 text-xs font-bold tracking-tight text-foreground"
+              className="pt-1 text-xs font-bold tracking-tight text-[var(--text-primary)]"
             >
               {block.text}
             </Tag>
@@ -54,7 +54,7 @@ export function LessonMarkdownBlocks({ blocks }: LessonMarkdownBlocksProps) {
 
         if (block.type === "paragraph") {
           return (
-            <p key={index} className="text-sm leading-relaxed text-foreground/90">
+            <p key={index} className="text-sm leading-relaxed text-[var(--text-primary)]/90">
               {renderInlineTokens(block.tokens)}
             </p>
           );
@@ -66,11 +66,11 @@ export function LessonMarkdownBlocks({ blocks }: LessonMarkdownBlocksProps) {
               {block.items.map((item, itemIdx) => (
                 <li
                   key={itemIdx}
-                  className="flex items-start gap-2 text-sm leading-relaxed text-foreground/90"
+                  className="flex items-start gap-2 text-sm leading-relaxed text-[var(--text-primary)]/90"
                 >
                   <span
                     aria-hidden="true"
-                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
                   />
                   <span>{renderInlineTokens(item)}</span>
                 </li>

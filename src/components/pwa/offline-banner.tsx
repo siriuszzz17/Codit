@@ -64,7 +64,7 @@ export function OfflineBanner() {
       ref={publishBannerHeight}
       role="status"
       aria-live="polite"
-      className="border-b border-[var(--status-warning)]/40 bg-[var(--status-warning)]/15 py-2.5 pl-[calc(1rem+var(--codit-safe-left))] pr-[calc(1rem+var(--codit-safe-right))] text-center text-xs font-medium text-foreground sm:text-sm"
+      className="border-b border-[var(--status-warning)]/40 bg-[var(--status-warning)]/15 py-2.5 pl-[calc(1rem+var(--codit-safe-left))] pr-[calc(1rem+var(--codit-safe-right))] text-center text-xs font-medium text-[var(--text-primary)] sm:text-sm"
     >
       Você está sem conexão com a internet. Recursos que dependem do servidor
       aguardam reconexão automática.

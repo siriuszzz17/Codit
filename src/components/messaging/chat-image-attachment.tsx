@@ -55,7 +55,7 @@ export function ChatImageAttachment({
           href={signedUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="block overflow-hidden rounded-xl border border-border/60 bg-black/10"
+          className="block overflow-hidden rounded-xl border border-[var(--border-subtle)]/60 bg-black/10"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -66,7 +66,7 @@ export function ChatImageAttachment({
           />
         </a>
       ) : failed || !storagePath ? (
-        <div className="rounded-xl border border-dashed border-border/70 px-3 py-2 text-xs opacity-80">
+        <div className="rounded-xl border border-dashed border-[var(--border-subtle)]/70 px-3 py-2 text-xs opacity-80">
           Imagem indisponível
         </div>
       ) : (

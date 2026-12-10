@@ -35,6 +35,7 @@ import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { findLanguageForSkill } from "@/modules/profiles/profile-themes";
 import { getLanguageMeta } from "@/modules/sandbox/language-catalog";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { formatHandle, uuidSchema } from "@/modules/social/social-schemas";
 import {
   getCommunityProjectById,
@@ -59,6 +60,7 @@ const EMPTY_FRIENDSHIPS: UserFriendshipsBundle = {
 };
 
 export function CommunityHub() {
+  const { t } = useI18n();
   const isOnline = useIsOnline();
   const {
     user,
@@ -182,7 +184,7 @@ export function CommunityHub() {
         setSocialError(
           error instanceof Error
             ? error.message
-            : "Não foi possível carregar a Comunidade Codit.",
+            : t("community.error.load"),
         );
       } finally {
         if (!cancelled) {
@@ -200,7 +202,7 @@ export function CommunityHub() {
       cancelled = true;
       unsubFriendships();
     };
-  }, [isAuthLoading, isConfigured, userId]);
+  }, [isAuthLoading, isConfigured, userId, t]);
 
   useEffect(() => {
     if (
@@ -285,7 +287,7 @@ export function CommunityHub() {
       setSocialError(
         error instanceof Error
           ? error.message
-          : "Não foi possível atualizar o feed de projetos.",
+          : t("community.error.feed"),
       );
     } finally {
       setFeedLoading(false);
@@ -328,7 +330,7 @@ export function CommunityHub() {
       setSocialError(
         error instanceof Error
           ? error.message
-          : "Não foi possível carregar mais projetos.",
+          : t("community.error.more"),
       );
     } finally {
       setLoadingMoreFeed(false);
@@ -350,7 +352,7 @@ export function CommunityHub() {
       setSocialError(
         error instanceof Error
           ? error.message
-          : "Não foi possível pesquisar perfis no momento.",
+          : t("community.error.search"),
       );
     } finally {
       setPeopleLoading(false);
@@ -387,7 +389,7 @@ export function CommunityHub() {
       setSocialError(
         error instanceof Error
           ? error.message
-          : "Não foi possível atualizar a comunidade.",
+          : t("community.error.refresh"),
       );
     }
   }
@@ -441,7 +443,7 @@ export function CommunityHub() {
       setCopiedOwnHandle(true);
       setTimeout(() => setCopiedOwnHandle(false), 2000);
     } catch {
-      setSocialError("Não foi possível copiar seu @usuário.");
+      setSocialError(t("community.error.copyHandle"));
     }
   }
 
@@ -495,16 +497,15 @@ export function CommunityHub() {
       <main className="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <header className="space-y-1 border-b border-[var(--border-subtle)] pb-5">
           <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
-            Comunidade
+            {t("community.title")}
           </h1>
           <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-            Veja projetos de outras pessoas que estudam com o Codit, comente,
-            clone para estudar e encontre colegas.
+            {t("community.guestIntro")}
           </p>
         </header>
         <SignInGate
-          title="Entre para ver a Comunidade"
-          description="Os projetos e perfis são de pessoas reais, por isso a Comunidade é só para quem tem conta. Criar conta é grátis."
+          title={t("community.gate.title")}
+          description={t("community.gate.body")}
           preview={<SignInGateListPreview rows={4} />}
         />
       </main>
@@ -517,13 +518,12 @@ export function CommunityHub() {
       <header className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 space-y-1">
           <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
-            Comunidade
+            {t("community.title")}
           </h1>
           <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-            Explore projetos da turma, curta, comente, clone para estudar e
-            encontre colegas pelo{" "}
+            {t("community.intro")}{" "}
             <code className="font-mono text-xs text-[var(--text-primary)]">
-              @usuário
+              {t("community.handle")}
             </code>
             .
           </p>
@@ -552,7 +552,7 @@ export function CommunityHub() {
                 onClick={() => void handleCopyOwnHandle()}
                 className="font-mono text-xs text-[var(--text-muted)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
               >
-                {copiedOwnHandle ? "Copiado" : "Copiar @"}
+                {copiedOwnHandle ? t("community.copied") : t("community.copyHandle")}
               </button>
             </div>
           ) : null}
@@ -568,7 +568,7 @@ export function CommunityHub() {
                 }
                 className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
               >
-                <span>Amigos ({friendshipsBundle.friends.length})</span>
+                <span>{t("community.friends", { count: friendshipsBundle.friends.length })}</span>
                 {incomingCount > 0 ? (
                   <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 font-mono text-[10px] font-semibold text-[var(--accent-primary-fg)]">
                     +{incomingCount}
@@ -581,17 +581,17 @@ export function CommunityHub() {
               href="/projetos"
               className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
             >
-              Publicar projeto
+              {t("community.publish")}
             </Link>
           </div>
         </div>
       </header>
 
       {/* Barra unificada de navegação Feed / Pessoas + busca por @ */}
-      <section aria-label="Descoberta e filtros" className="space-y-4">
+      <section aria-label={t("community.discovery")} className="space-y-4">
         <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 lg:flex-row lg:items-center lg:justify-between">
           <nav
-            aria-label="Seções da comunidade"
+            aria-label={t("community.sections")}
             className="inline-flex w-full items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 sm:w-auto"
           >
             <button
@@ -603,7 +603,7 @@ export function CommunityHub() {
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              Projetos ({feedProjects.length})
+              {t("community.tab.projects", { count: feedProjects.length })}
             </button>
             <button
               type="button"
@@ -614,7 +614,7 @@ export function CommunityHub() {
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              Pessoas ({peopleResults.length})
+              {t("community.tab.people", { count: peopleResults.length })}
             </button>
           </nav>
 
@@ -623,14 +623,14 @@ export function CommunityHub() {
             className="flex flex-1 flex-wrap items-center gap-2 lg:max-w-md"
           >
             <label htmlFor="codit-community-search" className="sr-only">
-              Pesquisar pessoas por @usuário ou nome
+              {t("community.search.label")}
             </label>
             <input
               id="codit-community-search"
               type="search"
               value={searchInput}
               onChange={(event) => handleSearchChange(event.target.value)}
-              placeholder="Buscar colega por @usuário ou nome..."
+              placeholder={t("community.search.placeholder")}
               className="min-h-9 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
             />
             <button
@@ -638,7 +638,7 @@ export function CommunityHub() {
               disabled={!isConfigured || !isOnline}
               className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Buscar
+              {t("community.search.submit")}
             </button>
             {searchInput ? (
               <button
@@ -649,7 +649,7 @@ export function CommunityHub() {
                 }}
                 className="inline-flex min-h-9 items-center justify-center rounded-md px-2.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
-                Limpar
+                {t("community.search.clear")}
               </button>
             ) : null}
           </form>
@@ -694,7 +694,7 @@ export function CommunityHub() {
               disabled={!isConfigured || !isOnline}
               className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
             >
-              Tentar novamente
+              {t("community.retry")}
             </button>
           </div>
         ) : null}
@@ -703,10 +703,10 @@ export function CommunityHub() {
       {initialLoading || isAuthLoading ? (
         <SkeletonList
           count={4}
-          label="Carregando perfis e projetos da Comunidade..."
+          label={t("community.loading")}
         />
       ) : activeTab === "feed" ? (
-        <section aria-label="Feed de mini-projetos" className="space-y-3">
+        <section aria-label={t("community.feed.label")} className="space-y-3">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -718,7 +718,7 @@ export function CommunityHub() {
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                Todos
+                {t("community.feed.all")}
               </button>
               <button
                 type="button"
@@ -730,13 +730,13 @@ export function CommunityHub() {
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                Somente amigos
+                {t("community.feed.friendsOnly")}
               </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <label htmlFor="codit-feed-sort" className="sr-only">
-                Ordenar projetos
+                {t("community.feed.sort")}
               </label>
               <select
                 id="codit-feed-sort"
@@ -746,12 +746,12 @@ export function CommunityHub() {
                 }
                 className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               >
-                <option value="recent">Mais recentes</option>
-                <option value="most_liked">Mais curtidos</option>
+                <option value="recent">{t("community.feed.recent")}</option>
+                <option value="most_liked">{t("community.feed.mostLiked")}</option>
               </select>
 
               <label htmlFor="codit-feed-language" className="sr-only">
-                Filtrar por linguagem
+                {t("community.feed.language")}
               </label>
               <select
                 id="codit-feed-language"
@@ -763,7 +763,7 @@ export function CommunityHub() {
                 }
                 className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               >
-                <option value="all">Todas as linguagens</option>
+                <option value="all">{t("community.feed.allLanguages")}</option>
                 {Object.entries(SANDBOX_LANGUAGE_LABELS).map(
                   ([value, label]) => (
                     <option key={value} value={value}>
@@ -774,7 +774,7 @@ export function CommunityHub() {
               </select>
 
               <label htmlFor="codit-feed-filter" className="sr-only">
-                Filtrar feed por título ou @autor
+                {t("community.feed.filterLabel")}
               </label>
               <input
                 id="codit-feed-filter"
@@ -793,7 +793,7 @@ export function CommunityHub() {
                     void reloadFeed(feedScope, feedLanguage, feedSort);
                   }, 350);
                 }}
-                placeholder="Filtrar feed..."
+                placeholder={t("community.feed.filterPlaceholder")}
                 className="min-h-8 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none sm:w-44"
               />
 
@@ -803,7 +803,7 @@ export function CommunityHub() {
                 disabled={feedLoading || !isConfigured || !isOnline}
                 className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
               >
-                {feedLoading ? "Atualizando..." : "Atualizar"}
+                {feedLoading ? t("community.refreshing") : t("community.refresh")}
               </button>
             </div>
           </div>
@@ -812,19 +812,19 @@ export function CommunityHub() {
             <EmptyStateCard
               title={
                 feedScope === "friends"
-                  ? "Nenhum projeto de amigos para exibir ainda."
-                  : "Nenhum projeto encontrado com os filtros atuais."
+                  ? t("community.empty.friendsTitle")
+                  : t("community.empty.filteredTitle")
               }
               description={
                 feedScope === "friends"
-                  ? "Quando seus amigos publicarem projetos, eles aparecem aqui. Encontre colegas na aba Pessoas."
-                  : "Nenhum projeto combina com a busca e os filtros. Limpe os filtros ou publique o seu."
+                  ? t("community.empty.friendsBody")
+                  : t("community.empty.filteredBody")
               }
               action={
                 feedScope === "friends"
-                  ? { label: "Encontrar pessoas", onClick: () => setActiveTab("people") }
+                  ? { label: t("community.empty.findPeople"), onClick: () => setActiveTab("people") }
                   : {
-                      label: "Limpar filtros",
+                      label: t("community.empty.clearFilters"),
                       onClick: () => {
                         setFeedTextFilter("");
                         setFeedLanguage("all");
@@ -833,8 +833,8 @@ export function CommunityHub() {
               }
               secondaryAction={
                 feedScope === "friends"
-                  ? { label: "Ver todos os projetos", onClick: () => setFeedScope("all") }
-                  : { label: "Publicar um projeto", href: "/projetos" }
+                  ? { label: t("community.empty.allProjects"), onClick: () => setFeedScope("all") }
+                  : { label: t("community.empty.publish"), href: "/projetos" }
               }
             />
           ) : (
@@ -856,7 +856,7 @@ export function CommunityHub() {
                       avatarSize="sm"
                       href={authorHref}
                       userId={item.author?.id}
-                      name={item.author?.full_name ?? "Estudante Codit"}
+                      name={item.author?.full_name ?? t("community.studentFallback")}
                       username={item.author?.username}
                       avatarUrl={item.author?.avatar_url}
                       avatarPath={item.author?.avatar_path}
@@ -912,7 +912,7 @@ export function CommunityHub() {
                       </div>
                       <pre className="max-h-28 overflow-x-auto px-3 py-2.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
                         <code>
-                          {item.project.source_code || "// Projeto sem código"}
+                          {item.project.source_code || t("community.noCode")}
                         </code>
                       </pre>
                     </div>
@@ -931,7 +931,7 @@ export function CommunityHub() {
                         <span aria-hidden="true">
                           {item.likedByViewer ? "♥" : "♡"}
                         </span>
-                        <span>Curtir ({item.likesCount})</span>
+                        <span>{t("community.like", { count: item.likesCount })}</span>
                       </button>
 
                       <button
@@ -939,7 +939,7 @@ export function CommunityHub() {
                         onClick={() => setSelectedProject(item)}
                         className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                       >
-                        <span>Comentar ({item.commentsCount})</span>
+                        <span>{t("community.comment", { count: item.commentsCount })}</span>
                       </button>
 
                       <button
@@ -947,7 +947,7 @@ export function CommunityHub() {
                         onClick={() => setSelectedProject(item)}
                         className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                       >
-                        <span>Clonar</span>
+                        <span>{t("community.clone")}</span>
                       </button>
                     </div>
                   </article>
@@ -961,7 +961,7 @@ export function CommunityHub() {
                     disabled={loadingMoreFeed || !isOnline}
                     className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {loadingMoreFeed ? "Carregando..." : "Carregar mais"}
+                    {loadingMoreFeed ? t("community.loadingMore") : t("community.loadMore")}
                   </button>
                 </div>
               ) : null}
@@ -969,12 +969,12 @@ export function CommunityHub() {
           )}
         </section>
       ) : (
-        <section aria-label="Pessoas e busca por @" className="space-y-3">
+        <section aria-label={t("community.people.label")} className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-mono text-xs text-[var(--text-secondary)]">
               {searchInput.trim()
-                ? `Resultados para "${searchInput.trim()}"`
-                : "Membros recentes da Comunidade Codit"}
+                ? t("community.people.results", { query: searchInput.trim() })
+                : t("community.people.recent")}
             </p>
             <button
               type="button"
@@ -982,14 +982,14 @@ export function CommunityHub() {
               disabled={peopleLoading || !isConfigured || !isOnline}
               className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
             >
-              {peopleLoading ? "Buscando..." : "Atualizar lista"}
+              {peopleLoading ? t("community.people.searching") : t("community.people.refresh")}
             </button>
           </div>
 
           {peopleResults.length === 0 ? (
             <EmptyStateCard
-              title="Nenhuma pessoa encontrada"
-              description="Tente outro nome de usuário ou o nome completo."
+              title={t("community.people.emptyTitle")}
+              description={t("community.people.emptyBody")}
             />
           ) : (
             <div className="border-t border-[var(--border-subtle)]">
@@ -1076,7 +1076,7 @@ export function CommunityHub() {
                         href={profileHref}
                         className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
                       >
-                        Ver perfil
+                        {t("community.people.viewProfile")}
                       </Link>
                       <FriendshipActionButton
                         viewerId={userId}

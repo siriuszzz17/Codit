@@ -86,7 +86,7 @@ export function UserAvatar({
 
   const picture = (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-border bg-accent-soft font-bold text-accent-strong ${spec.box} ${spec.text} ${className}`.trim()}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--border-subtle)] bg-accent-soft font-bold text-[var(--accent-primary-hover)] ${spec.box} ${spec.text} ${className}`.trim()}
     >
       {hasValidImage && effectiveSrc ? (
         <Image

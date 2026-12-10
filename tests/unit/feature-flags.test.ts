@@ -7,7 +7,7 @@ afterEach(() => {
 
 describe("feature flags (PROD-01)", () => {
   it("tudo fora da tese começa desligado", () => {
-    for (const flag of ["gamePresence", "nameplates", "chatWallpapers", "localTools"] as const) {
+    for (const flag of ["gamePresence", "nameplates", "localTools"] as const) {
       expect(isFeatureEnabled(flag, undefined)).toBe(false);
     }
   });
@@ -23,9 +23,9 @@ describe("feature flags (PROD-01)", () => {
 
   it("aceita override local por navegador", () => {
     vi.stubGlobal("window", {
-      localStorage: { getItem: () => "chatWallpapers" },
+      localStorage: { getItem: () => "nameplates" },
     });
-    expect(isFeatureEnabled("chatWallpapers", undefined)).toBe(true);
+    expect(isFeatureEnabled("nameplates", undefined)).toBe(true);
     expect(isFeatureEnabled("localTools", undefined)).toBe(false);
   });
 });

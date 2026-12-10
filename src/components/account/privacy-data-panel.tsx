@@ -305,35 +305,35 @@ export function PrivacyDataPanel({
         <div className="space-y-1">
           <h2
             id="codit-privacy-lgpd-title"
-            className="text-base font-bold text-foreground sm:text-lg"
+            className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
           >
             Privacidade, Moderação e Dados (LGPD)
           </h2>
-          <p className="text-xs text-muted sm:text-sm">
+          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
             Controle seus termos, exporte todos os seus dados em JSON ou exclua
             definitivamente sua conta.
           </p>
         </div>
         <Link
           href="/privacidade"
-          className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-foreground hover:border-accent"
+          className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
         >
           Ler Política de Privacidade
         </Link>
       </div>
 
-      <div className="space-y-2 rounded-2xl border border-border bg-surface-muted/40 p-4">
-        <h3 className="text-xs font-bold text-foreground">
+      <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4">
+        <h3 className="text-xs font-bold text-[var(--text-primary)]">
           {t("privacyConsent.historyTitle")}
         </h3>
         {loadingConsents ? (
-          <p className="text-xs text-muted">
+          <p className="text-xs text-[var(--text-secondary)]">
             {t("privacyConsent.historyLoading")}
           </p>
         ) : consents.length > 0 ? (
           <ul
             data-testid="privacy-consent-history"
-            className="divide-y divide-border/70"
+            className="divide-y divide-[color:var(--border-subtle)]/70"
           >
             {consents.map((item) => (
               <li
@@ -341,21 +341,21 @@ export function PrivacyDataPanel({
                 className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="font-semibold text-foreground">
+                  <p className="font-semibold text-[var(--text-primary)]">
                     {t(getConsentDocKey(item.document_type))}{" "}
-                    <code className="font-mono text-[11px] text-accent-strong">
+                    <code className="font-mono text-[11px] text-[var(--accent-primary-hover)]">
                       {t("privacyConsent.historyVersion", {
                         version: item.document_version,
                       })}
                     </code>
                   </p>
-                  <p className="text-[11px] text-muted">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     {t(getConsentChannelKey(item.channel))}
                   </p>
                 </div>
                 <time
                   dateTime={item.accepted_at}
-                  className="shrink-0 font-mono text-[11px] text-muted"
+                  className="shrink-0 font-mono text-[11px] text-[var(--text-secondary)]"
                 >
                   {new Intl.DateTimeFormat(locale, {
                     dateStyle: "short",
@@ -366,12 +366,12 @@ export function PrivacyDataPanel({
             ))}
           </ul>
         ) : profile.terms_accepted_at ? (
-          <p className="text-xs text-muted">
+          <p className="text-xs text-[var(--text-secondary)]">
             {t("privacyConsent.historyVersion", {
               version: profile.privacy_version ?? "2026-11",
             })}{" "}
             ·{" "}
-            <strong className="text-foreground">
+            <strong className="text-[var(--text-primary)]">
               {new Intl.DateTimeFormat(locale, {
                 dateStyle: "short",
                 timeStyle: "short",
@@ -379,21 +379,21 @@ export function PrivacyDataPanel({
             </strong>
           </p>
         ) : (
-          <p className="text-xs text-muted">
+          <p className="text-xs text-[var(--text-secondary)]">
             {t("privacyConsent.historyEmpty")}
           </p>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface-muted/40 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4">
         <div className="min-w-0 flex-1 space-y-0.5">
           <label
             htmlFor="codit-send-read-receipts-toggle"
-            className="block text-xs font-semibold text-foreground sm:text-sm"
+            className="block text-xs font-semibold text-[var(--text-primary)] sm:text-sm"
           >
             Enviar indicador &ldquo;Visto&rdquo; em conversas diretas
           </label>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-[var(--text-secondary)]">
             Quando desativado, seus amigos não verão quando você leu a última
             mensagem em conversas diretas.
           </p>
@@ -413,7 +413,7 @@ export function PrivacyDataPanel({
       {error ? (
         <p
           role="alert"
-          className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+          className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
         >
           {error}
         </p>
@@ -422,29 +422,29 @@ export function PrivacyDataPanel({
       {feedback ? (
         <p
           role="status"
-          className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+          className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
         >
           {feedback}
         </p>
       ) : null}
 
       {blockedUsers.length > 0 ? (
-        <div className="space-y-2 border-t border-border pt-4">
-          <h3 className="text-xs font-bold text-foreground">
+        <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+          <h3 className="text-xs font-bold text-[var(--text-primary)]">
             Usuários bloqueados ({blockedUsers.length})
           </h3>
           <ul className="space-y-2">
             {blockedUsers.map(({ block, profile: blockedProfile }) => (
               <li
                 key={block.blocked_id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted/40 px-3.5 py-2 text-xs"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-2 text-xs"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-foreground">
+                  <p className="truncate font-semibold text-[var(--text-primary)]">
                     {blockedProfile?.full_name ?? "Usuário"}
                   </p>
                   {blockedProfile?.username ? (
-                    <p className="font-mono text-[11px] text-muted">
+                    <p className="font-mono text-[11px] text-[var(--text-secondary)]">
                       @{blockedProfile.username}
                     </p>
                   ) : null}
@@ -453,7 +453,7 @@ export function PrivacyDataPanel({
                   type="button"
                   disabled={unblockingId === block.blocked_id || !isOnline}
                   onClick={() => void handleUnblock(block.blocked_id)}
-                  className="shrink-0 rounded-lg border border-border bg-surface px-3 py-1 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-60"
+                  className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
                 >
                   {unblockingId === block.blocked_id
                     ? "Desbloqueando..."
@@ -465,12 +465,12 @@ export function PrivacyDataPanel({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-4">
         <button
           type="button"
           disabled={exporting || !isOnline}
           onClick={() => void handleExportData()}
-          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-60"
+          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
         >
           {exporting ? "Gerando JSON..." : "Exportar meus dados (JSON)"}
         </button>
@@ -507,16 +507,16 @@ export function PrivacyDataPanel({
           />
           <div
             ref={deleteDialogRef}
-            className="relative z-10 w-full max-w-md space-y-4 rounded-3xl border border-[var(--status-error)]/40 bg-surface-elevated p-5 shadow-2xl"
+            className="relative z-10 w-full max-w-md space-y-4 rounded-3xl border border-[var(--status-error)]/40 bg-[var(--bg-elevated)] p-5 shadow-2xl"
           >
             <div className="space-y-1">
               <h3
                 id="codit-delete-account-title"
-                className="text-base font-bold text-foreground"
+                className="text-base font-bold text-[var(--text-primary)]"
               >
                 Excluir conta permanentemente
               </h3>
-              <p className="text-xs leading-relaxed text-muted">
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                 Esta ação é irreversível. Seu perfil, perfil público, projetos
                 do Sandbox, progresso nas trilhas, mensagens e dispositivos de
                 push serão removidos definitivamente.
@@ -530,7 +530,7 @@ export function PrivacyDataPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="codit-confirm-delete-username"
-                  className="block text-xs font-semibold text-foreground"
+                  className="block text-xs font-semibold text-[var(--text-primary)]"
                 >
                   Digite{" "}
                   <code className="font-mono text-[var(--status-error)]">
@@ -544,7 +544,7 @@ export function PrivacyDataPanel({
                   value={confirmUsername}
                   onChange={(event) => setConfirmUsername(event.target.value)}
                   placeholder={`@${profile.username}`}
-                  className="min-h-10 w-full rounded-xl border border-border bg-background px-3 py-2 font-mono text-sm text-foreground focus:border-[var(--status-error)] focus:outline-none"
+                  className="min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus:border-[var(--status-error)] focus:outline-none"
                 />
               </div>
 
@@ -553,7 +553,7 @@ export function PrivacyDataPanel({
                   type="button"
                   disabled={deletingAccount}
                   onClick={() => setDeleteModalOpen(false)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2 text-xs font-semibold text-foreground"
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
                 >
                   Cancelar
                 </button>

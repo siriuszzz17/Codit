@@ -293,15 +293,15 @@ export function FriendshipsDrawer({
 
       <aside
         ref={dialogRef}
-        className="codit-safe-x relative z-10 flex h-full w-full max-w-md flex-col overflow-hidden border-l border-border bg-surface-elevated shadow-2xl md:my-4 md:mr-4 md:h-auto md:rounded-2xl md:border"
+        className="codit-safe-x relative z-10 flex h-full w-full max-w-md flex-col overflow-hidden border-l border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl md:my-4 md:mr-4 md:h-auto md:rounded-2xl md:border"
       >
         {/* Cabeçalho do painel */}
-        <div className="flex items-start justify-between gap-3 border-b border-border px-4 pb-4 pt-[calc(1rem+var(--codit-safe-top))] sm:px-5 md:pb-5 md:pt-5">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-4 pb-4 pt-[calc(1rem+var(--codit-safe-top))] sm:px-5 md:pb-5 md:pt-5">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-accent-soft text-accent-strong"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-accent-soft text-[var(--accent-primary-hover)]"
               >
                 <svg
                   width="18"
@@ -321,12 +321,12 @@ export function FriendshipsDrawer({
               </span>
               <h2
                 id="codit-friendships-drawer-title"
-                className="text-base font-bold text-foreground sm:text-lg"
+                className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
               >
                 Amizades
               </h2>
             </div>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[var(--text-secondary)]">
               Gerencie amigos, pedidos recebidos e busca rápida por @.
             </p>
           </div>
@@ -335,7 +335,7 @@ export function FriendshipsDrawer({
             type="button"
             onClick={onClose}
             aria-label="Fechar painel de amizades"
-            className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-muted px-3 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+            className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
           >
             Fechar
           </button>
@@ -344,7 +344,7 @@ export function FriendshipsDrawer({
         {/* Conteúdo rolável */}
         <div className="flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-[calc(1rem+var(--codit-safe-bottom))] sm:px-5 sm:pt-5 sm:pb-[calc(1.25rem+var(--codit-safe-bottom))]">
           {!userId ? (
-            <div className="space-y-4 rounded-2xl border border-border bg-surface-muted/45 p-6 text-center">
+            <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45 p-6 text-center">
               <div className="flex justify-center">
                 <OctopyBadge
                   size={52}
@@ -354,10 +354,10 @@ export function FriendshipsDrawer({
                 />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-base font-bold text-foreground">
+                <h3 className="text-base font-bold text-[var(--text-primary)]">
                   Conecte-se com colegas no Codit
                 </h3>
-                <p className="text-xs leading-relaxed text-muted">
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                   Entre na sua conta para adicionar amigos por{" "}
                   <code className="font-mono">@usuário</code>, aceitar
                   solicitações e visualizar mini-projetos exclusivos para amigos.
@@ -367,14 +367,14 @@ export function FriendshipsDrawer({
                 <Link
                   href="/auth"
                   onClick={onClose}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
                 >
                   Entrar / Criar conta
                 </Link>
                 <Link
                   href="/comunidade"
                   onClick={onClose}
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                 >
                   Explorar Comunidade
                 </Link>
@@ -383,10 +383,10 @@ export function FriendshipsDrawer({
           ) : (
             <>
               {/* Faixa com @ do próprio usuário + Atualizar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-surface-muted/50 px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2.5">
                 <div className="min-w-0">
-                  <p className="text-[11px] text-muted">Seu @usuário</p>
-                  <p className="truncate font-mono text-xs font-bold text-accent-strong">
+                  <p className="text-[11px] text-[var(--text-secondary)]">Seu @usuário</p>
+                  <p className="truncate font-mono text-xs font-bold text-[var(--accent-primary-hover)]">
                     {ownHandle || "Defina seu @ no Perfil"}
                   </p>
                 </div>
@@ -395,7 +395,7 @@ export function FriendshipsDrawer({
                     <button
                       type="button"
                       onClick={() => void handleCopyOwnHandle()}
-                      className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-foreground hover:border-accent"
+                      className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                     >
                       {copiedOwnHandle ? "Copiado!" : "Copiar @"}
                     </button>
@@ -404,7 +404,7 @@ export function FriendshipsDrawer({
                     type="button"
                     onClick={() => void onRefresh()}
                     disabled={isLoading || !isOnline || !isConfigured}
-                    className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-foreground hover:border-accent disabled:opacity-60"
+                    className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
                   >
                     {isLoading ? "..." : "Atualizar"}
                   </button>
@@ -414,7 +414,7 @@ export function FriendshipsDrawer({
               {!isConfigured ? (
                 <div
                   role="status"
-                  className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 p-3.5 text-xs leading-relaxed text-foreground"
+                  className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 p-3.5 text-xs leading-relaxed text-[var(--text-primary)]"
                 >
                   Configure{" "}
                   <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> e{" "}
@@ -429,7 +429,7 @@ export function FriendshipsDrawer({
               {error || actionError ? (
                 <p
                   role="alert"
-                  className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                  className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
                 >
                   {actionError ?? error}
                 </p>
@@ -438,7 +438,7 @@ export function FriendshipsDrawer({
               {actionMessage ? (
                 <p
                   role="status"
-                  className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+                  className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
                 >
                   {actionMessage}
                 </p>
@@ -448,7 +448,7 @@ export function FriendshipsDrawer({
               <div
                 role="tablist"
                 aria-label="Seções de amizades"
-                className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface-muted p-1"
+                className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
               >
                 <button
                   type="button"
@@ -457,8 +457,8 @@ export function FriendshipsDrawer({
                   onClick={() => onSelectTab("friends")}
                   className={`min-h-9 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "friends"
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   Amigos ({friendshipsBundle.friends.length})
@@ -470,13 +470,13 @@ export function FriendshipsDrawer({
                   onClick={() => onSelectTab("requests")}
                   className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "requests"
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <span>Pedidos</span>
                   {incomingCount > 0 ? (
-                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">
+                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 text-[10px] font-bold text-[var(--accent-primary-fg)]">
                       {incomingCount}
                     </span>
                   ) : totalRequests > 0 ? (
@@ -492,8 +492,8 @@ export function FriendshipsDrawer({
                   onClick={() => onSelectTab("find")}
                   className={`min-h-9 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
                     activeTab === "find"
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   Adicionar @
@@ -502,18 +502,18 @@ export function FriendshipsDrawer({
 
               {activeTab === "friends" ? (
                 friendshipsBundle.friends.length === 0 ? (
-                  <div className="space-y-3 rounded-2xl border border-dashed border-border bg-surface-muted/35 p-6 text-center">
-                    <p className="text-sm font-semibold text-foreground">
+                  <div className="space-y-3 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-6 text-center">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">
                       Você ainda não adicionou amigos no Codit.
                     </p>
-                    <p className="text-xs text-muted">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       Pesquise colegas por <code className="font-mono">@</code>{" "}
                       para trocar feedbacks e ver projetos de amigos.
                     </p>
                     <button
                       type="button"
                       onClick={() => onSelectTab("find")}
-                      className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90"
+                      className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                     >
                       Procurar pessoas por @
                     </button>
@@ -526,7 +526,7 @@ export function FriendshipsDrawer({
                         return (
                           <li
                             key={friendship.id}
-                            className="space-y-3 rounded-2xl border border-border bg-surface-muted/35 p-3.5"
+                            className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-3.5"
                           >
                             <div className="flex items-start gap-3">
                               <UserAvatar
@@ -541,35 +541,35 @@ export function FriendshipsDrawer({
                                 <Link
                                   href={profileHref}
                                   onClick={onClose}
-                                  className="block truncate text-sm font-bold text-foreground hover:underline"
+                                  className="block truncate text-sm font-bold text-[var(--text-primary)] hover:underline"
                                 >
                                   {friend.full_name}
                                 </Link>
-                                <p className="truncate font-mono text-xs font-semibold text-accent-strong">
+                                <p className="truncate font-mono text-xs font-semibold text-[var(--accent-primary-hover)]">
                                   @{friend.username}
                                 </p>
                                 <UserStatusLine userId={friend.id} />
                                 {friend.bio ? (
-                                  <p className="mt-0.5 line-clamp-2 text-xs text-muted">
+                                  <p className="mt-0.5 line-clamp-2 text-xs text-[var(--text-secondary)]">
                                     {friend.bio}
                                   </p>
                                 ) : null}
                               </div>
                             </div>
 
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <Link
                                   href={`/mensagens?dm=${encodeURIComponent(friend.id)}`}
                                   onClick={onClose}
-                                  className="inline-flex min-h-9 items-center justify-center rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground hover:opacity-90"
+                                  className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                                 >
                                   Mensagem
                                 </Link>
                                 <Link
                                   href={profileHref}
                                   onClick={onClose}
-                                  className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent"
+                                  className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                                 >
                                   Perfil
                                 </Link>
@@ -595,11 +595,11 @@ export function FriendshipsDrawer({
               ) : activeTab === "requests" ? (
                 <div className="space-y-5">
                   <div className="space-y-2.5">
-                    <h3 className="text-xs font-bold text-foreground">
+                    <h3 className="text-xs font-bold text-[var(--text-primary)]">
                       Pedidos recebidos ({incomingCount})
                     </h3>
                     {incomingCount === 0 ? (
-                      <p className="rounded-xl border border-dashed border-border bg-surface-muted/35 p-4 text-center text-xs text-muted">
+                      <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-4 text-center text-xs text-[var(--text-secondary)]">
                         Nenhuma solicitação pendente para você no momento.
                       </p>
                     ) : (
@@ -608,7 +608,7 @@ export function FriendshipsDrawer({
                           ({ friendship, profile: sender }) => (
                             <li
                               key={friendship.id}
-                              className="space-y-3 rounded-2xl border border-border bg-surface-muted/40 p-3.5"
+                              className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5"
                             >
                               <div className="flex items-center gap-3">
                                 <UserAvatar
@@ -623,11 +623,11 @@ export function FriendshipsDrawer({
                                   <Link
                                     href={`/comunidade/perfil?u=${encodeURIComponent(sender.username)}`}
                                     onClick={onClose}
-                                    className="block truncate text-sm font-bold text-foreground hover:underline"
+                                    className="block truncate text-sm font-bold text-[var(--text-primary)] hover:underline"
                                   >
                                     {sender.full_name}
                                   </Link>
-                                  <p className="truncate font-mono text-xs text-accent-strong">
+                                  <p className="truncate font-mono text-xs text-[var(--accent-primary-hover)]">
                                     @{sender.username}
                                   </p>
                                 </div>
@@ -645,7 +645,7 @@ export function FriendshipsDrawer({
                                       sender.full_name,
                                     )
                                   }
-                                  className="inline-flex min-h-9 flex-1 items-center justify-center rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-60"
+                                  className="inline-flex min-h-9 flex-1 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                                 >
                                   {busyRequestId === friendship.id
                                     ? "..."
@@ -662,7 +662,7 @@ export function FriendshipsDrawer({
                                       `Solicitação de ${sender.full_name} recusada.`,
                                     )
                                   }
-                                  className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-muted hover:border-accent hover:text-foreground disabled:opacity-60"
+                                  className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] disabled:opacity-60"
                                 >
                                   Recusar
                                 </button>
@@ -674,12 +674,12 @@ export function FriendshipsDrawer({
                     )}
                   </div>
 
-                  <div className="space-y-2.5 border-t border-border pt-4">
-                    <h3 className="text-xs font-bold text-foreground">
+                  <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+                    <h3 className="text-xs font-bold text-[var(--text-primary)]">
                       Pedidos enviados ({outgoingCount})
                     </h3>
                     {outgoingCount === 0 ? (
-                      <p className="rounded-xl border border-dashed border-border bg-surface-muted/35 p-4 text-center text-xs text-muted">
+                      <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-4 text-center text-xs text-[var(--text-secondary)]">
                         Nenhuma solicitação enviada aguardando resposta.
                       </p>
                     ) : (
@@ -688,7 +688,7 @@ export function FriendshipsDrawer({
                           ({ friendship, profile: recipient }) => (
                             <li
                               key={friendship.id}
-                              className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border bg-surface-muted/40 p-3.5"
+                              className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5"
                             >
                               <div className="flex min-w-0 items-center gap-2.5">
                                 <UserAvatar
@@ -703,11 +703,11 @@ export function FriendshipsDrawer({
                                   <Link
                                     href={`/comunidade/perfil?u=${encodeURIComponent(recipient.username)}`}
                                     onClick={onClose}
-                                    className="block truncate text-sm font-bold text-foreground hover:underline"
+                                    className="block truncate text-sm font-bold text-[var(--text-primary)] hover:underline"
                                   >
                                     {recipient.full_name}
                                   </Link>
-                                  <p className="truncate font-mono text-xs text-accent-strong">
+                                  <p className="truncate font-mono text-xs text-[var(--accent-primary-hover)]">
                                     @{recipient.username}
                                   </p>
                                 </div>
@@ -723,7 +723,7 @@ export function FriendshipsDrawer({
                                     `Solicitação para ${recipient.full_name} cancelada.`,
                                   )
                                 }
-                                className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-60"
+                                className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
                               >
                                 Cancelar
                               </button>
@@ -754,12 +754,12 @@ export function FriendshipsDrawer({
                         handlePeopleSearchChange(event.target.value)
                       }
                       placeholder="Buscar por @usuário ou nome..."
-                      className="min-h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground placeholder:text-muted focus:border-accent focus:outline-none sm:text-sm"
+                      className="min-h-10 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none sm:text-sm"
                     />
                     <button
                       type="submit"
                       disabled={peopleLoading || !isConfigured || !isOnline}
-                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-60"
+                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                     >
                       {peopleLoading ? "..." : "Buscar"}
                     </button>
@@ -768,18 +768,18 @@ export function FriendshipsDrawer({
                   {peopleError ? (
                     <p
                       role="alert"
-                      className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs text-foreground"
+                      className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3 py-2 text-xs text-[var(--text-primary)]"
                     >
                       {peopleError}
                     </p>
                   ) : null}
 
                   {peopleLoading && peopleResults.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-muted">
+                    <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
                       Buscando pessoas no Codit...
                     </div>
                   ) : peopleResults.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-border bg-surface-muted/35 p-5 text-center text-xs text-muted">
+                    <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-5 text-center text-xs text-[var(--text-secondary)]">
                       Nenhuma pessoa encontrada para essa busca.
                     </div>
                   ) : (
@@ -794,7 +794,7 @@ export function FriendshipsDrawer({
                         return (
                           <li
                             key={person.id}
-                            className="space-y-3 rounded-2xl border border-border bg-surface-muted/35 p-3.5"
+                            className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-3.5"
                           >
                             <div className="flex items-start gap-2.5">
                               <UserAvatar
@@ -809,21 +809,21 @@ export function FriendshipsDrawer({
                                 <Link
                                   href={profileHref}
                                   onClick={onClose}
-                                  className="block truncate text-sm font-bold text-foreground hover:underline"
+                                  className="block truncate text-sm font-bold text-[var(--text-primary)] hover:underline"
                                 >
                                   {person.full_name}
                                 </Link>
-                                <p className="truncate font-mono text-xs text-accent-strong">
+                                <p className="truncate font-mono text-xs text-[var(--accent-primary-hover)]">
                                   @{person.username}
                                 </p>
                               </div>
                             </div>
 
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5">
                               <Link
                                 href={profileHref}
                                 onClick={onClose}
-                                className="text-xs font-semibold text-muted hover:text-foreground hover:underline"
+                                className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
                               >
                                 Ver perfil
                               </Link>

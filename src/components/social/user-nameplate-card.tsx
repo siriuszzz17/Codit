@@ -138,7 +138,7 @@ export function UserNameplateCard({
       : "border-[var(--accent-primary)]/45 bg-accent-soft/65"
     : hasStyledBackground
       ? "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
-      : "border-transparent hover:bg-surface-muted/60";
+      : "border-transparent hover:bg-[var(--bg-elevated)]/60";
 
   const content = (
     <>
@@ -195,12 +195,12 @@ export function UserNameplateCard({
           {statusDot === "call" ? (
             <span
               aria-label="Chamada de voz ativa"
-              className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-surface bg-[var(--status-success)]"
+              className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-[var(--bg-surface)] bg-[var(--status-success)]"
             />
           ) : statusDot === "online" ? (
             <span
               aria-label="Online"
-              className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface bg-[var(--status-success)]"
+              className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--bg-surface)] bg-[var(--status-success)]"
             />
           ) : null}
         </div>

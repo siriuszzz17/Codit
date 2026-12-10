@@ -133,7 +133,7 @@ export function getBadgeMeta(badgeId: string): BadgeMeta {
     id: badgeId,
     label: badgeId,
     description: "Conquista desbloqueada no Codit.",
-    toneClass: "border-border bg-surface-muted text-foreground",
+    toneClass: "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]",
   };
 }
 

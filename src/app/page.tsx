@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   HeroChallenge,
+  HomeHeroActions,
   HomeLearningProgressSlot,
 } from "@/components/home/hero-workbench";
 
@@ -58,6 +59,9 @@ export default function HomePage() {
   return (
     <div className="flex w-full flex-col gap-14 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       <main className="space-y-16">
+        {/* Quem já tem conta vê primeiro onde parou (vazio para visitantes) */}
+        <HomeLearningProgressSlot />
+
         <section
           aria-labelledby="hero-title"
           className="grid items-center gap-8 lg:grid-cols-[1.04fr_0.96fr] lg:gap-12"
@@ -76,29 +80,11 @@ export default function HomePage() {
               Grátis e sem instalar nada.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href={FIRST_LESSON_HREF}
-                className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
-              >
-                Começar a primeira lição
-              </Link>
-              <Link
-                href="/auth?mode=signup"
-                className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
-              >
-                Criar conta grátis
-              </Link>
-            </div>
-            <p className="text-sm text-[var(--text-secondary)]">
-              A primeira lição não pede cadastro. A conta guarda seu progresso.
-            </p>
+            <HomeHeroActions firstLessonHref={FIRST_LESSON_HREF} />
           </div>
 
           <HeroChallenge />
         </section>
-
-        <HomeLearningProgressSlot />
 
         <section aria-labelledby="how-title" className="space-y-6">
           <h2

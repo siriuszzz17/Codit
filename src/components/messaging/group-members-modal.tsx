@@ -208,24 +208,24 @@ export function GroupMembersModal({
 
       <div
         ref={dialogRef}
-        className="relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-surface-elevated shadow-2xl"
+        className="relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div>
             <h2
               id="codit-group-members-title"
-              className="text-base font-bold text-foreground sm:text-lg"
+              className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
             >
               Participantes do grupo
             </h2>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[var(--text-secondary)]">
               {summary.activeMemberCount} de {MAX_GROUP_MEMBERS} pessoas ativas
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface-muted px-3 text-xs font-semibold text-foreground hover:border-accent"
+            className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
             Fechar
           </button>
@@ -235,7 +235,7 @@ export function GroupMembersModal({
           {modalError ? (
             <p
               role="alert"
-              className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+              className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
             >
               {modalError}
             </p>
@@ -244,7 +244,7 @@ export function GroupMembersModal({
           {modalNotice ? (
             <p
               role="status"
-              className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+              className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
             >
               {modalNotice}
             </p>
@@ -253,11 +253,11 @@ export function GroupMembersModal({
           {isOwner ? (
             <form
               onSubmit={(event) => void handleRenameSubmit(event)}
-              className="space-y-2 rounded-2xl border border-border bg-surface-muted/35 p-3.5"
+              className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-3.5"
             >
               <label
                 htmlFor="codit-group-rename-input"
-                className="block text-xs font-semibold text-foreground"
+                className="block text-xs font-semibold text-[var(--text-primary)]"
               >
                 Renomear grupo
               </label>
@@ -268,12 +268,12 @@ export function GroupMembersModal({
                   maxLength={MAX_GROUP_TITLE_LENGTH}
                   value={titleInput}
                   onChange={(event) => setTitleInput(event.target.value)}
-                  className="min-h-9 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none"
+                  className="min-h-9 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={busyAction !== null || !isOnline}
-                  className="inline-flex min-h-9 items-center justify-center rounded-xl bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                 >
                   {busyAction === "rename" ? "..." : "Salvar"}
                 </button>
@@ -282,7 +282,7 @@ export function GroupMembersModal({
           ) : null}
 
           <div className="space-y-2.5">
-            <h3 className="text-xs font-bold text-foreground">
+            <h3 className="text-xs font-bold text-[var(--text-primary)]">
               Membros ({summary.activeMemberCount}/{MAX_GROUP_MEMBERS})
             </h3>
             <ul className="space-y-2">
@@ -291,7 +291,7 @@ export function GroupMembersModal({
                 return (
                   <li
                     key={member.user_id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface-muted/35 p-2.5"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-2.5"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <UserAvatar
@@ -307,22 +307,22 @@ export function GroupMembersModal({
                           <Link
                             href={`/comunidade/perfil?u=${encodeURIComponent(profile.username)}`}
                             onClick={onClose}
-                            className="truncate text-xs font-bold text-foreground hover:underline sm:text-sm"
+                            className="truncate text-xs font-bold text-[var(--text-primary)] hover:underline sm:text-sm"
                           >
                             {profile.full_name}
                           </Link>
                           {member.role === "owner" ? (
-                            <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent-strong">
+                            <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-primary-hover)]">
                               Admin
                             </span>
                           ) : null}
                           {isSelf ? (
-                            <span className="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+                            <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                               Você
                             </span>
                           ) : null}
                         </div>
-                        <p className="truncate font-mono text-[11px] text-accent-strong">
+                        <p className="truncate font-mono text-[11px] text-[var(--accent-primary-hover)]">
                           @{profile.username}
                         </p>
                         <UserStatusLine userId={profile.id} />
@@ -334,7 +334,7 @@ export function GroupMembersModal({
                         type="button"
                         disabled={busyAction !== null || !isOnline}
                         onClick={() => void handleRemove(member.user_id)}
-                        className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-xl border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-[var(--status-error)]/20 disabled:opacity-60"
+                        className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-xl border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--status-error)]/20 disabled:opacity-60"
                       >
                         {busyAction === `remove:${member.user_id}`
                           ? "..."
@@ -347,23 +347,23 @@ export function GroupMembersModal({
             </ul>
           </div>
 
-          <div className="space-y-2.5 border-t border-border pt-4">
+          <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold text-foreground">
+              <h3 className="text-xs font-bold text-[var(--text-primary)]">
                 Adicionar amigos
               </h3>
-              <span className="text-[11px] text-muted">
+              <span className="text-[11px] text-[var(--text-secondary)]">
                 Vagas: {remainingSlots}
               </span>
             </div>
 
             {remainingSlots === 0 ? (
-              <p className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-3.5 py-2.5 text-xs text-foreground">
+              <p className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
                 Este grupo atingiu o limite máximo de {MAX_GROUP_MEMBERS}{" "}
                 pessoas.
               </p>
             ) : availableFriends.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border bg-surface-muted/35 p-3.5 text-center text-xs text-muted">
+              <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-3.5 text-center text-xs text-[var(--text-secondary)]">
                 Todos os seus amigos aceitos já estão neste grupo (ou adicione
                 novos amigos pelo menu Amigos).
               </p>
@@ -379,10 +379,10 @@ export function GroupMembersModal({
                         <label
                           className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2 transition-colors ${
                             checked
-                              ? "border-accent bg-accent-soft/45"
+                              ? "border-[var(--accent-primary)] bg-accent-soft/45"
                               : disabled
-                                ? "cursor-not-allowed border-border/60 opacity-55"
-                                : "border-border bg-surface-muted/30 hover:border-accent/60"
+                                ? "cursor-not-allowed border-[var(--border-subtle)]/60 opacity-55"
+                                : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 hover:border-[var(--accent-primary)]/60"
                           }`}
                         >
                           <input
@@ -390,7 +390,7 @@ export function GroupMembersModal({
                             checked={checked}
                             disabled={disabled}
                             onChange={() => toggleNewFriend(profile.id)}
-                            className="h-4 w-4 accent-accent"
+                            className="h-4 w-4 accent-[var(--accent-primary)]"
                           />
                           <UserAvatar
                             userId={profile.id}
@@ -401,10 +401,10 @@ export function GroupMembersModal({
                             size="sm"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-bold text-foreground">
+                            <p className="truncate text-xs font-bold text-[var(--text-primary)]">
                               {profile.full_name}
                             </p>
-                            <p className="truncate font-mono text-[11px] text-accent-strong">
+                            <p className="truncate font-mono text-[11px] text-[var(--accent-primary-hover)]">
                               @{profile.username}
                             </p>
                             <UserStatusLine userId={profile.id} />
@@ -422,7 +422,7 @@ export function GroupMembersModal({
                     !isOnline
                   }
                   onClick={() => void handleAddSubmit()}
-                  className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-60"
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                 >
                   {busyAction === "add"
                     ? "Adicionando..."
@@ -433,10 +433,10 @@ export function GroupMembersModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-muted/35 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 px-5 py-3.5">
           {confirmLeave ? (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-foreground">
+              <span className="text-xs font-medium text-[var(--text-primary)]">
                 Sair deste grupo?
               </span>
               <button
@@ -450,7 +450,7 @@ export function GroupMembersModal({
               <button
                 type="button"
                 onClick={() => setConfirmLeave(false)}
-                className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground"
+                className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
               >
                 Cancelar
               </button>
@@ -459,7 +459,7 @@ export function GroupMembersModal({
             <button
               type="button"
               onClick={() => setConfirmLeave(true)}
-              className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-[var(--status-error)]/20"
+              className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--status-error)]/20"
             >
               Sair do grupo
             </button>
@@ -468,7 +468,7 @@ export function GroupMembersModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-foreground hover:border-accent"
+            className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
             Concluir
           </button>

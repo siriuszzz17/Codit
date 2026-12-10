@@ -448,19 +448,6 @@
   --color-status-voice: var(--status-voice);
   --color-octopy-accent: var(--octopy-accent);
 
-  /* Aliases legados mapeados para os tokens semânticos */
-  --color-background: var(--bg-canvas);
-  --color-foreground: var(--text-primary);
-  --color-surface: var(--bg-surface);
-  --color-surface-elevated: var(--bg-elevated);
-  --color-surface-muted: var(--bg-elevated);
-  --color-border: var(--border-subtle);
-  --color-muted: var(--text-secondary);
-  --color-accent: var(--accent-primary);
-  --color-accent-strong: var(--accent-primary-hover);
-  --color-accent-foreground: var(--accent-primary-fg);
-  --color-signal: var(--octopy-accent);
-
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
@@ -1445,6 +1432,21 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
 }
 
 /* Plano de fundo das conversas (salvo por aparelho; src/modules/messaging/chat-wallpaper.ts) */
+:root {
+  /* Tons das cores sólidas: misturados ao --bg-canvas, servem aos dois modos */
+  --chat-solid-sand: #d4a373;
+  --chat-solid-clay: #c8745a;
+  --chat-solid-sage: #84a98c;
+  --chat-solid-teal: #4fa3a5;
+  --chat-solid-slate: #7b8cb0;
+  --chat-solid-plum: #9d7bb0;
+  --chat-solid-rose: #c98a9b;
+  --chat-doodle-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 14c-6 0-6 4-6 8s-3 6-6 6c3 0 6 2 6 6s0 8 6 8'/%3E%3Cpath d='M70 20l-10 10 10 10M84 20l10 10-10 10'/%3E%3Cpath d='M126 16l-8 26'/%3E%3Ccircle cx='132' cy='92' r='6'/%3E%3Ccircle cx='40' cy='84' r='1.5'/%3E%3Cpath d='M40 94l-3 6'/%3E%3Cpath d='M84 76v22M94 76v22M78 82h22M78 92h22'/%3E%3Cpath d='M26 120h-8v26h8'/%3E%3Cpath d='M100 134c6-6 10 6 16 0s10 6 16 0'/%3E%3Cpath d='M66 118c-6 7-6 19 0 26'/%3E%3Cpath d='M146 42v8M142 46h8'/%3E%3C/g%3E%3C/svg%3E");
+  --chat-circuit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cpath d='M0 24h34l12 12h28l12-12h34'/%3E%3Cpath d='M24 0v28l14 14v36l-14 14v28'/%3E%3Cpath d='M92 0v32l-16 16v24l16 16v32'/%3E%3Ccircle cx='34' cy='24' r='2.4' fill='%23000'/%3E%3Ccircle cx='74' cy='36' r='2.4'/%3E%3Ccircle cx='38' cy='78' r='2.4'/%3E%3Ccircle cx='76' cy='72' r='2.4' fill='%23000'/%3E%3C/g%3E%3C/svg%3E");
+  --chat-topo-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cpath d='M-20 45C30 15 80 75 130 45s90-25 110 0'/%3E%3Cpath d='M-20 95C40 65 75 125 135 95s75-25 105 5'/%3E%3Cpath d='M-20 145C35 120 90 175 145 145s65-20 95 10'/%3E%3Cpath d='M-20 195C30 175 85 220 140 195s70-20 100 5'/%3E%3C/g%3E%3C/svg%3E");
+  --chat-constellation-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg stroke='%23000' stroke-width='1.1' fill='none'%3E%3Cpath d='M22 28L76 52L126 24M76 52L58 118L132 106M126 24L132 106M22 28L58 118'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Ccircle cx='22' cy='28' r='2.4'/%3E%3Ccircle cx='76' cy='52' r='2.8'/%3E%3Ccircle cx='126' cy='24' r='2.2'/%3E%3Ccircle cx='58' cy='118' r='2.6'/%3E%3Ccircle cx='132' cy='106' r='2.3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 .codit-chat-wallpaper {
   position: absolute;
   inset: 0;
@@ -1460,18 +1462,52 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
   inset: 0;
 }
 
-/* Escurecimento: funde o fundo no canvas para manter as bolhas legíveis */
+/* Suavização: funde o fundo no canvas para manter as bolhas legíveis */
 .codit-chat-wallpaper::after {
   background-color: var(--bg-canvas);
   opacity: var(--chat-wp-dim, 0);
 }
 
-.codit-chat-wallpaper[data-chat-wallpaper="doodle"]::before {
+/* Padrões desenhados com máscara: a cor vem do tema */
+.codit-chat-wallpaper[data-chat-wallpaper="doodle"]::before,
+.codit-chat-wallpaper[data-chat-wallpaper="circuit"]::before,
+.codit-chat-wallpaper[data-chat-wallpaper="topo"]::before,
+.codit-chat-wallpaper[data-chat-wallpaper="constellation"]::before,
+.codit-chat-wallpaper-doodle {
   background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 14c-6 0-6 4-6 8s-3 6-6 6c3 0 6 2 6 6s0 8 6 8'/%3E%3Cpath d='M70 20l-10 10 10 10M84 20l10 10-10 10'/%3E%3Cpath d='M126 16l-8 26'/%3E%3Ccircle cx='132' cy='92' r='6'/%3E%3Ccircle cx='40' cy='84' r='1.5'/%3E%3Cpath d='M40 94l-3 6'/%3E%3Cpath d='M84 76v22M94 76v22M78 82h22M78 92h22'/%3E%3Cpath d='M26 120h-8v26h8'/%3E%3Cpath d='M100 134c6-6 10 6 16 0s10 6 16 0'/%3E%3Cpath d='M66 118c-6 7-6 19 0 26'/%3E%3Cpath d='M146 42v8M142 46h8'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 14c-6 0-6 4-6 8s-3 6-6 6c3 0 6 2 6 6s0 8 6 8'/%3E%3Cpath d='M70 20l-10 10 10 10M84 20l10 10-10 10'/%3E%3Cpath d='M126 16l-8 26'/%3E%3Ccircle cx='132' cy='92' r='6'/%3E%3Ccircle cx='40' cy='84' r='1.5'/%3E%3Cpath d='M40 94l-3 6'/%3E%3Cpath d='M84 76v22M94 76v22M78 82h22M78 92h22'/%3E%3Cpath d='M26 120h-8v26h8'/%3E%3Cpath d='M100 134c6-6 10 6 16 0s10 6 16 0'/%3E%3Cpath d='M66 118c-6 7-6 19 0 26'/%3E%3Cpath d='M146 42v8M142 46h8'/%3E%3C/g%3E%3C/svg%3E");
-  -webkit-mask-size: 180px 180px;
-  mask-size: 180px 180px;
+  -webkit-mask-image: var(--chat-wp-mask);
+  mask-image: var(--chat-wp-mask);
+  -webkit-mask-size: var(--chat-wp-mask-size);
+  mask-size: var(--chat-wp-mask-size);
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="doodle"],
+.codit-chat-wallpaper-doodle {
+  --chat-wp-mask: var(--chat-doodle-mask);
+  --chat-wp-mask-size: 180px 180px;
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="circuit"] {
+  --chat-wp-mask: var(--chat-circuit-mask);
+  --chat-wp-mask-size: 150px 150px;
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="topo"] {
+  --chat-wp-mask: var(--chat-topo-mask);
+  --chat-wp-mask-size: 240px 240px;
+}
+
+.codit-chat-wallpaper[data-chat-wallpaper="constellation"] {
+  --chat-wp-mask: var(--chat-constellation-mask);
+  --chat-wp-mask-size: 200px 200px;
+}
+
+/* Desenhos por cima de cor ou imagem: acima da suavização */
+.codit-chat-wallpaper-doodle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
 }
 
 .codit-chat-wallpaper[data-chat-wallpaper="dots"]::before {
@@ -1484,45 +1520,88 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
 
 .codit-chat-wallpaper[data-chat-wallpaper="grid"]::before {
   background-image:
-    radial-gradient(
-      90% 60% at 100% 0%,
-      color-mix(in srgb, var(--accent-primary) 12%, transparent),
-      transparent 70%
-    ),
     linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
     linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px, 28px 28px;
-  background-repeat: no-repeat, repeat, repeat;
+  background-size: 28px 28px;
 }
 
-.codit-chat-wallpaper[data-chat-wallpaper="ember"]::before {
+/* Papel milimetrado: malha fina com linha forte a cada 5 */
+.codit-chat-wallpaper[data-chat-wallpaper="graph"]::before {
   background-image:
-    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--accent-primary) 30%, transparent), transparent 62%),
-    radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--status-error) 18%, transparent), transparent 65%);
+    linear-gradient(to right, var(--border-strong) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-strong) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--border-subtle) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border-subtle) 70%, transparent) 1px, transparent 1px);
+  background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
 }
 
-.codit-chat-wallpaper[data-chat-wallpaper="ocean"]::before {
-  background-image:
-    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--status-voice) 28%, transparent), transparent 62%),
-    radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, var(--status-success) 14%, transparent), transparent 65%);
+/* Blueprint: papel tingido pelo destaque do tema */
+.codit-chat-wallpaper[data-chat-wallpaper="blueprint"] {
+  background-color: color-mix(in srgb, var(--accent-primary) 6%, var(--bg-canvas));
 }
 
-.codit-chat-wallpaper[data-chat-wallpaper="forest"]::before {
+.codit-chat-wallpaper[data-chat-wallpaper="blueprint"]::before {
   background-image:
-    radial-gradient(110% 80% at 100% 100%, color-mix(in srgb, var(--status-success) 26%, transparent), transparent 62%),
-    radial-gradient(80% 60% at 0% 0%, color-mix(in srgb, var(--status-warning) 12%, transparent), transparent 65%);
+    linear-gradient(to right, color-mix(in srgb, var(--accent-primary) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent-primary) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--accent-primary) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent-primary) 10%, transparent) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
 }
 
-.codit-chat-wallpaper[data-chat-wallpaper="dusk"]::before {
-  background-image:
-    radial-gradient(110% 80% at 0% 100%, color-mix(in srgb, var(--status-voice) 22%, transparent), transparent 62%),
-    radial-gradient(100% 80% at 100% 0%, color-mix(in srgb, var(--status-error) 22%, transparent), transparent 62%);
+.codit-chat-wallpaper[data-chat-wallpaper="solid"]::before {
+  background-color: color-mix(
+    in srgb,
+    var(--chat-wp-solid, var(--text-primary)) var(--chat-wp-solid-mix, 18%),
+    var(--bg-canvas)
+  );
 }
+
+.codit-chat-wallpaper[data-chat-solid="neutral"] { --chat-wp-solid: var(--text-primary); --chat-wp-solid-mix: 6%; }
+.codit-chat-wallpaper[data-chat-solid="sand"] { --chat-wp-solid: var(--chat-solid-sand); }
+.codit-chat-wallpaper[data-chat-solid="clay"] { --chat-wp-solid: var(--chat-solid-clay); }
+.codit-chat-wallpaper[data-chat-solid="sage"] { --chat-wp-solid: var(--chat-solid-sage); }
+.codit-chat-wallpaper[data-chat-solid="teal"] { --chat-wp-solid: var(--chat-solid-teal); }
+.codit-chat-wallpaper[data-chat-solid="slate"] { --chat-wp-solid: var(--chat-solid-slate); }
+.codit-chat-wallpaper[data-chat-solid="plum"] { --chat-wp-solid: var(--chat-solid-plum); }
+.codit-chat-wallpaper[data-chat-solid="rose"] { --chat-wp-solid: var(--chat-solid-rose); }
 
 .codit-chat-wallpaper[data-chat-wallpaper="image"]::before {
   background-image: var(--chat-wp-image);
   background-size: cover;
   background-position: center;
+}
+
+/* Miniaturas do seletor: o padrão inteiro em 40% do tamanho */
+.codit-chat-wallpaper[data-chat-thumb] {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: 250%;
+  height: 250%;
+  transform: scale(0.4);
+  transform-origin: 0 0;
+}
+
+/* Legibilidade sobre o fundo: textos soltos viram pílulas opacas */
+.codit-chat-thread[data-wallpaper="on"] .codit-chat-float {
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--bg-surface) 90%, transparent);
+  box-shadow: 0 0 0 1px var(--border-subtle);
+  padding: 1px 8px;
+  color: var(--text-secondary);
+}
+
+.codit-chat-thread[data-wallpaper="on"] .codit-chat-float-card {
+  border-radius: 12px;
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  box-shadow: 0 0 0 1px var(--border-subtle);
+  padding: 16px 16px 20px;
+}
+
+.codit-chat-thread[data-wallpaper="on"] .codit-chat-bubble-in {
+  box-shadow: 0 0 0 1px var(--border-subtle);
 }
 
 /* Caminho de lições estilo Duolingo (src/components/learning/learning-path.tsx) */

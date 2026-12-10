@@ -191,23 +191,23 @@ export function AppUpdateModal() {
     >
       <div
         ref={dialogRef}
-        className="max-h-[calc(100dvh-var(--codit-safe-top)-var(--codit-safe-bottom)-1.5rem)] w-full max-w-md overflow-y-auto space-y-4 rounded-2xl border border-border bg-surface-elevated p-5 shadow-xl sm:max-h-[calc(100dvh-3rem)] sm:p-6"
+        className="max-h-[calc(100dvh-var(--codit-safe-top)-var(--codit-safe-bottom)-1.5rem)] w-full max-w-md overflow-y-auto space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 shadow-xl sm:max-h-[calc(100dvh-3rem)] sm:p-6"
       >
         <div className="flex items-start gap-3">
           <OctopyBadge size={40} className="shrink-0 rounded-xl shadow-xs" />
           <div className="min-w-0 flex-1 space-y-1">
-            <span className="inline-block rounded-lg bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent-strong">
+            <span className="inline-block rounded-lg bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-primary-hover)]">
               Atualização disponível
             </span>
             <h2
               id="codit-update-title"
-              className="text-lg font-bold tracking-tight text-foreground"
+              className="text-lg font-bold tracking-tight text-[var(--text-primary)]"
             >
               Nova versão do Codit (v{update.version})
             </h2>
             <p
               id="codit-update-description"
-              className="text-xs text-muted"
+              className="text-xs text-[var(--text-secondary)]"
             >
               Versão instalada: v{update.currentVersion}
             </p>
@@ -215,7 +215,7 @@ export function AppUpdateModal() {
         </div>
 
         {update.notes ? (
-          <div className="max-h-36 overflow-y-auto rounded-xl border border-border bg-surface-muted/70 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line text-foreground">
+          <div className="max-h-36 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line text-[var(--text-primary)]">
             {update.notes}
           </div>
         ) : null}
@@ -224,16 +224,16 @@ export function AppUpdateModal() {
         update.mode === "native" &&
         isBusy ? (
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted">{progressText}</p>
+            <p className="text-xs font-medium text-[var(--text-secondary)]">{progressText}</p>
             <div
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progressPercent ?? 0}
-              className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
+              className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
             >
               <div
-                className="h-full rounded-full bg-accent transition-all duration-200"
+                className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-200"
                 style={{
                   width: `${phase === "installing" ? 100 : (progressPercent ?? 35)}%`,
                 }}
@@ -243,9 +243,9 @@ export function AppUpdateModal() {
         ) : null}
 
         {update.platform === "android" ? (
-          <p className="rounded-xl border border-border bg-surface-muted/50 px-3.5 py-2.5 text-xs leading-relaxed text-muted">
-            Após o download do arquivo <strong className="text-foreground">.apk</strong>,
-            toque nele e confirme <strong className="text-foreground">&ldquo;Atualizar&rdquo;</strong>{" "}
+          <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+            Após o download do arquivo <strong className="text-[var(--text-primary)]">.apk</strong>,
+            toque nele e confirme <strong className="text-[var(--text-primary)]">&ldquo;Atualizar&rdquo;</strong>{" "}
             no Android.
           </p>
         ) : null}
@@ -253,7 +253,7 @@ export function AppUpdateModal() {
         {errorMessage ? (
           <p
             role="alert"
-            className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+            className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
           >
             {errorMessage}
           </p>
@@ -264,7 +264,7 @@ export function AppUpdateModal() {
             type="button"
             onClick={handleDismiss}
             disabled={isBusy}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {phase === "error" ? "Fechar" : "Agora não"}
           </button>
@@ -274,7 +274,7 @@ export function AppUpdateModal() {
               type="button"
               onClick={() => void handleDesktopInstall()}
               disabled={isBusy}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {phase === "error"
                 ? "Tentar novamente"
@@ -288,7 +288,7 @@ export function AppUpdateModal() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => saveDismissedVersion(update.version)}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
               Baixar instalador (.exe)
             </a>
@@ -298,7 +298,7 @@ export function AppUpdateModal() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => saveDismissedVersion(update.version)}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
               Baixar atualização (.apk)
             </a>

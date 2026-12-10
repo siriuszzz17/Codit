@@ -273,7 +273,7 @@ export const PROFILE_AVATAR_FRAMES: Record<ProfileAvatarFrame, AvatarFrameMeta> 
   none: {
     id: "none",
     label: "Minimalista",
-    wrapperClass: "ring-2 ring-border",
+    wrapperClass: "ring-2 ring-[var(--border-subtle)]",
   },
 };
 

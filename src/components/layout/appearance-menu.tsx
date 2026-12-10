@@ -7,6 +7,8 @@ import { ToggleRow } from "@/components/settings/settings-controls";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { useFeatureFlag } from "@/lib/use-feature-flag";
+import { useAuth } from "@/modules/auth/auth-provider";
+import { openChatWallpaperSettings } from "@/modules/messaging/chat-wallpaper-events";
 import { visibleLocaleOptions } from "@/modules/i18n/locale-catalog";
 import {
   APP_COLOR_MODES,
@@ -24,7 +26,15 @@ import {
   useChristmasThemeActive,
 } from "@/modules/settings/seasonal-settings";
 
-function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
+function AppearanceControlsBody({
+  compact = false,
+  onLeave,
+}: {
+  compact?: boolean;
+  /** Fecha o popover antes de abrir outro diálogo por cima. */
+  onLeave?: () => void;
+}) {
+  const { user } = useAuth();
   const {
     prefs,
     editorPrefs,
@@ -50,11 +60,11 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
       {/* Idioma da interface */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">
+          <span className="text-xs font-semibold text-[var(--text-primary)]">
             {t("common.language")}
           </span>
           {isLocaleSyncing ? (
-            <span className="text-[11px] text-muted">{t("common.saving")}</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">{t("common.saving")}</span>
           ) : null}
         </div>
         <div
@@ -88,17 +98,17 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
             );
           })}
         </div>
-        <p className="text-[11px] text-muted">{t("common.languageHint")}</p>
+        <p className="text-[11px] text-[var(--text-secondary)]">{t("common.languageHint")}</p>
       </div>
 
       {/* Modo claro / escuro */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">
+          <span className="text-xs font-semibold text-[var(--text-primary)]">
             {t("appearance.colorMode")}
           </span>
           {isSyncing ? (
-            <span className="text-[11px] text-muted">{t("common.saving")}</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">{t("common.saving")}</span>
           ) : null}
         </div>
         <div
@@ -138,7 +148,7 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
 
       {/* Temas globais */}
       <div className="space-y-2">
-        <span className="block text-xs font-semibold text-foreground">
+        <span className="block text-xs font-semibold text-[var(--text-primary)]">
           Tema de cores
         </span>
         <div
@@ -156,8 +166,8 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
                 aria-pressed={active}
                 className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
                   active
-                    ? "border-accent bg-accent-soft/65 text-foreground"
-                    : "border-border bg-surface-muted/40 text-muted hover:border-accent/50 hover:text-foreground"
+                    ? "border-[var(--accent-primary)] bg-accent-soft/65 text-[var(--text-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/50 hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span
@@ -174,11 +184,11 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
                   />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-xs font-semibold text-foreground">
+                  <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
                     {theme.label}
                   </span>
                   {!compact ? (
-                    <span className="block truncate text-[11px] text-muted">
+                    <span className="block truncate text-[11px] text-[var(--text-secondary)]">
                       {theme.description}
                     </span>
                   ) : null}
@@ -194,10 +204,10 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
       {/* Papéis de parede leves (CSS + SVG inline) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">
+          <span className="text-xs font-semibold text-[var(--text-primary)]">
             Papel de parede
           </span>
-          <span className="text-[11px] text-muted">
+          <span className="text-[11px] text-[var(--text-secondary)]">
             Leve, vetorial e offline
           </span>
         </div>
@@ -255,10 +265,10 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
       {/* Intensidade do papel de parede */}
       {prefs.wallpaperPreset !== "minimal_paper" ? (
         <div className="space-y-2">
-          <span className="block text-xs font-semibold text-foreground">
+          <span className="block text-xs font-semibold text-[var(--text-primary)]">
             Presença do papel de parede
           </span>
-          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-surface-muted/70 p-1">
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-1">
             {WALLPAPER_INTENSITIES.map((item) => {
               const active = prefs.wallpaperIntensity === item.id;
               return (
@@ -271,8 +281,8 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
                   aria-pressed={active}
                   className={`min-h-8 rounded-lg px-2 py-1 text-xs font-semibold transition-colors ${
                     active
-                      ? "bg-surface text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {item.label}
@@ -283,26 +293,50 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
         </div>
       ) : null}
 
+      {/* Plano de fundo das conversas (salvo no aparelho) */}
+      {user ? (
+        <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+          <span className="block text-xs font-semibold text-[var(--text-primary)]">
+            {t("chat.wallpaper.titleGlobal")}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              onLeave?.();
+              openChatWallpaperSettings();
+            }}
+            className="flex min-h-11 w-full flex-col items-start justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-left transition-colors hover:border-[var(--border-strong)]"
+          >
+            <span className="text-xs font-semibold text-[var(--text-primary)]">
+              {t("chat.wallpaper.settingsAction")}
+            </span>
+            <span className="text-[11px] text-[var(--text-secondary)]">
+              {t("chat.wallpaper.settingsHint")}
+            </span>
+          </button>
+        </div>
+      ) : null}
+
       {/* Configurações do editor de código */}
-      <div className="space-y-3 border-t border-border pt-4">
+      <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">
+          <span className="text-xs font-semibold text-[var(--text-primary)]">
             Editor de código
           </span>
-          <span className="text-[11px] text-muted">
+          <span className="text-[11px] text-[var(--text-secondary)]">
             Aplicado em todos os projetos
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-medium text-muted">
+            <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
               Tamanho da fonte
             </span>
             <div
               role="radiogroup"
               aria-label="Tamanho da fonte do editor"
-              className="grid grid-cols-4 gap-1 rounded-lg border border-border bg-surface-muted/70 p-1"
+              className="grid grid-cols-4 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-1"
             >
               {EDITOR_FONT_SIZES.map((size) => {
                 const active = editorPrefs.fontSize === size;
@@ -315,8 +349,8 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
                     onClick={() => updateEditorPrefs({ fontSize: size })}
                     className={`min-h-8 rounded-md px-1.5 py-1 font-mono text-xs font-semibold transition-colors ${
                       active
-                        ? "bg-surface text-foreground shadow-xs"
-                        : "text-muted hover:text-foreground"
+                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {size}px
@@ -327,13 +361,13 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-medium text-muted">
+            <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
               Tamanho do tab
             </span>
             <div
               role="radiogroup"
               aria-label="Tamanho do tab do editor"
-              className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-muted/70 p-1"
+              className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-1"
             >
               {EDITOR_TAB_SIZES.map((tabSize) => {
                 const active = editorPrefs.tabSize === tabSize;
@@ -346,8 +380,8 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
                     onClick={() => updateEditorPrefs({ tabSize })}
                     className={`min-h-8 rounded-md px-2 py-1 font-mono text-xs font-semibold transition-colors ${
                       active
-                        ? "bg-surface text-foreground shadow-xs"
-                        : "text-muted hover:text-foreground"
+                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {tabSize} espaços
@@ -359,34 +393,34 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex flex-wrap gap-4">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
             <input
               type="checkbox"
               checked={editorPrefs.lineWrapping}
               onChange={(event) =>
                 updateEditorPrefs({ lineWrapping: event.target.checked })
               }
-              className="h-4 w-4 rounded border-border accent-accent"
+              className="h-4 w-4 rounded border-[var(--border-subtle)] accent-[var(--accent-primary)]"
             />
             <span>Quebra de linha</span>
           </label>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
             <input
               type="checkbox"
               checked={editorPrefs.lineNumbers}
               onChange={(event) =>
                 updateEditorPrefs({ lineNumbers: event.target.checked })
               }
-              className="h-4 w-4 rounded border-border accent-accent"
+              className="h-4 w-4 rounded border-[var(--border-subtle)] accent-[var(--accent-primary)]"
             />
             <span>Números de linha</span>
           </label>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
-        <span className="text-[11px] text-muted">
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+        <span className="text-[11px] text-[var(--text-secondary)]">
           Salvo automaticamente no dispositivo e na conta.
         </span>
         <button
@@ -396,7 +430,7 @@ function AppearanceControlsBody({ compact = false }: { compact?: boolean }) {
             resetEditorPrefs();
           }}
           disabled={usingDefault}
-          className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface-muted px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Restaurar original
         </button>
@@ -516,7 +550,7 @@ export function AppearanceNavbarControl({
               </button>
             </div>
 
-            <AppearanceControlsBody compact />
+            <AppearanceControlsBody compact onLeave={() => setOpen(false)} />
           </div>
         </div>
       ), document.body) : null}

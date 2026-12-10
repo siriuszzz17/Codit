@@ -31,6 +31,7 @@ import {
   useChatWallpaperStore,
 } from "@/modules/messaging/chat-wallpaper";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import { useResolvedColorMode } from "@/modules/theme/use-resolved-color-mode";
 import { CallStagePanel } from "@/components/messaging/call-stage-panel";
 import { ChatAudioAttachment } from "@/components/messaging/chat-audio-attachment";
 import { ChatFileAttachment } from "@/components/messaging/chat-file-attachment";
@@ -62,7 +63,6 @@ import type {
   ConversationSummary,
 } from "@/modules/messaging/messaging-service";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
-import { useFeatureFlag } from "@/lib/use-feature-flag";
 import type { ChatOutboxItem } from "@/modules/messaging/chat-outbox";
 
 interface MessageThreadPanelProps {
@@ -216,11 +216,13 @@ export function MessageThreadPanel({
   const headerMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
   const [wallpaperDialogOpen, setWallpaperDialogOpen] = useState(false);
-  const wallpaperStore = useChatWallpaperStore();
-  const wallpapersEnabled = useFeatureFlag("chatWallpapers");
-  const wallpaper = wallpapersEnabled
-    ? resolveChatWallpaper(wallpaperStore, selectedSummary.conversation.id)
-    : null;
+  const wallpaperStore = useChatWallpaperStore(userId);
+  const colorMode = useResolvedColorMode();
+  const wallpaper = resolveChatWallpaper(
+    wallpaperStore,
+    selectedSummary.conversation.id,
+    colorMode,
+  );
 
   // Toque longo na bolha abre as ações; o clique que vem depois é engolido.
   const longPressRef = useRef<{ timer: number; x: number; y: number } | null>(
@@ -357,13 +359,13 @@ export function MessageThreadPanel({
   return (
     <>
       {/* Topbar da conversa */}
-      <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-2.5 py-2 sm:px-4">
+      <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"
             onClick={onBackToList}
             aria-label="Voltar para conversas"
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-surface-muted md:hidden"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] md:hidden"
           >
             <svg
               width="20"
@@ -381,7 +383,7 @@ export function MessageThreadPanel({
           </button>
 
           {selectedSummary.conversation.kind === "group" ? (
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-accent-soft text-xs font-extrabold text-accent-strong sm:h-10 sm:w-10">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-accent-soft text-xs font-extrabold text-[var(--accent-primary-hover)] sm:h-10 sm:w-10">
               G{selectedSummary.activeMemberCount}
             </span>
           ) : (
@@ -400,10 +402,10 @@ export function MessageThreadPanel({
           )}
 
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-sm font-bold text-foreground sm:text-base">
+            <h2 className="truncate text-sm font-bold text-[var(--text-primary)] sm:text-base">
               {selectedSummary.displayTitle}
             </h2>
-            <p className="truncate text-[11px] text-muted">
+            <p className="truncate text-[11px] text-[var(--text-secondary)]">
               {selectedSummary.conversation.kind === "group"
                 ? `${selectedSummary.activeMemberCount}/${MAX_GROUP_MEMBERS} participantes · voz, vídeo e tela`
                 : selectedSummary.directPeer
@@ -470,7 +472,7 @@ export function MessageThreadPanel({
                 onClick={() => onJoinVoiceCall({ withVideo: true })}
                 title="Iniciar chamada de vídeo"
                 aria-label="Iniciar chamada de vídeo"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
               >
                 <svg
                   width="15"
@@ -503,8 +505,8 @@ export function MessageThreadPanel({
               title="Mais opções da conversa"
               className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border transition-colors ${
                 headerMenuOpen
-                  ? "border-accent bg-accent-soft text-accent-strong"
-                  : "border-border bg-surface-muted text-foreground hover:border-accent"
+                  ? "border-[var(--accent-primary)] bg-accent-soft text-[var(--accent-primary-hover)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
               }`}
             >
               <svg
@@ -531,7 +533,7 @@ export function MessageThreadPanel({
                 role="menu"
                 aria-label="Opções da conversa"
                 onKeyDown={handleHeaderMenuKeyDown}
-                className="absolute right-0 top-full z-30 mt-1.5 w-56 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-surface p-1.5 shadow-lg"
+                className="absolute right-0 top-full z-30 mt-1.5 w-56 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg"
               >
                 <button
                   type="button"
@@ -542,8 +544,8 @@ export function MessageThreadPanel({
                   }}
                   className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
                     searchOpen
-                      ? "bg-accent-soft text-accent-strong"
-                      : "text-foreground hover:bg-surface-muted"
+                      ? "bg-accent-soft text-[var(--accent-primary-hover)]"
+                      : "text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                   }`}
                 >
                   <svg
@@ -556,7 +558,7 @@ export function MessageThreadPanel({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className="shrink-0 text-muted"
+                    className="shrink-0 text-[var(--text-secondary)]"
                   >
                     <circle cx="11" cy="11" r="8" />
                     <path d="m21 21-4.3-4.3" />
@@ -566,7 +568,6 @@ export function MessageThreadPanel({
                   </span>
                 </button>
 
-                {wallpapersEnabled ? (
                 <button
                   type="button"
                   role="menuitem"
@@ -574,7 +575,7 @@ export function MessageThreadPanel({
                     setHeaderMenuOpen(false);
                     setWallpaperDialogOpen(true);
                   }}
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                 >
                   <svg
                     width="15"
@@ -586,7 +587,7 @@ export function MessageThreadPanel({
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className="shrink-0 text-muted"
+                    className="shrink-0 text-[var(--text-secondary)]"
                   >
                     <rect width="18" height="18" x="3" y="3" rx="2" />
                     <circle cx="9" cy="9" r="2" />
@@ -594,7 +595,6 @@ export function MessageThreadPanel({
                   </svg>
                   <span>{t("chat.wallpaper.menuItem")}</span>
                 </button>
-                ) : null}
 
                 {hasNotifications ? (
                   <button
@@ -604,7 +604,7 @@ export function MessageThreadPanel({
                       setHeaderMenuOpen(false);
                       onToggleConversationMute();
                     }}
-                    className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+                    className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                   >
                     {isConversationMuted ? (
                       <svg
@@ -617,7 +617,7 @@ export function MessageThreadPanel({
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         aria-hidden="true"
-                        className="shrink-0 text-muted"
+                        className="shrink-0 text-[var(--text-secondary)]"
                       >
                         <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
                         <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
@@ -635,7 +635,7 @@ export function MessageThreadPanel({
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         aria-hidden="true"
-                        className="shrink-0 text-muted"
+                        className="shrink-0 text-[var(--text-secondary)]"
                       >
                         <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                         <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
@@ -658,7 +658,7 @@ export function MessageThreadPanel({
                       onOpenMembersModal();
                     }}
                     aria-label="Gerenciar membros do grupo"
-                    className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+                    className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                   >
                     <svg
                       width="15"
@@ -670,7 +670,7 @@ export function MessageThreadPanel({
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
-                      className="shrink-0 text-muted"
+                      className="shrink-0 text-[var(--text-secondary)]"
                     >
                       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
                       <circle cx="9" cy="7" r="4" />
@@ -688,7 +688,7 @@ export function MessageThreadPanel({
                       role="menuitem"
                       href={`/comunidade/perfil?u=${encodeURIComponent(selectedSummary.directPeer.username)}`}
                       onClick={() => setHeaderMenuOpen(false)}
-                      className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+                      className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                     >
                       <svg
                         width="15"
@@ -700,7 +700,7 @@ export function MessageThreadPanel({
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         aria-hidden="true"
-                        className="shrink-0 text-muted"
+                        className="shrink-0 text-[var(--text-secondary)]"
                       >
                         <circle cx="12" cy="8" r="4" />
                         <path d="M20 21a8 8 0 0 0-16 0" />
@@ -821,7 +821,10 @@ export function MessageThreadPanel({
       ) : null}
 
       {/* Histórico de mensagens, sobre o plano de fundo escolhido */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        className="codit-chat-thread relative flex min-h-0 flex-1 flex-col"
+        data-wallpaper={wallpaper ? "on" : undefined}
+      >
       <ChatWallpaperLayer wallpaper={wallpaper} />
       <div
         ref={messagesContainerRef}
@@ -839,17 +842,17 @@ export function MessageThreadPanel({
         className="relative min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-4 sm:px-5"
       >
         {/* Cartão de introdução no topo da conversa */}
-        <div className="mb-6 flex flex-col items-center space-y-2 border-b border-border/50 pb-5 text-center">
+        <div className="codit-chat-float-card mb-6 flex flex-col items-center space-y-2 border-b border-[var(--border-subtle)]/50 pb-5 text-center">
           {selectedSummary.conversation.kind === "group" ? (
             <>
-              <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-border bg-accent-soft text-lg font-extrabold text-accent-strong">
+              <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-accent-soft text-lg font-extrabold text-[var(--accent-primary-hover)]">
                 G{selectedSummary.activeMemberCount}
               </span>
               <div>
-                <p className="text-base font-bold text-foreground">
+                <p className="text-base font-bold text-[var(--text-primary)]">
                   {selectedSummary.displayTitle}
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-[var(--text-secondary)]">
                   Grupo Codit · {selectedSummary.activeMemberCount} de{" "}
                   {MAX_GROUP_MEMBERS} pessoas · Voz e compartilhamento de tela
                 </p>
@@ -857,7 +860,7 @@ export function MessageThreadPanel({
               <button
                 type="button"
                 onClick={onOpenMembersModal}
-                className="rounded-full border border-border bg-surface-muted px-3.5 py-1 text-xs font-semibold text-foreground hover:border-accent"
+                className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
               >
                 Ver participantes
               </button>
@@ -877,11 +880,11 @@ export function MessageThreadPanel({
                 className="rounded-full"
               />
               <div>
-                <p className="text-base font-bold text-foreground">
+                <p className="text-base font-bold text-[var(--text-primary)]">
                   {selectedSummary.displayTitle}
                 </p>
                 {selectedSummary.directPeer ? (
-                  <p className="font-mono text-xs text-accent-strong">
+                  <p className="font-mono text-xs text-[var(--accent-primary-hover)]">
                     @{selectedSummary.directPeer.username} · Codit
                   </p>
                 ) : null}
@@ -889,7 +892,7 @@ export function MessageThreadPanel({
               {selectedSummary.directPeer ? (
                 <Link
                   href={`/comunidade/perfil?u=${encodeURIComponent(selectedSummary.directPeer.username)}`}
-                  className="rounded-full border border-border bg-surface-muted px-3.5 py-1 text-xs font-semibold text-foreground hover:border-accent"
+                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                 >
                   Ver perfil
                 </Link>
@@ -904,7 +907,7 @@ export function MessageThreadPanel({
               type="button"
               disabled={loadingOlderMessages || !isOnline}
               onClick={onLoadOlderMessages}
-              className="rounded-full border border-border bg-surface-muted px-3.5 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-60"
+              className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
             >
               {loadingOlderMessages
                 ? "Carregando mensagens anteriores..."
@@ -921,8 +924,10 @@ export function MessageThreadPanel({
             className="py-4"
           />
         ) : messages.length === 0 ? (
-          <div className="py-6 text-center text-xs text-muted">
-            Envie um oi ou comece uma chamada de voz acima!
+          <div className="flex justify-center py-6">
+            <span className="codit-chat-float text-center text-xs text-[var(--text-secondary)]">
+              Envie um oi ou comece uma chamada de voz acima!
+            </span>
           </div>
         ) : (
           messages.map((item, index) => {
@@ -938,13 +943,13 @@ export function MessageThreadPanel({
                 <div key={message.id} className="space-y-2 py-1">
                   {showDateDivider ? (
                     <div className="flex justify-center py-2">
-                      <span className="text-[11px] font-semibold text-muted">
+                      <span className="codit-chat-float rounded-full bg-[var(--bg-elevated)]/75 px-3 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                         {formatDateSeparatorLabel(message.created_at)}
                       </span>
                     </div>
                   ) : null}
                   <div className="flex justify-center">
-                    <span className="rounded-full border border-border bg-surface-muted px-3 py-1 text-[11px] text-muted">
+                    <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] text-[var(--text-secondary)]">
                       {message.content}
                     </span>
                   </div>
@@ -1117,12 +1122,12 @@ export function MessageThreadPanel({
                 key={message.id}
                 data-message-id={message.id}
                 className={`space-y-1 rounded-xl transition-colors ${
-                  isHighlighted ? "bg-accent-soft/60 ring-1 ring-accent" : ""
+                  isHighlighted ? "bg-accent-soft/60 ring-1 ring-[var(--accent-primary)]" : ""
                 } ${isFreshMessage(message.created_at) ? "codit-enter" : ""}`}
               >
                 {showDateDivider ? (
                   <div className="flex justify-center py-2.5">
-                    <span className="rounded-full bg-surface-muted/75 px-3 py-0.5 text-[11px] font-semibold text-muted">
+                    <span className="codit-chat-float rounded-full bg-[var(--bg-elevated)]/75 px-3 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                       {formatDateSeparatorLabel(message.created_at)}
                     </span>
                   </div>
@@ -1170,7 +1175,7 @@ export function MessageThreadPanel({
                       <div
                         role="toolbar"
                         aria-label={t("chat.action.more")}
-                        className={`pointer-events-none absolute top-0 z-10 flex items-center gap-0.5 whitespace-nowrap rounded-full border border-border bg-surface p-0.5 opacity-0 shadow-[0_6px_16px_-8px_rgb(0_0_0/0.5)] transition-opacity duration-150 focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden ${
+                        className={`pointer-events-none absolute top-0 z-10 flex items-center gap-0.5 whitespace-nowrap rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 opacity-0 shadow-[0_6px_16px_-8px_rgb(0_0_0/0.5)] transition-opacity duration-150 focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden ${
                           isOwn ? "right-full mr-1.5" : "left-full ml-1.5"
                         }`}
                       >
@@ -1187,12 +1192,12 @@ export function MessageThreadPanel({
                                 ? ({ "--codit-icon-fill": "currentColor" } as React.CSSProperties)
                                 : undefined
                             }
-                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-surface-muted ${
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-elevated)] ${
                               action.danger
-                                ? "text-muted hover:text-[var(--status-error)]"
+                                ? "text-[var(--text-secondary)] hover:text-[var(--status-error)]"
                                 : action.pressed
-                                  ? "text-accent-strong"
-                                  : "text-muted hover:text-foreground"
+                                  ? "text-[var(--accent-primary-hover)]"
+                                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             }`}
                           >
                             <MessageActionIcon actionKey={action.key} size={15} />
@@ -1212,7 +1217,7 @@ export function MessageThreadPanel({
                     {!isOwn &&
                     !prevSameSender &&
                     selectedSummary.conversation.kind === "group" ? (
-                      <p className="px-2 text-[11px] font-semibold text-muted">
+                      <p className="codit-chat-float px-2 text-[11px] font-semibold text-[var(--text-secondary)]">
                         {sender?.full_name ?? "Participante"}{" "}
                         {sender?.username ? (
                           <span className="font-mono opacity-80">
@@ -1231,18 +1236,18 @@ export function MessageThreadPanel({
                             onScrollToMessage(replyTo.id);
                           }
                         }}
-                        className={`w-full max-w-full rounded-lg border-l-2 border-accent bg-surface-muted/80 px-2.5 py-1 text-left text-[11px] transition-colors ${
+                        className={`w-full max-w-full rounded-lg border-l-2 border-[var(--accent-primary)] bg-[var(--bg-elevated)]/80 px-2.5 py-1 text-left text-[11px] transition-colors ${
                           replyTo.isDeleted
                             ? "cursor-default opacity-75"
-                            : "hover:bg-surface-muted"
+                            : "hover:bg-[var(--bg-elevated)]"
                         }`}
                       >
-                        <p className="truncate font-semibold text-accent-strong">
+                        <p className="truncate font-semibold text-[var(--accent-primary-hover)]">
                           {replyTo.isDeleted
                             ? "Mensagem original"
                             : (replyTo.senderName ?? "Participante")}
                         </p>
-                        <p className="truncate text-muted">
+                        <p className="truncate text-[var(--text-secondary)]">
                           {replyTo.isDeleted
                             ? "[Mensagem removida]"
                             : replyTo.content}
@@ -1261,8 +1266,8 @@ export function MessageThreadPanel({
                       <div
                         className={`p-2 ${bubbleRadius} ${
                           isOwn
-                            ? "bg-accent text-accent-foreground"
-                            : "bg-surface-muted text-foreground"
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                            : "codit-chat-bubble-in bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                         }`}
                       >
                         <ChatImageAttachment
@@ -1274,8 +1279,8 @@ export function MessageThreadPanel({
                       <div
                         className={`p-2 ${bubbleRadius} ${
                           isOwn
-                            ? "bg-accent text-accent-foreground"
-                            : "bg-surface-muted text-foreground"
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                            : "codit-chat-bubble-in bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                         }`}
                       >
                         <ChatFileAttachment
@@ -1289,8 +1294,8 @@ export function MessageThreadPanel({
                       <div
                         className={`p-2 ${bubbleRadius} ${
                           isOwn
-                            ? "bg-accent text-accent-foreground"
-                            : "bg-surface-muted text-foreground"
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                            : "codit-chat-bubble-in bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                         }`}
                       >
                         <ChatAudioAttachment
@@ -1312,32 +1317,32 @@ export function MessageThreadPanel({
                           !meta?.project_id ||
                           loadingSharedProjectId === meta?.project_id
                         }
-                        className="w-full min-w-[230px] rounded-lg border border-border bg-surface-elevated p-3 text-left transition-colors hover:border-accent disabled:opacity-65"
+                        className="w-full min-w-[230px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-left transition-colors hover:border-[var(--accent-primary)] disabled:opacity-65"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-md bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent-strong">
+                          <span className="rounded-md bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-primary-hover)]">
                             {meta?.project_language
                               ? (SANDBOX_LANGUAGE_LABELS[
                                   meta.project_language
                                 ] ?? meta.project_language)
                               : "Mini-projeto"}
                           </span>
-                          <span className="text-[10px] font-semibold text-accent-strong">
+                          <span className="text-[10px] font-semibold text-[var(--accent-primary-hover)]">
                             {loadingSharedProjectId === meta?.project_id
                               ? "Abrindo..."
                               : "Abrir preview"}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-sm font-bold text-foreground">
+                        <p className="mt-1.5 text-sm font-bold text-[var(--text-primary)]">
                           {meta?.project_title ?? "Mini-projeto Sandbox"}
                         </p>
                         {meta?.project_description ? (
-                          <p className="mt-0.5 line-clamp-2 text-xs text-muted">
+                          <p className="mt-0.5 line-clamp-2 text-xs text-[var(--text-secondary)]">
                             {meta.project_description}
                           </p>
                         ) : null}
                         {message.content ? (
-                          <p className="mt-1.5 text-xs text-foreground/85">
+                          <p className="mt-1.5 text-xs text-[var(--text-primary)]/85">
                             {message.content}
                           </p>
                         ) : null}
@@ -1348,7 +1353,7 @@ export function MessageThreadPanel({
                           event.preventDefault();
                           onSaveEdit(message.id);
                         }}
-                        className="w-full min-w-[220px] space-y-1.5 rounded-xl border border-accent bg-surface p-2.5"
+                        className="w-full min-w-[220px] space-y-1.5 rounded-xl border border-[var(--accent-primary)] bg-[var(--bg-surface)] p-2.5"
                       >
                         <textarea
                           rows={2}
@@ -1369,21 +1374,21 @@ export function MessageThreadPanel({
                             }
                           }}
                           aria-label="Editar texto da mensagem"
-                          className="w-full resize-none rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none"
+                          className="w-full resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                         />
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             disabled={savingEdit}
                             onClick={onCancelEdit}
-                            className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-semibold text-muted hover:text-foreground"
+                            className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                           >
                             Cancelar
                           </button>
                           <button
                             type="submit"
                             disabled={savingEdit || !editingDraft.trim()}
-                            className="rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground disabled:opacity-50"
+                            className="rounded-lg bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
                           >
                             {savingEdit ? "Salvando..." : "Salvar"}
                           </button>
@@ -1393,8 +1398,8 @@ export function MessageThreadPanel({
                       <div
                         className={`px-3.5 py-2 ${bubbleRadius} ${
                           isOwn
-                            ? "bg-accent text-accent-foreground"
-                            : "bg-surface-muted text-foreground"
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
+                            : "codit-chat-bubble-in bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                         }`}
                       >
                         <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
@@ -1428,8 +1433,8 @@ export function MessageThreadPanel({
                               }
                               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
                                 info.byMe
-                                  ? "border-accent bg-accent-soft text-accent-strong"
-                                  : "border-border bg-surface text-foreground hover:border-accent"
+                                  ? "border-[var(--accent-primary)] bg-accent-soft text-[var(--accent-primary-hover)]"
+                                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                               }`}
                             >
                               <span>{emoji}</span>
@@ -1444,13 +1449,13 @@ export function MessageThreadPanel({
 
                     {/* Seletor rápido de reações */}
                     {openReactionPickerId === message.id ? (
-                      <div className="flex items-center gap-1 rounded-full border border-border bg-surface-elevated px-2 py-1 ">
+                      <div className="flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 ">
                         {CHAT_REACTION_EMOJIS.map((emoji) => (
                           <button
                             key={emoji}
                             type="button"
                             onClick={() => onToggleReaction(message.id, emoji)}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-sm transition-transform hover:scale-115 hover:bg-surface-muted"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-sm transition-transform hover:scale-115 hover:bg-[var(--bg-elevated)]"
                           >
                             {emoji}
                           </button>
@@ -1459,7 +1464,7 @@ export function MessageThreadPanel({
                     ) : null}
 
                     <div
-                      className={`flex flex-wrap items-center gap-2 px-1.5 text-[10px] text-muted [@media(pointer:coarse)]:text-[11px] ${
+                      className={`codit-chat-float flex flex-wrap items-center gap-2 px-1.5 text-[11px] text-[var(--text-secondary)] [@media(pointer:coarse)]:text-xs ${
                         nextSameSender && !showDirectReadReceipt
                           ? "opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                           : ""
@@ -1470,7 +1475,7 @@ export function MessageThreadPanel({
                         <span className="italic">{t("chat.meta.edited")}</span>
                       ) : null}
                       {showDirectReadReceipt ? (
-                        <span className="font-medium text-accent-strong">
+                        <span className="font-medium text-[var(--accent-primary-hover)]">
                           {t("chat.meta.seen")}
                         </span>
                       ) : null}
@@ -1485,12 +1490,12 @@ export function MessageThreadPanel({
         {sendingMessages.map((item) => (
           <div key={item.clientId} className="flex items-end justify-end gap-2">
             <div className="max-w-[82%] space-y-1 sm:max-w-[68%]">
-              <div className="rounded-2xl rounded-br-md bg-accent px-3.5 py-2 text-accent-foreground">
+              <div className="rounded-2xl rounded-br-md bg-[var(--accent-primary)] px-3.5 py-2 text-[var(--accent-primary-fg)]">
                 <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
                   <LinkedText text={item.content} />
                 </p>
               </div>
-              <div className="flex items-center justify-end px-1 text-muted">
+              <div className="codit-chat-float ml-auto flex w-fit items-center justify-end px-1 text-[var(--text-secondary)]">
                 <span role="status" aria-label={t("chat.outbox.sending")}>
                   <svg
                     width="11"
@@ -1515,12 +1520,12 @@ export function MessageThreadPanel({
         {pendingMessages.map((item) => (
           <div key={item.clientId} className="flex items-end justify-end gap-2">
             <div className="max-w-[82%] space-y-1 sm:max-w-[68%]">
-              <div className="rounded-2xl rounded-br-md border border-dashed border-accent bg-accent-soft px-3.5 py-2 text-foreground">
+              <div className="rounded-2xl rounded-br-md border border-dashed border-[var(--accent-primary)] bg-accent-soft px-3.5 py-2 text-[var(--text-primary)]">
                 <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
                   <LinkedText text={item.content} />
                 </p>
               </div>
-              <div className="flex items-center justify-end gap-2 px-1 text-[10px] text-muted">
+              <div className="codit-chat-float ml-auto flex w-fit items-center justify-end gap-2 px-1 text-[11px] text-[var(--text-secondary)]">
                 <span role="status">
                   {isOnline ? t("chat.outbox.sending") : t("chat.outbox.queued")}
                 </span>
@@ -1538,7 +1543,7 @@ export function MessageThreadPanel({
 
         {typingLabel ? (
           <div className="codit-enter flex items-center gap-2 pl-9 pt-1">
-            <span className="inline-flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-1.5 text-[11px] font-medium text-muted">
+            <span className="inline-flex items-center gap-2 rounded-lg bg-[var(--bg-elevated)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-secondary)]">
               <span aria-hidden="true" className="inline-flex items-center gap-0.5">
                 <span className="codit-typing-dot h-1.5 w-1.5 rounded-full bg-current" />
                 <span className="codit-typing-dot h-1.5 w-1.5 rounded-full bg-current" />
@@ -1554,6 +1559,7 @@ export function MessageThreadPanel({
       <MessageActionSheet state={actionSheet} onClose={() => setActionSheet(null)} />
       {wallpaperDialogOpen ? (
         <ChatWallpaperDialog
+          userId={userId}
           conversationId={selectedSummary.conversation.id}
           conversationTitle={selectedSummary.displayTitle}
           onClose={() => setWallpaperDialogOpen(false)}

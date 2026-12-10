@@ -61,10 +61,10 @@ export function SettingsShell({
     return (
       <div className="w-full min-w-0 space-y-4 sm:space-y-5">
         <header className="space-y-0.5 px-1">
-          <h1 className="text-lg font-bold text-foreground sm:text-xl">
+          <h1 className="text-lg font-bold text-[var(--text-primary)] sm:text-xl">
             Editar perfil
           </h1>
-          <p className="text-xs text-muted sm:text-sm">{active.description}</p>
+          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{active.description}</p>
         </header>
         {children}
       </div>
@@ -80,10 +80,10 @@ export function SettingsShell({
         {SETTINGS_GROUPS.map((group) => (
           <div
             key={group.id}
-            className="flex shrink-0 gap-1 lg:block lg:space-y-0.5 lg:[&:not(:first-child)]:mt-3 lg:[&:not(:first-child)]:border-t lg:[&:not(:first-child)]:border-border lg:[&:not(:first-child)]:pt-3"
+            className="flex shrink-0 gap-1 lg:block lg:space-y-0.5 lg:[&:not(:first-child)]:mt-3 lg:[&:not(:first-child)]:border-t lg:[&:not(:first-child)]:border-[var(--border-subtle)] lg:[&:not(:first-child)]:pt-3"
           >
             {group.label ? (
-              <p className="hidden px-3 pb-1 text-[11px] font-semibold text-muted lg:block">
+              <p className="hidden px-3 pb-1 text-[11px] font-semibold text-[var(--text-secondary)] lg:block">
                 {group.label}
               </p>
             ) : null}
@@ -99,8 +99,8 @@ export function SettingsShell({
                   onClick={() => onSelectSection(section.id)}
                   className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors lg:w-full ${
                     isActive
-                      ? "bg-[var(--bg-elevated)] text-foreground"
-                      : "text-muted hover:bg-surface-muted/60 hover:text-foreground"
+                      ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/60 hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <SectionIcon id={section.id} />
@@ -121,10 +121,10 @@ export function SettingsShell({
 
       <div className="min-w-0 space-y-4 sm:space-y-5">
         <header className="space-y-0.5 px-1">
-          <h1 className="text-lg font-bold text-foreground sm:text-xl">
+          <h1 className="text-lg font-bold text-[var(--text-primary)] sm:text-xl">
             {active.label}
           </h1>
-          <p className="text-xs text-muted sm:text-sm">{active.description}</p>
+          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{active.description}</p>
         </header>
         {children}
       </div>

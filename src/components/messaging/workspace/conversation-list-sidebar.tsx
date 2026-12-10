@@ -63,7 +63,7 @@ export function ConversationListSidebar({
   const { t } = useI18n();
   return (
     <aside
-      className={`flex min-h-0 flex-1 flex-col border-border md:border-r ${
+      className={`flex min-h-0 flex-1 flex-col border-[var(--border-subtle)] md:border-r ${
         mobileView === "thread" && hasSelectedSummary
           ? "hidden md:flex"
           : "flex"
@@ -72,11 +72,11 @@ export function ConversationListSidebar({
       {/* Topo do Inbox */}
       <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
         <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate text-base font-extrabold tracking-tight text-foreground sm:text-lg">
+          <h1 className="truncate text-base font-extrabold tracking-tight text-[var(--text-primary)] sm:text-lg">
             {username ? `@${username}` : "Mensagens"}
           </h1>
           {totalUnreadCount > 0 ? (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-foreground">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1.5 text-[11px] font-bold text-[var(--accent-primary-fg)]">
               {totalUnreadCount > 99 ? "99+" : totalUnreadCount}
             </span>
           ) : null}
@@ -89,7 +89,7 @@ export function ConversationListSidebar({
               onClick={onOpenSaved}
               title={t("chat.saved.title")}
               aria-label={t("chat.saved.title")}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-muted/70 text-foreground transition-colors hover:border-accent hover:text-accent-strong"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)]"
             >
               <svg
                 width="16"
@@ -110,7 +110,7 @@ export function ConversationListSidebar({
             type="button"
             onClick={() => emitOpenFriendshipsDrawer("friends")}
             title={t("chat.sidebar.manageFriends")}
-            className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full border border-border bg-surface-muted/70 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+            className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-2.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
           >
             {/* Tela estreita: ícone + número, para o @usuário não sumir. */}
             <svg
@@ -141,7 +141,7 @@ export function ConversationListSidebar({
             onClick={onOpenCreateGroup}
             title={`Criar grupo (até ${MAX_GROUP_MEMBERS} pessoas)`}
             aria-label="Criar grupo"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-muted/70 text-foreground transition-colors hover:border-accent hover:text-accent-strong"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)]"
           >
             <svg
               width="16"
@@ -165,7 +165,7 @@ export function ConversationListSidebar({
             onClick={onOpenNewDirect}
             title="Nova conversa com amigo"
             aria-label="Nova conversa"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-foreground transition-opacity hover:opacity-90"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
           >
             <svg
               width="16"
@@ -198,7 +198,7 @@ export function ConversationListSidebar({
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 text-muted"
+            className="pointer-events-none absolute left-3.5 text-[var(--text-secondary)]"
           >
             <circle cx="11" cy="11" r="8" />
             <path d="m21 21-4.3-4.3" />
@@ -209,23 +209,23 @@ export function ConversationListSidebar({
             onChange={(event) => onConversationFilterChange(event.target.value)}
             placeholder="Pesquisar conversas ou @amigos..."
             aria-label="Pesquisar conversas"
-            className="min-h-9 w-full rounded-full border border-border/80 bg-surface-muted/65 py-1.5 pl-9 pr-3.5 text-sm text-foreground placeholder:text-muted focus:border-accent focus:bg-background focus:outline-none"
+            className="min-h-9 w-full rounded-full border border-[var(--border-subtle)]/80 bg-[var(--bg-elevated)]/65 py-1.5 pl-9 pr-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:bg-[var(--bg-canvas)] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Faixa horizontal: iniciar conversa em 1 toque */}
-      <div className="border-b border-border/70 px-4 py-2.5">
+      <div className="border-b border-[var(--border-subtle)]/70 px-4 py-2.5">
         {friends.length === 0 ? (
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-muted/60 px-3 py-2">
-            <p className="text-[11px] text-muted">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-elevated)]/60 px-3 py-2">
+            <p className="text-[11px] text-[var(--text-secondary)]">
               Adicione amigos por <code className="font-mono">@</code> para
               conversar aqui.
             </p>
             <button
               type="button"
               onClick={() => emitOpenFriendshipsDrawer("find")}
-              className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground hover:opacity-90"
+              className="shrink-0 rounded-full bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
             >
               Buscar
             </button>
@@ -237,10 +237,10 @@ export function ConversationListSidebar({
               onClick={onOpenCreateGroup}
               className="flex w-14 shrink-0 flex-col items-center gap-1 text-center"
             >
-              <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-accent/60 bg-accent-soft/50 text-sm font-bold text-accent-strong transition-transform hover:scale-105">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-[var(--accent-primary)]/60 bg-accent-soft/50 text-sm font-bold text-[var(--accent-primary-hover)] transition-transform hover:scale-105">
                 +G
               </span>
-              <span className="w-full truncate text-[11px] font-medium text-muted">
+              <span className="w-full truncate text-[11px] font-medium text-[var(--text-secondary)]">
                 Grupo
               </span>
             </button>
@@ -253,7 +253,7 @@ export function ConversationListSidebar({
                 onClick={() => onStartDirectConversation(friend.id)}
                 className="flex w-14 shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60"
               >
-                <span className="relative block h-14 w-14 shrink-0 rounded-full border-2 border-accent/50 p-0.5 transition-transform hover:scale-105">
+                <span className="relative block h-14 w-14 shrink-0 rounded-full border-2 border-[var(--accent-primary)]/50 p-0.5 transition-transform hover:scale-105">
                   <UserAvatar
                     name={friend.full_name}
                     username={friend.username}
@@ -266,7 +266,7 @@ export function ConversationListSidebar({
                     <PresenceDot userId={friend.id} size={12} />
                   </span>
                 </span>
-                <span className="w-full truncate text-[11px] font-medium text-foreground">
+                <span className="w-full truncate text-[11px] font-medium text-[var(--text-primary)]">
                   {getFirstName(friend.full_name, friend.username)}
                 </span>
               </button>
@@ -276,7 +276,7 @@ export function ConversationListSidebar({
       </div>
 
       {/* Abas de filtro (Tudo / Não lidas / Grupos) */}
-      <div className="flex items-center gap-1.5 border-b border-border/60 px-4 py-2">
+      <div className="flex items-center gap-1.5 border-b border-[var(--border-subtle)]/60 px-4 py-2">
         {(
           [
             { id: "all", label: "Tudo" },
@@ -298,8 +298,8 @@ export function ConversationListSidebar({
               onClick={() => onInboxFilterChange(tab.id)}
               className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                 active
-                  ? "bg-foreground text-background"
-                  : "bg-surface-muted/70 text-muted hover:text-foreground"
+                  ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
+                  : "bg-[var(--bg-elevated)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               {tab.label}
@@ -350,7 +350,7 @@ export function ConversationListSidebar({
                     avatarSize="md"
                     avatarSlot={
                       isGroup ? (
-                        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-border bg-[var(--bg-elevated)] text-sm font-extrabold text-accent-strong">
+                        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-sm font-extrabold text-[var(--accent-primary-hover)]">
                           G{item.activeMemberCount}
                         </span>
                       ) : undefined
@@ -372,7 +372,7 @@ export function ConversationListSidebar({
                         <span
                           aria-label="Conversa silenciada"
                           title="Notificações silenciadas"
-                          className="inline-flex shrink-0 text-muted"
+                          className="inline-flex shrink-0 text-[var(--text-secondary)]"
                         >
                           <svg
                             width="12"
@@ -397,8 +397,8 @@ export function ConversationListSidebar({
                       <span
                         className={`shrink-0 text-[11px] ${
                           hasUnread
-                            ? "font-bold text-accent-strong"
-                            : "text-muted"
+                            ? "font-bold text-[var(--accent-primary-hover)]"
+                            : "text-[var(--text-secondary)]"
                         }`}
                       >
                         {formatInboxTimestamp(
@@ -411,8 +411,8 @@ export function ConversationListSidebar({
                       <span
                         className={
                           hasUnread
-                            ? "font-semibold text-foreground"
-                            : "text-muted"
+                            ? "font-semibold text-[var(--text-primary)]"
+                            : "text-[var(--text-secondary)]"
                         }
                       >
                         {isCallHere
@@ -427,7 +427,7 @@ export function ConversationListSidebar({
                     }
                     trailing={
                       hasUnread ? (
-                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] font-bold text-accent-foreground">
+                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1.5 text-[10px] font-bold text-[var(--accent-primary-fg)]">
                           {item.unreadCount > 9 ? "9+" : item.unreadCount}
                         </span>
                       ) : null

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { PRIMARY_NAV_ITEMS } from "@/lib/navigation";
 import { emitOpenFriendshipsDrawer } from "@/lib/social-events";
+import { openChatWallpaperSettings } from "@/modules/messaging/chat-wallpaper-events";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
   PublicProfileRow,
@@ -559,6 +560,18 @@ export function CommandPalette({
                   emitOpenFriendshipsDrawer();
                 },
               },
+              {
+                id: "action:chat-wallpaper",
+                label: t("chat.wallpaper.titleGlobal"),
+                subtitle: t("chat.wallpaper.settingsHint"),
+                badge: "Ação",
+                keywords: "papel de parede fundo plano conversas chat mensagens wallpaper",
+                onSelect: () => {
+                  onOpenChange(false);
+                  setQuery("");
+                  openChatWallpaperSettings();
+                },
+              },
             ]
           : []),
         {
@@ -602,6 +615,7 @@ export function CommandPalette({
     recentProjects,
     userId,
     effectiveUserResults,
+    t,
   ]);
 
   const effectiveIndex =

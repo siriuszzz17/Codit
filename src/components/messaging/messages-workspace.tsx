@@ -1097,9 +1097,9 @@ export function MessagesWorkspace() {
   if (!isConfigured) {
     return (
       <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
-        <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-6 text-sm text-foreground">
+        <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-6 text-sm text-[var(--text-primary)]">
           <h1 className="text-lg font-bold">Mensagens indisponíveis</h1>
-          <p className="mt-1 text-xs text-muted sm:text-sm">
+          <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">
             Configure{" "}
             <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> e{" "}
             <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> no{" "}
@@ -1122,7 +1122,7 @@ export function MessagesWorkspace() {
   if (!userId) {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
-        <section className="space-y-4 rounded-lg border border-border bg-surface p-7 text-center ">
+        <section className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-7 text-center ">
           <div className="flex justify-center">
             <OctopyBadge
               size={64}
@@ -1131,10 +1131,10 @@ export function MessagesWorkspace() {
               className="rounded-lg "
             />
           </div>
-          <h1 className="text-xl font-bold text-foreground sm:text-2xl">
+          <h1 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
             Mensagens, Grupos e Voz no Codit
           </h1>
-          <p className="mx-auto max-w-lg text-sm leading-relaxed text-muted">
+          <p className="mx-auto max-w-lg text-sm leading-relaxed text-[var(--text-secondary)]">
             Entre na sua conta para conversar com seus amigos aceitos, criar
             grupos de até {MAX_GROUP_MEMBERS} pessoas e fazer chamadas de voz
             com compartilhamento de tela.
@@ -1142,13 +1142,13 @@ export function MessagesWorkspace() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               href="/auth"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground hover:opacity-90"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
             >
               Entrar / Criar conta
             </Link>
             <Link
               href="/comunidade"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-sm font-semibold text-foreground hover:border-accent"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
             >
               Explorar Comunidade
             </Link>
@@ -1169,13 +1169,13 @@ export function MessagesWorkspace() {
       {workspaceError ? (
         <div
           role="alert"
-          className="mx-3 my-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2.5 text-xs font-medium text-foreground sm:mx-0"
+          className="mx-3 my-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2.5 text-xs font-medium text-[var(--text-primary)] sm:mx-0"
         >
           <span>{workspaceError}</span>
           <button
             type="button"
             onClick={() => setWorkspaceError(null)}
-            className="shrink-0 font-semibold text-accent-strong hover:underline"
+            className="shrink-0 font-semibold text-[var(--accent-primary-hover)] hover:underline"
           >
             Fechar
           </button>
@@ -1185,20 +1185,20 @@ export function MessagesWorkspace() {
       {callError && !activeCallInSelected ? (
         <div
           role="alert"
-          className="mx-3 my-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--accent-primary)]/45 bg-[var(--accent-soft)] px-4 py-2.5 text-xs font-medium text-foreground sm:mx-0"
+          className="mx-3 my-2 flex items-center justify-between gap-3 rounded-lg border border-[var(--accent-primary)]/45 bg-[var(--accent-soft)] px-4 py-2.5 text-xs font-medium text-[var(--text-primary)] sm:mx-0"
         >
           <span>{callError}</span>
           <button
             type="button"
             onClick={clearCallError}
-            className="shrink-0 font-semibold text-accent-strong hover:underline"
+            className="shrink-0 font-semibold text-[var(--accent-primary-hover)] hover:underline"
           >
             Fechar
           </button>
         </div>
       ) : null}
 
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface md:grid md:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-surface)] md:grid md:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
         <ConversationListSidebar
           onOpenSaved={() => setSavedDrawerOpen(true)}
           username={profile?.username ?? null}
@@ -1259,7 +1259,7 @@ export function MessagesWorkspace() {
           ) : null}
           {!selectedSummary ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3.5 p-8 text-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-border bg-surface-muted/60">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60">
                 <OctopyBadge
                   size={52}
                   variant="happy"
@@ -1268,10 +1268,10 @@ export function MessagesWorkspace() {
                 />
               </div>
               <div className="space-y-1">
-                <h2 className="text-lg font-bold text-foreground">
+                <h2 className="text-lg font-bold text-[var(--text-primary)]">
                   Suas mensagens no Codit
                 </h2>
-                <p className="max-w-sm text-xs leading-relaxed text-muted sm:text-sm">
+                <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
                   Envie mensagens diretas aos seus amigos, crie grupos de até{" "}
                   {MAX_GROUP_MEMBERS} pessoas e faça chamadas de voz com
                   compartilhamento de tela.
@@ -1281,14 +1281,14 @@ export function MessagesWorkspace() {
                 <button
                   type="button"
                   onClick={() => setNewDirectModalOpen(true)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground hover:opacity-90"
+                  className="inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--accent-primary)] px-5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                 >
                   Enviar mensagem
                 </button>
                 <button
                   type="button"
                   onClick={() => setCreateGroupModalOpen(true)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-full border border-border bg-surface-muted px-5 py-2 text-xs font-semibold text-foreground hover:border-accent"
+                  className="inline-flex min-h-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                 >
                   Criar grupo
                 </button>

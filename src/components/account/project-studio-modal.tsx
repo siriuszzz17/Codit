@@ -68,6 +68,8 @@ import {
 import {
   QuickOpenModal,
 } from "@/components/account/project-studio/quick-open-modal";
+import { ProjectConflictDialog } from "@/components/account/project-studio/project-conflict-dialog";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { CollabPresenceBar } from "@/components/sandbox/collab-presence-bar";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import {
@@ -158,6 +160,7 @@ export function ProjectStudioModal({
   onReloadProject,
   onLeaveCollaboration,
 }: ProjectStudioModalProps) {
+  const { t, locale } = useI18n();
   const startingLanguage = editingProject?.primary_language ?? initialLanguage;
   const startingCode =
     editingProject?.source_code ??
@@ -209,6 +212,7 @@ export function ProjectStudioModal({
   const [confirmTemplateSwap, setConfirmTemplateSwap] = useState(false);
   const [showOptionalDetails, setShowOptionalDetails] = useState(false);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
+  const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -260,7 +264,7 @@ export function ProjectStudioModal({
   const [titleRequested, setTitleRequested] = useState(false);
   const titleError =
     titleRequested && !title.trim()
-      ? "Informe um título para salvar o projeto."
+      ? t("studio.titleRequired")
       : null;
 
   const handleUpdateIdeLayout = useCallback(
@@ -386,23 +390,23 @@ export function ProjectStudioModal({
   const handleCollabRevoked = useCallback(() => {
     emitAppToast({
       tone: "warning",
-      title: "Acesso à colaboração encerrado",
-      detail: "Você foi removido deste projeto pelo dono.",
+      title: t("studio.collab.revokedTitle"),
+      detail: t("studio.collab.revokedBody"),
       durationMs: 4000,
     });
     onClose();
-  }, [onClose]);
+  }, [onClose, t]);
 
   const handleCollabLimitWarning = useCallback((detail: string) => {
     emitProblemToast(
       createProblemDetails({
         type: "https://codit.app/problems/collab-limit",
-        title: "Limite da sessão colaborativa",
+        title: t("studio.collab.limitTitle"),
         status: 429,
         detail,
       }),
     );
-  }, []);
+  }, [t]);
 
   const collab = useProjectCollaboration({
     enabled: Boolean(
@@ -729,10 +733,11 @@ export function ProjectStudioModal({
         })
         .catch((err: unknown) => {
           emitProblemToast(
-            buildSandboxProblemDetails(err, "Falha no auto-save do projeto"),
+            buildSandboxProblemDetails(err, t("studio.error.autosave")),
           );
           if (err instanceof SandboxProjectConflictError) {
             setAutoSaveStatus("conflict");
+            setConflictDialogOpen(true);
           } else {
             setAutoSaveStatus("error");
           }
@@ -746,6 +751,7 @@ export function ProjectStudioModal({
       window.clearTimeout(timer);
     };
   }, [
+    t,
     autoSaveStatus,
     collab,
     currentPayload,
@@ -873,9 +879,9 @@ export function ProjectStudioModal({
       emitProblemToast(
         createProblemDetails({
           type: "https://codit.app/problems/sandbox-file-limit",
-          title: "Limite de arquivo atingido",
+          title: t("studio.limit.fileTitle"),
           status: 422,
-          detail: `O arquivo "${filePath}" excede ${SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE.toLocaleString("pt-BR")} caracteres.`,
+          detail: t("studio.limit.fileBody", { file: filePath, max: SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE.toLocaleString(locale) }),
         }),
       );
       return;
@@ -891,9 +897,9 @@ export function ProjectStudioModal({
         emitProblemToast(
           createProblemDetails({
             type: "https://codit.app/problems/sandbox-project-limit",
-            title: "Limite total do projeto atingido",
+            title: t("studio.limit.projectTitle"),
             status: 422,
-            detail: `O projeto excede ${SANDBOX_FILE_LIMITS.MAX_TOTAL_PROJECT_CHARS.toLocaleString("pt-BR")} caracteres somados.`,
+            detail: t("studio.limit.projectBody", { max: SANDBOX_FILE_LIMITS.MAX_TOTAL_PROJECT_CHARS.toLocaleString(locale) }),
           }),
         );
         return current;
@@ -928,26 +934,26 @@ export function ProjectStudioModal({
       }
       emitAppToast({
         tone: "success",
-        title: "Código formatado",
-        detail: `${activeFile} formatado com Prettier.`,
+        title: t("studio.format.doneTitle"),
+        detail: t("studio.format.doneBody", { file: activeFile }),
         durationMs: 2500,
       });
     } catch (err) {
       emitProblemToast(
         createProblemDetails({
           type: "https://codit.app/problems/sandbox-format-error",
-          title: "Erro ao formatar com Prettier",
+          title: t("studio.format.errorTitle"),
           status: 422,
           detail:
             err instanceof Error
               ? err.message
-              : "Verifique a sintaxe do código antes de formatar.",
+              : t("studio.format.errorBody"),
         }),
       );
     } finally {
       setIsFormatting(false);
     }
-  }, [activeFile, collab, editorPrefs.tabSize, files, isFormatting, language]);
+  }, [activeFile, collab, editorPrefs.tabSize, files, isFormatting, language, t]);
 
   async function handleRestoreVersion(snapshot: SandboxProjectVersionRow) {
     if (!editingProject) {
@@ -999,17 +1005,18 @@ export function ProjectStudioModal({
 
       emitAppToast({
         tone: "success",
-        title: `Versão v${snapshot.version} restaurada`,
-        detail: "O código anterior foi restaurado e salvo como nova versão.",
+        title: t("studio.restore.doneTitle", { version: snapshot.version }),
+        detail: t("studio.restore.doneBody"),
       });
       setComparingSnapshot(null);
       setHistoryOpen(false);
     } catch (err) {
       emitProblemToast(
-        buildSandboxProblemDetails(err, "Não foi possível restaurar a versão"),
+        buildSandboxProblemDetails(err, t("studio.restore.error")),
       );
       if (err instanceof SandboxProjectConflictError) {
         setAutoSaveStatus("conflict");
+        setConflictDialogOpen(true);
       }
     } finally {
       setRestoringVersionId(null);
@@ -1072,8 +1079,8 @@ export function ProjectStudioModal({
     setRunTrigger((current) => current + 1);
     emitAppToast({
       tone: "info",
-      title: `Projeto recarregado (v${fresh.version})`,
-      detail: "A versão mais recente do servidor foi carregada no estúdio.",
+      title: t("studio.reload.doneTitle", { version: fresh.version }),
+      detail: t("studio.reload.doneBody"),
     });
   }
 
@@ -1112,11 +1119,11 @@ export function ProjectStudioModal({
                 if (
                   patch.content.length > SANDBOX_FILE_LIMITS.MAX_CHARS_PER_FILE
                 ) {
-                  return "O conteúdo excede o limite por arquivo.";
+                  return t("studio.octopy.fileTooBig");
                 }
                 if (kind === "create") {
                   if (isCollaboratorMode) {
-                    return "Somente o dono cria arquivos.";
+                    return t("studio.octopy.ownerOnly");
                   }
                   const failure = handleCreateFile(patch.path);
                   if (failure) return failure;
@@ -1134,10 +1141,10 @@ export function ProjectStudioModal({
     ? activeCodeForStats.split(/\r?\n/).length
     : 0;
   const octopyStudioTip = meta.supportsLivePreview
-    ? "Antes de salvar, teste casos de borda no console.log(...) e valide o layout em largura mobile."
+    ? t("studio.tip.web")
     : meta.defaultRuntimeTarget === "client_pyodide"
-      ? "Use print(...) para inspecionar entradas vazias e importe módulos locais com import utils (watchdog 5s)."
-      : `Organize funções pequenas em ${entryFile} e valide os nomes de variáveis antes de versionar.`;
+      ? t("studio.tip.python")
+      : t("studio.tip.generic", { file: entryFile });
 
   const acceptImportAttr = `.zip,${ALLOWED_PROJECT_FILE_EXTENSIONS.join(",")}`;
 
@@ -1218,7 +1225,7 @@ export function ProjectStudioModal({
                   id="studio-modal-title"
                   className="font-display truncate text-sm font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-base"
                 >
-                  {title.trim() || editingProject?.title || "Novo mini-projeto"}
+                  {title.trim() || editingProject?.title || t("studio.newProject")}
                 </h2>
                 {editingProject ? (
                   <span
@@ -1236,14 +1243,14 @@ export function ProjectStudioModal({
                     }`}
                   >
                     {autoSaveStatus === "saving"
-                      ? "salvando..."
+                      ? t("studio.status.saving")
                       : autoSaveStatus === "conflict"
-                        ? "conflito"
+                        ? t("studio.status.conflict")
                         : autoSaveStatus === "error"
-                          ? "erro"
+                          ? t("studio.status.error")
                           : autoSaveStatus === "dirty" || !title.trim()
-                            ? `v${editingProject.version} · pendente`
-                            : `v${editingProject.version} · salvo`}
+                            ? t("studio.status.pending", { version: editingProject.version })
+                            : t("studio.status.saved", { version: editingProject.version })}
                   </span>
                 ) : (
                   <span className="hidden font-mono text-[11px] text-[var(--text-muted)] sm:inline">
@@ -1259,7 +1266,7 @@ export function ProjectStudioModal({
             type="file"
             multiple
             accept={acceptImportAttr}
-            aria-label="Importar arquivos locais do projeto"
+            aria-label={t("studio.import.inputLabel")}
             onChange={(event) => void handleImportFilesChange(event)}
             className="hidden"
           />
@@ -1272,16 +1279,16 @@ export function ProjectStudioModal({
                 setMobileMenuOpen(false);
                 setMobileDetailsOpen(true);
               }}
-              aria-label="Abrir detalhes do projeto"
+              aria-label={t("studio.details.open")}
               className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono text-xs text-[var(--text-primary)]"
             >
-              Detalhes
+              {t("studio.details.label")}
             </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
-              aria-label="Mais ações do projeto"
+              aria-label={t("studio.menu.more")}
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] font-mono text-base text-[var(--text-primary)]"
             >
               ⋯
@@ -1290,7 +1297,7 @@ export function ProjectStudioModal({
             {mobileMenuOpen ? (
               <div
                 role="menu"
-                aria-label="Menu de ações do projeto"
+                aria-label={t("studio.menu.label")}
                 className="absolute right-0 top-12 z-[60] flex w-48 flex-col gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 shadow-lg"
               >
                 <button
@@ -1302,7 +1309,7 @@ export function ProjectStudioModal({
                   }}
                   className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                 >
-                  Importar arquivos
+                  {t("studio.import.files")}
                 </button>
                 <button
                   type="button"
@@ -1313,7 +1320,7 @@ export function ProjectStudioModal({
                   }}
                   className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                 >
-                  Exportar .zip
+                  {t("studio.export.zip")}
                 </button>
                 {appearance ? (
                   <button
@@ -1325,7 +1332,7 @@ export function ProjectStudioModal({
                     }}
                     className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                   >
-                    Configurações do editor
+                    {t("studio.editorSettings")}
                   </button>
                 ) : null}
                 {editingProject && isOwner && userId ? (
@@ -1339,7 +1346,7 @@ export function ProjectStudioModal({
                       }}
                       className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                     >
-                      Colaborar ({collaborators.length})
+                      {t("studio.collab.menu", { count: collaborators.length })}
                     </button>
                     <button
                       type="button"
@@ -1350,7 +1357,7 @@ export function ProjectStudioModal({
                       }}
                       className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                     >
-                      Histórico de versões
+                      {t("studio.history.full")}
                     </button>
                     {githubLink ? (
                       <button
@@ -1362,7 +1369,7 @@ export function ProjectStudioModal({
                         }}
                         className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                       >
-                        Enviar ao GitHub
+                        {t("studio.github.push")}
                       </button>
                     ) : null}
                   </>
@@ -1376,7 +1383,7 @@ export function ProjectStudioModal({
                   }}
                   className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                 >
-                  {isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+                  {isFullscreen ? t("studio.fullscreen.exit") : t("studio.fullscreen.enter")}
                 </button>
               </div>
             ) : null}
@@ -1387,48 +1394,50 @@ export function ProjectStudioModal({
             <button
               type="button"
               onClick={() => setQuickOpenVisible(true)}
-              title="Buscar arquivo rápido (Ctrl+P)"
-              aria-label="Buscar arquivo rápido, Ctrl+P"
+              title={t("studio.quickOpen.title")}
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
-              Ctrl+P
+              {t("studio.quickOpen.label")}
+              <kbd className="ml-1.5 rounded border border-[var(--border-subtle)] px-1 font-mono text-[10px] text-[var(--text-muted)]">
+                Ctrl+P
+              </kbd>
             </button>
 
             <button
               type="button"
               onClick={() => setSearchVisible(true)}
-              title="Buscar e substituir no projeto (Ctrl+Shift+H)"
+              title={t("studio.search.title")}
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              Buscar
+              {t("studio.search.label")}
             </button>
 
             <button
               type="button"
               onClick={() => importInputRef.current?.click()}
-              title="Importar arquivos ou pacote .zip"
+              title={t("studio.import.title")}
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              Importar
+              {t("studio.import.label")}
             </button>
 
             <button
               type="button"
               onClick={() => void handleExportProjectZip()}
-              title="Baixar projeto como arquivo .zip"
+              title={t("studio.export.title")}
               className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              Exportar .zip
+              {t("studio.export.zip")}
             </button>
 
             {githubLink ? (
               <button
                 type="button"
                 onClick={() => setGitHubPushOpen(true)}
-                title={`Enviar commit para ${githubLink.repoFullName}@${githubLink.branch}`}
+                title={t("studio.github.title", { target: `${githubLink.repoFullName}@${githubLink.branch}` })}
                 className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
               >
-                Enviar ao GitHub
+                {t("studio.github.push")}
               </button>
             ) : null}
 
@@ -1437,14 +1446,14 @@ export function ProjectStudioModal({
                 type="button"
                 onClick={() => setEditorSettingsOpen((current) => !current)}
                 aria-expanded={editorSettingsOpen}
-                title="Configurações do editor (fonte, tab, quebra de linha e números)"
+                title={t("studio.editorSettings.title")}
                 className={`inline-flex min-h-8 items-center justify-center rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
                   editorSettingsOpen
                     ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
                 }`}
               >
-                Editor
+                {t("studio.editor.label")}
               </button>
             ) : null}
 
@@ -1476,10 +1485,10 @@ export function ProjectStudioModal({
             onReloadProject ? (
               <button
                 type="button"
-                onClick={() => void handleResolveConflictReload()}
-                className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--status-error)]/50 bg-[var(--status-error)]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/20"
+                onClick={() => setConflictDialogOpen(true)}
+                className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--status-error)]/50 bg-[var(--status-error)]/10 px-2.5 py-1 text-[11px] font-medium text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/20"
               >
-                Recarregar v+
+                {t("studio.conflict.resolve")}
               </button>
             ) : editingProject && isOwner && userId ? (
               <button
@@ -1492,7 +1501,7 @@ export function ProjectStudioModal({
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
                 }`}
               >
-                Histórico
+                {t("studio.history.label")}
               </button>
             ) : null}
 
@@ -1501,12 +1510,12 @@ export function ProjectStudioModal({
               onClick={handleToggleFullscreen}
               aria-pressed={isFullscreen}
               aria-label={
-                isFullscreen ? "Sair da tela cheia" : "Abrir IDE em tela cheia"
+                isFullscreen ? t("studio.fullscreen.exit") : t("studio.fullscreen.open")
               }
               title={
                 isFullscreen
-                  ? "Sair da tela cheia (Esc ou F11)"
-                  : "Tela cheia (F11 ou Ctrl+Shift+F)"
+                  ? t("studio.fullscreen.exitTitle")
+                  : t("studio.fullscreen.enterTitle")
               }
               className={`inline-flex min-h-8 items-center justify-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
                 isFullscreen
@@ -1515,7 +1524,7 @@ export function ProjectStudioModal({
               }`}
             >
               <span aria-hidden="true">{isFullscreen ? "⤢" : "⛶"}</span>
-              <span>{isFullscreen ? "Sair" : "Tela cheia"}</span>
+              <span>{isFullscreen ? t("studio.fullscreen.exitShort") : t("studio.fullscreen.enter")}</span>
             </button>
 
             <button
@@ -1523,7 +1532,7 @@ export function ProjectStudioModal({
               onClick={onClose}
               className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              Fechar
+              {t("studio.close")}
             </button>
           </div>
         </header>
@@ -1661,8 +1670,8 @@ export function ProjectStudioModal({
           >
             <p className="hidden font-mono text-[11px] text-[var(--text-muted)] sm:block">
               {isCollaboratorMode
-                ? "Sessão colaborativa · somente o dono persiste no banco"
-                : `${Object.keys(files).length}/${SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos · isolado por user_id`}
+                ? t("studio.footer.collab")
+                : t("studio.footer.files", { count: Object.keys(files).length, max: SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT })}
             </p>
             <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
               <button
@@ -1670,7 +1679,7 @@ export function ProjectStudioModal({
                 onClick={onClose}
                 className="inline-flex min-h-9 flex-1 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:flex-none sm:px-4"
               >
-                Fechar
+                {t("studio.close")}
               </button>
               {isOwner ? (
                 <button
@@ -1679,10 +1688,10 @@ export function ProjectStudioModal({
                   className="inline-flex min-h-9 flex-1 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:px-4"
                 >
                   {isSaving
-                    ? "Salvando..."
+                    ? t("studio.save.saving")
                     : editingProject
-                      ? `Atualizar (v${editingProject.version})`
-                      : "Salvar projeto"}
+                      ? t("studio.save.update", { version: editingProject.version })
+                      : t("studio.save.create")}
                 </button>
               ) : null}
             </div>
@@ -1718,6 +1727,14 @@ export function ProjectStudioModal({
           assistant={renderOctopy()}
         />
 
+        {conflictDialogOpen && autoSaveStatus === "conflict" && onReloadProject ? (
+          <ProjectConflictDialog
+            onDownloadLocal={handleExportProjectZip}
+            onReload={handleResolveConflictReload}
+            onClose={() => setConflictDialogOpen(false)}
+          />
+        ) : null}
+
         <QuickOpenModal
           open={quickOpenVisible}
           filePaths={Object.keys(files)}
@@ -1737,8 +1754,8 @@ export function ProjectStudioModal({
             setSearchVisible(false);
             emitAppToast({
               tone: "success",
-              title: "Substituição concluída",
-              detail: `${replacements} ocorrência(s) alterada(s).`,
+              title: t("studio.replace.doneTitle"),
+              detail: t("studio.replace.doneBody", { count: replacements }),
               durationMs: 2500,
             });
           }}

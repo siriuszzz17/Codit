@@ -26,7 +26,7 @@ function ToggleSwitch({
       disabled={disabled}
       onClick={onChange}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-        checked ? "border-accent bg-accent" : "border-border bg-surface-muted"
+        checked ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]" : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
       }`}
     >
       <span
@@ -98,14 +98,14 @@ export function NotificationPreferencesPanel({
         className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 transition-colors ${
           prefs.muteAll
             ? "border-[var(--status-warning)]/50 bg-[var(--status-warning)]/10"
-            : "border-border bg-surface-muted/50"
+            : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50"
         }`}
       >
         <div className="min-w-0 space-y-0.5">
-          <p className="text-xs font-bold text-foreground sm:text-sm">
+          <p className="text-xs font-bold text-[var(--text-primary)] sm:text-sm">
             Modo silencioso (mutar tudo)
           </p>
-          <p className="text-[11px] leading-relaxed text-muted sm:text-xs">
+          <p className="text-[11px] leading-relaxed text-[var(--text-secondary)] sm:text-xs">
             Silencia alertas na tela, sons, contadores e evita salvar novas
             notificações enquanto estiver ativo.
           </p>
@@ -120,21 +120,21 @@ export function NotificationPreferencesPanel({
       {/* Canais de entrega */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">
+          <span className="text-xs font-semibold text-[var(--text-primary)]">
             Como exibir alertas
           </span>
           {isSyncingPrefs ? (
-            <span className="text-[11px] text-muted">Salvando...</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">Salvando...</span>
           ) : null}
         </div>
 
-        <div className="divide-y divide-border rounded-2xl border border-border bg-surface-muted/35">
+        <div className="divide-y divide-[color:var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35">
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-foreground">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
                 Pop-ups na tela
               </p>
-              <p className="text-[11px] text-muted">
+              <p className="text-[11px] text-[var(--text-secondary)]">
                 Cartões rápidos ao receber atividades com o app aberto.
               </p>
             </div>
@@ -150,10 +150,10 @@ export function NotificationPreferencesPanel({
 
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-foreground">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
                 Sons de alerta
               </p>
-              <p className="text-[11px] text-muted">
+              <p className="text-[11px] text-[var(--text-secondary)]">
                 Toque curto para novas notificações e toque de ligação de voz.
               </p>
             </div>
@@ -170,15 +170,15 @@ export function NotificationPreferencesPanel({
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-semibold text-foreground">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
                   Notificações do sistema
                 </p>
                 {webPushActive && !prefs.muteAll ? (
-                  <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                  <span className="rounded-md bg-[var(--accent-primary)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-primary)]">
                     Web Push ativo
                   </span>
                 ) : webPushConfigStatus === "missing_vapid" ? (
-                  <span className="rounded-md border border-border bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+                  <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                     Web Push não configurado
                   </span>
                 ) : webPushSupported &&
@@ -191,7 +191,7 @@ export function NotificationPreferencesPanel({
                   </span>
                 ) : null}
               </div>
-              <p className="text-[11px] text-muted">
+              <p className="text-[11px] text-[var(--text-secondary)]">
                 {browserPermission === "unsupported"
                   ? "Indisponível neste ambiente."
                   : browserPermission === "denied"
@@ -212,7 +212,7 @@ export function NotificationPreferencesPanel({
                 type="button"
                 onClick={handleBrowserToggle}
                 disabled={prefs.muteAll}
-                className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Permitir
               </button>
@@ -236,10 +236,10 @@ export function NotificationPreferencesPanel({
 
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-foreground">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
                 Ocultar conteúdo nas notificações push
               </p>
-              <p className="text-[11px] text-muted">
+              <p className="text-[11px] text-[var(--text-secondary)]">
                 Exibe apenas um aviso genérico sem prévia da mensagem ou nome do
                 remetente.
               </p>
@@ -257,10 +257,10 @@ export function NotificationPreferencesPanel({
           <div className="space-y-2.5 px-3.5 py-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-foreground">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
                   Lembrete diário de estudo e sequência
                 </p>
-                <p className="text-[11px] text-muted">
+                <p className="text-[11px] text-[var(--text-secondary)]">
                   Notificação local opcional no horário escolhido. Some
                   automaticamente quando você já estudou no dia.
                 </p>
@@ -278,10 +278,10 @@ export function NotificationPreferencesPanel({
             </div>
 
             {prefs.dailyReminderEnabled && !prefs.muteAll ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
                 <label
                   htmlFor="codit-daily-reminder-time"
-                  className="text-xs font-medium text-foreground"
+                  className="text-xs font-medium text-[var(--text-primary)]"
                 >
                   Horário do lembrete
                 </label>
@@ -295,15 +295,15 @@ export function NotificationPreferencesPanel({
                       updatePrefs({ dailyReminderTime: nextTime });
                     }
                   }}
-                  className="min-h-8 rounded-lg border border-border bg-surface-muted px-2.5 py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                  className="min-h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
               <label
                 htmlFor="codit-quiet-hours-toggle"
-                className="flex items-center gap-2 text-xs font-medium text-foreground"
+                className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]"
               >
                 <input
                   id="codit-quiet-hours-toggle"
@@ -322,7 +322,7 @@ export function NotificationPreferencesPanel({
                 Horário de silêncio (push); chamadas de voz continuam tocando
               </label>
               {prefs.quietHoursEnabled && !prefs.muteAll ? (
-                <div className="flex items-center gap-2 font-mono text-xs text-foreground">
+                <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)]">
                   <label htmlFor="codit-quiet-hours-start" className="sr-only">
                     Início do horário de silêncio
                   </label>
@@ -335,7 +335,7 @@ export function NotificationPreferencesPanel({
                         updatePrefs({ quietHoursStart: event.target.value });
                       }
                     }}
-                    className="min-h-8 rounded-lg border border-border bg-surface-muted px-2.5 py-1 focus:border-accent focus:outline-none"
+                    className="min-h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 focus:border-[var(--accent-primary)] focus:outline-none"
                   />
                   <span aria-hidden="true">até</span>
                   <label htmlFor="codit-quiet-hours-end" className="sr-only">
@@ -350,7 +350,7 @@ export function NotificationPreferencesPanel({
                         updatePrefs({ quietHoursEnd: event.target.value });
                       }
                     }}
-                    className="min-h-8 rounded-lg border border-border bg-surface-muted px-2.5 py-1 focus:border-accent focus:outline-none"
+                    className="min-h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 focus:border-[var(--accent-primary)] focus:outline-none"
                   />
                 </div>
               ) : null}
@@ -362,12 +362,12 @@ export function NotificationPreferencesPanel({
       {/* Categorias individuais */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">
+          <span className="text-xs font-semibold text-[var(--text-primary)]">
             Escolha o que aparece ou fica mutado
           </span>
         </div>
 
-        <div className="divide-y divide-border rounded-2xl border border-border bg-surface-muted/35">
+        <div className="divide-y divide-[color:var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35">
           {NOTIFICATION_CATEGORY_CATALOG.map((item) => {
             const enabled = prefs.categories[item.key];
             return (
@@ -377,17 +377,17 @@ export function NotificationPreferencesPanel({
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-xs font-semibold text-foreground">
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">
                       {item.label}
                     </p>
                     {prefs.muteAll || !enabled ? (
-                      <span className="rounded-md bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+                      <span className="rounded-md bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                         Mutado
                       </span>
                     ) : null}
                   </div>
                   {!compact ? (
-                    <p className="mt-0.5 text-[11px] text-muted">
+                    <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                       {item.description}
                     </p>
                   ) : null}
@@ -408,10 +408,10 @@ export function NotificationPreferencesPanel({
       {/* Conversas mutadas individualmente */}
       {prefs.mutedConversationIds.length > 0 ? (
         <div className="space-y-2">
-          <span className="block text-xs font-semibold text-foreground">
+          <span className="block text-xs font-semibold text-[var(--text-primary)]">
             Conversas silenciadas ({prefs.mutedConversationIds.length})
           </span>
-          <div className="space-y-1.5 rounded-2xl border border-border bg-surface-muted/35 p-2.5">
+          <div className="space-y-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-2.5">
             {prefs.mutedConversationIds.map((conversationId) => {
               const title =
                 conversationTitlesById[conversationId] ??
@@ -419,15 +419,15 @@ export function NotificationPreferencesPanel({
               return (
                 <div
                   key={conversationId}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface)] px-3 py-2"
                 >
-                  <span className="truncate text-xs font-medium text-foreground">
+                  <span className="truncate text-xs font-medium text-[var(--text-primary)]">
                     {title}
                   </span>
                   <button
                     type="button"
                     onClick={() => toggleConversationMute(conversationId)}
-                    className="shrink-0 rounded-lg border border-border bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:border-accent"
+                    className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                   >
                     Reativar
                   </button>
@@ -438,15 +438,15 @@ export function NotificationPreferencesPanel({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        <span className="text-[11px] text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+        <span className="text-[11px] text-[var(--text-secondary)]">
           Salvo automaticamente no dispositivo e na conta.
         </span>
         <button
           type="button"
           onClick={resetPrefs}
           disabled={isDefault}
-          className="inline-flex min-h-8 items-center justify-center rounded-lg border border-border bg-surface-muted px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           Restaurar padrão
         </button>

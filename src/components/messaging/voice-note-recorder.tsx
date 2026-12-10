@@ -196,7 +196,7 @@ export function VoiceNoteRecorder({
   };
 
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-surface-muted/80 p-3">
+    <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 p-3">
       {phase === "starting" || phase === "recording" ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -204,7 +204,7 @@ export function VoiceNoteRecorder({
               aria-hidden="true"
               className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-danger"
             />
-            <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+            <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
               {formatAudioDuration(elapsedMs)} /{" "}
               {formatAudioDuration(MAX_CHAT_AUDIO_DURATION_MS)}
             </span>
@@ -217,7 +217,7 @@ export function VoiceNoteRecorder({
                   <span
                     key={idx}
                     style={{ height: `${Math.max(16, Math.min(100, lvl))}%` }}
-                    className="w-1 rounded-full bg-accent/80"
+                    className="w-1 rounded-full bg-[var(--accent-primary)]/80"
                   />
                 ),
               )}
@@ -228,7 +228,7 @@ export function VoiceNoteRecorder({
             <button
               type="button"
               onClick={handleCancelAll}
-              className="inline-flex min-h-8 items-center justify-center rounded-full border border-border bg-surface px-3 text-xs font-semibold text-muted hover:text-foreground"
+              className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               Cancelar
             </button>
@@ -236,7 +236,7 @@ export function VoiceNoteRecorder({
               type="button"
               disabled={phase !== "recording"}
               onClick={() => void handleStopRecording()}
-              className="inline-flex min-h-8 items-center justify-center rounded-full bg-accent px-3.5 text-xs font-semibold text-accent-foreground disabled:opacity-50"
+              className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
             >
               Parar e ouvir
             </button>
@@ -255,7 +255,7 @@ export function VoiceNoteRecorder({
                 type="button"
                 disabled={sending}
                 onClick={handleCancelAll}
-                className="inline-flex min-h-8 items-center justify-center rounded-full border border-border bg-surface px-3 text-xs font-semibold text-muted hover:text-foreground disabled:opacity-50"
+                className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -263,7 +263,7 @@ export function VoiceNoteRecorder({
                 type="button"
                 disabled={sending}
                 onClick={() => void beginRecording()}
-                className="inline-flex min-h-8 items-center justify-center rounded-full border border-border bg-surface px-3 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-50"
+                className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-50"
               >
                 Regravar
               </button>
@@ -271,7 +271,7 @@ export function VoiceNoteRecorder({
                 type="button"
                 disabled={disabled || sending}
                 onClick={() => void handleSendClick()}
-                className="inline-flex min-h-8 items-center justify-center rounded-full bg-accent px-3.5 text-xs font-semibold text-accent-foreground disabled:opacity-50"
+                className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
               >
                 {sending ? "Enviando..." : "Enviar áudio"}
               </button>
@@ -287,14 +287,14 @@ export function VoiceNoteRecorder({
             <button
               type="button"
               onClick={handleCancelAll}
-              className="inline-flex min-h-8 items-center justify-center rounded-full border border-border bg-surface px-3 text-xs font-semibold text-muted hover:text-foreground"
+              className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               Fechar
             </button>
             <button
               type="button"
               onClick={() => void beginRecording()}
-              className="inline-flex min-h-8 items-center justify-center rounded-full bg-accent px-3 text-xs font-semibold text-accent-foreground"
+              className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)]"
             >
               Tentar novamente
             </button>

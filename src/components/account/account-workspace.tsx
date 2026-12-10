@@ -73,11 +73,11 @@ export function AccountSignOutSection({
         <div className="space-y-0.5">
           <h2
             id="account-sign-out-heading"
-            className="text-xs font-semibold text-foreground sm:text-sm"
+            className="text-xs font-semibold text-[var(--text-primary)] sm:text-sm"
           >
             Sessão neste dispositivo
           </h2>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-[var(--text-secondary)]">
             Encerre sua sessão neste aparelho. Você poderá entrar novamente
             quando quiser.
           </p>
@@ -103,7 +103,7 @@ export function AccountSignOutSection({
           aria-label="Confirmar saída da conta"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--status-error)]/35 bg-[var(--status-error)]/5 px-3.5 py-3"
         >
-          <p className="text-xs font-medium text-foreground">
+          <p className="text-xs font-medium text-[var(--text-primary)]">
             Deseja sair da sua conta neste dispositivo?
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -114,7 +114,7 @@ export function AccountSignOutSection({
                 setConfirming(false);
                 setSignOutError(null);
               }}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancelar
             </button>
@@ -465,8 +465,8 @@ export function AccountWorkspace() {
     return (
       <main className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-6xl items-center justify-center px-4 py-10">
         <div className="space-y-3 text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-border border-t-accent" />
-          <p className="text-sm text-muted">
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
+          <p className="text-sm text-[var(--text-secondary)]">
             Carregando seu perfil no Codit...
           </p>
         </div>
@@ -477,15 +477,15 @@ export function AccountWorkspace() {
   if (!user || !previewProfile) {
     return (
       <main className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-lg flex-col items-center justify-center px-4 py-10 text-center">
-        <div className="w-full space-y-5 rounded-lg border border-border bg-surface p-6 sm:p-8">
+        <div className="w-full space-y-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <div className="flex justify-center">
             <OctopyBadge size={64} decorative={false} />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-foreground sm:text-2xl">
+            <h1 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
               Entre para acessar e personalizar seu perfil
             </h1>
-            <p className="text-sm leading-relaxed text-muted">
+            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
               {isConfigured
                 ? "Faça login ou crie sua conta gratuita para escolher seu @usuário, tema visual, habilidades e avatar do Octopy."
                 : "Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no .env.local e faça login para acessar seus dados."}
@@ -494,13 +494,13 @@ export function AccountWorkspace() {
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
             <Link
               href="/auth"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
               Ir para login / cadastro
             </Link>
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-accent"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
             >
               Voltar ao início
             </Link>
@@ -515,14 +515,14 @@ export function AccountWorkspace() {
       {authError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-4 py-3 text-xs leading-relaxed text-foreground sm:text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm"
         >
           <p className="min-w-0 flex-1">{authError}</p>
           <button
             type="button"
             onClick={() => void refreshProfile()}
             disabled={!isOnline}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent disabled:opacity-60"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
           >
             Tentar novamente
           </button>
@@ -594,17 +594,17 @@ export function AccountWorkspace() {
 
             <div className="codit-panel flex flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-5">
               <div className="space-y-0.5">
-                <p className="text-xs font-semibold text-foreground sm:text-sm">
+                <p className="text-xs font-semibold text-[var(--text-primary)] sm:text-sm">
                   Estúdio de código em espaço dedicado
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-[var(--text-secondary)]">
                   Crie, edite e execute seus projetos na aba exclusiva de
                   Projetos.
                 </p>
               </div>
               <Link
                 href="/projetos"
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-accent-soft px-4 py-2 text-xs font-semibold text-accent-strong transition-colors hover:border-accent"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-accent-soft px-4 py-2 text-xs font-semibold text-[var(--accent-primary-hover)] transition-colors hover:border-[var(--accent-primary)]"
               >
                 Abrir projetos ({projects.length})
               </Link>

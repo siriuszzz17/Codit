@@ -174,19 +174,19 @@ export function ReportBlockModal({
 
       <div
         ref={dialogRef}
-        className="relative z-10 flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-border bg-surface-elevated shadow-2xl"
+        className="relative z-10 flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div className="min-w-0">
             <h2
               id="codit-report-block-title"
-              className="text-base font-bold text-foreground"
+              className="text-base font-bold text-[var(--text-primary)]"
             >
               {targetTitle}
             </h2>
-            <p className="truncate text-xs text-muted">{targetLabel}</p>
+            <p className="truncate text-xs text-[var(--text-secondary)]">{targetLabel}</p>
             {targetType === "user" ? (
-              <p className="mt-0.5 text-[11px] text-muted">
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                 {t("profileCustom.reportMediaHint")}
               </p>
             ) : null}
@@ -194,7 +194,7 @@ export function ReportBlockModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-9 items-center justify-center rounded-full border border-border bg-surface-muted px-3 text-xs font-semibold text-foreground hover:border-accent"
+            className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
             Fechar
           </button>
@@ -204,7 +204,7 @@ export function ReportBlockModal({
           {error ? (
             <p
               role="alert"
-              className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+              className="rounded-xl border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
             >
               {error}
             </p>
@@ -213,7 +213,7 @@ export function ReportBlockModal({
           {feedback ? (
             <p
               role="status"
-              className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-foreground"
+              className="rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
             >
               {feedback}
             </p>
@@ -226,7 +226,7 @@ export function ReportBlockModal({
             <div className="space-y-1.5">
               <label
                 htmlFor="codit-report-reason"
-                className="block text-xs font-semibold text-foreground"
+                className="block text-xs font-semibold text-[var(--text-primary)]"
               >
                 Motivo da denúncia
               </label>
@@ -236,7 +236,7 @@ export function ReportBlockModal({
                 onChange={(event) =>
                   setReason(event.target.value as ModerationReportReason)
                 }
-                className="min-h-10 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none"
+                className="min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
               >
                 {REASON_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -249,7 +249,7 @@ export function ReportBlockModal({
             <div className="space-y-1.5">
               <label
                 htmlFor="codit-report-details"
-                className="block text-xs font-semibold text-foreground"
+                className="block text-xs font-semibold text-[var(--text-primary)]"
               >
                 Detalhes adicionais (opcional)
               </label>
@@ -260,25 +260,25 @@ export function ReportBlockModal({
                 value={details}
                 onChange={(event) => setDetails(event.target.value)}
                 placeholder="Descreva brevemente o ocorrido..."
-                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={submittingReport || !isOnline}
-              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {submittingReport ? "Enviando denúncia..." : "Enviar denúncia"}
             </button>
           </form>
 
           {canBlock ? (
-            <div className="space-y-2 border-t border-border pt-4">
-              <p className="text-xs font-semibold text-foreground">
+            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
                 Bloqueio bilateral
               </p>
-              <p className="text-xs leading-relaxed text-muted">
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                 Ao bloquear, a amizade é removida e vocês não poderão mais
                 trocar mensagens diretas, iniciar chamadas ou interagir em
                 projetos.
@@ -289,7 +289,7 @@ export function ReportBlockModal({
                 onClick={() => void handleToggleBlock()}
                 className={`inline-flex min-h-10 w-full items-center justify-center rounded-xl border px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
                   blockedState
-                    ? "border-border bg-surface-muted text-foreground hover:border-accent"
+                    ? "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                     : "border-[var(--status-error)]/40 bg-[var(--status-error)]/10 text-[var(--status-error)] hover:bg-[var(--status-error)]/20"
                 }`}
               >

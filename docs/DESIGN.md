@@ -8,6 +8,7 @@ O visual transmite uma **ferramenta de engenharia autoral** (referências: Linea
 - **PROIBIDO:** Gradientes roxo/índigo/ciano decorativos em painéis de UI, brilho neon (`shadow-[0_0_20px_...]`), `backdrop-blur` exagerado fora de barras/scrims funcionais, fundos `#000000` puros com texto `#FFFFFF` puro, e grades repetitivas de 3–4 cards idênticos com ícones em círculos coloridos.
 - **PROIBIDO:** Mais de 2 CTAs competindo no mesmo bloco visual. Toda seção tem **1 ação primária** e no máximo **1 secundária**.
 - **PROIBIDO:** Cores utilitárias hardcoded (`bg-zinc-900`, `text-slate-400`, `border-gray-800`) em componentes de layout — toda superfície, texto e borda **deve** usar os tokens CSS abaixo para respeitar os 6 temas e o modo claro/escuro.
+- **PROIBIDO:** Aliases legados do Tailwind (`text-muted`, `text-foreground`, `bg-surface-muted`, `bg-accent`, `border-border`...): foram removidos do `@theme` e o teste `design-tokens.test.ts` bloqueia a volta. Use `text-[var(--text-secondary)]` etc.
 - **OBRIGATÓRIO:** Separação por **hairlines** (`border-b`, `border-r` de `1px` em `--border-subtle`) e contraste sólido de superfície em vez de sombras difusas (`shadow-lg`, `shadow-xl`).
 
 ---
@@ -60,7 +61,8 @@ O visual transmite uma **ferramenta de engenharia autoral** (referências: Linea
 ```
 
 ### Regra de Contraste para Papéis de Parede & Mídia de Perfil
-- **Wallpaper do App (`body::before`):** aplicado exclusivamente sobre `--bg-canvas`; áreas de código (`--bg-code`), leitura de lições e thread de chat mantêm superfície sólida/controlada.
+- **Wallpaper do App (`body::before`):** aplicado exclusivamente sobre `--bg-canvas`; áreas de código (`--bg-code`) e leitura de lições mantêm superfície sólida/controlada.
+- **Fundo do chat (`.codit-chat-wallpaper`):** escolhido pelo usuário; todo texto fora das bolhas (data, horário, "Visto", remetente, fila, cartão de introdução) vira pílula opaca `--bg-surface` 90% + hairline, a bolha recebida ganha hairline e imagens começam com suavização ≥ 30% sugerida pela luminância.
 - **Perfil Customizado (`ProfileHeroCard`, `PublicProfileView`):** o banner fica **isolado no topo** (`h-32 sm:h-40`, `overflow-hidden`, `object-cover`, `border-b`); a imagem de fundo do perfil fica **contida apenas no corpo inferior** com `blur-[2px]` e scrim calculado por `computeProfileContentScrimOpacity()` (`0.80`..`0.96`) garantindo contraste WCAG AA mesmo com opacidade `1.0`.
 
 ---

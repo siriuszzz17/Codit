@@ -37,6 +37,10 @@ const AppUpdateModal = dynamic(
   () => import("@/components/native/app-update-modal").then((m) => m.AppUpdateModal),
   { ssr: false },
 );
+const ChatWallpaperHost = dynamic(
+  () => import("@/components/messaging/chat-wallpaper-host").then((m) => m.ChatWallpaperHost),
+  { ssr: false },
+);
 const PrivacyConsentGate = dynamic(
   () => import("@/components/privacy/privacy-consent-gate").then((m) => m.PrivacyConsentGate),
   { ssr: false },
@@ -82,6 +86,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
           <UiFeedbackBridge />
           <SeasonalSnowfall />
           {signedIn ? <GlobalCallOverlay /> : null}
+          {signedIn ? <ChatWallpaperHost /> : null}
           <AppShell>{children}</AppShell>
         </div>
       </VoiceCallProvider>

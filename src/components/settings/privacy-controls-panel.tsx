@@ -50,12 +50,12 @@ export function PrivacyControlsPanel({
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted/40 px-3.5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-3">
         <div className="min-w-0 space-y-0.5">
-          <p className="text-sm font-semibold text-foreground">
+          <p className="text-sm font-semibold text-[var(--text-primary)]">
             E-mail no perfil público
           </p>
-          <p className="text-xs leading-relaxed text-muted">
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             Escolha se seu e-mail aparece para outras pessoas. A opção fica na
             aba Identidade do seu perfil.
           </p>
@@ -65,13 +65,13 @@ export function PrivacyControlsPanel({
         </SecondaryButton>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-border bg-surface-muted/40 px-3.5 py-3">
+      <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
-            <p className="text-sm font-semibold text-foreground">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
               Limpar preferências salvas neste aparelho
             </p>
-            <p className="text-xs leading-relaxed text-muted">
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
               Apaga tema, voz, acessibilidade, layout do editor e caches locais.
               Sua conta, seus projetos e tentativas offline pendentes não são
               afetados.
@@ -89,7 +89,7 @@ export function PrivacyControlsPanel({
             aria-label="Confirmar limpeza de dados locais"
             className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--status-error)]/35 bg-[var(--status-error)]/5 px-3 py-2.5"
           >
-            <p className="text-xs font-medium text-foreground">
+            <p className="text-xs font-medium text-[var(--text-primary)]">
               Apagar as preferências locais agora? A página será recarregada.
             </p>
             <div className="flex gap-2">

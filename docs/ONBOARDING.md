@@ -57,7 +57,7 @@ Para um banco local, instale o Supabase CLI e Docker e rode `supabase start`.
 - **CSP:** mude só `csp.config.mjs` e rode `npm run csp:sync`.
 - **Recursos fora do foco do TCC:** ficam atrás de flags desligadas
   (`src/lib/feature-flags.ts`). Para ligar no seu navegador:
-  `localStorage.setItem("codit.features", "nameplates,chatWallpapers")`.
+  `localStorage.setItem("codit.features", "nameplates,localTools")`.
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`…).
 
 ## 6. Sua primeira mudança
