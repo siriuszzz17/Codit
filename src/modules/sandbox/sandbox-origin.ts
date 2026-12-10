@@ -14,11 +14,15 @@ export const SANDBOX_DOCUMENT_MESSAGE = "__coditSandboxDocument";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
+/** Igual a DEFAULT_SANDBOX_ORIGIN em csp.config.mjs (teste csp-sync confere). */
+export const DEFAULT_SANDBOX_ORIGIN = "https://codit-sandbox.vercel.app";
+
+/** Sem variável usa o host publicado; `"off"` volta ao `<iframe srcdoc>`. */
 export function resolveSandboxOrigin(
   raw: string | undefined = process.env.NEXT_PUBLIC_SANDBOX_ORIGIN,
 ): string | null {
-  const value = raw?.trim();
-  if (!value) return null;
+  const value = (raw ?? DEFAULT_SANDBOX_ORIGIN).trim();
+  if (!value || value === "off") return null;
   try {
     const url = new URL(value);
     const isHttps = url.protocol === "https:";

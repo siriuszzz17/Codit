@@ -24,7 +24,6 @@ export function expectedCsps(env = process.env) {
     tauriDev: buildCsp({ target: "tauri", dev: true, sandboxOrigin }),
     android: buildCsp({ target: "android", sandboxOrigin }),
     serviceWorker: SERVICE_WORKER_CSP,
-    strict: env.CODIT_STRICT_CSP === "1" && sandboxOrigin !== null,
   };
 }
 
@@ -46,11 +45,9 @@ export function renderVercel(raw, csps) {
 export function renderTauri(raw, csps) {
   const config = JSON.parse(raw);
   config.app.security.csp = csps.tauri;
-  // Com o sandbox fora da origem (CSP estrita), o Tauri pode calcular os hashes
-  // dos scripts inline: só o style-src fica sem modificação.
-  config.app.security.dangerousDisableAssetCspModification = csps.strict
-    ? ["style-src"]
-    : ["script-src", "style-src"];
+  // O desktop segue sem hashes de script: o modo estrito (CODIT_STRICT_CSP)
+  // só foi validado na web. O sandbox já roda fora da origem nos dois casos.
+  config.app.security.dangerousDisableAssetCspModification = ["script-src", "style-src"];
   config.app.security.devCsp = csps.tauriDev;
   return `${JSON.stringify(config, null, 2)}\n`;
 }

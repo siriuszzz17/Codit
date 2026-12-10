@@ -14,7 +14,7 @@ esforço (E) em semanas-pessoa.
 | # | Item | R | I | C | E | RICE | Status |
 |---|---|---|---|---|---|---|---|
 | 1 | Aplicar `20261217000001` + `npm run content:seed` (tutorial e provas) | 10 | 3 | 1,0 | 0,1 | 300 | Feito (já estava aplicado) |
-| 2 | `NEXT_PUBLIC_LEGAL_*` + `NEXT_PUBLIC_SANDBOX_ORIGIN` | 10 | 1 | 1,0 | 0,1 | 100 | LEGAL e VAPID feitos; CSP estrita pendente |
+| 2 | `NEXT_PUBLIC_LEGAL_*` + `NEXT_PUBLIC_SANDBOX_ORIGIN` | 10 | 1 | 1,0 | 0,1 | 100 | Feito (CSP estrita na web; apps nativos na próxima versão) |
 | 3 | Secrets `SANDBOX_*` (Judge0/Piston) + VAPID | 6 | 2 | 0,8 | 0,2 | 48 | Feito (smoke `nodejs` aprovado em produção) |
 | 4 | Histórico de migrações no banco remoto | 10 | 2 | 0,9 | 0,5 | 36 | Feito (histórico alinhado, 81/81) |
 | 5 | Funil de alunos novos | 10 | 2 | 0,8 | 1 | 16 | Feito (aplicado; aparece no próximo deploy web) |
@@ -36,9 +36,7 @@ Conferido em 2026-12-10:
 
 Falta:
 
-1. **CSP estrita.** Publicar `sandbox-host/` como projeto Vercel separado, gerar um preview do app com
-   `NEXT_PUBLIC_SANDBOX_ORIGIN` + `CODIT_STRICT_CSP=1` (`npm run csp:sync`), rodar uma lição de cada motor
-   (JS, Python, SQL, React) no preview e só então ligar em produção e lançar Android/desktop.
+1. **Apps nativos:** a próxima versão Android/desktop já sai usando o host do sandbox.
 2. **Revisão jurídica** de `/privacidade` e `/termos`.
 
 ## Funil de alunos novos (item 5)

@@ -3,7 +3,10 @@
 Página mínima que roda o código dos alunos **fora da origem do app**. Com ela
 publicada, o Codit deixa de precisar de `script-src 'unsafe-inline'`.
 
-## Publicar
+Publicado em `https://codit-sandbox.vercel.app` (projeto Vercel `codit-sandbox`).
+Para republicar: `npx vercel deploy --prod` dentro desta pasta.
+
+## Publicar do zero
 
 1. Crie um projeto separado na Vercel com a raiz em `sandbox-host/` (sem build).
    Use um domínio próprio, por exemplo `sandbox.codit.app`. **Não** use um

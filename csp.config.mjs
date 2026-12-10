@@ -30,14 +30,23 @@ const TAURI_IPC = ["ipc:", "http://ipc.localhost", "https://ipc.localhost"];
 const TAURI_DEV_SERVER = "http://localhost:3000";
 
 /**
+ * Host publicado de sandbox-host/ (projeto Vercel codit-sandbox). Fica no
+ * código, e não só no ambiente, para que web, Android, desktop, CI e os
+ * arquivos gerados por csp:sync usem sempre a mesma origem.
+ * Igual a DEFAULT_SANDBOX_ORIGIN em src/modules/sandbox/sandbox-origin.ts.
+ */
+export const DEFAULT_SANDBOX_ORIGIN = "https://codit-sandbox.vercel.app";
+
+/**
  * Origem do host do sandbox (SEC-02). Mesma validação de
- * src/modules/sandbox/sandbox-origin.ts.
- * @param {string | undefined} raw
+ * src/modules/sandbox/sandbox-origin.ts. Sem variável usa
+ * DEFAULT_SANDBOX_ORIGIN; "off" volta ao modo <iframe srcdoc>.
+ * @param {string | undefined} [raw]
  * @returns {string | null}
  */
 export function resolveSandboxOriginForCsp(raw = process.env.NEXT_PUBLIC_SANDBOX_ORIGIN) {
-  const value = raw?.trim();
-  if (!value) return null;
+  const value = (raw ?? DEFAULT_SANDBOX_ORIGIN).trim();
+  if (!value || value === "off") return null;
   try {
     const url = new URL(value);
     if (url.protocol === "https:") return url.origin;

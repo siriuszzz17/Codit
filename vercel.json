@@ -25,7 +25,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yirtthdqdttxufoxvvml.supabase.co https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com https://avatars.githubusercontent.com; font-src 'self' data:; media-src 'self' blob: https://yirtthdqdttxufoxvvml.supabase.co; connect-src 'self' https://yirtthdqdttxufoxvvml.supabase.co wss://yirtthdqdttxufoxvvml.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yirtthdqdttxufoxvvml.supabase.co https://*.googleusercontent.com https://*.giphy.com https://media.tenor.com https://c.tenor.com https://avatars.githubusercontent.com; font-src 'self' data:; media-src 'self' blob: https://yirtthdqdttxufoxvvml.supabase.co; connect-src 'self' https://yirtthdqdttxufoxvvml.supabase.co wss://yirtthdqdttxufoxvvml.supabase.co; frame-src 'self' https://codit-sandbox.vercel.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
         }
       ]
     },

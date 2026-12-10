@@ -64,7 +64,7 @@ Implementada em `20261204000006_founder_admin_badges_and_nameplates.sql` + `src/
 
 ## CSP de fonte única e sandbox (auditoria v0.1.47)
 - **`csp.config.mjs`** gera a CSP de web, Tauri, Android e do `serve-static-out`; `npm run csp:sync` regrava `vercel.json`, `tauri.conf.json` e `MainActivity.java`; `prebuild` roda `--check` e falha se divergir; `tests/unit/csp-sync.test.ts` cobre.
-- **CSP estrita (SEC-02):** com `NEXT_PUBLIC_SANDBOX_ORIGIN` (deploy de `sandbox-host/`) e `CODIT_STRICT_CSP=1`, `scripts/csp-hash-inline.mjs` injeta hashes dos scripts inline no `postbuild`; sem a origem, o preview segue em `srcdoc` com `sandbox="allow-scripts"`.
+- **CSP estrita (SEC-02), ativa desde 2026-12-10:** o código dos alunos roda em `https://codit-sandbox.vercel.app` (projeto Vercel `codit-sandbox`, raiz `sandbox-host/`), padrão commitado em `DEFAULT_SANDBOX_ORIGIN` (`csp.config.mjs` e `src/modules/sandbox/sandbox-origin.ts`); `NEXT_PUBLIC_SANDBOX_ORIGIN=off` volta ao `srcdoc`. Na Vercel, `CODIT_STRICT_CSP=1` faz `scripts/csp-hash-inline.mjs` injetar hashes dos scripts inline no `postbuild`. O desktop (Tauri) usa o host mas mantém `dangerousDisableAssetCspModification: ["script-src", "style-src"]` (modo estrito não validado lá). Mudou a lista de `frame-ancestors`? Edite `sandbox-host/vercel.json` e rode `npx vercel deploy --prod` dentro de `sandbox-host/`.
 - **GitHub (SEC-03):** `github-bridge` pede `public_repo read:user`; `repo` só com `?acesso=privado` (checkbox "Incluir repositórios privados").
 
 ---
