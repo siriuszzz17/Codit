@@ -1,12 +1,12 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.54`)
+## 1. Status de Build, Release & Qualidade (`v0.1.55`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.54` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.54"` / `versionCode 55`).
+- **Versão sincronizada em todas as plataformas:** `0.1.55` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.55"` / `versionCode 56`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.54_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 55`).
+  - Desktop Windows: `Codit_0.1.55_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 56`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as migrações).
@@ -180,3 +180,9 @@
   - Validação: `content:check`, `content:verify` (345/345), `tests/unit/lesson-interaction.test.ts` (358) e soluções erradas plausíveis conferidas contra os testes de cada lição.
 - 2026-12-09: release `v0.1.50` (`versionCode 51`). Tema natalino ampliado: neve acumulada (`.codit-snowcap`) no compositor, banco de neve (`.codit-snowbank`) na tab bar mobile, pisca-pisca (`SeasonalGarland`) sob a barra superior e o cabeçalho da sidebar. Ícone nativo dinâmico: Android troca entre os aliases `LauncherDefault`/`LauncherChristmas` em `onStop` (`LauncherIconSwitcher`, ponte `setLauncherIcon`); Tauri troca o ícone da janela (`core:window:allow-set-icon`, feature `image-png`).
 - 2026-12-10: release `v0.1.54` (`versionCode 55`). Tutorial de lógica com explicação animada, trilhas liberadas por nível e linguagem, mini prova por trilha e o polimento estético da fase 3. Migração `20261217000001` aplicada em produção.
+- 2026-12-10: `nameplates` e `englishLocale` ligadas por padrão (`DEFAULT_ENABLED_FLAGS` em `src/lib/feature-flags.ts`); estavam escondidas desde `87d2c45`. Trilhas e lições pedem conta (`TracksOverview`/`LessonWorkbench` mostram convite); a home leva o visitante a `/auth?mode=signup&next=` com a primeira lição do tutorial (`TUTORIAL_FIRST_LESSON_HREF`). `/auth` respeita `next` interno no login/cadastro por e-mail. Trilhas usam `LanguageIcon` no lugar da sigla (`PY`, `JS`).
+- 2026-12-10: tema sem pisca ao recarregar: `APPEARANCE_BOOT_SCRIPT` (`src/modules/theme/appearance-boot.ts`) inline no `<head>` reaplica o snapshot `codit:appearance:boot` antes do primeiro paint (CSP já permite `'unsafe-inline'` nas 5 plataformas). Salvamento de aparência que falha marca `codit:appearance:pending:<userId>`: no próximo carregamento vale o local e o app reenvia, em vez do banco desatualizado trocar o tema.
+- 2026-12-10: neve natalina só nos vãos: com `data-seasonal="christmas"`, títulos, parágrafos e listas pintam `--codit-snow-shield` (fundo do bloco onde estão, resolvido por classes `bg-[var(--*)]`) e cobrem os flocos. Movimento reduzido (sistema ou Acessibilidade) esconde `.codit-snowfall` em vez de deixar os flocos parados, que pareciam o app congelado.
+- 2026-12-10: home traduzida (`HomeContent` em `src/components/home/home-content.tsx`, chaves `home.*`); o desafio rápido troca também o código (`grades`/`names` em inglês). Barra inferior do celular: nome limitado à largura da coluna (reticências com fonte grande do sistema) e opção por dispositivo em Aparência, "Nomes na barra inferior" (`codit:nav-labels:v1`, `src/modules/settings/nav-labels-settings.ts`); desligada, ficam só ícones com o nome para leitor de tela.
+- 2026-12-10: Turmas entrou em `SHELL_NAV_ITEMS` (6 abas na barra inferior; `SIDEBAR_EXTRA_NAV_ITEMS` removido). Na barra, nomes curtos "Social" e "Chat" (`nav.communityShort`, `nav.messagesShort`); no resto do app, os nomes completos. Conversa aberta no celular (< 768px) marca `html[data-chat-thread-open]` (`MessagesWorkspace`): a barra inferior some e `--codit-mobile-bottombar-height` vira 0 até voltar para a lista ou sair de Mensagens.
+- 2026-12-10: release `v0.1.55` (`versionCode 56`): flags de nameplates/inglês ligadas, trilhas só com conta, home traduzida, tema sem pisca, neve só nos vãos, Turmas na barra inferior e barra escondida na conversa.

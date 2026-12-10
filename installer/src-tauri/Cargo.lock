@@ -348,7 +348,7 @@ dependencies = [
 
 [[package]]
 name = "codit-installer"
-version = "0.1.54"
+version = "0.1.55"
 dependencies = [
  "flate2",
  "serde",
