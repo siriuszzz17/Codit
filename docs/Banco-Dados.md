@@ -171,6 +171,10 @@ RPC `admin_health_summary(p_hours)` (só `is_staff()`): agregados de `client_err
 
 RPC `admin_product_funnel(p_days)` (só `is_staff()`, janela 1–365 dias): coorte de `profiles` criados no período e contagens de quem tentou/passou numa lição (`exercise_submissions`), voltou após 1 e 7 dias e fez prova (`track_exam_attempts`). `eligible_d1`/`eligible_d7` são a base dos retornos. Nenhum evento novo é coletado. Cliente: `src/modules/admin/admin-funnel.ts`, seção em `admin-health-tab.tsx`.
 
+## Exclusão de conta sem trigger de storage (`20261219000002`)
+
+Reaplica `20261204000005`: remove `trg_cleanup_profile_media_for_deleted_user` de `auth.users`. O Supabase recusa `DELETE` direto em `storage.objects` (`storage.protect_delete`), então o trigger abortava toda exclusão de usuário. A mídia órfã fica com a Edge Function `storage-cleanup`. Não recriar limpeza de storage em trigger.
+
 ## Notificações de turma (`20261207000014`)
 
 Extensão `pg_cron` ativada. Categoria `classroom` (preferência `classrooms`) em `notifications`. Trigger `trg_classroom_assignment_notify` avisa os alunos quando o professor atribui uma trilha. Job `codit-classroom-due-reminders` (`0 12 * * *`, 9h em São Paulo) chama `notify_classroom_due_reminders()`: lembrete no dia anterior e no dia do prazo para quem ainda não concluiu a trilha.

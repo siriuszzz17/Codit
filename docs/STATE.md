@@ -90,7 +90,7 @@
 
 ### 2.6 Plataforma de IA e Workspace (commitada na `master` em `7f84869`; ativação em produção pendente)
 - **Janelas (desktop `>= lg`):** consoles, previews e assistente internos (máx. 6), persistidos; console/preview destacáveis em `/projetos/janela?canal=<uuid>` (BroadcastChannel; só visualizadores).
-- **Octopy:** o painel lateral do estúdio é o assistente. Migrações `001` e `002` (Anthropic) aplicadas por SQL e `ai-gateway` republicada em 05/12/2026. O banco remoto não tem tabela de histórico de migrações: **não rodar `supabase db push`**, ele reaplicaria tudo. Seletor de modelo próprio; IDs com formato de chave são recusados.
+- **Octopy:** o painel lateral do estúdio é o assistente. Migrações `001` e `002` (Anthropic) aplicadas por SQL e `ai-gateway` republicada em 05/12/2026. Histórico de migrações remoto alinhado em 2026-12-10: use `npx supabase db push --remote`. Seletor de modelo próprio; IDs com formato de chave são recusados.
 - **AI Gateway:** Edge Function `ai-gateway`, migração `20261205000001_add_ai_gateway`, assistente com ferramentas de leitura e patch com aprovação, BYOK em `/conta`, aba `IA` em `/admin`.
 - **Desktop:** terminal (xterm + PTY, máx. 4), agentes Codex e Claude via `sidecar/` (Node do usuário), MCP somente leitura (`sidecar/src/mcp.mjs`).
 - **Verificado:** 72 arquivos Vitest, `tsc`, `next build`, `cargo test` (inclui PTY real), handshake real com `codex app-server` 0.171.0 sem enviar tarefa, smoke no Edge com backend e Tauri simulados, migração em PGlite.
@@ -110,12 +110,12 @@
 
 > **Nota para a IA:** Os itens abaixo dependem de configuração de infraestrutura externa ou coleta de telemetria em produção — **o código-fonte correspondente já está implementado e testado na `master`**.
 
-1. **[Infra Supabase Secrets — Execução Remota Compilada]:** Configurar `SANDBOX_API_URL`, `SANDBOX_PROVIDER` (`judge0` ou `piston`) e `SANDBOX_API_KEY` no projeto Supabase de produção para habilitar execução das 7 linguagens remotas (`nodejs`, `java`, `csharp`, `cpp`, `go`, `rust`, `php`). Enquanto ausentes, o app exibe graciosamente o estado `service_not_configured`.
-2. **[Infra Supabase + Vercel — Web Push VAPID]:** Definir `NEXT_PUBLIC_VAPID_PUBLIC_KEY` no ambiente de build Web e os secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` na Edge Function `send-push`.
-3. **[Infra Supabase — Cloudflare TURN (se ainda não ativo no ambiente alvo)]:** Verificar `CLOUDFLARE_TURN_KEY_ID` e `CLOUDFLARE_TURN_KEY_API_TOKEN` para `turn-credentials`.
+1. **[Execução remota compilada — ativa]:** `SANDBOX_API_URL` configurado (Judge0, provedor padrão). Smoke em produção em 2026-12-10: `nodejs` → `Accepted`.
+2. **[Web Push VAPID — configurado]:** secrets `VAPID_*` no Supabase e `NEXT_PUBLIC_VAPID_PUBLIC_KEY` na Vercel.
+3. **[Cloudflare TURN — configurado]:** `CLOUDFLARE_TURN_KEY_ID` e `CLOUDFLARE_TURN_KEY_API_TOKEN` presentes.
 4. **[Decisão Baseada em Dados — WebRTC Etapa 2 (SFU LiveKit)]:** Após acumular `>= 20` sessões totais / `>= 10` sessões de grupo em `public.error_events` (`webrtc:call_summary`), rodar as queries de [[call-diagnostics-report]] para decidir entre manter mesh (`keep_mesh`) ou iniciar a Etapa 2 (`evaluate_sfu` para grupos).
 5. **[GitHub — validação manual]:** Infra aplicada em produção (OAuth App único com 2 redirect URIs, provider GitHub ativo, 3 secrets, `20261214000001`–`20261214000002`, `github-bridge` publicada). Falta testar com conta real: login, conexão, importação e push.
-6. **[Auditoria v0.1.47 — ações manuais]:** publicar `sandbox-host/` e definir `NEXT_PUBLIC_SANDBOX_ORIGIN` (liga a CSP estrita); definir `NEXT_PUBLIC_LEGAL_CONTROLLER_NAME` e `NEXT_PUBLIC_LEGAL_CONTACT_EMAIL`; revisão jurídica de `/privacidade` e `/termos`; aplicar `20261215000001`; rodar `npm run content:export` e commitar as trilhas; passada logada da seção 7 da auditoria.
+6. **[Auditoria v0.1.47 — pendente só a CSP estrita]:** `NEXT_PUBLIC_LEGAL_*` já na Vercel; `20261215000001`–`20261219000002` aplicadas e histórico remoto alinhado (`supabase migration list --remote`). Falta publicar `sandbox-host/`, validar lições num preview com `NEXT_PUBLIC_SANDBOX_ORIGIN` + `CODIT_STRICT_CSP=1` e só então ligar em produção e nos apps nativos; revisão jurídica de `/privacidade` e `/termos`.
 7. **[Higiene Local Git]:** Arquivar/remover worktrees locais antigos já mergeados na `master` quando conveniente.
 
 ---
@@ -188,3 +188,4 @@
 - 2026-12-10: Turmas entrou em `SHELL_NAV_ITEMS` (6 abas na barra inferior; `SIDEBAR_EXTRA_NAV_ITEMS` removido). Na barra, nomes curtos "Social" e "Chat" (`nav.communityShort`, `nav.messagesShort`); no resto do app, os nomes completos. Conversa aberta no celular (< 768px) marca `html[data-chat-thread-open]` (`MessagesWorkspace`): a barra inferior some e `--codit-mobile-bottombar-height` vira 0 até voltar para a lista ou sair de Mensagens.
 - 2026-12-10: release `v0.1.56` (`versionCode 57`): flags de nameplates/inglês ligadas, trilhas só com conta, home traduzida, tema sem pisca, neve só nos vãos, Turmas na barra inferior e barra escondida na conversa.
 - 2026-12-10: funil de alunos novos na aba Saúde do `/admin` (`admin_product_funnel`, migração `20261219000001` **ainda não aplicada**): cadastros → tentou → passou → voltou D1/D7 → prova, derivado das tabelas existentes. Plano de produto em `ROADMAP.md`.
+- 2026-12-10: produção conferida: histórico de migrações alinhado (81/81), `20261219000001` (funil) aplicada e conteúdo igual a `content/tracks` (34 trilhas, 361 lições, 170 questões). Corrigido drift: o trigger `trg_cleanup_profile_media_for_deleted_user` seguia vivo e fazia toda exclusão de conta falhar (`storage.protect_delete`); `20261219000002` o remove de novo e `delete_my_account` foi testado em produção.

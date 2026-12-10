@@ -1,9 +1,10 @@
 # Roadmap do Codit
 
 Plano aprovado em 2026-12-10, a partir da revisão de produto da `v0.1.56`.
-Tese: o gargalo não é falta de feature. É feature pronta e desligada em produção,
-deploy de banco manual e falta de medida. O próximo ciclo vai para ativação,
-fundação e conteúdo.
+Tese: o gargalo não é falta de feature, é falta de medida e de garantia de que o
+fluxo principal funciona. Na conferência de produção (2026-12-10) a maior parte da
+ativação já estava feita; o próximo ciclo vai para medir, testar o caminho de ouro
+e ligar a CSP estrita.
 
 ## Prioridade (RICE)
 
@@ -12,35 +13,33 @@ esforço (E) em semanas-pessoa.
 
 | # | Item | R | I | C | E | RICE | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | Aplicar `20261217000001` + `npm run content:seed` (tutorial e provas) | 10 | 3 | 1,0 | 0,1 | 300 | Pendente (produção) |
-| 2 | `NEXT_PUBLIC_LEGAL_*` + `NEXT_PUBLIC_SANDBOX_ORIGIN` | 10 | 1 | 1,0 | 0,1 | 100 | Pendente (produção) |
-| 3 | Secrets `SANDBOX_*` (Judge0/Piston) + VAPID | 6 | 2 | 0,8 | 0,2 | 48 | Pendente (produção) |
-| 4 | Histórico de migrações no banco remoto | 10 | 2 | 0,9 | 0,5 | 36 | Pendente (produção), passos abaixo |
-| 5 | Funil de alunos novos | 10 | 2 | 0,8 | 1 | 16 | Código pronto; falta aplicar `20261219000001` |
+| 1 | Aplicar `20261217000001` + `npm run content:seed` (tutorial e provas) | 10 | 3 | 1,0 | 0,1 | 300 | Feito (já estava aplicado) |
+| 2 | `NEXT_PUBLIC_LEGAL_*` + `NEXT_PUBLIC_SANDBOX_ORIGIN` | 10 | 1 | 1,0 | 0,1 | 100 | LEGAL e VAPID feitos; CSP estrita pendente |
+| 3 | Secrets `SANDBOX_*` (Judge0/Piston) + VAPID | 6 | 2 | 0,8 | 0,2 | 48 | Feito (smoke `nodejs` aprovado em produção) |
+| 4 | Histórico de migrações no banco remoto | 10 | 2 | 0,9 | 0,5 | 36 | Feito (histórico alinhado, 81/81) |
+| 5 | Funil de alunos novos | 10 | 2 | 0,8 | 1 | 16 | Feito (aplicado; aparece no próximo deploy web) |
 | 6 | E2E do caminho de ouro (cadastro, tutorial, lição, prova, certificado) | 10 | 1,5 | 0,9 | 1 | 13,5 | A fazer |
-| 7 | Volume de conteúdo (~10 lições nas 4 a 6 trilhas principais) | 10 | 3 | 0,7 | 3 | 7 | Em andamento (`content/tracks`) |
+| 7 | Volume de conteúdo (~10 lições nas 4 a 6 trilhas principais) | 10 | 3 | 0,7 | 3 | 7 | Já atendido: 361 lições, cerca de 10 por trilha |
 | 8 | Painel do professor em Turmas | 3 | 2 | 0,5 | 2 | 1,5 | Depois do 5 e do 7 |
 | 9 | Quebrar arquivos com mais de 1.300 linhas | 2 | 1 | 0,8 | 2 | 0,8 | Só ao mexer no arquivo |
 | 10 | SFU LiveKit para chamadas em grupo | 1 | 1 | 0,3 | 5 | 0,06 | Não fazer |
 
-## Ativação em produção (itens 1 a 4)
+## Ativação em produção
 
-O código já está na `master`. Ordem sugerida:
+Conferido em 2026-12-10:
 
-1. **Histórico de migrações.** O banco remoto não tem `supabase_migrations.schema_migrations`
-   preenchido, por isso `supabase db push` está proibido. Para corrigir:
-   1. Listar no SQL Editor as versões que já existem de fato (conferir objeto a objeto
-      as migrações mais recentes, a partir de `20261215000001`).
-   2. `npx supabase migration repair --status applied <versões já aplicadas>` com o projeto linkado.
-   3. `npx supabase db diff --linked` deve sair vazio para as versões marcadas.
-   4. Daí em diante, `npx supabase db push` aplica só o que falta.
-2. **Migrações pendentes:** `20261217000001`, `20261218000001` (conferir) e `20261219000001`.
-   Depois, `npm run content:seed`.
-3. **Variáveis de build:** `NEXT_PUBLIC_LEGAL_CONTROLLER_NAME`, `NEXT_PUBLIC_LEGAL_CONTACT_EMAIL`,
-   `NEXT_PUBLIC_SANDBOX_ORIGIN` (publicar `sandbox-host/` antes) e `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
-4. **Supabase Secrets:** `SANDBOX_API_URL`, `SANDBOX_PROVIDER`, `SANDBOX_API_KEY`,
-   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
-5. Conferir no `/admin`, aba Saúde: erros no cliente, aparelhos com push e o funil.
+- Histórico de migrações remoto alinhado com o repositório. `npx supabase db push --remote` é o caminho daqui em diante.
+- `20261217000001` e `20261218000001` já estavam aplicadas; `20261219000001` (funil) e `20261219000002` aplicadas nesta data.
+- Conteúdo do banco igual a `content/tracks`: 34 trilhas, 361 lições, 170 questões de prova.
+- Secrets do runner remoto, VAPID, TURN e variáveis `NEXT_PUBLIC_LEGAL_*` e VAPID na Vercel presentes.
+- Corrigido: a exclusão de conta falhava para todos os usuários (trigger antigo de storage ainda vivo). Ver `20261219000002`.
+
+Falta:
+
+1. **CSP estrita.** Publicar `sandbox-host/` como projeto Vercel separado, gerar um preview do app com
+   `NEXT_PUBLIC_SANDBOX_ORIGIN` + `CODIT_STRICT_CSP=1` (`npm run csp:sync`), rodar uma lição de cada motor
+   (JS, Python, SQL, React) no preview e só então ligar em produção e lançar Android/desktop.
+2. **Revisão jurídica** de `/privacidade` e `/termos`.
 
 ## Funil de alunos novos (item 5)
 
