@@ -98,7 +98,7 @@ AuthProvider                        # Sessão PKCE, ensureProfile(), syncNativeA
 | Edge Function | Secrets Lidos (`Deno.env.get`) | Comportamento de Contingência se Ausentes |
 | :--- | :--- | :--- |
 | **`send-push`** | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_TOKEN_URI` (opc.), `PUSH_WEBHOOK_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CORS_ALLOWED_ORIGINS` (opc.) | Se VAPID estiver ausente, despacha normalmente FCM Android e ignora dispositivos `web`; se FCM estiver ausente, ainda processa estado de `call_sessions` e `notification_reply`. |
-| **`lesson-ai-tutor`** | `AI_PROVIDER` (`gemini`\|`openai`), `AI_PROVIDER_API_KEY` / `AI_PROVIDER_API_KEYS` / `AI_PROVIDER_API_KEY_1..10`, `AI_MODEL` (opc.), `AI_FALLBACK_PROVIDER`, `AI_FALLBACK_API_KEY*`, `AI_FALLBACK_MODEL` | Rotaciona chaves em cooldown (`429`/`401`/`403`) e faz failover para o provedor secundário; se nenhuma chave existir, retorna HTTP `503` amigável ao `LessonAiAssistant`. |
+| **`lesson-ai-tutor`** | `AI_PROVIDER` (`gemini`\|`openai`), `AI_PROVIDER_API_KEY` / `AI_PROVIDER_API_KEYS` / `AI_PROVIDER_API_KEY_1..10`, `AI_MODEL` (opc.), `AI_FALLBACK_PROVIDER`, `AI_FALLBACK_API_KEY*`, `AI_FALLBACK_MODEL` | Usa só a primeira chave de cada provedor (sem rodízio, `20261218000001`) e faz failover para o provedor/modelo secundário em `429`/`401`/`403`; se nenhuma chave existir, retorna HTTP `503` amigável ao `LessonAiAssistant`. |
 | **`code-runner`** | `SANDBOX_API_URL`, `SANDBOX_PROVIDER` (`judge0` padrão \| `piston`), `SANDBOX_API_KEY` (opc.) | Retorna HTTP `503` `{ code: "service_not_configured" }` sem vazar nomes de secrets; linguagens client-side (Web, TS, React, Python, SQL) continuam 100% operacionais. |
 | **`turn-credentials`** | `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_KEY_API_TOKEN` | Retorna HTTP `503` `{ error: "turn_not_configured" }`; `VoiceCallSessionManager` prossegue a chamada usando STUN direto (`host`/`srflx`). |
 
@@ -113,7 +113,7 @@ AuthProvider                        # Sessão PKCE, ensureProfile(), syncNativeA
 
 ## 7. Decisões Arquiteturais Permanentes (`DEC-XXX`)
 - **`DEC-001` (Migrações Determinísticas):** SQL puro sequencial em `supabase/migrations/` (38 arquivos) espelhado manualmente em `src/lib/supabase/database.types.ts` e validado em cada PR via `supabase start` + `npm run test:rls` + Playwright E2E.
-- **`DEC-002` (Tutor IA Socrático):** Centralizado na Edge Function `lesson-ai-tutor` com prompt socrático que proíbe entregar a resposta pronta, failover multi-chave e rate limit persistente no PostgreSQL.
+- **`DEC-002` (Tutor IA Socrático):** Centralizado na Edge Function `lesson-ai-tutor` com prompt socrático que proíbe entregar a resposta pronta, failover de provedor (uma chave por provedor) e rate limit persistente no PostgreSQL.
 - **`DEC-003` (Auth Multiplataforma):** `@supabase/supabase-js` PKCE unificado nos 3 clientes, com sessão cifrada em `AndroidKeyStore` apenas para ações Android em background (`RemoteInput`).
 - **`DEC-004` (Segurança Database-First):** Zero confiança no bundle cliente; mutações sensíveis exigem RPCs `SECURITY DEFINER` com `SET search_path = public`, GUC flags transacionais e canais Realtime privados (`realtime.messages` RLS).
 

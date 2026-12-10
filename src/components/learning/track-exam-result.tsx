@@ -95,18 +95,27 @@ export function TrackExamResult({
                 className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
               >
                 <div className="flex items-start gap-2.5">
-                  <span
-                    className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                      item.correct
-                        ? "bg-[var(--status-success)] text-[var(--bg-canvas)]"
-                        : "bg-[var(--status-error)] text-[var(--bg-canvas)]"
-                    }`}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      {item.correct ? <path d="M20 6 9 17l-5-5" /> : <path d="M18 6 6 18M6 6l12 12" />}
-                    </svg>
-                    <span className="sr-only">{item.correct ? t("exam.correct") : t("exam.wrong")}</span>
-                  </span>
+                  {item.correct === undefined ? (
+                    <span
+                      aria-hidden="true"
+                      className="codit-num mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] text-xs text-[var(--text-muted)]"
+                    >
+                      {index + 1}
+                    </span>
+                  ) : (
+                    <span
+                      className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                        item.correct
+                          ? "bg-[var(--status-success)] text-[var(--bg-canvas)]"
+                          : "bg-[var(--status-error)] text-[var(--bg-canvas)]"
+                      }`}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        {item.correct ? <path d="M20 6 9 17l-5-5" /> : <path d="M18 6 6 18M6 6l12 12" />}
+                      </svg>
+                      <span className="sr-only">{item.correct ? t("exam.correct") : t("exam.wrong")}</span>
+                    </span>
+                  )}
                   <div className="min-w-0 space-y-1.5">
                     <p className="text-sm font-medium leading-snug text-[var(--text-primary)]">
                       <span className="codit-num text-[var(--text-muted)]">{index + 1}. </span>
@@ -116,7 +125,7 @@ export function TrackExamResult({
                       {t("exam.yourAnswer")}{" "}
                       <span className="whitespace-pre-line font-mono text-[var(--text-primary)]">{chosen}</span>
                     </p>
-                    {!item.correct && correctOption !== undefined ? (
+                    {item.correct === false && correctOption !== undefined ? (
                       <p className="text-xs text-[var(--text-secondary)]">
                         {t("exam.correctAnswer")}{" "}
                         <span className="whitespace-pre-line font-mono text-[var(--status-success)]">{correctOption}</span>

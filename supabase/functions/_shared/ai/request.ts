@@ -3,6 +3,8 @@ import type { Selection } from "./router.ts";
 
 export const MAX_HISTORY_MESSAGES = 20;
 export const MAX_HISTORY_CHARS = 40_000;
+export const MAX_INSTRUCTIONS_CHARS = 4_000;
+const MAX_PATH_CHARS = 300;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const MODEL_ID = /^[A-Za-z0-9@._:/-]{1,120}$/;
 
@@ -65,7 +67,10 @@ export function validateGatewayRequest(body: unknown): Validation<GatewayRequest
     return invalid("Projeto inválido.");
   }
   const excluded = Array.isArray(input.excludedPaths) ? input.excludedPaths : [];
-  const str = (value: unknown) => (typeof value === "string" ? value : "");
+  // Instruções extras entram no prompt de sistema em toda chamada: sem teto,
+  // uma única requisição gastaria a cota de tokens subsidiada.
+  const str = (value: unknown, max: number) =>
+    typeof value === "string" ? value.slice(0, max) : "";
   const byok = selection.mode === "manual" && selection.tier === "byok";
 
   return {
@@ -74,9 +79,11 @@ export function validateGatewayRequest(body: unknown): Validation<GatewayRequest
       messages,
       selection,
       projectId,
-      excludedPaths: excluded.filter((p): p is string => typeof p === "string").slice(0, 40),
-      projectInstructions: str(input.projectInstructions),
-      userPreferences: str(input.userPreferences),
+      excludedPaths: excluded
+        .filter((p): p is string => typeof p === "string" && p.length <= MAX_PATH_CHARS)
+        .slice(0, 40),
+      projectInstructions: str(input.projectInstructions, MAX_INSTRUCTIONS_CHARS),
+      userPreferences: str(input.userPreferences, MAX_INSTRUCTIONS_CHARS),
       redact: byok ? input.redact !== false : true,
     },
   };

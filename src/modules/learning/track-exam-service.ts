@@ -42,7 +42,8 @@ const submitSchema = z.object({
     z.object({
       position: z.number().int(),
       chosen: z.number().int(),
-      correct: z.boolean(),
+      // Ausente em reprovação: o servidor não revela quais questões estavam certas.
+      correct: z.boolean().optional(),
       correct_index: z.number().int().optional(),
       explanation: z.string().optional(),
     }),

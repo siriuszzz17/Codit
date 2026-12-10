@@ -257,6 +257,14 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - **Trava no servidor:** trigger `trg_guard_exercise_submission_track_unlock` (BEFORE INSERT em `exercise_submissions`) recusa com `42501`, exceto duelo pendente/ativo na lição. `_pick_daily_challenge_lesson_id` só sorteia trilhas abertas. `export_my_account_data` passa a incluir `track_exam_attempts` (wrapper `export_my_account_data_before_track_exams`).
 - Validada em PGlite (Postgres WASM) com stubs: regras, trigger, cooldown, gabarito escondido e grants.
 
+## Auditoria de segurança (`20261218000001`)
+- **GitHub:** `github_oauth_states` ganha `finish_token_hash` (único parcial), `pending_token_ciphertext/iv`, `pending_scopes`, `pending_github_user_id/login` e `authorized_at`; a conexão só vira `github_connections` em `connect_finish` com o JWT do dono do fluxo. Purga após 20 min.
+- **Progresso:** trigger `trg_exercise_submissions_completion_rate` (`guard_lesson_completion_rate`) recusa a 21ª lição **nova** concluída em 10 min. `issue_track_certificate` exige mini prova aprovada quando a trilha tem questões publicadas. A correção das lições continua no cliente (`p_passed`); prova e limite são o freio no servidor.
+- **Mini prova:** `submit_track_exam` serializa por aluno/trilha (`pg_advisory_xact_lock`), espera progressiva `_track_exam_retry_after` (1, 2, 4… até 60 min após reprovações seguidas em 24 h, usada também por `get_track_exam`) e, em reprovação, `review` traz só `position`/`chosen` (sem `correct`).
+- **Links:** `chk_notifications_link_href_same_origin` e `chk_app_announcements_link_same_origin` recusam `//`, `/\` e qualquer `\`.
+- **Avatar:** `chk_profiles_avatar_url_trusted` fixa o host do projeto Supabase (antes qualquer `*.supabase.co`).
+- **Storage:** `profile_media_select_public` → `profile_media_select_own` (listagem só da própria pasta; URLs públicas seguem valendo).
+
 ## Conteúdo fora das migrações e tipos checados (auditoria v0.1.47)
 - **DB-02:** lições novas ficam em `content/tracks/<slug>.json` (formato em `content/schema.mjs`). `npm run content:check` valida (CI); `content:seed` faz upsert por slug com a service role; `content:export` traz as trilhas já publicadas para arquivos. O service role só tem `SELECT, INSERT, UPDATE` em `tracks` e `lessons` (`20261216000001`), então o seed nunca apaga nada. Migrações ficam só para schema.
 - **DB-01:** `npm run db:types:check` gera os tipos com o Supabase CLI (`scripts/db-types/database.generated.ts`, fora do git) e falha se `database.types.ts` declarar tabela, coluna ou RPC inexistente ou omitir coluna de tabela declarada. Roda no job `rls-integration` do CI.

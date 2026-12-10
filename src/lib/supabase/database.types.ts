@@ -1643,7 +1643,8 @@ export type GetTrackExamRpcResult = {
 export type TrackExamReviewItem = {
   position: number;
   chosen: number;
-  correct: boolean;
+  /** Só quando aprovado (20261218000001): reprovado não vê o acerto por questão. */
+  correct?: boolean;
   correct_index?: number;
   explanation?: string;
 };

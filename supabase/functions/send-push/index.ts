@@ -28,11 +28,11 @@ import {
   timingSafeEqualStrings,
 } from "./firebase-auth.ts";
 import {
-  supabaseHeaders,
   fetchSupabaseRest,
   callSupabaseRpc,
   broadcastRealtimeEvents,
   persistCallSessionRinging,
+  findCallSessionOwner,
   findRingingCallIdForConversation,
   isCallSessionStillRingingInDb,
   updateCallSessionStatusInDb,
@@ -49,8 +49,6 @@ declare const EdgeRuntime:
 function buildCorsHeaders(req?: Request): Record<string, string> {
   return buildSharedCorsHeaders(req, ["x-codit-webhook-secret"]);
 }
-
-let activeRequestForCors: Request | undefined;
 
 type NotificationCategory = Exclude<
   PushNotificationCategory,
@@ -76,7 +74,6 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...buildCorsHeaders(activeRequestForCors),
       "Content-Type": "application/json; charset=utf-8",
     },
   });
@@ -108,8 +105,10 @@ async function filterUnblockedRecipients(
       if (row.blocked_id === actorId) blockedSet.add(row.blocker_id);
     }
     return recipientIds.filter((id) => !blockedSet.has(id));
-  } catch {
-    return recipientIds;
+  } catch (error) {
+    // Sem saber quem bloqueou quem, não notifica ninguém (falha fechada).
+    console.warn("[send-push] block lookup failed", error);
+    return [];
   }
 }
 
@@ -117,7 +116,7 @@ async function authenticateBearerUser(
   req: Request,
   supabaseUrl: string,
   serviceKey: string,
-): Promise<{ userId: string } | { error: Response }> {
+): Promise<{ userId: string; jwt: string } | { error: Response }> {
   const authHeader = req.headers.get("authorization") ?? "";
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   const jwt = match?.[1]?.trim() ?? "";
@@ -147,7 +146,7 @@ async function authenticateBearerUser(
       error: jsonResponse({ error: "Usuário não identificado." }, 401),
     };
   }
-  return { userId };
+  return { userId, jwt };
 }
 
 function extractConversationIdFromLink(
@@ -245,7 +244,9 @@ function sanitizeSafeLinkHref(rawHref: unknown): string {
   if (
     typeof rawHref === "string" &&
     rawHref.startsWith("/") &&
-    !rawHref.startsWith("//")
+    !rawHref.startsWith("//") &&
+    // `/\host` vira `//host` no navegador.
+    !rawHref.includes("\\")
   ) {
     return rawHref.slice(0, 200);
   }
@@ -574,7 +575,7 @@ async function handleVoiceCallPush(
   }
 
   const rawCallId = typeof body.callId === "string" ? body.callId.trim() : "";
-  const callId = UUID_REGEX.test(rawCallId) ? rawCallId : crypto.randomUUID();
+  let callId = UUID_REGEX.test(rawCallId) ? rawCallId : crypto.randomUUID();
   const hasVideo = body.hasVideo === true;
 
   if (isVoiceCallRateLimited(callerId, conversationId)) {
@@ -620,7 +621,7 @@ async function handleVoiceCallPush(
   }
 
   // O Map em memória só vale dentro de uma instância; o limite real fica no
-  // banco. Se o RPC falhar, segue com o resultado do Map.
+  // banco. Sem resposta do banco, não toca (falha fechada).
   try {
     const slotGranted = await callSupabaseRpc<boolean>(
       supabaseUrl,
@@ -628,11 +629,23 @@ async function handleVoiceCallPush(
       "consume_voice_call_push_slot",
       { p_user_id: callerId, p_conversation_id: conversationId },
     );
-    if (slotGranted === false) {
+    if (slotGranted !== true) {
       return jsonResponse({ skipped: "rate_limited", callId });
     }
   } catch (error) {
     console.warn("[send-push] consume_voice_call_push_slot failed", error);
+    return jsonResponse({ skipped: "rate_limited", callId });
+  }
+
+  // `callId` vem do cliente: se já pertence a outra conversa ou a outra pessoa,
+  // esta chamada recebe um id novo em vez de reaproveitar o alheio.
+  const existingCall = await findCallSessionOwner(supabaseUrl, serviceKey, callId);
+  if (
+    existingCall &&
+    (existingCall.conversation_id !== conversationId ||
+      existingCall.caller_id !== callerId)
+  ) {
+    callId = crypto.randomUUID();
   }
 
   const rawRecipientIds = activeMembers
@@ -728,6 +741,7 @@ async function handleVoiceCallPush(
         supabaseUrl,
         serviceKey,
         expiredSession.callId,
+        expiredSession.conversationId,
       );
       if (!stillRinging) {
         return;
@@ -738,6 +752,7 @@ async function handleVoiceCallPush(
         supabaseUrl,
         serviceKey,
         expiredSession.callId,
+        expiredSession.conversationId,
         {
           status: "missed",
           ended_at: timedOutAt,
@@ -903,6 +918,7 @@ async function handleVoiceCallStateChange(
       supabaseUrl,
       serviceKey,
       effectiveCallId,
+      conversationId,
       action === "answer"
         ? { status: "active", answered_by: actorId, answered_at: nowIso }
         : { status: "cancelled", ended_at: nowIso, end_reason: "cancelled" },
@@ -1028,12 +1044,24 @@ async function handleQuickReply(
     }
   }
 
+  // Grava com o JWT de quem responde (não com a service role): RLS,
+  // bloqueios, silenciamento da moderação e demais gatilhos valem como no app.
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")?.trim() ?? "";
+  if (!anonKey) {
+    console.error("[send-push] SUPABASE_ANON_KEY ausente para resposta rápida");
+    return jsonResponse(
+      { error: "Não foi possível enviar a resposta agora." },
+      500,
+    );
+  }
   const insertRes = await fetch(
     `${supabaseUrl.replace(/\/$/, "")}/rest/v1/chat_messages`,
     {
       method: "POST",
       headers: {
-        ...supabaseHeaders(serviceKey),
+        apikey: anonKey,
+        Authorization: `Bearer ${auth.jwt}`,
+        "Content-Type": "application/json",
         Prefer: "return=representation",
       },
       body: JSON.stringify({
@@ -1050,9 +1078,14 @@ async function handleQuickReply(
     console.error(
       `[send-push] quick reply insert failed (${insertRes.status}): ${detail.slice(0, 160)}`,
     );
+    const denied = insertRes.status >= 400 && insertRes.status < 500;
     return jsonResponse(
-      { error: "Não foi possível enviar a resposta agora." },
-      500,
+      {
+        error: denied
+          ? "Você não pode enviar mensagens nesta conversa agora."
+          : "Não foi possível enviar a resposta agora.",
+      },
+      denied ? 403 : 500,
     );
   }
 
@@ -1072,12 +1105,20 @@ async function handleQuickReply(
   });
 }
 
+// CORS por requisição: um global compartilhado entre requisições simultâneas
+// podia devolver a origem de outra chamada.
 Deno.serve(async (req: Request): Promise<Response> => {
-  activeRequestForCors = req;
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: buildCorsHeaders(req) });
   }
+  const response = await handleRequest(req);
+  for (const [name, value] of Object.entries(buildCorsHeaders(req))) {
+    response.headers.set(name, value);
+  }
+  return response;
+});
 
+async function handleRequest(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed." }, 405);
   }
@@ -1189,4 +1230,4 @@ Deno.serve(async (req: Request): Promise<Response> => {
       500,
     );
   }
-});
+}

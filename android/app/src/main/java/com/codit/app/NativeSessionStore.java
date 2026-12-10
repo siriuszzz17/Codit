@@ -170,6 +170,8 @@ public final class NativeSessionStore {
         return candidate != null && UUID_PATTERN.matcher(candidate.trim()).matches();
     }
 
+    static final String SUPABASE_PROJECT_HOST = "yirtthdqdttxufoxvvml.supabase.co";
+
     private static boolean isAllowedSupabaseBaseUrl(@Nullable String rawUrl) {
         if (rawUrl == null || rawUrl.trim().isEmpty()) {
             return false;
@@ -182,8 +184,8 @@ public final class NativeSessionStore {
                 return false;
             }
             if ("https".equalsIgnoreCase(scheme)) {
-                String lowerHost = host.toLowerCase(Locale.US);
-                return lowerHost.endsWith(".supabase.co") && lowerHost.length() > ".supabase.co".length();
+                // Só o projeto do Codit: a sessão (refresh token) nunca vai para outro host.
+                return SUPABASE_PROJECT_HOST.equals(host.toLowerCase(Locale.US));
             }
             return (
                 "http".equalsIgnoreCase(scheme) &&

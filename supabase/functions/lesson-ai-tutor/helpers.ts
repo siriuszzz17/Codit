@@ -548,15 +548,18 @@ export function buildProviderChainFromEnv(
     primaryRawKeys.push(getEnv(`AI_PROVIDER_API_KEY_${i}`));
   }
 
-  const primaryKeys = parseApiKeyList(primaryRawKeys);
-  primaryKeys.forEach((apiKey, index) => {
+  // Uma chave por provedor, como no `ai-gateway`: alternar várias chaves para
+  // contornar o limite de uso viola os termos dos provedores. Chaves extras
+  // configuradas são ignoradas.
+  const primaryKey = parseApiKeyList(primaryRawKeys)[0];
+  if (primaryKey) {
     chain.push({
       provider: primaryProvider,
-      apiKey,
+      apiKey: primaryKey,
       model: primaryModel,
-      slot: `${primaryProvider}#${index + 1}`,
+      slot: `${primaryProvider}#1`,
     });
-  });
+  }
 
   const fallbackProvider = parseProviderName(getEnv("AI_FALLBACK_PROVIDER"));
   if (fallbackProvider) {
@@ -574,15 +577,19 @@ export function buildProviderChainFromEnv(
       fallbackRawKeys.push(getEnv(`AI_FALLBACK_API_KEY_${i}`));
     }
 
-    const fallbackKeys = parseApiKeyList(fallbackRawKeys);
-    fallbackKeys.forEach((apiKey, index) => {
+    // Mesmo provedor do principal: troca só o modelo, com a mesma chave.
+    const fallbackKey =
+      fallbackProvider === primaryProvider && primaryKey
+        ? primaryKey
+        : parseApiKeyList(fallbackRawKeys)[0];
+    if (fallbackKey) {
       chain.push({
         provider: fallbackProvider,
-        apiKey,
+        apiKey: fallbackKey,
         model: fallbackModel,
-        slot: `fallback:${fallbackProvider}#${index + 1}`,
+        slot: `fallback:${fallbackProvider}#1`,
       });
-    });
+    }
   }
 
   return chain;

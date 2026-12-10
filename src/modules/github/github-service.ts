@@ -42,6 +42,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   upstream_timeout: "O GitHub demorou para responder. Tente de novo.",
   invalid_branch: "Nome de branch inválido.",
   invalid_message: "Escreva uma mensagem de commit.",
+  github_account_mismatch:
+    "Esta autorização do GitHub foi iniciada por outra conta do Codit. Por segurança, ela foi descartada.",
+  github_finish_invalid: "O link de conexão do GitHub já foi usado ou é inválido. Conecte de novo.",
+  github_finish_expired: "A conexão com o GitHub expirou. Conecte de novo.",
 };
 
 const FALLBACK_MESSAGE =
@@ -315,11 +319,101 @@ export async function openGitHubAuthorizeUrl(authorizeUrl: string): Promise<void
   window.location.assign(authorizeUrl);
 }
 
-/** Na web o callback volta para a página atual; no app nativo, não há retorno. */
+/**
+ * Para onde o GitHub devolve o token de conclusão (`github_finish`):
+ * web → página atual; Android → página de retorno que reabre o app;
+ * desktop → servidor local de login do Tauri.
+ */
 export async function resolveGitHubReturnTo(): Promise<string | null> {
-  const { getAuthPlatform } = await import("@/lib/native-oauth");
-  if (getAuthPlatform() !== "web" || typeof window === "undefined") return null;
+  const { getAuthPlatform, prepareDesktopOAuth, NATIVE_MOBILE_AUTH_BRIDGE_URL } =
+    await import("@/lib/native-oauth");
+  const platform = getAuthPlatform();
+  if (platform === "tauri") {
+    return (await prepareDesktopOAuth()).redirectUrl;
+  }
+  if (platform === "capacitor") {
+    return NATIVE_MOBILE_AUTH_BRIDGE_URL;
+  }
+  if (typeof window === "undefined") return null;
   const url = new URL(window.location.href);
   url.searchParams.delete("github");
+  url.searchParams.delete(GITHUB_FINISH_PARAM);
   return url.toString();
+}
+
+export const GITHUB_FINISH_PARAM = "github_finish";
+/** Disparado em `window` quando uma conexão é concluída (o painel recarrega). */
+export const GITHUB_CONNECTED_EVENT = "codit:github-connected";
+
+/** Token de conclusão presente numa URL de retorno, ou `null`. */
+export function readGitHubFinishToken(rawUrl: string): string | null {
+  try {
+    const value = new URL(rawUrl).searchParams.get(GITHUB_FINISH_PARAM)?.trim() ?? "";
+    return /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Conclui a conexão: o servidor confere que o fluxo foi iniciado por esta conta. */
+export async function finishGitHubConnect(
+  finishToken: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<string> {
+  const result = await callBridge(
+    "connect_finish",
+    { finishToken },
+    z.object({ connected: z.literal(true), login: z.string() }),
+    client,
+  );
+  return result.login;
+}
+
+const finishedTokens = new Set<string>();
+
+/**
+ * Conclui a conexão a partir de uma URL de retorno (web, deep link do Android
+ * ou servidor local do desktop) e avisa o usuário. Devolve `true` se a URL era
+ * um retorno do GitHub (tratado aqui), para o chamador não tratá-la como login.
+ */
+export async function completeGitHubConnectFromUrl(rawUrl: string): Promise<boolean> {
+  const finishToken = readGitHubFinishToken(rawUrl);
+  let outcome: string | null = null;
+  try {
+    outcome = new URL(rawUrl).searchParams.get("github");
+  } catch {
+    return false;
+  }
+  if (!finishToken && outcome !== "error") return false;
+
+  const { emitAppToast } = await import("@/lib/app-toast");
+  if (!finishToken) {
+    emitAppToast({
+      tone: "error",
+      title: "GitHub não conectado",
+      detail: "A autorização foi cancelada ou expirou. Tente de novo.",
+    });
+    return true;
+  }
+  if (finishedTokens.has(finishToken)) return true;
+  finishedTokens.add(finishToken);
+
+  try {
+    const login = await finishGitHubConnect(finishToken);
+    emitAppToast({
+      tone: "success",
+      title: "GitHub conectado",
+      detail: `Conta @${login} pronta para importar repositórios no Estúdio.`,
+    });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(GITHUB_CONNECTED_EVENT));
+    }
+  } catch (error) {
+    emitAppToast({
+      tone: "error",
+      title: "GitHub não conectado",
+      detail: error instanceof Error ? error.message : FALLBACK_MESSAGE,
+    });
+  }
+  return true;
 }

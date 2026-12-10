@@ -238,7 +238,7 @@ export async function showSystemNotification(
       });
       notification.onclick = () => {
         window.focus();
-        if (linkHref?.startsWith("/") && !linkHref.startsWith("//")) {
+        if (isSafeNotificationHref(linkHref)) {
           window.location.assign(linkHref);
         }
         notification.close();
@@ -253,7 +253,9 @@ export function isSafeNotificationHref(value: unknown): value is string {
   return (
     typeof value === "string" &&
     value.startsWith("/") &&
-    !value.startsWith("//")
+    !value.startsWith("//") &&
+    // `/\host` vira `//host` no navegador.
+    !value.includes("\\")
   );
 }
 

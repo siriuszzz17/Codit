@@ -96,6 +96,18 @@ fn write_unique(dir: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, String>
     Err("Muitos arquivos com o mesmo nome.".into())
 }
 
+/// Mark of the Web: o conteúdo pode vir de outros alunos, então o Windows
+/// (SmartScreen, Office em modo protegido) deve tratá-lo como baixado da internet.
+#[cfg(windows)]
+fn mark_from_internet(path: &std::path::Path) {
+    let mut stream = path.as_os_str().to_owned();
+    stream.push(":Zone.Identifier");
+    let _ = std::fs::write(PathBuf::from(stream), b"[ZoneTransfer]\r\nZoneId=3\r\n");
+}
+
+#[cfg(not(windows))]
+fn mark_from_internet(_path: &std::path::Path) {}
+
 #[tauri::command]
 pub async fn save_download(
     app: AppHandle,
@@ -122,6 +134,7 @@ pub async fn save_download(
         .map_err(|_| "Pasta Downloads não encontrada.".to_string())?;
     std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     let path = write_unique(&dir, &name, bytes)?;
+    mark_from_internet(&path);
 
     state
         .0

@@ -16,12 +16,15 @@ import {
   clearNativeAuthSession,
   syncNativeAuthSession,
 } from "@/lib/codit-native-bridge";
+import { isTauriDesktop } from "@/lib/desktop-updater";
 import {
+  cancelDesktopOAuth,
   clearNativeOAuthFlow,
   closeCapacitorOAuthBrowser,
   completeOAuthCallbackUrl,
   hasActiveNativeOAuthFlow,
   isCapacitorNative,
+  isGitHubReturnUrl,
   isNativeHandoffPath,
   isSupportedNativeCallbackUrl,
   parseOAuthCallbackUrl,
@@ -132,7 +135,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let unsubCapacitor: () => void = () => {};
 
     async function handleNativeCallbackUrl(rawUrl: string) {
-      if (!client || cancelled || !isSupportedNativeCallbackUrl(rawUrl)) {
+      if (!client || cancelled) {
+        return;
+      }
+      // Retorno da conexão com o GitHub (não é login): conclui com o JWT atual.
+      if (isGitHubReturnUrl(rawUrl)) {
+        if (isCapacitorNative()) {
+          await closeCapacitorOAuthBrowser();
+        }
+        if (isTauriDesktop()) {
+          await cancelDesktopOAuth();
+        }
+        const { completeGitHubConnectFromUrl } = await import(
+          "@/modules/github/github-service"
+        );
+        await completeGitHubConnectFromUrl(rawUrl);
+        return;
+      }
+      if (!isSupportedNativeCallbackUrl(rawUrl)) {
         return;
       }
 
@@ -159,6 +179,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const result = await completeOAuthCallbackUrl(rawUrl, client);
         clearNativeOAuthFlow();
+        // O servidor local segue ouvindo até aqui (um callback forjado não o derruba).
+        if (isTauriDesktop()) {
+          void cancelDesktopOAuth();
+        }
         if (cancelled) {
           return;
         }

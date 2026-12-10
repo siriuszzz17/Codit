@@ -227,7 +227,7 @@ public final class NotificationAvatarLoader {
             boolean trustedHost =
                 (lower.endsWith(".googleusercontent.com") && lower.length() > ".googleusercontent.com".length()) ||
                 "avatars.githubusercontent.com".equals(lower) ||
-                (lower.endsWith(".supabase.co") && lower.length() > ".supabase.co".length());
+                NativeSessionStore.SUPABASE_PROJECT_HOST.equals(lower);
             if (!trustedHost) {
                 return false;
             }

@@ -7,7 +7,10 @@ import {
 } from "../../supabase/functions/_shared/ai/openai-compat";
 import { buildSystemPrompt } from "../../supabase/functions/_shared/ai/policy";
 import { redactSensitive } from "../../supabase/functions/_shared/ai/redaction";
-import { validateGatewayRequest } from "../../supabase/functions/_shared/ai/request";
+import {
+  MAX_INSTRUCTIONS_CHARS,
+  validateGatewayRequest,
+} from "../../supabase/functions/_shared/ai/request";
 import { selectCandidates, type CatalogModel } from "../../supabase/functions/_shared/ai/router";
 import {
   createProjectTools,
@@ -188,6 +191,20 @@ describe("request validation", () => {
     expect(validateGatewayRequest({ ...base, messages: [{ role: "system", content: "x" }] }).ok).toBe(false);
     expect(validateGatewayRequest({ ...base, messages: [{ role: "user", content: "x".repeat(60_000) }] }).ok).toBe(false);
     expect(validateGatewayRequest({ ...base, selection: { mode: "manual", provider: "evil", model: "m", tier: "byok" } }).ok).toBe(false);
+  });
+
+  it("caps extra instructions so one call cannot burn the token budget", () => {
+    const result = validateGatewayRequest({
+      ...base,
+      projectInstructions: "a".repeat(100_000),
+      userPreferences: "b".repeat(100_000),
+      excludedPaths: ["ok.ts", "x".repeat(1_000)],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.projectInstructions).toHaveLength(MAX_INSTRUCTIONS_CHARS);
+    expect(result.value.userPreferences).toHaveLength(MAX_INSTRUCTIONS_CHARS);
+    expect(result.value.excludedPaths).toEqual(["ok.ts"]);
   });
 
   it("only lets BYOK disable redaction", () => {

@@ -58,7 +58,7 @@ export function sanitizeAvatarUrl(rawUrl: unknown): string {
   if (!trimmed || trimmed.length > 2048) {
     return "";
   }
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//") && !trimmed.includes("\\")) {
     return trimmed;
   }
   try {
@@ -376,7 +376,9 @@ function sanitizeSafeLinkPath(rawHref: unknown): string {
   if (
     typeof rawHref === "string" &&
     rawHref.startsWith("/") &&
-    !rawHref.startsWith("//")
+    !rawHref.startsWith("//") &&
+    // `/\host` vira `//host` no navegador.
+    !rawHref.includes("\\")
   ) {
     return rawHref.slice(0, 200);
   }

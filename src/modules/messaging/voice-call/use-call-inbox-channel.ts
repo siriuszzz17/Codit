@@ -107,7 +107,8 @@ export function useCallInboxChannel({
         const href =
           detail.linkHref &&
           detail.linkHref.startsWith("/") &&
-          !detail.linkHref.startsWith("//")
+          !detail.linkHref.startsWith("//") &&
+          !detail.linkHref.includes("\\")
             ? detail.linkHref
             : targetConvId
               ? `/mensagens?c=${encodeURIComponent(targetConvId)}`

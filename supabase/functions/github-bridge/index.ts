@@ -268,7 +268,12 @@ function encodeRepoPath(path: string): string {
 }
 
 function assertRepo(value: unknown): string {
-  if (typeof value !== "string" || !REPO_RE.test(value)) {
+  if (
+    typeof value !== "string" ||
+    !REPO_RE.test(value) ||
+    // `.` e `..` como dono ou nome sairiam de `/repos/` na URL da API.
+    value.split("/").some((segment) => segment === "." || segment === "..")
+  ) {
     throw new HttpError(400, "invalid_repo");
   }
   return value;
@@ -309,6 +314,15 @@ function normalizeRootPath(value: unknown): string {
 function isAllowedReturnTo(raw: string): boolean {
   try {
     const url = new URL(raw);
+    if (url.username || url.password) return false;
+    // App desktop: servidor local de login (`src-tauri/src/oauth.rs`), porta variável.
+    if (
+      url.protocol === "http:" &&
+      url.hostname === "127.0.0.1" &&
+      url.pathname === "/auth/callback"
+    ) {
+      return true;
+    }
     const extra = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
       .split(",")
       .map((v) => v.trim())
@@ -344,32 +358,65 @@ async function handleAuthorizeRedirect(url: URL): Promise<Response> {
   return Response.redirect(authorize.toString(), 302);
 }
 
-function finishRedirect(returnTo: string | null, outcome: "connected" | "error"): Response {
+function finishRedirect(
+  returnTo: string | null,
+  outcome: { finishToken: string } | "error",
+): Response {
   if (returnTo && isAllowedReturnTo(returnTo)) {
     const target = new URL(returnTo);
-    target.searchParams.set("github", outcome);
+    if (outcome === "error") {
+      target.searchParams.set("github", "error");
+    } else {
+      target.searchParams.set("github_finish", outcome.finishToken);
+    }
     return Response.redirect(target.toString(), 302);
   }
-  return outcome === "connected"
-    ? htmlResponse(200, "GitHub conectado", "Pode fechar esta janela e voltar ao Codit.")
-    : htmlResponse(400, "Não foi possível conectar", "Volte ao Codit e tente de novo.");
+  return outcome === "error"
+    ? htmlResponse(400, "Não foi possível conectar", "Volte ao Codit e tente de novo.")
+    : htmlResponse(
+        400,
+        "Atualize o Codit",
+        "Esta versão do app não concluiu a conexão. Atualize o Codit e tente de novo.",
+      );
 }
 
+interface OAuthStateRow {
+  user_id: string;
+  return_to: string | null;
+  created_at: string;
+}
+
+/**
+ * Callback do GitHub. A conexão NÃO é gravada aqui: quem abriu este link pode
+ * não ser quem iniciou o fluxo. O token fica pendente e só vira conexão quando
+ * o app da mesma conta envia `connect_finish` com o próprio JWT.
+ */
 async function handleOAuthCallback(url: URL): Promise<Response> {
   const code = url.searchParams.get("code") ?? "";
   const state = url.searchParams.get("state") ?? "";
   if (!state) return finishRedirect(null, "error");
 
   const stateHash = await sha256Hex(state);
-  const states = await rest<{ user_id: string; return_to: string | null; created_at: string }[]>(
-    `github_oauth_states?state_hash=eq.${stateHash}&select=user_id,return_to,created_at`,
-    { method: "DELETE", prefer: "return=representation" },
+  // Uso único: só a primeira chegada marca `authorized_at`.
+  const claimed = await rest<OAuthStateRow[]>(
+    `github_oauth_states?state_hash=eq.${stateHash}&authorized_at=is.null&select=user_id,return_to,created_at`,
+    {
+      method: "PATCH",
+      prefer: "return=representation",
+      body: JSON.stringify({ authorized_at: new Date().toISOString() }),
+    },
   );
-  const saved = states[0];
+  const saved = claimed[0];
+  const discard = () =>
+    rest(`github_oauth_states?state_hash=eq.${stateHash}`, { method: "DELETE" }).catch(() => null);
   if (!saved || Date.now() - Date.parse(saved.created_at) > STATE_TTL_MS) {
+    if (saved) await discard();
     return finishRedirect(null, "error");
   }
-  if (!code) return finishRedirect(saved.return_to, "error");
+  if (!code) {
+    await discard();
+    return finishRedirect(saved.return_to, "error");
+  }
 
   const tokenResponse = await timedFetch("https://github.com/login/oauth/access_token", {
     method: "POST",
@@ -386,41 +433,101 @@ async function handleOAuthCallback(url: URL): Promise<Response> {
     scope?: string;
   };
   if (!tokenResponse.ok || !tokenPayload.access_token) {
+    await discard();
     return finishRedirect(saved.return_to, "error");
   }
 
-  const ghUser = await gh<{ id: number; login: string }>(
-    saved.user_id,
-    tokenPayload.access_token,
-    "/user",
-  );
+  const ghUserResponse = await timedFetch(`${GITHUB_API}/user`, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${tokenPayload.access_token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "Codit-App",
+    },
+  });
+  if (!ghUserResponse.ok) {
+    await discard();
+    return finishRedirect(saved.return_to, "error");
+  }
+  const ghUser = (await ghUserResponse.json()) as { id: number; login: string };
   const encrypted = await encryptToken(tokenPayload.access_token);
+  const finishToken = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+  await rest(`github_oauth_states?state_hash=eq.${stateHash}`, {
+    method: "PATCH",
+    prefer: "return=minimal",
+    body: JSON.stringify({
+      finish_token_hash: await sha256Hex(finishToken),
+      pending_token_ciphertext: encrypted.ciphertext,
+      pending_token_iv: encrypted.iv,
+      pending_scopes: tokenPayload.scope ?? "",
+      pending_github_user_id: ghUser.id,
+      pending_github_login: ghUser.login,
+    }),
+  });
+
+  return finishRedirect(saved.return_to, { finishToken });
+}
+
+interface PendingConnectionRow {
+  user_id: string;
+  authorized_at: string | null;
+  pending_token_ciphertext: string | null;
+  pending_token_iv: string | null;
+  pending_scopes: string | null;
+  pending_github_user_id: number | null;
+  pending_github_login: string | null;
+}
+
+async function actionConnectFinish(userId: string, body: Body) {
+  const finishToken = typeof body.finishToken === "string" ? body.finishToken : "";
+  if (!/^[A-Za-z0-9_-]{43}$/.test(finishToken)) {
+    throw new HttpError(400, "github_finish_invalid");
+  }
+  // Apaga ao ler: o token de conclusão vale uma vez, seja qual for o resultado.
+  const rows = await rest<PendingConnectionRow[]>(
+    `github_oauth_states?finish_token_hash=eq.${await sha256Hex(finishToken)}&select=user_id,authorized_at,pending_token_ciphertext,pending_token_iv,pending_scopes,pending_github_user_id,pending_github_login`,
+    { method: "DELETE", prefer: "return=representation" },
+  );
+  const pending = rows[0];
+  if (
+    !pending ||
+    !pending.pending_token_ciphertext ||
+    !pending.pending_token_iv ||
+    pending.pending_github_user_id === null ||
+    !pending.pending_github_login
+  ) {
+    throw new HttpError(404, "github_finish_invalid");
+  }
+  if (pending.user_id !== userId) {
+    // O GitHub autorizado pertence a quem abriu o link, não a esta conta.
+    throw new HttpError(403, "github_account_mismatch");
+  }
+  if (!pending.authorized_at || Date.now() - Date.parse(pending.authorized_at) > STATE_TTL_MS) {
+    throw new HttpError(410, "github_finish_expired");
+  }
+
   const now = new Date().toISOString();
   await rest("github_connections", {
     method: "POST",
     prefer: "resolution=merge-duplicates,return=minimal",
     body: JSON.stringify({
-      user_id: saved.user_id,
-      github_user_id: ghUser.id,
-      github_login: ghUser.login,
-      scopes: tokenPayload.scope ?? "",
-      token_ciphertext: encrypted.ciphertext,
-      token_iv: encrypted.iv,
+      user_id: userId,
+      github_user_id: pending.pending_github_user_id,
+      github_login: pending.pending_github_login,
+      scopes: pending.pending_scopes ?? "",
+      token_ciphertext: pending.pending_token_ciphertext,
+      token_iv: pending.pending_token_iv,
       connected_at: now,
       updated_at: now,
     }),
   });
   // Preenche o @ do GitHub no perfil só quando o aluno ainda não informou um.
-  await rest(
-    `profiles?id=eq.${saved.user_id}&github_username=is.null`,
-    {
-      method: "PATCH",
-      prefer: "return=minimal",
-      body: JSON.stringify({ github_username: ghUser.login }),
-    },
-  );
-
-  return finishRedirect(saved.return_to, "connected");
+  await rest(`profiles?id=eq.${userId}&github_username=is.null`, {
+    method: "PATCH",
+    prefer: "return=minimal",
+    body: JSON.stringify({ github_username: pending.pending_github_login }),
+  });
+  return { connected: true, login: pending.pending_github_login };
 }
 
 // ---------------------------------------------------------------------------
@@ -817,6 +924,7 @@ async function actionSetFeaturedRepos(userId: string, body: Body) {
 const ACTIONS: Record<string, (userId: string, body: Body) => Promise<unknown>> = {
   status: actionStatus,
   connect_start: actionConnectStart,
+  connect_finish: actionConnectFinish,
   disconnect: actionDisconnect,
   list_repos: actionListRepos,
   list_branches: actionListBranches,
@@ -852,7 +960,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     const userId = await requireUserId(req);
     const body = (await req.json().catch(() => null)) as Body | null;
-    const action = body && typeof body.action === "string" ? ACTIONS[body.action] : undefined;
+    const action =
+      body && typeof body.action === "string" && Object.hasOwn(ACTIONS, body.action)
+        ? ACTIONS[body.action]
+        : undefined;
     if (!body || !action) {
       return jsonResponse(req, 400, { error: "invalid_action" });
     }

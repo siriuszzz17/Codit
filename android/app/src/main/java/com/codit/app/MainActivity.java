@@ -19,6 +19,8 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
@@ -33,6 +35,10 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -342,6 +348,16 @@ public class MainActivity extends BridgeActivity {
                     }
                     return response;
                 }
+
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    super.onPageFinished(view, url);
+                    // Reforço para WebViews sem script de início de documento:
+                    // `evaluateJavascript` roda só no frame principal.
+                    if (isAppOrigin(url)) {
+                        view.evaluateJavascript(buildBridgeWrapperScript(), null);
+                    }
+                }
             }
         );
         webView.setWebChromeClient(
@@ -354,7 +370,7 @@ public class MainActivity extends BridgeActivity {
                 }
             )
         );
-        webView.addJavascriptInterface(new CoditNativeBridge(), "CoditNative");
+        installTokenGatedBridge(webView);
 
         final View decor = getWindow().getDecorView();
         ViewCompat.setOnApplyWindowInsetsListener(
@@ -506,27 +522,162 @@ public class MainActivity extends BridgeActivity {
         webView.post(() -> webView.evaluateJavascript(script, null));
     }
 
-    /** Ponte consultada pelo front-end (`window.CoditNative`). */
+    // -------------------------------------------------------------------------
+    // Ponte protegida por token
+    //
+    // `addJavascriptInterface` expõe o objeto a TODOS os frames, inclusive os
+    // iframes sandbox que rodam código de alunos e projetos de outras pessoas.
+    // Por isso o objeto bruto exige um token aleatório por processo, e só o
+    // documento do app (origem do Capacitor) recebe `window.CoditNative`, um
+    // invólucro que guarda o token num closure.
+    // -------------------------------------------------------------------------
+    private static final String RAW_BRIDGE_NAME = "__coditNativeRaw";
+    private static final String BRIDGE_TOKEN = newBridgeToken();
+    private static final String[] BRIDGE_METHODS = {
+        "getInsets",
+        "setLauncherIcon",
+        "isScreenCaptureSupported",
+        "startScreenCapture",
+        "stopScreenCapture",
+        "getScreenFrameSeq",
+        "getScreenFrameDataUrl",
+        "getScreenDimensions",
+        "syncAuthSession",
+        "clearAuthSession",
+        "showRichNotification",
+        "dismissNotificationTag",
+        "startOrUpdateCallNotification",
+        "stopCallNotification",
+        "saveFile",
+        "consumePendingNavigationHref",
+    };
+
+    private static String newBridgeToken() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder hex = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) {
+            hex.append(String.format(Locale.US, "%02x", value));
+        }
+        return hex.toString();
+    }
+
+    private static boolean isBridgeTokenValid(String token) {
+        if (token == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+            token.getBytes(StandardCharsets.UTF_8),
+            BRIDGE_TOKEN.getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
+    @Nullable
+    private String resolveAppOrigin() {
+        if (getBridge() == null) {
+            return null;
+        }
+        String base = getBridge().getServerUrl();
+        if (base == null || base.trim().isEmpty()) {
+            base = getBridge().getLocalUrl();
+        }
+        return originOf(base);
+    }
+
+    @Nullable
+    private static String originOf(@Nullable String url) {
+        if (url == null) {
+            return null;
+        }
+        Uri uri = Uri.parse(url);
+        if (uri.getScheme() == null || uri.getHost() == null) {
+            return null;
+        }
+        String origin = uri.getScheme().toLowerCase(Locale.US) + "://" + uri.getHost().toLowerCase(Locale.US);
+        return uri.getPort() == -1 ? origin : origin + ":" + uri.getPort();
+    }
+
+    private boolean isAppOrigin(@Nullable String url) {
+        String appOrigin = resolveAppOrigin();
+        return appOrigin != null && appOrigin.equals(originOf(url));
+    }
+
+    private static String buildBridgeWrapperScript() {
+        StringBuilder names = new StringBuilder();
+        for (String method : BRIDGE_METHODS) {
+            if (names.length() > 0) {
+                names.append(',');
+            }
+            names.append('"').append(method).append('"');
+        }
+        return "(function(){"
+            + "if(window.CoditNative&&window.CoditNative.__codit)return;"
+            + "var raw=window." + RAW_BRIDGE_NAME + ";if(!raw)return;"
+            + "var token=\"" + BRIDGE_TOKEN + "\";"
+            + "var api={};"
+            + "[" + names + "].forEach(function(name){"
+            + "api[name]=function(){var args=Array.prototype.slice.call(arguments);"
+            + "args.unshift(token);return raw[name].apply(raw,args);};"
+            + "});"
+            + "Object.defineProperty(api,\"__codit\",{value:true});"
+            + "Object.freeze(api);"
+            + "Object.defineProperty(window,\"CoditNative\",{value:api,writable:false,configurable:false});"
+            + "})();";
+    }
+
+    private void installTokenGatedBridge(WebView webView) {
+        webView.addJavascriptInterface(new CoditNativeBridge(), RAW_BRIDGE_NAME);
+        String appOrigin = resolveAppOrigin();
+        if (appOrigin == null) {
+            return;
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            try {
+                // Só documentos da origem do app; iframes sandbox (origem opaca)
+                // e páginas externas não recebem o token.
+                WebViewCompat.addDocumentStartJavaScript(
+                    webView,
+                    buildBridgeWrapperScript(),
+                    Collections.singleton(appOrigin)
+                );
+            } catch (Throwable ignored) {
+                // Sem script de início: `onPageFinished` injeta no frame principal.
+            }
+        }
+        webView.post(() -> {
+            if (isAppOrigin(webView.getUrl())) {
+                webView.evaluateJavascript(buildBridgeWrapperScript(), null);
+            }
+        });
+    }
+
+    /**
+     * Objeto bruto (`window.__coditNativeRaw`). Todo método exige o token como
+     * primeiro argumento; sem ele, não faz nada e devolve um valor neutro.
+     */
     public final class CoditNativeBridge {
 
         @JavascriptInterface
-        public String getInsets() {
+        public String getInsets(String token) {
+            if (!isBridgeTokenValid(token)) return "";
             return String.format(Locale.US, "%d,%d,%d,%d", insetTop, insetRight, insetBottom, insetLeft);
         }
 
         /** `"christmas"` ou `"default"`; aplicado em `onStop` (LauncherIconSwitcher). */
         @JavascriptInterface
-        public void setLauncherIcon(String variant) {
+        public void setLauncherIcon(String token, String variant) {
+            if (!isBridgeTokenValid(token)) return;
             LauncherIconSwitcher.request(MainActivity.this, variant);
         }
 
         @JavascriptInterface
-        public boolean isScreenCaptureSupported() {
-            return true;
+        public boolean isScreenCaptureSupported(String token) {
+            return isBridgeTokenValid(token);
         }
 
         @JavascriptInterface
-        public void startScreenCapture() {
+        public void startScreenCapture(String token) {
+            if (!isBridgeTokenValid(token)) return;
             runOnUiThread(() -> {
                 MediaProjectionManager manager =
                     (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
@@ -549,7 +700,8 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public void stopScreenCapture() {
+        public void stopScreenCapture(String token) {
+            if (!isBridgeTokenValid(token)) return;
             runOnUiThread(() -> {
                 if (!ScreenCaptureService.isRunning()) {
                     return;
@@ -561,17 +713,20 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public long getScreenFrameSeq() {
+        public long getScreenFrameSeq(String token) {
+            if (!isBridgeTokenValid(token)) return 0L;
             return ScreenCaptureService.getLatestFrameSeq();
         }
 
         @JavascriptInterface
-        public String getScreenFrameDataUrl() {
+        public String getScreenFrameDataUrl(String token) {
+            if (!isBridgeTokenValid(token)) return "";
             return ScreenCaptureService.getLatestFrameDataUrl();
         }
 
         @JavascriptInterface
-        public String getScreenDimensions() {
+        public String getScreenDimensions(String token) {
+            if (!isBridgeTokenValid(token)) return "";
             int width = ScreenCaptureService.getCaptureWidth();
             int height = ScreenCaptureService.getCaptureHeight();
             if (width <= 0 || height <= 0) {
@@ -581,17 +736,20 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public void syncAuthSession(String sessionJson) {
+        public void syncAuthSession(String token, String sessionJson) {
+            if (!isBridgeTokenValid(token)) return;
             NativeSessionStore.saveFromJson(getApplicationContext(), sessionJson);
         }
 
         @JavascriptInterface
-        public void clearAuthSession() {
+        public void clearAuthSession(String token) {
+            if (!isBridgeTokenValid(token)) return;
             NativeSessionStore.clear(getApplicationContext());
         }
 
         @JavascriptInterface
-        public void showRichNotification(String payloadJson) {
+        public void showRichNotification(String token, String payloadJson) {
+            if (!isBridgeTokenValid(token)) return;
             CoditNotificationHelper.dispatchRichNotificationFromJson(
                 getApplicationContext(),
                 payloadJson
@@ -599,12 +757,14 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public void dismissNotificationTag(String tag) {
+        public void dismissNotificationTag(String token, String tag) {
+            if (!isBridgeTokenValid(token)) return;
             CoditNotificationHelper.dismissByTag(getApplicationContext(), tag);
         }
 
         @JavascriptInterface
-        public void startOrUpdateCallNotification(String callJson) {
+        public void startOrUpdateCallNotification(String token, String callJson) {
+            if (!isBridgeTokenValid(token)) return;
             if (callJson == null || callJson.trim().isEmpty()) {
                 return;
             }
@@ -643,7 +803,8 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public void stopCallNotification() {
+        public void stopCallNotification(String token) {
+            if (!isBridgeTokenValid(token)) return;
             runOnUiThread(() -> {
                 Intent stopIntent = new Intent(MainActivity.this, CallForegroundService.class);
                 stopIntent.setAction(CallForegroundService.ACTION_STOP);
@@ -652,7 +813,8 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public void saveFile(String requestId, String fileName, String mimeType, String base64Data) {
+        public void saveFile(String token, String requestId, String fileName, String mimeType, String base64Data) {
+            if (!isBridgeTokenValid(token)) return;
             if (requestId == null || fileName == null || base64Data == null) {
                 return;
             }
@@ -678,7 +840,8 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
-        public String consumePendingNavigationHref() {
+        public String consumePendingNavigationHref(String token) {
+            if (!isBridgeTokenValid(token)) return "";
             String href = pendingNavigationHref;
             pendingNavigationHref = null;
             return href != null ? href : "";

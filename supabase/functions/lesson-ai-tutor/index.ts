@@ -181,6 +181,33 @@ async function authenticateBearerUser(
   }
 }
 
+/** Gerar exercício é ferramenta de professor: dono de turma ou equipe. Falha fechada. */
+async function canGenerateExercises(
+  supabaseUrl: string,
+  serviceKey: string,
+  userId: string,
+): Promise<boolean> {
+  const base = supabaseUrl.replace(/\/$/, "");
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  const id = encodeURIComponent(userId);
+  try {
+    const [classrooms, staff] = await Promise.all([
+      fetch(`${base}/rest/v1/classrooms?owner_id=eq.${id}&select=id&limit=1`, { headers }),
+      fetch(`${base}/rest/v1/profiles?id=eq.${id}&role=in.(admin,founder)&select=id&limit=1`, {
+        headers,
+      }),
+    ]);
+    if (!classrooms.ok || !staff.ok) return false;
+    const rows = [
+      ...((await classrooms.json()) as unknown[]),
+      ...((await staff.json()) as unknown[]),
+    ];
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 function resolveProviderChain(): ProviderConfig[] {
   return buildProviderChainFromEnv((name) => Deno.env.get(name));
 }
@@ -335,6 +362,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const exercise = validateExerciseGeneratorInput(rawBody);
     if (!exercise.ok) {
       return jsonResponse(req, { error: exercise.error }, 400);
+    }
+    if (!(await canGenerateExercises(supabaseUrl, serviceKey, authResult.userId))) {
+      return jsonResponse(
+        req,
+        { error: "Só quem tem uma turma pode gerar exercícios." },
+        403,
+      );
     }
     prompt = buildExercisePrompt(exercise.data);
   } else {

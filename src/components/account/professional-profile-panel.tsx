@@ -5,6 +5,9 @@ import { emitAppToast } from "@/lib/app-toast";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useIsOnline } from "@/lib/use-is-online";
 import {
+  GITHUB_CONNECTED_EVENT,
+  GITHUB_FINISH_PARAM,
+  completeGitHubConnectFromUrl,
   disconnectGitHub,
   getGitHubStatus,
   listGitHubRepos,
@@ -85,31 +88,24 @@ export function ProfessionalProfilePanel({ userId }: { userId: string }) {
     // para a janela, o painel confere se a conexão foi concluída.
     const onFocus = () => void refresh();
     window.addEventListener("focus", onFocus);
+    window.addEventListener(GITHUB_CONNECTED_EVENT, onFocus);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener(GITHUB_CONNECTED_EVENT, onFocus);
     };
   }, [refresh]);
 
+  // Web: o GitHub volta para esta página com `github_finish`; a conexão só é
+  // gravada depois que o servidor confere que o fluxo é desta conta.
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const outcome = url.searchParams.get("github");
-    if (!outcome) return;
+    const href = window.location.href;
+    const url = new URL(href);
+    if (!url.searchParams.has("github") && !url.searchParams.has(GITHUB_FINISH_PARAM)) return;
     url.searchParams.delete("github");
+    url.searchParams.delete(GITHUB_FINISH_PARAM);
     window.history.replaceState(window.history.state, "", url.toString());
-    emitAppToast(
-      outcome === "connected"
-        ? {
-            tone: "success",
-            title: "GitHub conectado",
-            detail: "Seus repositórios já podem ser importados no Estúdio.",
-          }
-        : {
-            tone: "error",
-            title: "GitHub não conectado",
-            detail: "A autorização foi cancelada ou expirou. Tente de novo.",
-          },
-    );
+    void completeGitHubConnectFromUrl(href);
   }, []);
 
   return (

@@ -34,6 +34,9 @@ const ALLOWED_HANDOFF_QUERY_KEYS = [
   "error_description",
   "type",
   "token_hash",
+  // Retorno da conexão com o GitHub (`github-bridge`).
+  "github",
+  "github_finish",
 ] as const;
 
 const ALLOWED_HANDOFF_HASH_KEYS = [
@@ -171,6 +174,8 @@ export function buildNativeAppCallbackUrls(rawUrl: string): NativeAppHandoffUrls
 
     const hasCode = filteredQuery.has("code");
     const hasTokenHash = filteredQuery.has("token_hash");
+    const hasGitHubReturn =
+      filteredQuery.has("github_finish") || filteredQuery.has("github");
     const errorCode =
       filteredQuery.get("error_code") || filteredHash.get("error_code") || "";
     const rawError =
@@ -196,7 +201,7 @@ export function buildNativeAppCallbackUrls(rawUrl: string): NativeAppHandoffUrls
       customSchemeUrl,
       androidIntentUrl,
       hasAuthPayload:
-        hasCode || hasTokenHash || errorMessage !== null,
+        hasCode || hasTokenHash || hasGitHubReturn || errorMessage !== null,
       errorMessage,
     };
   } catch {
@@ -212,6 +217,25 @@ export function getAuthPlatform(): AuthPlatform {
     return "capacitor";
   }
   return "web";
+}
+
+/**
+ * Retorno da conexão com o GitHub (`github_finish` ou `github=error`) num dos
+ * caminhos de volta ao app: deep link do Android, App Link da página de
+ * retorno ou servidor local do desktop.
+ */
+export function isGitHubReturnUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (!parsed.searchParams.has("github_finish") && !parsed.searchParams.has("github")) {
+      return false;
+    }
+    if (isSupportedNativeCallbackUrl(rawUrl)) return true;
+    const bridge = new URL(NATIVE_MOBILE_AUTH_BRIDGE_URL);
+    return parsed.origin === bridge.origin && parsed.pathname === bridge.pathname;
+  } catch {
+    return false;
+  }
 }
 
 export function isSupportedNativeCallbackUrl(rawUrl: string): boolean {

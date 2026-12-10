@@ -104,7 +104,8 @@ export async function persistCallSessionRinging(
     method: "POST",
     headers: {
       ...supabaseHeaders(serviceKey),
-      Prefer: "resolution=merge-duplicates,return=minimal",
+      // Nunca sobrescreve uma chamada existente (o `callId` vem do cliente).
+      Prefer: "resolution=ignore-duplicates,return=minimal",
     },
     body: JSON.stringify({
       id: input.callId,
@@ -119,16 +120,33 @@ export async function persistCallSessionRinging(
   }).catch(() => undefined);
 }
 
+/** Dono de um `callId` já gravado, para não aceitar o id de outra chamada. */
+export async function findCallSessionOwner(
+  supabaseUrl: string,
+  serviceKey: string,
+  callId: string,
+): Promise<{ conversation_id: string; caller_id: string } | null> {
+  const rows = await fetchSupabaseRest<
+    Array<{ conversation_id: string; caller_id: string }>
+  >(
+    supabaseUrl,
+    serviceKey,
+    `call_sessions?id=eq.${encodeURIComponent(callId)}&select=conversation_id,caller_id&limit=1`,
+  );
+  return rows[0] ?? null;
+}
+
 export async function isCallSessionStillRingingInDb(
   supabaseUrl: string,
   serviceKey: string,
   callId: string,
+  conversationId: string,
 ): Promise<boolean> {
   try {
     const rows = await fetchSupabaseRest<Array<{ status?: string }>>(
       supabaseUrl,
       serviceKey,
-      `call_sessions?id=eq.${encodeURIComponent(callId)}&select=status&limit=1`,
+      `call_sessions?id=eq.${encodeURIComponent(callId)}&conversation_id=eq.${encodeURIComponent(conversationId)}&select=status&limit=1`,
     );
     if (rows.length === 0) {
       return true;
@@ -145,12 +163,13 @@ export async function updateCallSessionStatusInDb(
   supabaseUrl: string,
   serviceKey: string,
   callId: string,
+  conversationId: string,
   patch: Record<string, unknown>,
   onlyIfRinging = false,
 ): Promise<void> {
-  const filter = onlyIfRinging
-    ? `id=eq.${encodeURIComponent(callId)}&status=eq.ringing`
-    : `id=eq.${encodeURIComponent(callId)}`;
+  // Filtra também pela conversa: um membro só altera chamadas da conversa dele.
+  const base = `id=eq.${encodeURIComponent(callId)}&conversation_id=eq.${encodeURIComponent(conversationId)}`;
+  const filter = onlyIfRinging ? `${base}&status=eq.ringing` : base;
   const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/call_sessions?${filter}`;
   await fetch(url, {
     method: "PATCH",

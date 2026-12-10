@@ -31,6 +31,8 @@
 
 ## 3. Contrato da Ponte `window.CoditNative` (`src/lib/codit-native-bridge.ts`)
 
+> **Ponte protegida por token (`20261218000001`):** o objeto Java é registrado como `window.__coditNativeRaw` e todo método exige um token aleatório por processo como 1º argumento. Só o documento da origem do app (`getServerUrl()`/`getLocalUrl()`, ex. `https://localhost`) recebe `window.CoditNative`, um invólucro congelado que guarda o token num closure (`WebViewCompat.addDocumentStartJavaScript` com regra de origem + reforço por `evaluateJavascript` no `onPageFinished` do frame principal). Iframes sandbox (código de alunos, projetos de outras pessoas, origem opaca) não alcançam a ponte. Dependência `androidx.webkit:webkit`. `NativeSessionStore` e `NotificationAvatarLoader` aceitam só o host do projeto Supabase.
+
 ### 3.1 Métodos JS → Java
 - **Layout & Navegação:** `getInsets(): string` (JSON `{ top, right, bottom, left, imeBottom }`) · `consumePendingNavigationHref(): string`.
 - **Arquivos:** `saveFile(requestId, fileName, mimeType, base64Data)` abre o "Salvar como" do sistema (`ACTION_CREATE_DOCUMENT`) e responde com o evento `codit:native-file-save-result` (`saved` | `cancelled` | `error`). Todo download gerado no cliente usa `saveFile()` de `codit-native-bridge.ts`; o WebView ignora `<a download>` com `blob:`.

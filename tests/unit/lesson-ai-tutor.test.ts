@@ -152,7 +152,7 @@ describe("lesson-ai-tutor helpers", () => {
     expect(extractOpenAiReply({})).toBeNull();
   });
 
-  it("supports 3+ Gemini keys via comma list or numbered secrets and skips rate-limited keys in order", () => {
+  it("uses one key per provider (no key rotation) and skips rate-limited slots in order", () => {
     expect(parseApiKeyList(["key-1, key-2\nkey-3", "key-2;key-4"])).toEqual([
       "key-1",
       "key-2",
@@ -170,13 +170,25 @@ describe("lesson-ai-tutor helpers", () => {
       AI_FALLBACK_API_KEY: "k4",
     };
 
-    const chain = buildProviderChainFromEnv((name) => env[name]);
-    expect(chain.map((c) => [c.slot, c.apiKey, c.model])).toEqual([
+    // Mesmo provedor no fallback: só troca o modelo, com a mesma chave.
+    expect(
+      buildProviderChainFromEnv((name) => env[name]).map((c) => [c.slot, c.apiKey, c.model]),
+    ).toEqual([
       ["gemini#1", "k1", "gemini-2.5-flash"],
-      ["gemini#2", "k2", "gemini-2.5-flash"],
-      ["gemini#3", "k3", "gemini-2.5-flash"],
-      ["fallback:gemini#1", "k4", "gemini-2.5-flash-lite"],
+      ["fallback:gemini#1", "k1", "gemini-2.5-flash-lite"],
     ]);
+    const mixed = buildProviderChainFromEnv(
+      (name) => ({ ...env, AI_FALLBACK_PROVIDER: "openai", AI_FALLBACK_MODEL: "gpt-x" })[name],
+    );
+    expect(mixed.map((c) => [c.slot, c.apiKey])).toEqual([
+      ["gemini#1", "k1"],
+      ["fallback:openai#1", "k4"],
+    ]);
+
+    // O rastreador de cooldown continua genérico por slot.
+    const chain = (["gemini#1", "gemini#2", "gemini#3", "fallback:gemini#1"] as const).map(
+      (slot) => ({ provider: "gemini" as const, apiKey: slot, model: "m", slot }),
+    );
 
     let now = 10_000;
     const tracker = new ProviderKeyCooldownTracker(() => now);

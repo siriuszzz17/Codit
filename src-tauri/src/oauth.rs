@@ -10,6 +10,9 @@ const PREFERRED_CALLBACK_PORT: u16 = 43823;
 const OAUTH_TIMEOUT_SECS: u64 = 300;
 const OAUTH_CALLBACK_PATH: &str = "/auth/callback";
 pub const OAUTH_CALLBACK_EVENT: &str = "codit://oauth-callback";
+/// Só o projeto Supabase do Codit: outro `*.supabase.co` poderia servir
+/// qualquer página com o app como intermediário.
+const SUPABASE_PROJECT_HOST: &str = "yirtthdqdttxufoxvvml.supabase.co";
 
 #[derive(Default)]
 pub struct DesktopOAuthState {
@@ -43,7 +46,7 @@ pub(crate) fn validate_oauth_authorize_url(raw_url: &str) -> Result<tauri::Url, 
         .to_ascii_lowercase();
 
     let is_valid_host = match url.scheme() {
-        "https" => host.ends_with(".supabase.co") && host.len() > ".supabase.co".len(),
+        "https" => host == SUPABASE_PROJECT_HOST,
         "http" => host == "127.0.0.1" || host == "localhost",
         _ => false,
     };
@@ -70,6 +73,28 @@ pub(crate) fn parse_http_get_target(request: &str) -> Option<String> {
         return None;
     }
     Some(target.to_string())
+}
+
+/// `Sec-Fetch-Mode`/`Sec-Fetch-Dest` só existem em navegadores modernos; quando
+/// presentes, exigem navegação de documento.
+pub(crate) fn is_navigation_request(request: &str) -> bool {
+    for line in request.lines().skip(1) {
+        if line.trim().is_empty() {
+            break;
+        }
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        let name = name.trim().to_ascii_lowercase();
+        let value = value.trim().to_ascii_lowercase();
+        if name == "sec-fetch-mode" && value != "navigate" {
+            return false;
+        }
+        if name == "sec-fetch-dest" && value != "document" {
+            return false;
+        }
+    }
+    true
 }
 
 fn build_success_html() -> &'static str {
@@ -118,7 +143,7 @@ fn build_success_html() -> &'static str {
 <body>
   <main class=\"card\">
     <span class=\"badge\">Codit · Octopy</span>
-    <h1>Login concluído!</h1>
+    <h1>Tudo certo!</h1>
     <p>Você já pode fechar esta aba e voltar para o aplicativo Codit.</p>
   </main>
 </body>
@@ -212,6 +237,13 @@ pub fn prepare_desktop_oauth(
                         continue;
                     }
 
+                    // O retorno legítimo é uma navegação de nível superior; `<img>`,
+                    // `fetch` e afins de outras páginas não contam como callback.
+                    if !is_navigation_request(&request_text) {
+                        write_http_response(&mut stream, "403 Forbidden", "text/plain; charset=utf-8", b"Forbidden");
+                        continue;
+                    }
+
                     let callback_url = format!("http://127.0.0.1:{port}{target}");
                     write_http_response(
                         &mut stream,
@@ -231,7 +263,9 @@ pub fn prepare_desktop_oauth(
                         let _ = window.set_focus();
                     }
 
-                    break;
+                    // Continua ouvindo: um callback forjado por outra página não pode
+                    // derrubar o servidor antes do retorno real. O app encerra com
+                    // `cancel_desktop_oauth` ao concluir; senão, o prazo encerra.
                 }
                 Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
                     std::thread::sleep(Duration::from_millis(80));
@@ -274,7 +308,19 @@ pub fn cancel_desktop_oauth(state: tauri::State<'_, DesktopOAuthState>) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_http_get_target, validate_oauth_authorize_url};
+    use super::{is_navigation_request, parse_http_get_target, validate_oauth_authorize_url};
+
+    #[test]
+    fn only_document_navigations_count_as_callbacks() {
+        let nav = "GET /auth/callback?code=a HTTP/1.1\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: document\r\n\r\n";
+        assert!(is_navigation_request(nav));
+        let legacy = "GET /auth/callback?code=a HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n";
+        assert!(is_navigation_request(legacy));
+        let img = "GET /auth/callback?code=a HTTP/1.1\r\nSec-Fetch-Mode: no-cors\r\nSec-Fetch-Dest: image\r\n\r\n";
+        assert!(!is_navigation_request(img));
+        let iframe = "GET /auth/callback HTTP/1.1\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: iframe\r\n\r\n";
+        assert!(!is_navigation_request(iframe));
+    }
 
     #[test]
     fn accepts_valid_supabase_and_local_authorize_urls() {
@@ -304,6 +350,7 @@ mod tests {
             "https://yirtthdqdttxufoxvvml.supabase.co/rest/v1/profiles",
             "https://yirtthdqdttxufoxvvml.supabase.co/functions/v1/code-runner",
             "https://user:pass@yirtthdqdttxufoxvvml.supabase.co/auth/v1/authorize",
+            "https://outro-projeto.supabase.co/auth/v1/authorize?provider=google",
         ];
 
         for candidate in invalid_urls {

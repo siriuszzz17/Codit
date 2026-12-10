@@ -1,12 +1,12 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.55`)
+## 1. Status de Build, Release & Qualidade (`v0.1.56`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.55` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.55"` / `versionCode 56`).
+- **Versão sincronizada em todas as plataformas:** `0.1.56` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.56"` / `versionCode 57`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.55_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
-  - Android: `Codit-mobile.apk` (`versionCode 56`).
+  - Desktop Windows: `Codit_0.1.56_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Android: `Codit-mobile.apk` (`versionCode 57`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
   - **1 suíte de integração PostgreSQL/RLS** (`tests/rls/rls-policies.integration.test.ts` rodando contra `supabase start` aplicando todas as migrações).
@@ -28,6 +28,7 @@
 
 - **GitHub (`20261214000001`, `github-bridge`):** login com GitHub (`signInWithOAuthProvider`), conexão de repositórios em `/conta#portfolio`, importação para o Estúdio (`GitHubImportModal`) e `Enviar ao GitHub` com commit pela Git Data API (`GitHubPushDialog`).
 - **Perfil profissional:** `profile_portfolios` (aberto a oportunidades, 6 redes extras, até 6 repositórios em destaque) exibido em `/comunidade/perfil`.
+- **Auditoria de segurança (`20261218000001`):** 16 achados corrigidos — conexão GitHub em 2 etapas (`connect_finish`), ponte Android `CoditNative` protegida por token e restrita ao documento do app, resposta rápida do push com o JWT do usuário (RLS/moderação), `call_sessions` amarradas à conversa, certificado exige mini prova, prova sem gabarito em reprovação + espera progressiva, limite de conclusões em sequência, teto de instruções no `ai-gateway`, `gerar_exercicio` só para dono de turma/staff, uma chave por provedor no tutor, sanitizadores de link contra `/\`, host Supabase fixo (avatar, Android, Tauri), loopback do desktop resistente a callback forjado, Mark-of-the-Web nos downloads e listagem do `profile-media` só da própria pasta.
 
 ### 2.2 Personalização de Perfil, Aparência, Shell & i18n
 - **Perfil Rico & Mídia (`20261204000002`, `20261204000003`, `20261204000006`):**
@@ -185,4 +186,4 @@
 - 2026-12-10: neve natalina só nos vãos: com `data-seasonal="christmas"`, títulos, parágrafos e listas pintam `--codit-snow-shield` (fundo do bloco onde estão, resolvido por classes `bg-[var(--*)]`) e cobrem os flocos. Movimento reduzido (sistema ou Acessibilidade) esconde `.codit-snowfall` em vez de deixar os flocos parados, que pareciam o app congelado.
 - 2026-12-10: home traduzida (`HomeContent` em `src/components/home/home-content.tsx`, chaves `home.*`); o desafio rápido troca também o código (`grades`/`names` em inglês). Barra inferior do celular: nome limitado à largura da coluna (reticências com fonte grande do sistema) e opção por dispositivo em Aparência, "Nomes na barra inferior" (`codit:nav-labels:v1`, `src/modules/settings/nav-labels-settings.ts`); desligada, ficam só ícones com o nome para leitor de tela.
 - 2026-12-10: Turmas entrou em `SHELL_NAV_ITEMS` (6 abas na barra inferior; `SIDEBAR_EXTRA_NAV_ITEMS` removido). Na barra, nomes curtos "Social" e "Chat" (`nav.communityShort`, `nav.messagesShort`); no resto do app, os nomes completos. Conversa aberta no celular (< 768px) marca `html[data-chat-thread-open]` (`MessagesWorkspace`): a barra inferior some e `--codit-mobile-bottombar-height` vira 0 até voltar para a lista ou sair de Mensagens.
-- 2026-12-10: release `v0.1.55` (`versionCode 56`): flags de nameplates/inglês ligadas, trilhas só com conta, home traduzida, tema sem pisca, neve só nos vãos, Turmas na barra inferior e barra escondida na conversa.
+- 2026-12-10: release `v0.1.56` (`versionCode 57`): flags de nameplates/inglês ligadas, trilhas só com conta, home traduzida, tema sem pisca, neve só nos vãos, Turmas na barra inferior e barra escondida na conversa.

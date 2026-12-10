@@ -221,7 +221,13 @@ self.addEventListener("fetch", (event) => {
 });
 
 function sanitizePushHref(rawHref) {
-  if (typeof rawHref === "string" && rawHref.startsWith("/") && !rawHref.startsWith("//")) {
+  // `/\host` vira `//host` no navegador: barra invertida nunca é link interno.
+  if (
+    typeof rawHref === "string" &&
+    rawHref.startsWith("/") &&
+    !rawHref.startsWith("//") &&
+    !rawHref.includes("\\")
+  ) {
     return rawHref.slice(0, 200);
   }
   return "/";
