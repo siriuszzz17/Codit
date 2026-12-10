@@ -1,6 +1,6 @@
 [package]
 name = "codit"
-version = "0.1.53"
+version = "0.1.54"
 description = "Codit — Plataforma SaaS educacional para programação, IA e carreira tech"
 authors = ["Codit"]
 edition = "2021"
