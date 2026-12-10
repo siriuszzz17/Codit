@@ -58,6 +58,7 @@ import {
   appendRunOutput,
   clearRunLogs,
 } from "@/modules/workspace/run-session-store";
+import { usePythonWarmup } from "@/modules/sandbox/use-python-warmup";
 
 interface SandboxPreviewProps {
   language: SandboxLanguage;
@@ -151,6 +152,7 @@ export function SandboxPreview({
   const [copied, setCopied] = useState(false);
 
   const isPythonPyodide = meta.defaultRuntimeTarget === "client_pyodide";
+  usePythonWarmup(isPythonPyodide);
   const isSqlWasm = meta.defaultRuntimeTarget === "client_sql_wasm";
   const isRemoteCompiled =
     isRemoteRuntimeTarget(meta.defaultRuntimeTarget) &&

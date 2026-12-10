@@ -11,7 +11,7 @@ export const WHATS_NEW: WhatsNewEntry = {
   version: "0.1.56",
   items: [
     { title: "whatsNew.v56.security.title", detail: "whatsNew.v56.security.detail" },
-    { title: "whatsNew.v56.github.title", detail: "whatsNew.v56.github.detail" },
+    { title: "whatsNew.v56.python.title", detail: "whatsNew.v56.python.detail" },
     { title: "whatsNew.v56.exam.title", detail: "whatsNew.v56.exam.detail" },
   ],
 };

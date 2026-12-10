@@ -98,12 +98,10 @@ export default function createNextConfig(phase: string): NextConfig {
   const isDev = phase === PHASE_DEVELOPMENT_SERVER;
   const isServerBuild = process.env.CODIT_BUILD_TARGET === "server";
   const useStaticExport = !isDev && !isServerBuild;
-  // Mesma regra de scripts/copy-pyodide.mjs: só o build web (Vercel) serve o Pyodide localmente.
-  const selfHostPyodideFlag = process.env.CODIT_SELF_HOST_PYODIDE;
+  // Mesma regra de scripts/copy-pyodide.mjs: todo export estático (web, desktop,
+  // Android) leva a cópia local do Pyodide; o `next dev` usa o CDN.
   const selfHostPyodide =
-    useStaticExport &&
-    (selfHostPyodideFlag === "1" ||
-      (selfHostPyodideFlag !== "0" && process.env.VERCEL === "1"));
+    useStaticExport && process.env.CODIT_SELF_HOST_PYODIDE !== "0";
 
   return {
     reactStrictMode: true,

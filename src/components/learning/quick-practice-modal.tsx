@@ -29,6 +29,7 @@ import {
   scheduleLessonReview,
 } from "@/modules/learning/review-service";
 import { formatNextReviewLabel } from "@/modules/learning/spaced-repetition";
+import { usePythonWarmup } from "@/modules/sandbox/use-python-warmup";
 
 export type QuickPracticeMode = "review" | "daily_challenge";
 
@@ -100,6 +101,7 @@ function QuickPracticeModalContent({
   });
 
   const isPython = target.lesson.language.toLowerCase() === "python";
+  usePythonWarmup(isPython);
   const languageMeta = getLessonLanguageMeta(target.lesson.language);
   const isDaily = target.mode === "daily_challenge";
 

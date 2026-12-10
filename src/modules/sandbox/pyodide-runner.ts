@@ -1,5 +1,10 @@
 import { loadSandboxDocument } from "@/modules/sandbox/sandbox-origin";
 import {
+  hasPyodideAssetsInMemory,
+  loadPyodideAssets,
+  type PyodideAssetBundle,
+} from "@/modules/sandbox/pyodide-assets";
+import {
   LESSON_RUNNER_SOURCE,
   buildTimeoutSummary,
   normalizeRunnerPayload,
@@ -137,14 +142,29 @@ function createSandboxedIframePyodideWorker(): PyodideWorkerLike {
   const pyodideBase = resolvePyodideBase();
   const pyodideSources =
     pyodideBase === PYODIDE_CDN_BASE ? PYODIDE_CDN_BASE : `${pyodideBase} ${PYODIDE_CDN_BASE}`;
-  const bridgeCsp = `default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' ${pyodideSources}; worker-src blob:; connect-src ${pyodideSources};`;
+  // `blob:` em script-src: o worker carrega pyodide.js/pyodide.asm.js a partir
+  // dos bytes que o app já baixou (pyodide-assets.ts), sem nova ida à rede.
+  const bridgeCsp = `default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: ${pyodideSources}; worker-src blob:; connect-src ${pyodideSources};`;
 
   loadSandboxDocument(iframe, `<!doctype html><html><head><meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="${bridgeCsp}" /></head><body><script>
 (function(){
   var worker = null;
   var queue = [];
+  // Os bytes do runtime são transferidos (não copiados) para o worker.
+  function sendToWorker(payload) {
+    var transfer = [];
+    var files = payload && payload.assets && payload.assets.files;
+    if (files && typeof files === "object") {
+      Object.keys(files).forEach(function (key) {
+        if (files[key] instanceof ArrayBuffer) transfer.push(files[key]);
+      });
+    }
+    worker.postMessage(payload, transfer);
+  }
   window.addEventListener("message", function(ev) {
-    var d = ev && ev.data;
+    // Só o app (janela pai) fala com a ponte; outros iframes sandbox não.
+    if (!ev || ev.source !== window.parent) return;
+    var d = ev.data;
     if (!d || typeof d !== "object") return;
     if (d.__coditBridge === "init" && typeof d.workerSource === "string") {
       try {
@@ -158,7 +178,7 @@ function createSandboxedIframePyodideWorker(): PyodideWorkerLike {
           window.parent.postMessage({ __coditBridge: "err", message: (e && e.message) || "Erro no Web Worker do Pyodide." }, "*");
         };
         while (queue.length > 0) {
-          worker.postMessage(queue.shift());
+          sendToWorker(queue.shift());
         }
       } catch (err) {
         window.parent.postMessage({ __coditBridge: "err", message: err && err.message ? String(err.message) : "Falha ao iniciar Worker isolado." }, "*");
@@ -166,7 +186,7 @@ function createSandboxedIframePyodideWorker(): PyodideWorkerLike {
       return;
     }
     if (d.__coditBridge === "post") {
-      if (worker) worker.postMessage(d.payload);
+      if (worker) sendToWorker(d.payload);
       else queue.push(d.payload);
     }
   });
@@ -260,6 +280,89 @@ function defaultWorkerFactory(): PyodideWorkerLike {
   return new Worker(PYODIDE_WORKER_URL) as unknown as PyodideWorkerLike;
 }
 
+/** `runId` das mensagens de aquecimento (boot antecipado do interpretador). */
+export const PYODIDE_WARM_RUN_ID = "codit-pyodide-warm";
+
+/** Progresso que interessa a uma execução: o dela ou o do boot compartilhado. */
+function isProgressForRun(data: Record<string, unknown>, runId: string): boolean {
+  if (data.type !== "progress") return false;
+  if (!data.runId || data.runId === runId) return true;
+  return (
+    data.runId === PYODIDE_WARM_RUN_ID &&
+    data.stage !== "error" &&
+    data.stage !== "running"
+  );
+}
+
+/**
+ * Envolve o worker: antes de qualquer mensagem, manda `warm` com os bytes do
+ * runtime (quando o app já os tem). As mensagens de execução esperam esse
+ * passo, então nunca disparam um segundo download dentro do sandbox.
+ */
+export function createWarmWorker(
+  factory: () => PyodideWorkerLike = defaultWorkerFactory,
+): PyodideWorkerLike {
+  const worker = factory();
+  const pending: unknown[] = [];
+  let gateOpen = false;
+  let terminated = false;
+  const base = resolvePyodideBase();
+
+  const emitProgress = (stage: PyodideLoadStage, percent: number, label: string) => {
+    const event = {
+      data: { type: "progress", runId: PYODIDE_WARM_RUN_ID, stage, percent, label },
+    } as MessageEvent;
+    for (const listener of warmListeners.get(worker) ?? []) listener(event);
+  };
+
+  void loadPyodideAssets({
+    version: PYODIDE_VERSION,
+    bases: [base, PYODIDE_CDN_BASE],
+    onDownload: () => emitProgress("downloading", 25, "Baixando runtime Python (Pyodide)..."),
+  }).then((assets: PyodideAssetBundle | null) => {
+    if (terminated) return;
+    worker.postMessage({
+      type: "warm",
+      runId: PYODIDE_WARM_RUN_ID,
+      cdnBase: base,
+      ...(assets ? { assets } : {}),
+    });
+    gateOpen = true;
+    while (pending.length > 0) worker.postMessage(pending.shift());
+  });
+
+  const wrapped: PyodideWorkerLike = {
+    postMessage(message: unknown) {
+      if (terminated) return;
+      if (gateOpen) worker.postMessage(message);
+      else pending.push(message);
+    },
+    terminate() {
+      terminated = true;
+      warmListeners.delete(worker);
+      worker.terminate();
+    },
+    addEventListener(type, listener) {
+      if (type === "message") {
+        const set = warmListeners.get(worker) ?? new Set();
+        set.add(listener);
+        warmListeners.set(worker, set);
+      }
+      worker.addEventListener(type, listener);
+    },
+    removeEventListener(type, listener) {
+      if (type === "message") warmListeners.get(worker)?.delete(listener);
+      worker.removeEventListener(type, listener);
+    },
+  };
+  return wrapped;
+}
+
+const warmListeners = new WeakMap<
+  PyodideWorkerLike,
+  Set<(event: MessageEvent | ErrorEvent) => void>
+>();
+
 function getOrCreateSharedWorker(
   factory?: () => PyodideWorkerLike,
 ): { worker: PyodideWorkerLike; isShared: boolean } {
@@ -267,16 +370,75 @@ function getOrCreateSharedWorker(
     return { worker: factory(), isShared: false };
   }
   if (!sharedWorker) {
-    sharedWorker = defaultWorkerFactory();
+    sharedWorker = createWarmWorker();
   }
   return { worker: sharedWorker, isShared: true };
 }
 
+// ---------------------------------------------------------------------------
+// Aquecimento: telas com Python pedem o runtime pronto antes do clique.
+// ---------------------------------------------------------------------------
+let warmDemand = 0;
+let rewarmTimer: ReturnType<typeof setTimeout> | null = null;
+let idleReleaseTimer: ReturnType<typeof setTimeout> | null = null;
+/** Sem tela de Python por este tempo, o interpretador é liberado (memória). */
+const PYODIDE_IDLE_RELEASE_MS = 5 * 60 * 1000;
+
+function prefersSavingData(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return connection?.saveData === true;
+}
+
+function scheduleWarm(delayMs: number): void {
+  if (typeof window === "undefined" || typeof Worker === "undefined") return;
+  if (rewarmTimer !== null) clearTimeout(rewarmTimer);
+  rewarmTimer = setTimeout(() => {
+    rewarmTimer = null;
+    if (warmDemand <= 0 || sharedWorker) return;
+    // Economia de dados: só aquece se o runtime já estiver em memória.
+    if (prefersSavingData() && !hasPyodideAssetsInMemory()) return;
+    sharedWorker = createWarmWorker();
+  }, delayMs);
+}
+
+/**
+ * Pede o Python pronto enquanto a tela estiver aberta. Devolve a função que
+ * libera o pedido. Depois de um tempo limite ou troca de projeto, um
+ * interpretador novo já sobe em seguida.
+ */
+export function retainPythonRuntime(): () => void {
+  warmDemand += 1;
+  if (idleReleaseTimer !== null) {
+    clearTimeout(idleReleaseTimer);
+    idleReleaseTimer = null;
+  }
+  scheduleWarm(400);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    warmDemand = Math.max(0, warmDemand - 1);
+    if (warmDemand === 0) {
+      if (idleReleaseTimer !== null) clearTimeout(idleReleaseTimer);
+      idleReleaseTimer = setTimeout(() => {
+        idleReleaseTimer = null;
+        if (warmDemand === 0) resetPyodideWorker();
+      }, PYODIDE_IDLE_RELEASE_MS);
+    }
+  };
+}
+
+/**
+ * Descarta o interpretador atual (estado limpo entre projetos) e, se alguma
+ * tela ainda usa Python, sobe outro já aquecido.
+ */
 export function resetPyodideWorker(): void {
   if (sharedWorker) {
     sharedWorker.terminate();
     sharedWorker = null;
   }
+  if (warmDemand > 0) scheduleWarm(150);
 }
 
 function terminateWorkerInstance(
@@ -286,6 +448,8 @@ function terminateWorkerInstance(
   worker.terminate();
   if (isShared && sharedWorker === worker) {
     sharedWorker = null;
+    // Tempo limite ou erro: deixa um reserva pronto para a próxima execução.
+    if (warmDemand > 0) scheduleWarm(150);
   }
 }
 
@@ -373,7 +537,7 @@ export async function runPythonCode(
       const data = (event as MessageEvent).data as Record<string, unknown> | null;
       if (!data || typeof data !== "object") return;
 
-      if (data.type === "progress" && (!data.runId || data.runId === runId)) {
+      if (isProgressForRun(data, runId)) {
         const stage = data.stage as PyodideLoadStage;
         options?.onProgress?.({
           stage,
@@ -539,7 +703,7 @@ export async function runPythonTrace(
     const handleMessage = (event: MessageEvent | ErrorEvent) => {
       const data = (event as MessageEvent).data as Record<string, unknown> | null;
       if (!data || typeof data !== "object") return;
-      if (data.type === "progress" && (!data.runId || data.runId === runId)) {
+      if (isProgressForRun(data, runId)) {
         options?.onProgress?.({
           stage: data.stage as PyodideLoadStage,
           percent: typeof data.percent === "number" ? data.percent : 0,
@@ -667,7 +831,7 @@ export async function runPythonLessonAssertions(
       const data = (event as MessageEvent).data as Record<string, unknown> | null;
       if (!data || typeof data !== "object") return;
 
-      if (data.type === "progress" && (!data.runId || data.runId === runId)) {
+      if (isProgressForRun(data, runId)) {
         const stage = data.stage as PyodideLoadStage;
         options?.onProgress?.({
           stage,

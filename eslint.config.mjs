@@ -62,6 +62,8 @@ const eslintConfig = defineConfig([
     "installer/**",
     "docs/.obsidian/**",
     "public/wasm/**",
+    // Runtime do Pyodide copiado no prebuild (scripts/copy-pyodide.mjs).
+    "public/pyodide/**",
     "next-env.d.ts",
   ]),
 ]);

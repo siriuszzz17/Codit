@@ -22,10 +22,17 @@ describe("Pyodide self-host (build web)", () => {
     expect(resolvePyodideBase(true, "tauri://localhost")).toBe(PYODIDE_CDN_BASE);
   });
 
-  it("copies the runtime only for Vercel or an explicit opt-in", () => {
+  it("copies the runtime for every static build (web, desktop, Android) unless opted out", () => {
     expect(shouldSelfHostPyodide({ VERCEL: "1" })).toBe(true);
-    expect(shouldSelfHostPyodide({})).toBe(false);
+    expect(shouldSelfHostPyodide({})).toBe(true);
     expect(shouldSelfHostPyodide({ CODIT_SELF_HOST_PYODIDE: "1" })).toBe(true);
+    expect(shouldSelfHostPyodide({ CODIT_SELF_HOST_PYODIDE: "0" })).toBe(false);
+    expect(resolvePyodideBase(true, "http://tauri.localhost")).toBe(
+      `http://tauri.localhost${PYODIDE_SELF_HOSTED_PATH}`,
+    );
+    expect(resolvePyodideBase(true, "https://localhost")).toBe(
+      `https://localhost${PYODIDE_SELF_HOSTED_PATH}`,
+    );
     expect(shouldSelfHostPyodide({ VERCEL: "1", CODIT_SELF_HOST_PYODIDE: "0" })).toBe(false);
     expect(shouldSelfHostPyodide({ VERCEL: "1", CODIT_BUILD_TARGET: "server" })).toBe(false);
     expect(PYODIDE_RUNTIME_FILES).toContain("pyodide.asm.wasm");

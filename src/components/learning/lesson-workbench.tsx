@@ -74,6 +74,7 @@ import {
   recordLessonAttempt,
   type LessonDetailBundle,
 } from "@/modules/learning/learning-service";
+import { usePythonWarmup } from "@/modules/sandbox/use-python-warmup";
 
 
 // Editor do Estúdio carregado sob demanda: a lição abre rápido e ganha realce,
@@ -124,6 +125,7 @@ export function LessonWorkbench() {
   const userId = user?.id ?? null;
 
   const [bundle, setBundle] = useState<LessonDetailBundle | null>(null);
+  usePythonWarmup(bundle?.lesson.language.toLowerCase() === "python");
   const [loadedSlug, setLoadedSlug] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 

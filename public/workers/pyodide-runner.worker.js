@@ -64,24 +64,122 @@ async function loadPyodideFrom(runId, base) {
   return await loadPyodide({ indexURL: base });
 }
 
-async function ensurePyodide(runId, requestedBase) {
-  if (pyodideInstance) {
-    return pyodideInstance;
+function isAllowedPyodideBase(base) {
+  return (
+    typeof base === "string" &&
+    (base === PYODIDE_CDN_BASE || PYODIDE_SELF_HOSTED_BASE_PATTERN.test(base))
+  );
+}
+
+var ASSET_TYPES = {
+  "pyodide.asm.wasm": "application/wasm",
+  "python_stdlib.zip": "application/zip",
+  "pyodide-lock.json": "application/json",
+};
+
+/**
+ * Boot a partir dos bytes que o app já baixou (e guardou no cache dele): sem
+ * rede. `pyodide.js` e `pyodide.asm.js` entram por blob; wasm, stdlib e lock
+ * são servidos por um `fetch` interceptado só durante o boot.
+ */
+async function loadPyodideFromAssets(runId, assets) {
+  var base = assets.base;
+  var files = assets.files;
+  if (!isAllowedPyodideBase(base) || !files || typeof files !== "object") {
+    throw new Error("Pacote do Pyodide inválido.");
   }
-  var base =
-    typeof requestedBase === "string" && PYODIDE_SELF_HOSTED_BASE_PATTERN.test(requestedBase)
-      ? requestedBase
-      : PYODIDE_CDN_BASE;
+  postProgress(runId, "initializing", 65, "Inicializando interpretador Python (WASM)...");
+  var blobUrls = [];
+  function scriptUrl(name) {
+    var url = URL.createObjectURL(new Blob([files[name]], { type: "text/javascript" }));
+    blobUrls.push(url);
+    return url;
+  }
+  var originalFetch = self.fetch;
   try {
-    pyodideInstance = await loadPyodideFrom(runId, base);
+    if (typeof loadPyodide !== "function") {
+      importScripts(scriptUrl("pyodide.js"));
+    }
+    if (typeof _createPyodideModule !== "function") {
+      importScripts(scriptUrl("pyodide.asm.js"));
+    }
+    self.fetch = function (input, init) {
+      // O Pyodide passa um objeto URL; aceita também string e Request.
+      var url =
+        typeof input === "string" ? input : input && (input.url || input.href);
+      if (typeof url === "string" && url.indexOf(base) === 0) {
+        var name = url.slice(base.length);
+        if (ASSET_TYPES[name] && files[name]) {
+          return Promise.resolve(
+            new Response(files[name], { status: 200, headers: { "Content-Type": ASSET_TYPES[name] } }),
+          );
+        }
+      }
+      return originalFetch.call(self, input, init);
+    };
+    return await loadPyodide({ indexURL: base });
+  } finally {
+    // Pacotes extras e o código do aluno usam o `fetch` original.
+    self.fetch = originalFetch;
+    blobUrls.forEach(function (url) {
+      URL.revokeObjectURL(url);
+    });
+  }
+}
+
+async function bootPyodide(runId, requestedBase, assets) {
+  if (assets && typeof assets === "object") {
+    try {
+      return await loadPyodideFromAssets(runId, assets);
+    } catch {
+      // Cai para a rede, como antes.
+    }
+  }
+  var base = isAllowedPyodideBase(requestedBase) ? requestedBase : PYODIDE_CDN_BASE;
+  try {
+    return await loadPyodideFrom(runId, base);
   } catch (error) {
     if (base === PYODIDE_CDN_BASE) {
       throw error;
     }
-    pyodideInstance = await loadPyodideFrom(runId, PYODIDE_CDN_BASE);
+    return await loadPyodideFrom(runId, PYODIDE_CDN_BASE);
   }
-  postProgress(runId, "ready", 100, "Python pronto.");
-  return pyodideInstance;
+}
+
+// Um carregamento só: o aquecimento e a primeira execução esperam o mesmo boot.
+var pyodidePromise = null;
+
+function ensurePyodide(runId, requestedBase, assets) {
+  if (pyodideInstance) {
+    return Promise.resolve(pyodideInstance);
+  }
+  if (!pyodidePromise) {
+    pyodidePromise = bootPyodide(runId, requestedBase, assets).then(
+      function (instance) {
+        pyodideInstance = instance;
+        postProgress(runId, "ready", 100, "Python pronto.");
+        return instance;
+      },
+      function (error) {
+        pyodidePromise = null;
+        throw error;
+      },
+    );
+  }
+  return pyodidePromise;
+}
+
+async function handleWarmMessage(msg) {
+  try {
+    await ensurePyodide(msg.runId, msg.cdnBase, msg.assets);
+  } catch (err) {
+    postProgress(
+      msg.runId,
+      "error",
+      0,
+      err && err.message ? String(err.message) : "Falha ao preparar o Python.",
+    );
+  }
 }
 
 async function handleExecMessage(msg) {
@@ -505,6 +603,10 @@ json.dumps({
 self.onmessage = function (event) {
   var msg = event && event.data;
   if (!msg || typeof msg !== "object") {
+    return;
+  }
+  if (msg.type === "warm") {
+    void handleWarmMessage(msg);
     return;
   }
   if (msg.type === "exec") {
