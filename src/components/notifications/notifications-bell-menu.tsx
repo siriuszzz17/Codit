@@ -29,6 +29,7 @@ const CATEGORY_LABELS: Record<NotificationCategory, string> = {
   classroom: "Turma",
   achievement: "Conquista",
   duel: "Duelo",
+  streak: "Sequência",
 };
 
 function formatNotificationTime(iso: string): string {
@@ -126,6 +127,7 @@ function CategoryMiniIcon({ category }: { category: NotificationCategory }) {
     case "classroom":
     case "achievement":
     case "duel":
+    case "streak":
       return (
         <svg
           width="13"

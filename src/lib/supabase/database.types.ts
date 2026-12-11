@@ -87,6 +87,19 @@ export type UserBadgeRow = {
   created_at: string;
 };
 
+export type StreakPairRow = {
+  id: string;
+  user_a: string;
+  user_b: string;
+  status: "pending" | "active";
+  invited_by: string;
+  current_streak: number;
+  best_streak: number;
+  last_both_date: string | null;
+  created_at: string;
+  accepted_at: string | null;
+};
+
 export type UserBadgeInsert = {
   user_id: string;
   badge_id: string;
@@ -285,7 +298,8 @@ export type NotificationCategory =
   | "group_invite"
   | "classroom"
   | "achievement"
-  | "duel";
+  | "duel"
+  | "streak";
 
 export type NotificationPreferencesJson = {
   mute_all?: boolean;
@@ -310,6 +324,7 @@ export type NotificationPreferencesJson = {
     classrooms?: boolean;
     achievements?: boolean;
     duels?: boolean;
+    streaks?: boolean;
   };
   muted_conversation_ids?: string[];
 };
@@ -2751,6 +2766,13 @@ export type Database = {
           },
         ];
       };
+      // Só leitura dos dois membros; escrita via RPC (20261226000001).
+      streak_pairs: {
+        Row: StreakPairRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -3078,6 +3100,23 @@ export type Database = {
       };
       admin_product_funnel: {
         Args: { p_days?: number };
+        Returns: unknown;
+      };
+      // Sequência em dupla (20261226000001); retornos JSONB validados por Zod.
+      invite_streak_pair: {
+        Args: { p_friend_id: string };
+        Returns: unknown;
+      };
+      accept_streak_pair: {
+        Args: { p_pair_id: string };
+        Returns: unknown;
+      };
+      leave_streak_pair: {
+        Args: { p_pair_id: string };
+        Returns: undefined;
+      };
+      list_my_streak_pairs: {
+        Args: Record<string, never>;
         Returns: unknown;
       };
       // Somente service_role (ai-gateway e pg_cron); sem EXECUTE para clientes.

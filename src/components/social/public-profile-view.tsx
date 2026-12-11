@@ -17,6 +17,7 @@ import {
 import { BadgeList } from "@/components/social/badge-list";
 import { SignInGate } from "@/components/ui/sign-in-gate";
 import { FriendshipActionButton } from "@/components/social/friendship-action-button";
+import { PairStreakAction } from "@/components/gamification/pair-streak-action";
 import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
 import { OctopyProfileStatus } from "@/components/social/octopy-profile-status";
@@ -625,6 +626,9 @@ export function PublicProfileView() {
                         }}
                         onError={setProfileError}
                       />
+                      {bundle.relation.status === "friends" ? (
+                        <PairStreakAction targetUserId={displayProfile.id} disabled={!isOnline} />
+                      ) : null}
                       {viewerId ? (
                         <button
                           type="button"
