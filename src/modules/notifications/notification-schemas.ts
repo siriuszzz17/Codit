@@ -400,6 +400,7 @@ export function mapRowCategoryToPrefKey(
     case "classroom":
       return "classrooms";
     case "achievement":
+    case "applause":
       return "achievements";
     case "duel":
       return "duels";

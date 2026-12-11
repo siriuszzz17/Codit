@@ -1,5 +1,6 @@
 "use client";
 
+import { CodeImageDialog } from "@/components/account/project-studio/code-image-dialog";
 import {
   useCallback,
   useEffect,
@@ -215,6 +216,7 @@ export function ProjectStudioModal({
   const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const [codeImageOpen, setCodeImageOpen] = useState(false);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [ideLayout, setIdeLayout] = useState<IdeLayoutPrefs>(() =>
@@ -1328,6 +1330,17 @@ export function ProjectStudioModal({
                 >
                   {t("studio.export.zip")}
                 </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setCodeImageOpen(true);
+                  }}
+                  className="min-h-11 rounded-md px-3 text-left font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                >
+                  {t("share.code.menu")}
+                </button>
                 {appearance ? (
                   <button
                     type="button"
@@ -1480,6 +1493,17 @@ export function ProjectStudioModal({
                     className="flex min-h-9 w-full items-center rounded-md px-3 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)] focus-visible:bg-[var(--bg-surface)]"
                   >
                     {t("studio.export.zip")}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProjectMenuOpen(false);
+                      setCodeImageOpen(true);
+                    }}
+                    className="flex min-h-9 w-full items-center rounded-md px-3 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)] focus-visible:bg-[var(--bg-surface)]"
+                  >
+                    {t("share.code.menu")}
                   </button>
                   {githubLink ? (
                     <button
@@ -1843,6 +1867,14 @@ export function ProjectStudioModal({
             }
           />
         ) : null}
+
+        <CodeImageDialog
+          open={codeImageOpen}
+          onClose={() => setCodeImageOpen(false)}
+          fileName={activeFile}
+          code={files[activeFile] ?? ""}
+          projectTitle={title || editingProject?.title || ""}
+        />
       </div>
     </div>
   );

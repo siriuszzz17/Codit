@@ -22,6 +22,7 @@ import { useSettingsSection } from "@/components/settings/use-settings-section";
 import { VoiceVideoSettingsPanel } from "@/components/settings/voice-video-settings-panel";
 import { SecurityPanel } from "@/components/account/security-panel";
 import { ProfessionalProfilePanel } from "@/components/account/professional-profile-panel";
+import { ProfileActivitySection } from "@/components/account/profile-activity-section";
 import { PrivacyDataPanel } from "@/components/account/privacy-data-panel";
 import { ProfileHeroCard } from "@/components/account/profile-hero-card";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
@@ -609,6 +610,8 @@ export function AccountWorkspace() {
                 Abrir projetos ({projects.length})
               </Link>
             </div>
+
+            <ProfileActivitySection userId={user.id} />
 
             <ProfileCustomizerPanel
               bannerRequest={bannerRequest}

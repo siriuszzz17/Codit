@@ -276,3 +276,8 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 ## Conteúdo fora das migrações e tipos checados (auditoria v0.1.47)
 - **DB-02:** lições novas ficam em `content/tracks/<slug>.json` (formato em `content/schema.mjs`). `npm run content:check` valida (CI); `content:seed` faz upsert por slug com a service role; `content:export` traz as trilhas já publicadas para arquivos. O service role só tem `SELECT, INSERT, UPDATE` em `tracks` e `lessons` (`20261216000001`), então o seed nunca apaga nada. Migrações ficam só para schema.
 - **DB-01:** `npm run db:types:check` gera os tipos com o Supabase CLI (`scripts/db-types/database.generated.ts`, fora do git) e falha se `database.types.ts` declarar tabela, coluna ou RPC inexistente ou omitir coluna de tabela declarada. Roda no job `rls-integration` do CI.
+
+## Compartilhamento, feed de amigos e retrospectiva (`20261224000001`-`003`, não aplicadas)
+- `profile_sharing_prefs` (feed opt-in `false`, visibilidade do mapa `friends`), RPC `set_profile_sharing_prefs`, `get_study_heatmap(p_user_id, p_days, p_tz_offset_minutes)` respeitando visibilidade e bloqueio.
+- `activity_events` (kind `certificate|track_completed|exam_passed|streak_milestone|badge`, payload sem PII, só para quem optou, via triggers) e `activity_applause`; RPCs `get_friend_activity_feed(p_limit, p_before, p_before_id)` e `set_activity_applause`; categoria de notificação `applause`; retenção de 180 dias em `purge_expired_operational_data`; `export_my_account_data` inclui os novos dados.
+- `get_my_year_in_review(p_year, p_tz_offset_minutes)`: só o próprio usuário, nada gravado.

@@ -25,7 +25,9 @@ import {
   ProfileSkillChips,
   ProfileSocialLinks,
 } from "@/components/profile/profile-identity";
+import { ProfileShareActions } from "@/components/share/profile-share-actions";
 import { ProfileCertificates } from "@/components/social/profile-certificates";
+import { StudyHeatmap } from "@/components/social/study-heatmap";
 import {
   formatDatePtBr,
   SANDBOX_VISIBILITY_LABELS,
@@ -743,6 +745,15 @@ export function PublicProfileView() {
                 </div>
               </div>
 
+              <ProfileShareActions
+                username={displayProfile.username}
+                fullName={displayProfile.full_name}
+                xp={displayProfile.xp_total ?? 0}
+                streak={displayProfile.current_streak ?? 0}
+                skills={Array.isArray(displayProfile.skills) ? displayProfile.skills : []}
+                isOwnProfile={bundle.relation.status === "self"}
+              />
+
               {(displayProfile.badges?.length ?? 0) > 0 ? (
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   {(displayProfile.badges ?? []).map((badgeId) => {
@@ -798,6 +809,8 @@ export function PublicProfileView() {
           </section>
 
           <FeaturedRepos repos={portfolio?.featuredRepos ?? []} />
+
+          <StudyHeatmap userId={displayProfile.id} isOwnProfile={bundle.relation.status === "self"} />
 
           <ProfileCertificates userId={displayProfile.id} />
 

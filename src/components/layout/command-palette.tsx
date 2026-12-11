@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { isWrappedSeason } from "@/modules/sharing/year-slides";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { PRIMARY_NAV_ITEMS } from "@/lib/navigation";
@@ -33,6 +34,16 @@ export interface CommandRouteItem {
 }
 
 const AUTH_ONLY_HREFS = new Set(["/mensagens", "/conta#security"]);
+
+/** Retrospectiva anual: só entra na paleta de 1/dez a 31/jan, com conta. */
+const WRAPPED_ROUTE_ITEM: CommandRouteItem = {
+  id: "route:/retrospectiva",
+  label: "Seu ano no Codit",
+  description: "Retrospectiva de estudos do ano",
+  href: "/retrospectiva",
+  keywords: ["retrospectiva", "ano", "wrapped", "resumo", "estatisticas"],
+  requiresAuth: true,
+};
 
 export const COMMAND_ROUTE_ITEMS: readonly CommandRouteItem[] = [
   ...PRIMARY_NAV_ITEMS.map((item) => ({
@@ -482,7 +493,10 @@ export function CommandPalette({
 
     // Routes
     const visibleRoutes = userId
-      ? COMMAND_ROUTE_ITEMS
+      ? [
+          ...COMMAND_ROUTE_ITEMS,
+          ...(isWrappedSeason(new Date()) ? [WRAPPED_ROUTE_ITEM] : []),
+        ]
       : COMMAND_ROUTE_ITEMS.filter((route) => !route.requiresAuth);
     const availableRoutes: readonly CommandRouteItem[] = isAdmin
       ? [
