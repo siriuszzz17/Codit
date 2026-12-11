@@ -46,3 +46,35 @@ export function resolveAdjacentTab(
   const target = direction === "next" ? index + 1 : index - 1;
   return tabs[target] ?? null;
 }
+
+/**
+ * Acompanha um gesto do `pointerdown` ao `pointerup`. A decisão sai já no
+ * `pointermove`: ao rolar o `.cm-scroller` o navegador pode mandar `pointercancel`
+ * antes de o dedo soltar, e esperar o `pointerup` perderia o gesto. `move` e `up`
+ * devolvem a direção UMA vez por gesto (depois disso, null).
+ */
+export function createSwipeTracker() {
+  let origin: SwipeSample | null = null;
+
+  const evaluate = (sample: SwipeSample): SwipeDirection | null => {
+    if (!origin) return null;
+    const direction = detectTabSwipe(origin, sample);
+    if (direction) origin = null;
+    return direction;
+  };
+
+  return {
+    down(sample: SwipeSample) {
+      origin = sample;
+    },
+    move: evaluate,
+    up(sample: SwipeSample): SwipeDirection | null {
+      const direction = evaluate(sample);
+      origin = null;
+      return direction;
+    },
+    cancel() {
+      origin = null;
+    },
+  };
+}

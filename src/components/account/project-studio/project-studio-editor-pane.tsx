@@ -26,7 +26,7 @@ import {
 } from "@/components/account/project-studio/ide-layout-prefs";
 import { MobileCodeToolbar } from "@/components/account/project-studio/mobile-code-toolbar";
 import {
-  detectTabSwipe,
+  createSwipeTracker,
   resolveAdjacentTab,
   type SwipeDirection,
   type SwipeSample,
@@ -250,7 +250,6 @@ export function ProjectStudioEditorPane({
     onRunPreview();
   }, [onRunPreview, onSelectMobilePane]);
 
-  const swipeStartRef = useRef<SwipeSample | null>(null);
   const switchAdjacentFile = useCallback(
     (direction: SwipeDirection) => {
       const target = resolveAdjacentTab(openTabs, activeFile, direction);
@@ -265,15 +264,19 @@ export function ProjectStudioEditorPane({
     scrollLeft:
       event.currentTarget.querySelector<HTMLElement>(".cm-scroller")?.scrollLeft ?? 0,
   });
+  const [swipeTracker] = useState(createSwipeTracker);
   const handleSwipeStart = (event: PointerEvent<HTMLDivElement>) => {
-    swipeStartRef.current =
-      event.pointerType === "touch" ? readSwipeSample(event) : null;
+    if (event.pointerType === "touch") swipeTracker.down(readSwipeSample(event));
+    else swipeTracker.cancel();
+  };
+  const handleSwipeMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch") return;
+    const direction = swipeTracker.move(readSwipeSample(event));
+    if (direction) switchAdjacentFile(direction);
   };
   const handleSwipeEnd = (event: PointerEvent<HTMLDivElement>) => {
-    const start = swipeStartRef.current;
-    swipeStartRef.current = null;
-    if (!start || event.pointerType !== "touch") return;
-    const direction = detectTabSwipe(start, readSwipeSample(event));
+    if (event.pointerType !== "touch") return;
+    const direction = swipeTracker.up(readSwipeSample(event));
     if (direction) switchAdjacentFile(direction);
   };
 
@@ -769,10 +772,9 @@ export function ProjectStudioEditorPane({
             <div
               style={{ touchAction: "pan-y" }}
               onPointerDown={handleSwipeStart}
+              onPointerMove={handleSwipeMove}
               onPointerUp={handleSwipeEnd}
-              onPointerCancel={() => {
-                swipeStartRef.current = null;
-              }}
+              onPointerCancel={() => swipeTracker.cancel()}
               className="flex min-h-0 flex-1 flex-col overflow-hidden codit-code-surface bg-[var(--bg-code)] font-mono"
             >
               <SandboxCodeEditor

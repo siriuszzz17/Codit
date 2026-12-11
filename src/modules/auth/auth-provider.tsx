@@ -37,6 +37,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { ProfileRow } from "@/lib/supabase/database.types";
 import { mapSupabaseAuthError } from "@/lib/supabase/errors";
 import { signOutUser } from "@/modules/auth/auth-service";
+import { invalidateStreakPairsCache } from "@/modules/gamification/pair-streak-service";
 import {
   canManageAdmins as checkCanManageAdmins,
   isAdmin as checkIsAdmin,
@@ -345,6 +346,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     clearNativeAuthSession();
     clearWidgetSnapshot();
+    invalidateStreakPairsCache();
     await Promise.allSettled([
       unregisterCurrentAndroidPushDevice(client),
       unregisterCurrentWebPushDevice(client),

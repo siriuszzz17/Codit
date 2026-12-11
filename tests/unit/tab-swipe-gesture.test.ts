@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  createSwipeTracker,
   detectTabSwipe,
   resolveAdjacentTab,
   SWIPE_MAX_DURATION_MS,
@@ -51,5 +52,38 @@ describe("resolveAdjacentTab", () => {
   it("returns null with a single tab or an unknown active file", () => {
     expect(resolveAdjacentTab(["main.py"], "main.py", "next")).toBeNull();
     expect(resolveAdjacentTab(tabs, "nope.js", "next")).toBeNull();
+  });
+});
+
+describe("createSwipeTracker (U3: pointercancel no meio do gesto)", () => {
+  it("decide no pointermove, mesmo que o navegador cancele depois", () => {
+    const tracker = createSwipeTracker();
+    tracker.down(start);
+    expect(tracker.move({ x: 180, y: 101, t: 40, scrollLeft: 0 })).toBeNull();
+    expect(tracker.move({ x: 120, y: 102, t: 90, scrollLeft: 0 })).toBe("next");
+    tracker.cancel();
+    expect(tracker.up({ x: 60, y: 102, t: 140, scrollLeft: 0 })).toBeNull();
+  });
+
+  it("não dispara duas vezes no mesmo gesto", () => {
+    const tracker = createSwipeTracker();
+    tracker.down(start);
+    expect(tracker.move({ x: 100, y: 100, t: 80, scrollLeft: 0 })).toBe("next");
+    expect(tracker.move({ x: 60, y: 100, t: 120, scrollLeft: 0 })).toBeNull();
+    expect(tracker.up({ x: 40, y: 100, t: 150, scrollLeft: 0 })).toBeNull();
+  });
+
+  it("sem pointermove ainda decide no pointerup", () => {
+    const tracker = createSwipeTracker();
+    tracker.down(start);
+    expect(tracker.up({ x: 320, y: 100, t: 150, scrollLeft: 0 })).toBe("previous");
+  });
+
+  it("cancelamento sem deslocamento suficiente não dispara", () => {
+    const tracker = createSwipeTracker();
+    tracker.down(start);
+    expect(tracker.move({ x: 190, y: 100, t: 30, scrollLeft: 0 })).toBeNull();
+    tracker.cancel();
+    expect(tracker.up({ x: 20, y: 100, t: 100, scrollLeft: 0 })).toBeNull();
   });
 });

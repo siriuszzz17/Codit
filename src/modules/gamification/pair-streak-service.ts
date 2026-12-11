@@ -41,15 +41,26 @@ function toPairError(error: { code?: string; message?: string }): Error {
   return new Error("Não foi possível atualizar a sequência em dupla.");
 }
 
-let listCache: { at: number; promise: Promise<StreakPair[]> } | null = null;
+let listCache: { userId: string; at: number; promise: Promise<StreakPair[]> } | null = null;
 const LIST_CACHE_MS = 5_000;
 
-/** Lista as duplas do usuário. Chamadas em sequência curta compartilham a mesma resposta. */
-export function listMyStreakPairs(
+/**
+ * Lista as duplas do usuário. Chamadas em sequência curta da MESMA pessoa compartilham
+ * a resposta; o cache é por usuário e some no logout (`invalidateStreakPairsCache`).
+ */
+export async function listMyStreakPairs(
   client: CoditSupabaseClient = requireSupabaseClient(),
   { fresh = false }: { fresh?: boolean } = {},
 ): Promise<StreakPair[]> {
-  if (!fresh && listCache && Date.now() - listCache.at < LIST_CACHE_MS) {
+  const { data: sessionData } = await client.auth.getSession();
+  const userId = sessionData.session?.user.id ?? null;
+  if (
+    !fresh &&
+    userId &&
+    listCache &&
+    listCache.userId === userId &&
+    Date.now() - listCache.at < LIST_CACHE_MS
+  ) {
     return listCache.promise;
   }
   const promise = (async () => {
@@ -59,10 +70,15 @@ export function listMyStreakPairs(
     if (!parsed.success) throw new Error("Resposta inesperada das duplas.");
     return parsed.data;
   })();
-  listCache = { at: Date.now(), promise };
-  promise.catch(() => {
+  if (userId) {
+    const entry = { userId, at: Date.now(), promise };
+    listCache = entry;
+    promise.catch(() => {
+      if (listCache === entry) listCache = null;
+    });
+  } else {
     listCache = null;
-  });
+  }
   return promise;
 }
 
