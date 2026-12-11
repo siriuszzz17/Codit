@@ -9,6 +9,8 @@ import {
   SANDBOX_VISIBILITY_LABELS,
 } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { CopyPublicLinkButton } from "@/components/social/copy-public-link-button";
+import { isPubliclyLinkableVisibility } from "@/modules/social/public-project-link";
 import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
@@ -432,6 +434,10 @@ export function ProjectViewerModal({
               >
                 {copyFeedback ?? "Copiar código"}
               </button>
+
+              {isPubliclyLinkableVisibility(project.visibility) ? (
+                <CopyPublicLinkButton projectId={project.id} />
+              ) : null}
 
               {viewerId && viewerId !== project.user_id ? (
                 <button

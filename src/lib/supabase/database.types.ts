@@ -696,6 +696,25 @@ export type SandboxProjectRow = {
   deleted_at: string | null;
 };
 
+/** Linha de `get_public_project` (rota `/p`): só colunas públicas, sem PII. */
+export type PublicProjectRpcRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  primary_language: string;
+  files: SandboxProjectFilesJson | null;
+  entry_file: string | null;
+  source_code: string;
+  tags: string[] | null;
+  visibility: string;
+  updated_at: string;
+  author_id: string | null;
+  author_username: string | null;
+  author_full_name: string | null;
+  author_avatar_url: string | null;
+  author_avatar_path: string | null;
+};
+
 export type SandboxProjectInsert = {
   id?: string;
   user_id: string;
@@ -2875,6 +2894,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      get_public_project: {
+        Args: { p_id: string };
+        Returns: PublicProjectRpcRow[];
+      };
       staff_set_user_timeout: {
         Args: { p_user_id: string; p_minutes: number; p_reason: string };
         Returns: string | null;

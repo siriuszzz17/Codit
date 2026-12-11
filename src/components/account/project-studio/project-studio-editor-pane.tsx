@@ -7,6 +7,7 @@ import {
   useState,
   type ComponentProps,
   type CSSProperties,
+  type PointerEvent,
   type DragEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
@@ -24,6 +25,12 @@ import {
   type PreviewDock,
 } from "@/components/account/project-studio/ide-layout-prefs";
 import { MobileCodeToolbar } from "@/components/account/project-studio/mobile-code-toolbar";
+import {
+  detectTabSwipe,
+  resolveAdjacentTab,
+  type SwipeDirection,
+  type SwipeSample,
+} from "@/modules/sandbox/tab-swipe-gesture";
 import { ProjectFileExplorer } from "@/components/account/project-studio/project-file-explorer";
 import { StudioAddMenu } from "@/components/account/project-studio/studio-add-menu";
 import type { AutoSaveStatus } from "@/components/account/project-studio/project-studio-types";
@@ -242,6 +249,33 @@ export function ProjectStudioEditorPane({
     onSelectMobilePane("preview");
     onRunPreview();
   }, [onRunPreview, onSelectMobilePane]);
+
+  const swipeStartRef = useRef<SwipeSample | null>(null);
+  const switchAdjacentFile = useCallback(
+    (direction: SwipeDirection) => {
+      const target = resolveAdjacentTab(openTabs, activeFile, direction);
+      if (target) onSelectFile(target);
+    },
+    [openTabs, activeFile, onSelectFile],
+  );
+  const readSwipeSample = (event: PointerEvent<HTMLDivElement>): SwipeSample => ({
+    x: event.clientX,
+    y: event.clientY,
+    t: event.timeStamp,
+    scrollLeft:
+      event.currentTarget.querySelector<HTMLElement>(".cm-scroller")?.scrollLeft ?? 0,
+  });
+  const handleSwipeStart = (event: PointerEvent<HTMLDivElement>) => {
+    swipeStartRef.current =
+      event.pointerType === "touch" ? readSwipeSample(event) : null;
+  };
+  const handleSwipeEnd = (event: PointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || event.pointerType !== "touch") return;
+    const direction = detectTabSwipe(start, readSwipeSample(event));
+    if (direction) switchAdjacentFile(direction);
+  };
 
   const handleStartSidebarResize = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -732,7 +766,15 @@ export function ProjectStudioEditorPane({
             </div>
 
             {/* Editor CodeMirror 6 montado sob demanda apenas para o arquivo ativo */}
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden codit-code-surface bg-[var(--bg-code)] font-mono">
+            <div
+              style={{ touchAction: "pan-y" }}
+              onPointerDown={handleSwipeStart}
+              onPointerUp={handleSwipeEnd}
+              onPointerCancel={() => {
+                swipeStartRef.current = null;
+              }}
+              className="flex min-h-0 flex-1 flex-col overflow-hidden codit-code-surface bg-[var(--bg-code)] font-mono"
+            >
               <SandboxCodeEditor
                 ref={editorRef}
                 key={activeFile}
@@ -758,6 +800,19 @@ export function ProjectStudioEditorPane({
                 editorRef.current?.insertText(text, offset)
               }
               onMoveCursor={(dir) => editorRef.current?.moveCursor(dir)}
+              onUndo={() => editorRef.current?.undo()}
+              onRedo={() => editorRef.current?.redo()}
+              onRun={handleMobileRun}
+              onPreviousFile={
+                resolveAdjacentTab(openTabs, activeFile, "previous")
+                  ? () => switchAdjacentFile("previous")
+                  : null
+              }
+              onNextFile={
+                resolveAdjacentTab(openTabs, activeFile, "next")
+                  ? () => switchAdjacentFile("next")
+                  : null
+              }
             />
           </div>
 

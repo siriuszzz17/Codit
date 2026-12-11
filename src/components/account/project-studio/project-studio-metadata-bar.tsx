@@ -10,6 +10,7 @@ import {
   ORDERED_SANDBOX_LANGUAGES,
 } from "@/modules/sandbox/language-catalog";
 import { VISIBILITY_OPTIONS } from "@/components/account/project-studio/project-studio-types";
+import { CopyPublicLinkButton } from "@/components/social/copy-public-link-button";
 
 export interface ProjectStudioMetadataBarProps {
   title: string;
@@ -27,6 +28,8 @@ export interface ProjectStudioMetadataBarProps {
   showOptionalDetails: boolean;
   confirmTemplateSwap: boolean;
   metaFileName: string;
+  /** Projeto salvo com visibilidade pública ou não listada: mostra "Copiar link público". */
+  publicLinkProjectId?: string | null;
   onTitleChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
   onSelectLanguage: (language: SandboxLanguage) => void;
@@ -60,6 +63,7 @@ export function ProjectStudioMetadataBar({
   showOptionalDetails,
   confirmTemplateSwap,
   metaFileName,
+  publicLinkProjectId = null,
   onTitleChange,
   onDescriptionChange,
   onSelectLanguage,
@@ -148,6 +152,12 @@ export function ProjectStudioMetadataBar({
           </span>
         )}
       </div>
+
+      {publicLinkProjectId ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <CopyPublicLinkButton projectId={publicLinkProjectId} />
+        </div>
+      ) : null}
 
       {showOptionalDetails ? (
         <div className="mt-2.5 space-y-3 border-t border-[var(--border-subtle)] pt-2.5">
