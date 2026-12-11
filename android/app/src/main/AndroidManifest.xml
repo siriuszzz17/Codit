@@ -127,6 +127,20 @@
             android:name=".NotificationActionReceiver"
             android:enabled="true"
             android:exported="false" />
+
+        <!-- Widget de sequência e lição do dia. Exportado só para o sistema entregar
+             APPWIDGET_UPDATE; dados vêm das prefs privadas, nunca do broadcast. -->
+        <receiver
+            android:name=".StudyWidgetProvider"
+            android:exported="true"
+            android:label="@string/codit_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/codit_study_widget_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="codit_notification_accent">#8B6BFF</color>
+    <!-- Widget de estudo: mesmos tokens do tema escuro (src/app/globals.css). -->
+    <color name="codit_widget_canvas">#0D0E11</color>
+    <color name="codit_widget_surface">#1A1D24</color>
+    <color name="codit_widget_border">#23262F</color>
+    <color name="codit_widget_text_primary">#ECEEF2</color>
+    <color name="codit_widget_text_secondary">#9AA0AE</color>
+    <color name="codit_widget_accent">#F59E0B</color>
 </resources>

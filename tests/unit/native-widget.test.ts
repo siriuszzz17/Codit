@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   WIDGET_PAYLOAD_MAX_CHARS,
@@ -261,5 +262,31 @@ describe("publishWidgetSnapshot", () => {
     vi.stubGlobal("window", undefined);
     expect(() => publishWidgetSnapshot(snapshot())).not.toThrow();
     expect(() => clearWidgetSnapshot()).not.toThrow();
+  });
+});
+
+describe("paridade com StudyWidgetProvider.java", () => {
+  it("o Java valida href, título e limites com as mesmas regras", () => {
+    const java = readFileSync(
+      "android/app/src/main/java/com/codit/app/StudyWidgetProvider.java",
+      "utf8",
+    );
+    const match = /SAFE_HREF =\s*Pattern\.compile\("((?:[^"\\]|\\.)*)"\)/.exec(java);
+    expect(match).not.toBeNull();
+    const javaHref = new RegExp(match![1]!.replace(/\\\\/g, "\\"));
+    for (const href of [
+      "/trilhas",
+      "/trilhas/licao?slug=python-lacos",
+      "//evil.example/trilhas",
+      "/trilhasx",
+      "/mensagens",
+      "/trilhas/licao?slug=a b",
+    ]) {
+      expect(javaHref.test(href), href).toBe(isSafeWidgetHref(href));
+    }
+    expect(java).toContain(`MAX_TITLE_CODE_POINTS = ${WIDGET_TITLE_MAX_CHARS};`);
+    expect(java).toContain("MAX_HREF_CHARS = 200;");
+    expect(java).toContain("MAX_STREAK = 99999;");
+    expect(java).toContain("MAX_GOAL = 99;");
   });
 });

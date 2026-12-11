@@ -13,7 +13,7 @@
 
 ---
 
-## 2. Arquitetura das 9 Classes Java (`android/app/src/main/java/com/codit/app/`)
+## 2. Arquitetura das 11 Classes Java (`android/app/src/main/java/com/codit/app/`)
 
 | Classe Java | Papel Técnico & Integrações |
 | :--- | :--- |
@@ -26,6 +26,8 @@
 | **`CallForegroundService.java`** | Foreground Service (`NOTIFICATION_ID = 4101`, tipos `microphone`, `camera`, `mediaPlayback`) que mantém `PARTIAL_WAKE_LOCK` + `WIFI_MODE_FULL_HIGH_PERF` durante chamadas WebRTC com tela bloqueada ou app minimizado. |
 | **`ScreenCaptureService.java`** | Foreground Service (`mediaProjection`) + `VirtualDisplay` + `ImageReader` que captura quadros da tela do Android e os expõe via `getScreenFrameSeq()` / `getScreenFrameDataUrl()` para suprir a ausência de `navigator.mediaDevices.getDisplayMedia` na WebView Android (`webrtc-media.ts`). |
 | **`CoditWebChromeClient.java`** | Concede permissões de WebRTC (`RESOURCE_AUDIO_CAPTURE`, `RESOURCE_VIDEO_CAPTURE`) à origem local confiável `https://localhost` após checar permissões de runtime do Android (`RECORD_AUDIO`, `CAMERA`). |
+| **`LauncherIconSwitcher.java`** | Troca o ícone do launcher entre os activity-alias `LauncherDefault`/`LauncherChristmas` quando o app sai da tela (`onStop`). |
+| **`StudyWidgetProvider.java`** | Widget da tela inicial (2×1 e 2×2, `RemoteViews` por tamanho no Android 12+ e por altura antes): sequência, meta do dia (`ProgressBar` + "2/3") e próxima lição. Dados em `SharedPreferences` privadas `codit_study_widget`; `updatePeriodMillis` 30 min para a virada do dia ("Estude hoje"). Toque = `ACTION_OPEN_FROM_WIDGET` sem extras; a `MainActivity` lê a rota das prefs (só `/trilhas…`). |
 
 ---
 
@@ -37,9 +39,10 @@
 - **Layout & Navegação:** `getInsets(): string` (JSON `{ top, right, bottom, left, imeBottom }`) · `consumePendingNavigationHref(): string`.
 - **Arquivos:** `saveFile(requestId, fileName, mimeType, base64Data)` abre o "Salvar como" do sistema (`ACTION_CREATE_DOCUMENT`) e responde com o evento `codit:native-file-save-result` (`saved` | `cancelled` | `error`). Todo download gerado no cliente usa `saveFile()` de `codit-native-bridge.ts`; o WebView ignora `<a download>` com `blob:`.
 - **Ícone sazonal:** `setLauncherIcon("default" | "christmas")` grava o pedido; `MainActivity.onStop` aplica via `LauncherIconSwitcher` (activity-alias `LauncherDefault`/`LauncherChristmas`, `DONT_KILL_APP`). A entrada do launcher saiu da `MainActivity` para os aliases: na 1ª atualização e a cada troca alguns launchers removem o atalho da tela inicial.
-- **Sessão Background:** `syncAuthSession(sessionJson: string): void` · `clearAuthSession(): void`.
+- **Sessão Background:** `syncAuthSession(sessionJson: string): void` · `clearAuthSession(): void` (também limpa o widget).
 - **Notificações & Chamadas:** `showRichNotification(payloadJson: string): void` · `dismissNotificationTag(tag: string): void` · `startOrUpdateCallNotification(callJson: string): void` · `stopCallNotification(): void`.
 - **Compartilhamento de Tela:** `isScreenCaptureSupported(): boolean` · `startScreenCapture(): void` · `stopScreenCapture(): void` · `getScreenFrameSeq(): number` · `getScreenFrameDataUrl(): string` · `getScreenDimensions(): string`.
+- **Widget de estudo:** `updateWidget(payloadJson)` · `clearWidget()`. JSON de `src/lib/native-widget.ts` (`{ v: 1, streak, goalDone, goalTarget, studiedToday, nextLessonTitle, nextLessonHref, updatedAt }`), revalidado em `StudyWidgetProvider.parse`: até 2048 caracteres, só essas chaves, inteiros 0–99999 (sequência) e 0–99 (meta), booleano estrito, título até 80 caracteres sem controles/bidi, href `null` ou `/trilhas[/?#]…` (até 200, mesma regex do TS), `updatedAt` ISO UTC; qualquer desvio descarta o payload inteiro. Sem PII: só números e título da lição; com "Ocultar prévia" ligado o título não é enviado.
 
 ### 3.2 Eventos Java → WebView (`window.addEventListener(...)`)
 - **Captura de Tela:** `codit:native-screen-started`, `codit:native-screen-stopped`, `codit:native-screen-cancelled`, `codit:native-screen-error`.
