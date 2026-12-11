@@ -86,6 +86,7 @@ export function FlashReview({ userId, languages, onClose }: FlashReviewProps) {
   const [remainingMs, setRemainingMs] = useState(FLASH_SESSION_SECONDS * 1000);
   const [endReason, setEndReason] = useState<"time" | "deck">("time");
   const [dragX, setDragX] = useState(0);
+  const remainingRef = useRef(FLASH_SESSION_SECONDS * 1000);
   const dragRef = useRef<{ startX: number; pointerId: number } | null>(null);
 
   useDialogA11y({ open: true, containerRef: modalRef, onClose, initialFocusRef: startRef });
@@ -105,6 +106,7 @@ export function FlashReview({ userId, languages, onClose }: FlashReviewProps) {
     setIndex(0);
     setPicked(null);
     setAnswers([]);
+    remainingRef.current = FLASH_SESSION_SECONDS * 1000;
     setRemainingMs(FLASH_SESSION_SECONDS * 1000);
     setPhase(next.length > 0 ? "playing" : "done");
     setEndReason("deck");
@@ -114,17 +116,16 @@ export function FlashReview({ userId, languages, onClose }: FlashReviewProps) {
   useEffect(() => {
     if (phase !== "playing" || feedback) return;
     const id = window.setInterval(() => {
-      setRemainingMs((value) => Math.max(0, value - TICK_MS));
+      const next = Math.max(0, remainingRef.current - TICK_MS);
+      remainingRef.current = next;
+      setRemainingMs(next);
+      if (next === 0) {
+        setEndReason("time");
+        setPhase("done");
+      }
     }, TICK_MS);
     return () => window.clearInterval(id);
   }, [phase, feedback]);
-
-  useEffect(() => {
-    if (phase === "playing" && remainingMs <= 0) {
-      setEndReason("time");
-      setPhase("done");
-    }
-  }, [phase, remainingMs]);
 
   const answer = useCallback(
     (choice: number) => {
