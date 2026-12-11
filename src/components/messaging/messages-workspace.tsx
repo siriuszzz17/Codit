@@ -1408,6 +1408,9 @@ export function MessagesWorkspace() {
               />
 
               <MessageComposer
+                onSlashMessageSent={() =>
+                  void loadSelectedMessages(selectedSummary.conversation.id)
+                }
                 selectedSummary={selectedSummary}
                 isOnline={isOnline}
                 sendingMessage={sendingMessage}

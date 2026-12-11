@@ -14,6 +14,11 @@ interface ForwardMessageModalProps {
   sending: boolean;
   onForward: (conversationId: string) => void;
   onClose: () => void;
+  /** Abre sem mensagem (pedido de ajuda da lição). Padrão: `item !== null`. */
+  open?: boolean;
+  title?: string;
+  previewText?: string;
+  emptyText?: string;
 }
 
 function conversationLabel(summary: ConversationSummary): string {
@@ -34,11 +39,15 @@ export function ForwardMessageModal({
   sending,
   onForward,
   onClose,
+  open: openProp,
+  title,
+  previewText,
+  emptyText,
 }: ForwardMessageModalProps) {
   const [filter, setFilter] = useState("");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const open = item !== null;
+  const open = openProp ?? item !== null;
 
   useDialogA11y({ open, containerRef, initialFocusRef: inputRef, onClose });
 
@@ -56,7 +65,7 @@ export function ForwardMessageModal({
       .slice(0, 30);
   }, [conversations, currentConversationId, filter]);
 
-  if (!item) {
+  if (!open) {
     return null;
   }
 
@@ -79,10 +88,10 @@ export function ForwardMessageModal({
             id="codit-forward-title"
             className="text-sm font-semibold text-[var(--text-primary)]"
           >
-            Encaminhar mensagem
+            {title ?? "Encaminhar mensagem"}
           </h2>
           <p className="line-clamp-2 text-xs text-[var(--text-secondary)]">
-            {item.message.content}
+            {previewText ?? item?.message.content ?? ""}
           </p>
           <label htmlFor="codit-forward-filter" className="sr-only">
             Buscar conversa
@@ -99,7 +108,7 @@ export function ForwardMessageModal({
         <ul aria-label="Conversas" className="max-h-72 overflow-y-auto p-1">
           {targets.length === 0 ? (
             <li className="px-3 py-4 text-center text-xs text-[var(--text-secondary)]">
-              Nenhuma conversa disponível.
+              {emptyText ?? "Nenhuma conversa disponível."}
             </li>
           ) : (
             targets.map((summary) => (

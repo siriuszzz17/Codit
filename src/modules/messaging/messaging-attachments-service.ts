@@ -10,7 +10,10 @@ import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
 import {
   formatAudioDuration,
   sanitizeAudioWaveform,
+  lessonHelpMetadataSchema,
+  parseLessonHelpMetadata,
   sendCodeMessageSchema,
+  type LessonHelpMetadata,
   validateChatAttachmentFile,
   validateChatAudioFile,
   validateChatImageFile,
@@ -93,7 +96,13 @@ export async function assertCanSendInConversation(
 export async function sendCodeConversationMessage(
   userId: string,
   conversationId: string,
-  input: { code: string; language?: string; filename?: string },
+  input: {
+    code: string;
+    language?: string;
+    filename?: string;
+    /** Pedido de ajuda da lição: validado por `lessonHelpMetadataSchema`. */
+    lessonHelp?: LessonHelpMetadata;
+  },
   client: CoditSupabaseClient = requireSupabaseClient(),
 ): Promise<ChatMessageItem> {
   const validUserId = assertValidUuid(userId, "Identificador do usuário");
@@ -117,11 +126,21 @@ export async function sendCodeConversationMessage(
     );
   }
 
+  let lessonHelp: LessonHelpMetadata | null = null;
+  if (input.lessonHelp) {
+    const helpParsed = lessonHelpMetadataSchema.safeParse(input.lessonHelp);
+    if (!helpParsed.success) {
+      throw new MessagingValidationError("Pedido de ajuda inválido.");
+    }
+    lessonHelp = helpParsed.data;
+  }
+
   await assertCanSendInConversation(validUserId, validConversationId, client);
 
   const metadata: ChatMessageMetadataJson = {
     language: parsed.data.language,
     ...(parsed.data.filename ? { filename: parsed.data.filename } : {}),
+    ...(lessonHelp ?? {}),
   };
 
   const { data, error, status } = await client
@@ -549,5 +568,37 @@ export async function sendProjectShareConversationMessage(
     message: data,
     sender: senderData ?? null,
     reactions: [],
+  };
+}
+
+export interface LessonHelpPayload {
+  code: string;
+  senderName: string;
+  meta: LessonHelpMetadata;
+}
+
+/** Lê o pedido de ajuda (mensagem `code`) citado em `?ajuda=`; `null` se não existe, não é visível ou não é pedido de ajuda. */
+export async function getLessonHelpMessage(
+  messageId: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<LessonHelpPayload | null> {
+  const validId = assertValidUuid(messageId, "Mensagem");
+  const { data } = await client
+    .from("chat_messages")
+    .select("content, sender_id, metadata_json, message_type, deleted_at")
+    .eq("id", validId)
+    .maybeSingle();
+  if (!data || data.deleted_at || data.message_type !== "code") return null;
+  const meta = parseLessonHelpMetadata(data.metadata_json);
+  if (!meta) return null;
+  const { data: sender } = await client
+    .from("public_profiles")
+    .select("full_name, username")
+    .eq("id", data.sender_id)
+    .maybeSingle();
+  return {
+    code: data.content,
+    meta,
+    senderName: sender?.full_name || (sender?.username ? `@${sender.username}` : "um colega"),
   };
 }

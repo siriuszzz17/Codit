@@ -40,7 +40,9 @@ import { uiFeedback } from "@/lib/feedback/ui-feedback";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type { RecordLessonAttemptRpcResult } from "@/lib/supabase/database.types";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { LessonHelpRequest } from "@/components/learning/lesson-help-request";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import { getLessonHelpMessage } from "@/modules/messaging/messaging-attachments-service";
 import type { AssertRunSummary } from "@/modules/learning/assert-runner";
 import type { ExecutionTrace } from "@/modules/learning/execution-trace";
 import { isTraceSupported } from "@/modules/learning/trace-support";
@@ -112,6 +114,7 @@ export function LessonWorkbench() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug")?.trim() ?? "";
   const duelId = searchParams.get("duelo")?.trim() || null;
+  const helpMessageId = searchParams.get("ajuda")?.trim() || null;
 
   const {
     user,
@@ -159,6 +162,9 @@ export function LessonWorkbench() {
   } | null>(null);
   const [tracingCaseId, setTracingCaseId] = useState<string | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
+  // Código de um amigo aberto por "Pedir ajuda": só leitura do progresso, nada é salvo.
+  const [helpView, setHelpView] = useState<{ senderName: string; messageId: string } | null>(null);
+  const helpAppliedRef = useRef<string | null>(null);
   // Remonta o editor de blocos/linhas quando o código volta ao inicial.
   const [editorKey, setEditorKey] = useState(0);
   const sceneRef = useRef<HTMLDivElement | null>(null);
@@ -321,6 +327,45 @@ export function LessonWorkbench() {
     };
   }, [isAuthLoading, isConfigured, slug, userId, startTimeline]);
 
+  useEffect(() => {
+    if (!helpMessageId || !bundle || bundle.lesson.slug !== slug) return;
+    if (helpAppliedRef.current === helpMessageId) return;
+    helpAppliedRef.current = helpMessageId;
+    const client = getSupabaseClient();
+    if (!client) return;
+    void getLessonHelpMessage(helpMessageId, client)
+      .then((payload) => {
+        if (!payload) throw new Error("missing");
+        if (payload.meta.lessonSlug !== bundle.lesson.slug) {
+          emitAppToast({ tone: "info", title: tRef.current("chatPlus.help.otherLesson"), detail: "" });
+          return;
+        }
+        setCode(payload.code);
+        setEditorKey((current) => current + 1);
+        setRunSummary(null);
+        setTrace(null);
+        setHelpView({ senderName: payload.senderName, messageId: helpMessageId });
+      })
+      .catch(() => {
+        emitAppToast({ tone: "warning", title: tRef.current("chatPlus.help.loadFailed"), detail: "" });
+      });
+  }, [helpMessageId, bundle, slug]);
+
+  function handleBackToOwnCode() {
+    if (!bundle) return;
+    const own = resolveInteractiveCode(
+      interaction,
+      bundle.lesson.slug,
+      bundle.progress?.best_code || bundle.lesson.starter_code,
+    );
+    setCode(own);
+    setEditorKey((current) => current + 1);
+    timeline.recordChange(own);
+    setRunSummary(null);
+    setTrace(null);
+    setHelpView(null);
+  }
+
   const alreadyCompleted =
     bundle?.progress?.status === "completed" ||
     lastRpcResult?.status === "completed";
@@ -376,7 +421,7 @@ export function LessonWorkbench() {
         });
       }
 
-      if (user) {
+      if (user && !helpView) {
         const client = getSupabaseClient();
         if (client) {
           setSavingAttempt(true);
@@ -734,6 +779,27 @@ export function LessonWorkbench() {
         </div>
       </div>
 
+      {helpView ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-3"
+        >
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              {t("chatPlus.help.viewing", { name: helpView.senderName })}
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">{t("chatPlus.help.viewingDetail")}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleBackToOwnCode}
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:min-h-8"
+          >
+            {t("chatPlus.help.backToMine")}
+          </button>
+        </div>
+      ) : null}
+
       {live.session || (duel && userId) ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <LiveSessionBanner live={live} />
@@ -1007,6 +1073,17 @@ export function LessonWorkbench() {
                     </li>
                   ))}
               </ul>
+              {userId && !helpView ? (
+                <LessonHelpRequest
+                  userId={userId}
+                  lessonSlug={bundle.lesson.slug}
+                  lessonTitle={bundle.lesson.title}
+                  language={bundle.lesson.language}
+                  code={code}
+                  passed={runSummary.passedCount}
+                  total={runSummary.totalCount}
+                />
+              ) : null}
             </section>
           ) : null}
 
