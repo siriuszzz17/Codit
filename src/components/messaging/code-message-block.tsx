@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { getSupabaseClient } from "@/lib/supabase/client";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   resolveChatRunner,
@@ -142,6 +143,11 @@ type RunState =
   | { status: "running"; stage: "loading" | "running" }
   | { status: "done"; result: ChatRunResult };
 
+type HintState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "done"; text: string; isError: boolean };
+
 const HEADER_BUTTON =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-60";
 
@@ -155,6 +161,7 @@ export function CodeMessageBlock({
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [run, setRun] = useState<RunState>({ status: "idle" });
+  const [hint, setHint] = useState<HintState>({ status: "idle" });
   const mountedRef = useRef(true);
   const outputId = useId();
 
@@ -188,6 +195,7 @@ export function CodeMessageBlock({
 
   async function handleRun() {
     if (!runner || run.status === "running") return;
+    setHint({ status: "idle" });
     setRun({ status: "running", stage: "loading" });
     // Os executores (sandbox/*) são carregados por import() dentro de runChatSnippet.
     const result = await runChatSnippet(runner, code, {
@@ -196,6 +204,30 @@ export function CodeMessageBlock({
       },
     });
     if (mountedRef.current) setRun({ status: "done", result });
+  }
+
+  async function handleHint(error: string) {
+    if (hint.status === "loading") return;
+    setHint({ status: "loading" });
+    const { requestSnippetHint } = await import("@/modules/messaging/chat-code-hint-service");
+    const client = getSupabaseClient();
+    const response = client
+      ? await requestSnippetHint({ language, code, error }, client)
+      : ({ ok: false, reason: "not_configured", message: "" } as const);
+    if (!mountedRef.current) return;
+    if (response.ok) {
+      setHint({ status: "done", text: response.reply, isError: false });
+      return;
+    }
+    const key =
+      response.reason === "not_configured"
+        ? "chatPlus.hint.notConfigured"
+        : response.reason === "signed_out"
+          ? "chatPlus.hint.signedOut"
+          : response.reason === "rate_limited"
+            ? "chatPlus.hint.rateLimited"
+            : "chatPlus.hint.failed";
+    setHint({ status: "done", text: t(key), isError: true });
   }
 
   const isRunning = run.status === "running";
@@ -300,6 +332,7 @@ export function CodeMessageBlock({
               type="button"
               onClick={() => {
                 setRun({ status: "idle" });
+                setHint({ status: "idle" });
               }}
               className={`${HEADER_BUTTON} text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]`}
             >
@@ -318,6 +351,36 @@ export function CodeMessageBlock({
               <span className="text-[var(--text-muted)]">{t("chatPlus.code.noOutput")}</span>
             ) : null}
           </pre>
+          {result.error ? (
+            <div className="mt-1.5">
+              {hint.status === "idle" ? (
+                <button
+                  type="button"
+                  onClick={() => void handleHint(result.error ?? "")}
+                  className="inline-flex min-h-8 items-center text-xs font-semibold text-[var(--octopy-accent)] underline decoration-current/40 underline-offset-2 hover:decoration-current"
+                >
+                  {t("chatPlus.hint.ask")}
+                </button>
+              ) : hint.status === "loading" ? (
+                <p className="text-xs text-[var(--text-secondary)]">{t("chatPlus.hint.loading")}</p>
+              ) : (
+                <div
+                  className={`rounded-md border px-2.5 py-2 text-xs leading-relaxed ${
+                    hint.isError
+                      ? "border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                      : "border-[color-mix(in_srgb,var(--octopy-accent)_45%,transparent)] text-[var(--text-primary)]"
+                  }`}
+                >
+                  {hint.isError ? null : (
+                    <p className="mb-0.5 font-semibold text-[var(--octopy-accent)]">
+                      {t("chatPlus.hint.title")}
+                    </p>
+                  )}
+                  <p className="whitespace-pre-wrap">{hint.text}</p>
+                </div>
+              )}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
