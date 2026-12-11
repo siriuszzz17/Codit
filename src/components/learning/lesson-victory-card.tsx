@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { emitAppToast } from "@/lib/app-toast";
+import { createShareCardFile, shareOrDownload } from "@/lib/share/share-card";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
@@ -101,6 +102,31 @@ export function LessonVictoryCard({
       origin: window.location.origin,
     });
     const text = t("lessonPlus.victory.shareText", { count: passedCount, title: lessonTitle });
+    // Primeiro tenta o cartão de imagem; qualquer falha cai no link.
+    try {
+      const file = await createShareCardFile(
+        {
+          format: "square",
+          title: lessonTitle,
+          subtitle: trackTitle,
+          stats: [
+            { value: `+${xpEarned}`, label: t("lessonPlus.victory.xp") },
+            {
+              value: String(currentStreak),
+              label: t(currentStreak === 1 ? "lessonPlus.victory.streakOne" : "lessonPlus.victory.streakMany"),
+            },
+          ],
+          chips: concepts.slice(0, 4).map((concept) => conceptLabel(concept)),
+          octopy: "happy",
+          footer: "codit",
+        },
+        `licao-${lessonSlug}`,
+      );
+      await shareOrDownload({ file, text, url: share.url, title: share.title });
+      return;
+    } catch {
+      // Sem canvas/fonte: segue para o compartilhamento de link.
+    }
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: share.title, text, url: share.url });

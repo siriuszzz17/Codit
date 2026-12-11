@@ -28,6 +28,7 @@ export function useWidgetSync(): void {
   const { user, profile, isLoading } = useAuth();
   const { hideMessagePreview } = privacyControlsStore.useValue();
   const [next, setNext] = useState<NextLessonState | null>(null);
+  const [goalState, setGoalState] = useState<{ userId: string; done: number; target: number } | null>(null);
   const userId = user?.id ?? null;
   const xpTotal = profile?.xp_total ?? null;
 
@@ -57,6 +58,23 @@ export function useWidgetSync(): void {
   const lastActivity = profile?.last_activity_date ?? null;
   const hasProfile = Boolean(profile);
   const nextLesson = next && next.userId === userId ? next.lesson : null;
+  const goalDone = goalState && goalState.userId === userId ? goalState.done : null;
+  const goalTarget = goalState && goalState.userId === userId ? goalState.target : null;
+
+  // Meta diária (mesma do painel Hoje); relê quando o XP muda (lição aprovada).
+  useEffect(() => {
+    if (!userId || !hasWidgetBridge()) return;
+    let cancelled = false;
+    void import("@/modules/learning/daily-goal")
+      .then(({ getDailyGoalSnapshot }) => getDailyGoalSnapshot(userId))
+      .then((snapshot) => {
+        if (!cancelled) setGoalState({ userId, done: snapshot.done, target: snapshot.goal });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, xpTotal]);
 
   useEffect(() => {
     if (isLoading || !hasWidgetBridge()) return;
@@ -70,13 +88,9 @@ export function useWidgetSync(): void {
       buildWidgetSnapshot({
         profile: { current_streak: streak, last_activity_date: lastActivity },
         nextLesson,
-        // INTEGRAÇÃO meta diária: quando `src/modules/learning/daily-goal.ts`
-        // existir, passe aqui `{ done, target }` do hook dela e inclua o valor
-        // nas dependências deste efeito. Sem isso o widget mostra meta 0/0
-        // (oculta) e só a sequência.
-        dailyGoal: null,
+        dailyGoal: goalDone !== null && goalTarget !== null ? { done: goalDone, target: goalTarget } : null,
         hideTitles: hideMessagePreview,
       }),
     );
-  }, [hasProfile, hideMessagePreview, isLoading, lastActivity, nextLesson, streak, userId]);
+  }, [goalDone, goalTarget, hasProfile, hideMessagePreview, isLoading, lastActivity, nextLesson, streak, userId]);
 }
