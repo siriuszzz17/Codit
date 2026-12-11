@@ -1,12 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import {
+  resolveChatRunner,
+  runChatSnippet,
+  type ChatRunResult,
+} from "@/modules/messaging/chat-code-runner";
 
 export interface CodeMessageBlockProps {
   code: string;
   language?: string | undefined;
   filename?: string | undefined;
   compact?: boolean | undefined;
+  /** Mostra "Rodar" para JS/TS/Python/SQL (padrão: sim). */
+  allowRun?: boolean | undefined;
 }
 
 type TokenKind = "plain" | "keyword" | "string" | "number" | "comment" | "tag";
@@ -128,18 +136,45 @@ const TOKEN_CLASS_MAP: Record<TokenKind, string> = {
   tag: "text-[var(--status-voice)]",
 };
 
+
+type RunState =
+  | { status: "idle" }
+  | { status: "running"; stage: "loading" | "running" }
+  | { status: "done"; result: ChatRunResult };
+
+const HEADER_BUTTON =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-60";
+
 export function CodeMessageBlock({
   code,
   language = "text",
   filename,
   compact = false,
+  allowRun = true,
 }: CodeMessageBlockProps) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [run, setRun] = useState<RunState>({ status: "idle" });
+  const mountedRef = useRef(true);
+  const outputId = useId();
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const lines = useMemo(() => {
     const normalized = code.replace(/\r\n/g, "\n");
     return normalized.split("\n").map((line) => tokenizeCodeLine(line));
   }, [code]);
+
+  const runner = allowRun ? resolveChatRunner(language) : null;
+  const lineCountLabel =
+    lines.length === 1
+      ? t("chatPlus.code.linesOne")
+      : t("chatPlus.code.linesMany", { count: lines.length });
 
   async function handleCopy() {
     try {
@@ -151,26 +186,72 @@ export function CodeMessageBlock({
     }
   }
 
+  async function handleRun() {
+    if (!runner || run.status === "running") return;
+    setRun({ status: "running", stage: "loading" });
+    // Os executores (sandbox/*) são carregados por import() dentro de runChatSnippet.
+    const result = await runChatSnippet(runner, code, {
+      onStage: (stage) => {
+        if (mountedRef.current) setRun({ status: "running", stage });
+      },
+    });
+    if (mountedRef.current) setRun({ status: "done", result });
+  }
+
+  const isRunning = run.status === "running";
+  const result = run.status === "done" ? run.result : null;
+
   return (
-    <div className="codit-code-surface w-full min-w-[220px] max-w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] shadow-xs">
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11px]">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="rounded bg-[color-mix(in_srgb,var(--accent-primary)_22%,transparent)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-primary)]">
-            {language}
-          </span>
+    <div className="codit-code-surface w-full min-w-[220px] max-w-full overflow-hidden rounded-lg border border-[var(--border-subtle)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] py-1 pl-3 pr-1.5 text-[11px]">
+        <div className="flex min-w-0 items-center gap-1.5 font-mono text-[var(--text-secondary)]">
+          <span className="font-semibold text-[var(--text-primary)]">{language}</span>
+          <span aria-hidden="true">·</span>
+          <span className="shrink-0">{lineCountLabel}</span>
           {filename ? (
-            <span className="truncate font-mono text-[var(--text-secondary)]">
-              {filename}
-            </span>
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{filename}</span>
+            </>
           ) : null}
         </div>
-        <button
-          type="button"
-          onClick={() => void handleCopy()}
-          className="shrink-0 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
-        >
-          {copied ? "Copiado" : "Copiar"}
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            className={`${HEADER_BUTTON} text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]`}
+          >
+            {copied ? t("chatPlus.code.copied") : t("chatPlus.code.copy")}
+          </button>
+          {runner ? (
+            <button
+              type="button"
+              onClick={() => void handleRun()}
+              disabled={isRunning}
+              aria-label={isRunning ? undefined : t("chatPlus.code.runAria")}
+              aria-controls={result ? outputId : undefined}
+              className={`${HEADER_BUTTON} bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)]`}
+            >
+              {isRunning ? (
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-3 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
+                />
+              ) : (
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z" />
+                </svg>
+              )}
+              <span>
+                {isRunning
+                  ? run.stage === "loading"
+                    ? t("chatPlus.code.preparing")
+                    : t("chatPlus.code.running")
+                  : t("chatPlus.code.run")}
+              </span>
+            </button>
+          ) : null}
+        </div>
       </div>
       <pre
         className={`overflow-x-auto p-3 font-mono text-xs leading-relaxed ${
@@ -202,6 +283,43 @@ export function CodeMessageBlock({
           ))}
         </code>
       </pre>
+      {result ? (
+        <div
+          id={outputId}
+          role="status"
+          aria-live="polite"
+          className="border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 pb-2.5 pt-1.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+              {t("chatPlus.code.outputLabel")}
+              {result.timedOut ? ` · ${t("chatPlus.code.timedOut")}` : ""}
+              {result.truncated ? ` · ${t("chatPlus.code.truncated")}` : ""}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setRun({ status: "idle" });
+              }}
+              className={`${HEADER_BUTTON} text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]`}
+            >
+              {t("chatPlus.code.clear")}
+            </button>
+          </div>
+          <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+            {result.output ? result.output : null}
+            {result.output && result.error ? "\n" : null}
+            {result.error ? (
+              <span className="text-[color-mix(in_srgb,var(--status-error)_62%,var(--text-primary))]">
+                {result.error}
+              </span>
+            ) : null}
+            {!result.output && !result.error ? (
+              <span className="text-[var(--text-muted)]">{t("chatPlus.code.noOutput")}</span>
+            ) : null}
+          </pre>
+        </div>
+      ) : null}
     </div>
   );
 }
