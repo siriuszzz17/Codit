@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BadgeGlyph, BadgeList } from "@/components/social/badge-list";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { emitAppToast } from "@/lib/app-toast";
+import { AdminBadgeRuleEditor } from "@/components/admin/admin-badge-rule-editor";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
   AdminListedUserRow,
@@ -643,6 +644,22 @@ export function AdminBadgesTab({
               Opcional. PNG, JPEG ou WebP até 512 KB. Se vazio, usa o ícone padrão.
             </p>
           </div>
+
+          {editingBadge && !editingBadge.is_founder_exclusive ? (
+            <AdminBadgeRuleEditor
+              key={editingBadge.id}
+              badgeId={editingBadge.id}
+              initialRule={editingBadge.auto_rule}
+              onSaved={(rule) => {
+                setEditingBadge((prev) => (prev ? { ...prev, auto_rule: rule } : prev));
+                setBadges((prev) =>
+                  prev.map((item) =>
+                    item.id === editingBadge.id ? { ...item, auto_rule: rule } : item,
+                  ),
+                );
+              }}
+            />
+          ) : null}
 
           <button
             type="submit"

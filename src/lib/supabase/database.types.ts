@@ -46,6 +46,7 @@ export type BadgeRow = {
   icon_key: BadgeIconKey;
   is_founder_exclusive: boolean;
   sort_order: number;
+  auto_rule?: { kind: string; threshold: number } | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -3150,6 +3151,18 @@ export type Database = {
       get_my_league: {
         Args: Record<string, never>;
         Returns: unknown;
+      };
+      admin_set_badge_rule: {
+        Args: { p_badge_id: string; p_rule: { kind: string; threshold: number } | null };
+        Returns: undefined;
+      };
+      admin_preview_badge_rule: {
+        Args: { p_kind: string; p_threshold: number };
+        Returns: number;
+      };
+      admin_apply_badge_rule: {
+        Args: { p_badge_id: string };
+        Returns: number;
       };
       // Somente service_role (ai-gateway e pg_cron); sem EXECUTE para clientes.
       acquire_ai_gateway_slot: {
