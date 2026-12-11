@@ -8,6 +8,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { buildStudioProjectFromLesson } from "@/modules/learning/lesson-to-studio";
 import { createSandboxProject } from "@/modules/sandbox/sandbox-project-service";
+import { resolveShareOrigin } from "@/modules/social/public-project-link";
 
 interface LessonMoreMenuProps {
   userId: string;
@@ -68,7 +69,7 @@ export function LessonMoreMenu({
   }
 
   async function copyLink() {
-    const url = `${window.location.origin}/trilhas/licao?slug=${encodeURIComponent(lessonSlug)}`;
+    const url = `${resolveShareOrigin(window.location.origin)}/trilhas/licao?slug=${encodeURIComponent(lessonSlug)}`;
     try {
       await navigator.clipboard.writeText(url);
       emitAppToast({

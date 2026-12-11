@@ -24,6 +24,7 @@ import { LessonMoreMenu } from "@/components/learning/lesson-more-menu";
 import { LessonOctopyMood } from "@/components/learning/lesson-octopy-mood";
 import { LessonVictoryCard, useBestAttemptMs } from "@/components/learning/lesson-victory-card";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
+import { activeHelpView, guardTimeline, helpAppliedKey, restoreOwnCode, type HelpView } from "@/modules/learning/help-view";
 import { useCodeDuel } from "@/components/learning/use-code-duel";
 import { StudyBuddyBanner } from "@/components/learning/study-buddy-banner";
 import { useStudyBuddy } from "@/components/learning/use-study-buddy";
@@ -166,8 +167,13 @@ export function LessonWorkbench() {
   const [tracingCaseId, setTracingCaseId] = useState<string | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
   // Código de um amigo aberto por "Pedir ajuda": só leitura do progresso, nada é salvo.
-  const [helpView, setHelpView] = useState<{ senderName: string; messageId: string } | null>(null);
+  const [helpViewState, setHelpView] = useState<HelpView | null>(null);
+  const helpView = activeHelpView(helpViewState, slug);
   const helpAppliedRef = useRef<string | null>(null);
+  const helpViewRef = useRef<HelpView | null>(null);
+  useEffect(() => {
+    helpViewRef.current = helpViewState;
+  }, [helpViewState]);
   // Remonta o editor de blocos/linhas quando o código volta ao inicial.
   const [editorKey, setEditorKey] = useState(0);
   const sceneRef = useRef<HTMLDivElement | null>(null);
@@ -177,8 +183,10 @@ export function LessonWorkbench() {
   // Lição com explicação animada: primeiro a explicação, depois a atividade.
   const [phaseByLesson, setPhaseByLesson] = useState<Record<string, "explain" | "activity">>({});
 
-  const timeline = useAttemptTimeline(bundle?.lesson.id ?? null, userId);
-  const { start: startTimeline } = timeline;
+  const rawTimeline = useAttemptTimeline(bundle?.lesson.id ?? null, userId);
+  const { start: startTimeline } = rawTimeline;
+  // Em ?ajuda= o código é do amigo: nada dele vira tentativa do aluno.
+  const timeline = guardTimeline(rawTimeline, Boolean(helpView));
   // Tela de vitória: tempo desta tentativa contra o melhor tempo aprovado anterior.
   const bestPreviousMs = useBestAttemptMs(userId, bundle?.lesson.id ?? null);
   const [victoryAttemptMs, setVictoryAttemptMs] = useState<number | null>(null);
@@ -188,7 +196,7 @@ export function LessonWorkbench() {
   }, [code]);
   const { duel, report: reportDuel } = useCodeDuel(duelId, userId);
   useStudyPresence(bundle?.lesson);
-  const study = useStudyBuddy({ sessionId: studyId, userId, lessonId: bundle?.lesson.id ?? null, code, starterCode: bundle?.lesson.starter_code ?? "", running, summary: runSummary, totalCases: bundle?.lesson.test_cases.length ?? 0 });
+  const study = useStudyBuddy({ sessionId: helpView ? null : studyId, userId, lessonId: bundle?.lesson.id ?? null, code, starterCode: bundle?.lesson.starter_code ?? "", running, summary: runSummary, totalCases: bundle?.lesson.test_cases.length ?? 0 });
   const live = useClassroomLiveReporter({
     lessonId: bundle?.lesson.id ?? null,
     code,
@@ -203,7 +211,7 @@ export function LessonWorkbench() {
           : "idle",
     passedCases: runSummary?.passedCount ?? 0,
     totalCases: bundle?.lesson.test_cases.length ?? 0,
-    enabled: Boolean(userId && bundle),
+    enabled: Boolean(userId && bundle && !helpView),
   });
 
   const trackUnlock = useTrackUnlock(userId, Boolean(bundle) && !isAuthLoading);
@@ -333,8 +341,9 @@ export function LessonWorkbench() {
 
   useEffect(() => {
     if (!helpMessageId || !bundle || bundle.lesson.slug !== slug) return;
-    if (helpAppliedRef.current === helpMessageId) return;
-    helpAppliedRef.current = helpMessageId;
+    const appliedKey = helpAppliedKey(slug, helpMessageId);
+    if (helpAppliedRef.current === appliedKey) return;
+    helpAppliedRef.current = appliedKey;
     const client = getSupabaseClient();
     if (!client) return;
     void getLessonHelpMessage(helpMessageId, client)
@@ -344,11 +353,12 @@ export function LessonWorkbench() {
           emitAppToast({ tone: "info", title: tRef.current("chatPlus.help.otherLesson"), detail: "" });
           return;
         }
+        const ownCode = activeHelpView(helpViewRef.current, slug)?.ownCode ?? codeRef.current;
         setCode(payload.code);
         setEditorKey((current) => current + 1);
         setRunSummary(null);
         setTrace(null);
-        setHelpView({ senderName: payload.senderName, messageId: helpMessageId });
+        setHelpView({ senderName: payload.senderName, messageId: helpMessageId, slug, ownCode });
       })
       .catch(() => {
         emitAppToast({ tone: "warning", title: tRef.current("chatPlus.help.loadFailed"), detail: "" });
@@ -357,10 +367,13 @@ export function LessonWorkbench() {
 
   function handleBackToOwnCode() {
     if (!bundle) return;
-    const own = resolveInteractiveCode(
-      interaction,
-      bundle.lesson.slug,
-      bundle.progress?.best_code || bundle.lesson.starter_code,
+    const own = restoreOwnCode(
+      helpView?.ownCode ?? null,
+      resolveInteractiveCode(
+        interaction,
+        bundle.lesson.slug,
+        bundle.progress?.best_code || bundle.lesson.starter_code,
+      ),
     );
     setCode(own);
     setEditorKey((current) => current + 1);
@@ -506,7 +519,7 @@ export function LessonWorkbench() {
         emitAppToast({
           tone: "success",
           title: t("lesson.toast.allPassed"),
-          detail: t("lesson.toast.signInToSave"),
+          detail: user ? t("chatPlus.help.notSaved") : t("lesson.toast.signInToSave"),
         });
       }
     } catch (err) {

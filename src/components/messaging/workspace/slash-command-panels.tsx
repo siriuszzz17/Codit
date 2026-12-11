@@ -7,6 +7,7 @@ import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { createCodeDuel } from "@/modules/learning/code-duel-service";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { sendCodeConversationMessage } from "@/modules/messaging/messaging-attachments-service";
+import { resolveShareOrigin } from "@/modules/social/public-project-link";
 import { sendConversationMessage } from "@/modules/messaging/messaging-messages-service";
 import {
   listStuckLessons,
@@ -114,7 +115,7 @@ export function SlashCommandPanel({
     setBusy(true);
     try {
       const duelId = await createCodeDuel(peerId, lesson?.id ?? null, client);
-      const url = `${window.location.origin}/trilhas?duelo=${encodeURIComponent(duelId)}`;
+      const url = `${resolveShareOrigin(window.location.origin)}/trilhas?duelo=${encodeURIComponent(duelId)}`;
       await sendConversationMessage(
         userId,
         conversationId,

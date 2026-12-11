@@ -9,6 +9,7 @@ import {
   isPubliclyLinkableVisibility,
   normalizePublicProjectRow,
   parsePublicProjectId,
+  resolveShareOrigin,
   selectPublicRunner,
 } from "@/modules/social/public-project-link";
 
@@ -72,6 +73,19 @@ describe("public project link", () => {
     expect(buildPublicProfileHref({ id: ID, username: null })).toBe(
       `/comunidade/perfil?id=${ID}`,
     );
+  });
+});
+
+describe("resolveShareOrigin (R4: links de duelo e lição no chat)", () => {
+  it("usa a origem pública quando o app roda em host nativo", () => {
+    expect(resolveShareOrigin("https://localhost")).toBe(CODIT_PUBLIC_WEB_ORIGIN);
+    expect(resolveShareOrigin("http://tauri.localhost")).toBe(CODIT_PUBLIC_WEB_ORIGIN);
+    expect(resolveShareOrigin("tauri://localhost")).toBe(CODIT_PUBLIC_WEB_ORIGIN);
+    expect(resolveShareOrigin(null)).toBe(CODIT_PUBLIC_WEB_ORIGIN);
+  });
+
+  it("mantém a origem web real", () => {
+    expect(resolveShareOrigin("https://meu-codit.example")).toBe("https://meu-codit.example");
   });
 });
 

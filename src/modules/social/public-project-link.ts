@@ -53,7 +53,7 @@ export function buildPublicProjectPath(projectId: string): string {
  * (`https://localhost` no Capacitor, `tauri://localhost` no desktop) e não
  * abre para quem recebe o link: aí vale a origem web pública.
  */
-function resolveShareOrigin(currentOrigin: string | null | undefined): string {
+export function resolveShareOrigin(currentOrigin: string | null | undefined): string {
   if (!currentOrigin) {
     return CODIT_PUBLIC_WEB_ORIGIN;
   }
