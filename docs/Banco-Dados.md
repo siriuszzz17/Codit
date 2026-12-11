@@ -276,3 +276,11 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 ## Conteúdo fora das migrações e tipos checados (auditoria v0.1.47)
 - **DB-02:** lições novas ficam em `content/tracks/<slug>.json` (formato em `content/schema.mjs`). `npm run content:check` valida (CI); `content:seed` faz upsert por slug com a service role; `content:export` traz as trilhas já publicadas para arquivos. O service role só tem `SELECT, INSERT, UPDATE` em `tracks` e `lessons` (`20261216000001`), então o seed nunca apaga nada. Migrações ficam só para schema.
 - **DB-01:** `npm run db:types:check` gera os tipos com o Supabase CLI (`scripts/db-types/database.generated.ts`, fora do git) e falha se `database.types.ts` declarar tabela, coluna ou RPC inexistente ou omitir coluna de tabela declarada. Roda no job `rls-integration` do CI.
+
+## Gamificação W7 (`20261226000001`–`005`)
+
+- `streak_pairs` (par ordenado, `pending|active`) + RPCs `invite/accept/leave_streak_pair`, `list_my_streak_pairs`; trigger em `profiles.last_activity_date` avança a dupla (mesmo dia UTC da sequência individual) e notifica o parceiro (categoria nova `streak`, preferência `streaks`).
+- `league_groups`/`league_members` + `get_my_league()`: grupos de até 20 por liga e semana (segunda 00:00 UTC), ranking por soma de `exercise_submissions.xp_earned`, promoção/rebaixamento preguiçoso (top/últimos `min(5, n/4)`; sem XP não sobe). Regra espelhada em `src/modules/gamification/league.ts`.
+- `badges.auto_rule` `{kind, threshold}` com CHECK; `award_auto_badges(uuid)` (service_role/triggers em lição, desafio, duelo, prova, sequência); staff: `admin_set_badge_rule`, `admin_preview_badge_rule`, `admin_apply_badge_rule`.
+- `study_reminder_prefs` + `set_study_reminder_prefs`; `send_study_reminders()` (cron `codit-study-reminders`, `*/15`) usa `enqueue_user_notification`, que já dispara o `send-push` pelo webhook do Vault.
+- `admin_lesson_dropoff(p_days)`: funil por lição (tentaram, passaram, mediana, pararam aqui), só `is_staff()`.
