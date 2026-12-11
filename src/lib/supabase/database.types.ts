@@ -100,6 +100,22 @@ export type StreakPairRow = {
   accepted_at: string | null;
 };
 
+export type LeagueGroupRow = {
+  id: string;
+  tier: "bronze" | "silver" | "gold" | "sapphire" | "diamond";
+  week_start: string;
+  created_at: string;
+};
+
+export type LeagueMemberRow = {
+  group_id: string;
+  user_id: string;
+  week_start: string;
+  tier: LeagueGroupRow["tier"];
+  entry_outcome: "new" | "promoted" | "demoted" | "stayed";
+  joined_at: string;
+};
+
 export type UserBadgeInsert = {
   user_id: string;
   badge_id: string;
@@ -2773,6 +2789,18 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      league_groups: {
+        Row: LeagueGroupRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      league_members: {
+        Row: LeagueMemberRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -3116,6 +3144,10 @@ export type Database = {
         Returns: undefined;
       };
       list_my_streak_pairs: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      get_my_league: {
         Args: Record<string, never>;
         Returns: unknown;
       };
