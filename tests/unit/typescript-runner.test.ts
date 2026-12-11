@@ -16,8 +16,8 @@ describe("typescript-runner (Sucrase on-demand)", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    expect(result.code).not.toContain("interface ProjetoCodit");
-    expect(result.code).toContain("function formatarResumo(projeto)");
+    expect(result.code).not.toContain("interface ");
+    expect(result.code).toContain("Hello, World!");
     expect(result.code).toContain("console.log(");
 
     const html = buildSandboxedPreviewDocument("typescript", result.code, "run-ts-1");
@@ -48,9 +48,8 @@ describe("typescript-runner (Sucrase on-demand)", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    expect(result.code).toContain("const { useState } = __CoditReact;");
     expect(result.code).toContain("__CoditReact.createElement");
-    expect(result.code).toContain("__CoditReact.mount(ContadorCodit)");
+    expect(result.code).toContain("__CoditReact.mount(App)");
 
     const html = buildSandboxedPreviewDocument("react", result.code, "run-jsx-1");
     expect(html).toContain("window.__CoditReact");

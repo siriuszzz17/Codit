@@ -785,7 +785,10 @@ export function AuthScreen() {
                       >
                         @usuário na Comunidade (opcional)
                       </label>
-                      <div className="flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 focus-within:border-[var(--accent-primary)]">
+                      <div
+                        data-field-shell
+                        className="flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 focus-within:border-[var(--accent-primary)]"
+                      >
                         <span
                           aria-hidden="true"
                           className="pr-1 font-mono text-sm text-[var(--text-secondary)]"

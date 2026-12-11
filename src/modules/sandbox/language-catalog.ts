@@ -71,45 +71,15 @@ export const LANGUAGE_CATALOG: Record<SandboxLanguage, LanguageMeta> = {
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
+    <title>Hello, World!</title>
     <style>
-      body {
-        font-family: system-ui, sans-serif;
-        background: linear-gradient(135deg, #141228, #24194d);
-        color: #f4f2ff;
-        padding: 24px;
-        margin: 0;
-      }
-      .card {
-        max-width: 420px;
-        margin: 0 auto;
-        padding: 20px;
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(167, 139, 250, 0.35);
-      }
-      button {
-        margin-top: 12px;
-        padding: 10px 16px;
-        border: 0;
-        border-radius: 10px;
-        background: #8b5cf6;
-        color: #fff;
-        font-weight: 600;
-        cursor: pointer;
-      }
+      body { font-family: system-ui, sans-serif; padding: 24px; }
     </style>
   </head>
   <body>
-    <div class="card">
-      <h1>Olá, Codit!</h1>
-      <p id="msg">Clique no botão abaixo para testar a interatividade.</p>
-      <button onclick="saudar()">Executar ação</button>
-    </div>
+    <h1>Hello, World!</h1>
     <script>
-      function saudar() {
-        document.getElementById("msg").textContent = "Octopy aprovado! JavaScript rodando no sandbox.";
-        console.log("Botão clicado no mini-projeto Codit!");
-      }
+      console.log("Hello, World!");
     </script>
   </body>
 </html>`,
@@ -127,15 +97,16 @@ export const LANGUAGE_CATALOG: Record<SandboxLanguage, LanguageMeta> = {
     defaultRuntimeTarget: "client_iframe",
     legacyLanguage: "html_css_js",
     supportsLivePreview: true,
-    starterCode: `<main style="font-family: system-ui, sans-serif; padding: 24px; color: #f8fafc; background: #0f172a; min-height: 100vh;">
-  <article style="max-width: 480px; margin: 0 auto; padding: 20px; border-radius: 14px; background: #1e293b; border: 1px solid #334155;">
-    <span style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #fb923c;">Portfólio HTML5</span>
-    <h1 style="margin: 8px 0;">Estrutura Semântica</h1>
-    <p style="color: #cbd5e1; line-height: 1.5;">
-      Este bloco demonstra tags semânticas como <code>&lt;main&gt;</code> e <code>&lt;article&gt;</code> no Codit.
-    </p>
-  </article>
-</main>`,
+    starterCode: `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hello, World!</title>
+  </head>
+  <body>
+    <h1>Hello, World!</h1>
+  </body>
+</html>`,
   },
   css: {
     id: "css",
@@ -150,34 +121,9 @@ export const LANGUAGE_CATALOG: Record<SandboxLanguage, LanguageMeta> = {
     defaultRuntimeTarget: "client_iframe",
     legacyLanguage: "html_css_js",
     supportsLivePreview: true,
-    starterCode: `/* Estilize os elementos da vitrine Codit abaixo */
-.codit-showcase {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: radial-gradient(circle at top, #1d4ed8, #090d1f);
+    starterCode: `h1 {
   font-family: system-ui, sans-serif;
-}
-
-.codit-card {
-  max-width: 380px;
-  padding: 24px;
-  border-radius: 18px;
-  background: rgba(15, 23, 42, 0.85);
-  color: #f8fafc;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-}
-
-.codit-btn {
-  margin-top: 14px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  border: none;
-  background: linear-gradient(90deg, #38bdf8, #818cf8);
-  color: #090d1f;
-  font-weight: 700;
+  color: #f97316;
 }`,
   },
   javascript: {
@@ -193,15 +139,7 @@ export const LANGUAGE_CATALOG: Record<SandboxLanguage, LanguageMeta> = {
     defaultRuntimeTarget: "client_iframe",
     legacyLanguage: "javascript",
     supportsLivePreview: true,
-    starterCode: `const linguagens = ["HTML", "CSS", "JavaScript", "Python"];
-
-function resumirTrilha(lista) {
-  return lista.map((item, indice) => \`\${indice + 1}. \${item}\`).join(" | ");
-}
-
-console.log("Iniciando exercício em JavaScript no Codit...");
-console.log("Trilha:", resumirTrilha(linguagens));
-console.log("Total de tecnologias:", linguagens.length);`,
+    starterCode: `console.log("Hello, World!");`,
   },
   typescript: {
     id: "typescript",
@@ -216,24 +154,8 @@ console.log("Total de tecnologias:", linguagens.length);`,
     defaultRuntimeTarget: "client_iframe",
     legacyLanguage: "typescript",
     supportsLivePreview: true,
-    starterCode: `interface ProjetoCodit {
-  titulo: string;
-  linguagem: "TypeScript" | "Python";
-  concluido: boolean;
-}
-
-function formatarResumo(projeto: ProjetoCodit): string {
-  const status = projeto.concluido ? "Pronto para portfólio" : "Em evolução";
-  return \`\${projeto.titulo} [\${projeto.linguagem}] — \${status}\`;
-}
-
-console.log(
-  formatarResumo({
-    titulo: "API de Tarefas",
-    linguagem: "TypeScript",
-    concluido: true,
-  }),
-);`,
+    starterCode: `const message: string = "Hello, World!";
+console.log(message);`,
   },
   python: {
     id: "python",
@@ -248,13 +170,7 @@ console.log(
     defaultRuntimeTarget: "client_pyodide",
     legacyLanguage: "python",
     supportsLivePreview: false,
-    starterCode: `def calcular_media(notas: list[float]) -> float:
-    return sum(notas) / len(notas)
-
-
-notas_aluno = [8.5, 9.0, 9.5]
-media = calcular_media(notas_aluno)
-print(f"Olá, Codit! Sua média atual é {media:.2f}")`,
+    starterCode: `print("Hello, World!")`,
   },
   react: {
     id: "react",
@@ -269,20 +185,8 @@ print(f"Olá, Codit! Sua média atual é {media:.2f}")`,
     defaultRuntimeTarget: "client_iframe",
     legacyLanguage: "javascript",
     supportsLivePreview: true,
-    starterCode: `import { useState } from "react";
-
-export function ContadorCodit() {
-  const [pontos, setPontos] = useState(0);
-
-  return (
-    <section>
-      <h2>Desafio React</h2>
-      <p>Pontos acumulados: {pontos}</p>
-      <button onClick={() => setPontos((valor) => valor + 10)}>
-        Ganhar +10 XP
-      </button>
-    </section>
-  );
+    starterCode: `export function App() {
+  return <h1>Hello, World!</h1>;
 }`,
   },
   nodejs: {
@@ -298,15 +202,7 @@ export function ContadorCodit() {
     defaultRuntimeTarget: "remote_piston",
     legacyLanguage: "javascript",
     supportsLivePreview: false,
-    starterCode: `const linguagens = ["Node.js", "TypeScript", "SQL"];
-const resumo = {
-  plataforma: "Codit",
-  runtime: process.version,
-  total: linguagens.length,
-  lista: linguagens.join(", "),
-};
-
-console.log("Execução Node.js concluída:", JSON.stringify(resumo, null, 2));`,
+    starterCode: `console.log("Hello, World!");`,
   },
   java: {
     id: "java",
@@ -323,8 +219,7 @@ console.log("Execução Node.js concluída:", JSON.stringify(resumo, null, 2));`
     supportsLivePreview: false,
     starterCode: `public class Main {
     public static void main(String[] args) {
-        String aluno = "Estudante Codit";
-        System.out.println("Bem-vindo ao Java, " + aluno + "!");
+        System.out.println("Hello, World!");
     }
 }`,
   },
@@ -347,8 +242,7 @@ class Program
 {
     static void Main()
     {
-        string plataforma = "Codit";
-        Console.WriteLine($"Olá do C# na plataforma {plataforma}!");
+        Console.WriteLine("Hello, World!");
     }
 }`,
   },
@@ -366,11 +260,9 @@ class Program
     legacyLanguage: "typescript",
     supportsLivePreview: false,
     starterCode: `#include <iostream>
-#include <vector>
 
 int main() {
-    std::vector<int> passos = {1, 2, 3, 4};
-    std::cout << "Codit C++ ativo! Total de passos: " << passos.size() << "\\n";
+    std::cout << "Hello, World!" << std::endl;
     return 0;
 }`,
   },
@@ -392,8 +284,7 @@ int main() {
 import "fmt"
 
 func main() {
-    trilha := "Backend com Go"
-    fmt.Printf("Iniciando mini-projeto: %s\\n", trilha)
+    fmt.Println("Hello, World!")
 }`,
   },
   rust: {
@@ -410,8 +301,7 @@ func main() {
     legacyLanguage: "typescript",
     supportsLivePreview: false,
     starterCode: `fn main() {
-    let habilidades = ["Ownership", "Borrowing", "Traits"];
-    println!("Rust seguro no Codit! Conceitos: {:?}", habilidades);
+    println!("Hello, World!");
 }`,
   },
   sql: {
@@ -427,14 +317,7 @@ func main() {
     defaultRuntimeTarget: "client_sql_wasm",
     legacyLanguage: "python",
     supportsLivePreview: false,
-    starterCode: `-- Consulta de portfólio de projetos no Codit
-SELECT
-  primary_language AS linguagem,
-  COUNT(*) AS total_projetos
-FROM sandbox_projects
-WHERE deleted_at IS NULL
-GROUP BY primary_language
-ORDER BY total_projetos DESC;`,
+    starterCode: `SELECT 'Hello, World!' AS message;`,
   },
   php: {
     id: "php",
@@ -450,8 +333,7 @@ ORDER BY total_projetos DESC;`,
     legacyLanguage: "javascript",
     supportsLivePreview: false,
     starterCode: `<?php
-$stack = ["PHP 8", "PostgreSQL", "Codit"];
-echo "Projeto backend ativo com: " . implode(", ", $stack) . PHP_EOL;`,
+echo "Hello, World!" . PHP_EOL;`,
   },
 };
 

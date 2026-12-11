@@ -85,6 +85,8 @@ function PrimaryVideoCard({
   onPin?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  // Prévia da própria tela dentro do app captura a si mesma (efeito túnel/corrompido).
+  const hideLivePreview = feed.isLocal && feed.kind === "screen";
 
   function handleFullscreen() {
     const element = videoRef.current;
@@ -106,12 +108,22 @@ function PrimaryVideoCard({
           compact ? "h-[min(15vh,9rem)]" : "h-[min(28vh,18rem)]"
         }`}
       >
-        <StreamVideoElement
-          stream={feed.stream}
-          mirror={feed.mirror}
-          objectFit={feed.kind === "screen" ? "contain" : "cover"}
-          videoRefExternal={videoRef}
-        />
+        {hideLivePreview ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center text-white/80">
+            <CallIcon name="screen" size={28} />
+            <p className="text-sm font-semibold">Você está compartilhando sua tela</p>
+            <p className="text-[11px] text-white/60">
+              A prévia fica oculta para evitar o efeito de espelho infinito.
+            </p>
+          </div>
+        ) : (
+          <StreamVideoElement
+            stream={feed.stream}
+            mirror={feed.mirror}
+            objectFit={feed.kind === "screen" ? "contain" : "cover"}
+            videoRefExternal={videoRef}
+          />
+        )}
 
         {/* Barra superior translúcida */}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-black/60 px-3 py-1.5 text-[11px] text-white">
@@ -136,13 +148,15 @@ function PrimaryVideoCard({
                 Destacar
               </button>
             ) : null}
-            <button
-              type="button"
-              onClick={handleFullscreen}
-              className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
-            >
-              Tela cheia
-            </button>
+            {hideLivePreview ? null : (
+              <button
+                type="button"
+                onClick={handleFullscreen}
+                className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
+              >
+                Tela cheia
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -611,7 +611,7 @@ export function CommunityHub() {
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              {t("community.tab.projects", { count: feedProjects.length })}
+              {t("community.tab.projects")}
             </button>
             <button
               type="button"
@@ -622,7 +622,7 @@ export function CommunityHub() {
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              {t("community.tab.people", { count: peopleResults.length })}
+              {t("community.tab.people")}
             </button>
             {userId ? (
               <button

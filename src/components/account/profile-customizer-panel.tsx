@@ -294,6 +294,7 @@ export function ProfileCustomizerPanel({
               @usuário na Comunidade Codit
             </label>
             <div
+              data-field-shell
               className={`flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] px-3.5 ${
                 isUsernameLocked
                   ? "cursor-not-allowed bg-[var(--bg-elevated)]/60 opacity-80"

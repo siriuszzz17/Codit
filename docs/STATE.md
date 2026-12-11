@@ -1,11 +1,11 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.57`)
+## 1. Status de Build, Release & Qualidade (`v0.1.58`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.57` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.57"` / `versionCode 58`).
+- **Versão sincronizada em todas as plataformas:** `0.1.58` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.57"` / `versionCode 59`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.57_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Desktop Windows: `Codit_0.1.58_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
   - Android: `Codit-mobile.apk` (`versionCode 58`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.
@@ -117,6 +117,7 @@
 - **Migrações novas:** `20261221000001` … `20261227000002` (frentes) + `20261228000001` (CHECK de `notifications.category` com todos os tipos) + `20261228000002` (exportação LGPD das tabelas novas). Rodaram em PGlite (95/96 do repositório; a única falha é `pg_trgm`, extensão ausente no stub); corrigido `20261226000003` (CHECK com subquery e gatilho com `NEW.winner_id`).
 - **Pendências de produção:** aplicar as migrações; redeploy de `send-push` (e da Edge Function do tutor, se mudou); `content:seed` da trilha `caca-ao-bug`; agendar pg_cron (lembrete de estudo, limpeza); atualizar o texto de `/privacidade` com os dados novos.
 - **Revisão final (2026-12-11):** quiz ao vivo ganhou banco próprio `live_quiz_question_bank` (seed dos cartões do relâmpago; escolha por linguagem, nunca lê `track_exam_questions`) e placar só com perguntas reveladas; ligas ignoram bloqueios e têm opt-out (`profile_sharing_prefs.league_enabled`, assinatura nova de `set_profile_sharing_prefs`); mapa de calor nasce `private`; aplauso usa a preferência `achievements`; gatilho de emblemas, lembrete de estudo e convite de dupla ficaram à prova de erro/spam; `?ajuda=` não grava timeline, não reporta à turma/estudo e restaura o rascunho. Migrações editadas no lugar (ainda não aplicadas em lugar nenhum).
+- **Novo projeto (2026-12-11):** `new-project-language-picker.tsx` pergunta a linguagem antes de abrir o IDE; `starterCode` de `language-catalog.ts` agora é um Hello, World! por linguagem.
 
 ## 3. Pendências Operacionais Externas & Próximos Passos
 

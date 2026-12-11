@@ -4,6 +4,8 @@ import { AppChrome } from "@/components/layout/app-chrome";
 import { AuthProvider } from "@/modules/auth/auth-provider";
 import { I18nProvider } from "@/modules/i18n/i18n-provider";
 import { AccessibilityApplier } from "@/modules/settings/accessibility-applier";
+import { GlassApplier } from "@/modules/settings/glass-applier";
+import { GLASS_BOOT_SCRIPT } from "@/modules/settings/glass-boot";
 import { SeasonalApplier } from "@/modules/settings/seasonal-applier";
 import { AppearanceProvider } from "@/modules/theme/appearance-provider";
 import { APPEARANCE_BOOT_SCRIPT } from "@/modules/theme/appearance-boot";
@@ -84,9 +86,11 @@ export default function RootLayout({
       <head>
         {/* Tema salvo antes do primeiro paint: evita o pisca ao recarregar. */}
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: GLASS_BOOT_SCRIPT }} />
       </head>
       <body className="codit-app-shell bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
         <AccessibilityApplier />
+        <GlassApplier />
         <SeasonalApplier />
         <AuthProvider>
           <I18nProvider>

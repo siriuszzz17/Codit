@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AccentPicker } from "@/components/layout/accent-picker";
 import { ToggleRow } from "@/components/settings/settings-controls";
+import { glassPrefsStore } from "@/modules/settings/glass-settings";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { useFeatureFlag } from "@/lib/use-feature-flag";
@@ -52,6 +53,7 @@ function AppearanceControlsBody({
     t,
   } = useI18n();
   const localeOptions = visibleLocaleOptions(useFeatureFlag("englishLocale"));
+  const glassPrefs = glassPrefsStore.useValue();
   const christmasActive = useChristmasThemeActive();
   const showTabLabels = useShowTabLabels();
   const usingDefault =
@@ -139,6 +141,14 @@ function AppearanceControlsBody({
           })}
         </div>
       </div>
+
+      {/* Liquid glass (por dispositivo) */}
+      <ToggleRow
+        label={t("appearance.glass")}
+        description={t("appearance.glassHint")}
+        checked={glassPrefs.enabled}
+        onChange={(enabled) => glassPrefsStore.update({ enabled })}
+      />
 
       {/* Tema natalino (por dispositivo) */}
       <ToggleRow

@@ -32,6 +32,7 @@ import { startGuidedProject } from "@/modules/sandbox/guided-project-service";
 import { findLinkedProjectId } from "@/modules/sandbox/guided-progress";
 import { findGuidedProject } from "@/modules/sandbox/guided-projects";
 import { GuidedProjectPicker } from "@/components/projects/guided-project-picker";
+import { NewProjectLanguagePicker } from "@/components/projects/new-project-language-picker";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   buildSandboxProblemDetails,
@@ -105,6 +106,7 @@ export function ProjectsWorkspace() {
   );
 
   const [studioOpen, setStudioOpen] = useState(false);
+  const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [githubImportOpen, setGitHubImportOpen] = useState(false);
   const [studioSessionKey, setStudioSessionKey] = useState(1);
   const [studioInitialLanguage, setStudioInitialLanguage] =
@@ -299,7 +301,8 @@ export function ProjectsWorkspace() {
     }
   }
 
-  function openNewProjectStudio(language: SandboxLanguage = "html_css_js") {
+  function openNewProjectStudio(language: SandboxLanguage) {
+    setLanguagePickerOpen(false);
     setEditingProject(null);
     setIsEditingCollaboratorProject(false);
     setEditingOwnerUsername(null);
@@ -867,7 +870,7 @@ export function ProjectsWorkspace() {
           </button>
           <button
             type="button"
-            onClick={() => openNewProjectStudio()}
+            onClick={() => setLanguagePickerOpen(true)}
             className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:text-sm"
           >
             Novo projeto
@@ -991,7 +994,9 @@ export function ProjectsWorkspace() {
         deletingProjectId={deletingProjectId}
         pinningProjectId={pinningProjectId}
         duplicatingProjectId={duplicatingProjectId}
-        onCreateNew={openNewProjectStudio}
+        onCreateNew={(language) =>
+          language ? openNewProjectStudio(language) : setLanguagePickerOpen(true)
+        }
         onOpenProject={openEditProjectStudio}
         onTogglePin={handleTogglePin}
         onDuplicateProject={handleDuplicateProject}
@@ -1128,6 +1133,13 @@ export function ProjectsWorkspace() {
               detail: "Edite no Estúdio e use Enviar ao GitHub para fazer commit.",
             });
           }}
+        />
+      ) : null}
+
+      {languagePickerOpen ? (
+        <NewProjectLanguagePicker
+          onPick={openNewProjectStudio}
+          onClose={() => setLanguagePickerOpen(false)}
         />
       ) : null}
 

@@ -59,7 +59,7 @@ describe("sql-runner (SQLite WASM Worker)", () => {
       workerFactory: () =>
         new FakeSqlWorker((msg, worker) => {
           const payload = msg as { runId: string; code: string };
-          expect(payload.code).toContain("FROM sandbox_projects");
+          expect(payload.code).toContain("Hello, World!");
           worker.emitMessage({
             type: "progress",
             runId: payload.runId,
