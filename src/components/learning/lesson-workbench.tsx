@@ -25,6 +25,8 @@ import { LessonOctopyMood } from "@/components/learning/lesson-octopy-mood";
 import { LessonVictoryCard, useBestAttemptMs } from "@/components/learning/lesson-victory-card";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
 import { useCodeDuel } from "@/components/learning/use-code-duel";
+import { StudyBuddyBanner } from "@/components/learning/study-buddy-banner";
+import { useStudyBuddy } from "@/components/learning/use-study-buddy";
 import { LessonExplainerStage } from "@/components/learning/lesson-explainer-stage";
 import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
 import type {
@@ -115,6 +117,7 @@ export function LessonWorkbench() {
   const slug = searchParams.get("slug")?.trim() ?? "";
   const duelId = searchParams.get("duelo")?.trim() || null;
   const helpMessageId = searchParams.get("ajuda")?.trim() || null;
+  const studyId = searchParams.get("estudo")?.trim() || null;
 
   const {
     user,
@@ -185,6 +188,7 @@ export function LessonWorkbench() {
   }, [code]);
   const { duel, report: reportDuel } = useCodeDuel(duelId, userId);
   useStudyPresence(bundle?.lesson);
+  const study = useStudyBuddy({ sessionId: studyId, userId, lessonId: bundle?.lesson.id ?? null, code, starterCode: bundle?.lesson.starter_code ?? "", running, summary: runSummary, totalCases: bundle?.lesson.test_cases.length ?? 0 });
   const live = useClassroomLiveReporter({
     lessonId: bundle?.lesson.id ?? null,
     code,
@@ -799,6 +803,7 @@ export function LessonWorkbench() {
           </button>
         </div>
       ) : null}
+      {studyId ? <StudyBuddyBanner study={study} lessonId={bundle.lesson.id} /> : null}
 
       {live.session || (duel && userId) ? (
         <div className="grid gap-4 lg:grid-cols-2">

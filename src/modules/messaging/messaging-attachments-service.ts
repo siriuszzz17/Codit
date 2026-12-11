@@ -505,6 +505,7 @@ export async function sendProjectShareConversationMessage(
   >,
   caption?: string,
   client: CoditSupabaseClient = requireSupabaseClient(),
+  options: { collabInvite?: boolean } = {},
 ): Promise<ChatMessageItem> {
   const validUserId = assertValidUuid(userId, "Identificador do usuário");
   const validConversationId = assertValidUuid(
@@ -533,6 +534,7 @@ export async function sendProjectShareConversationMessage(
     project_language: project.primary_language,
     project_visibility: project.visibility,
     project_description: project.description,
+    ...(options.collabInvite ? { collab_invite: true } : {}),
   };
 
   const { data, error, status } = await client

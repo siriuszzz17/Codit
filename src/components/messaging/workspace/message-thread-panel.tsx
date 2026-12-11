@@ -33,6 +33,13 @@ import {
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { useResolvedColorMode } from "@/modules/theme/use-resolved-color-mode";
 import { CallStagePanel } from "@/components/messaging/call-stage-panel";
+import {
+  CallPlusBar,
+  CodeTogetherDialog,
+  CollabInviteOpenButton,
+  StudyInviteLink,
+  StudyTogetherDialog,
+} from "@/components/messaging/call-plus";
 import { ChatAudioAttachment } from "@/components/messaging/chat-audio-attachment";
 import { ChatFileAttachment } from "@/components/messaging/chat-file-attachment";
 import { ChatImageAttachment } from "@/components/messaging/chat-image-attachment";
@@ -222,6 +229,7 @@ export function MessageThreadPanel({
   const headerMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
   const [wallpaperDialogOpen, setWallpaperDialogOpen] = useState(false);
+  const [callPlusDialog, setCallPlusDialog] = useState<"study" | "code" | null>(null);
   const wallpaperStore = useChatWallpaperStore(userId);
   const colorMode = useResolvedColorMode();
   const wallpaper = resolveChatWallpaper(
@@ -576,6 +584,33 @@ export function MessageThreadPanel({
                   </span>
                 </button>
 
+                {selectedSummary.directPeer ? (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHeaderMenuOpen(false);
+                        setCallPlusDialog("study");
+                      }}
+                      className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+                    >
+                      <span>{t("callPlus.study.open")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHeaderMenuOpen(false);
+                        setCallPlusDialog("code");
+                      }}
+                      className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
+                    >
+                      <span>{t("callPlus.code.open")}</span>
+                    </button>
+                  </>
+                ) : null}
+
                 <button
                   type="button"
                   role="menuitem"
@@ -825,6 +860,36 @@ export function MessageThreadPanel({
           onRetryMicrophone={onRetryMicrophone}
           onLeaveCall={onLeaveVoiceCall}
           onDismissError={onDismissCallError}
+          extras={
+            selectedSummary.directPeer && !activeCallInSelected.isGroup ? (
+              <CallPlusBar
+                conversationId={selectedSummary.conversation.id}
+                userId={userId}
+                peer={{
+                  id: selectedSummary.directPeer.id,
+                  name: selectedSummary.directPeer.full_name,
+                }}
+                participants={activeCallInSelected.participants}
+              />
+            ) : null
+          }
+        />
+      ) : null}
+
+      {callPlusDialog === "study" && selectedSummary.directPeer ? (
+        <StudyTogetherDialog
+          conversationId={selectedSummary.conversation.id}
+          peerName={selectedSummary.directPeer.full_name}
+          onClose={() => setCallPlusDialog(null)}
+        />
+      ) : null}
+      {callPlusDialog === "code" && selectedSummary.directPeer ? (
+        <CodeTogetherDialog
+          userId={userId}
+          peerId={selectedSummary.directPeer.id}
+          peerName={selectedSummary.directPeer.full_name}
+          conversationId={selectedSummary.conversation.id}
+          onClose={() => setCallPlusDialog(null)}
         />
       ) : null}
 
@@ -959,9 +1024,17 @@ export function MessageThreadPanel({
                     </div>
                   ) : null}
                   <div className="flex justify-center">
-                    <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] text-[var(--text-secondary)]">
-                      {message.content}
-                    </span>
+                    {message.metadata_json?.study_session_id && message.metadata_json.lesson_slug ? (
+                      <StudyInviteLink
+                        sessionId={message.metadata_json.study_session_id}
+                        lessonSlug={message.metadata_json.lesson_slug}
+                        lessonTitle={message.metadata_json.lesson_title}
+                      />
+                    ) : (
+                      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-[11px] text-[var(--text-secondary)]">
+                        {message.content}
+                      </span>
+                    )}
                   </div>
                 </div>
               );
@@ -1349,6 +1422,7 @@ export function MessageThreadPanel({
                         />
                       </div>
                     ) : message.message_type === "project_share" ? (
+                      <div className="w-full">
                       <button
                         type="button"
                         onClick={() => {
@@ -1389,7 +1463,20 @@ export function MessageThreadPanel({
                             {message.content}
                           </p>
                         ) : null}
+                        {meta?.collab_invite ? (
+                          <span className="mt-1.5 inline-block rounded-md bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-primary-hover)]">
+                            {t("callPlus.code.badge")}
+                          </span>
+                        ) : null}
                       </button>
+                      {meta?.collab_invite && meta.project_id ? (
+                        <CollabInviteOpenButton
+                          projectId={meta.project_id}
+                          ownerId={message.sender_id}
+                          viewerId={userId}
+                        />
+                      ) : null}
+                      </div>
                     ) : isEditing ? (
                       <form
                         onSubmit={(event) => {

@@ -35,6 +35,11 @@ import {
   removeVideoTrackFromPeers,
 } from "@/modules/messaging/voice-call/voice-call-media";
 import {
+  emitPomodoroMessage,
+  registerPomodoroSender,
+} from "@/modules/messaging/voice-call/pomodoro-bridge";
+import { POMODORO_EVENT } from "@/modules/messaging/voice-call/shared-pomodoro";
+import {
   createPeerConnectionEntry,
   executePeerNegotiationWatchdog,
   renegotiatePeerConnection,
@@ -96,6 +101,7 @@ export class VoiceCallSessionManager {
 
   private allowedMemberIds: Set<string>;
   private channel: RealtimeChannel | null = null;
+  private unregisterPomodoro: () => void = () => {};
   private localAudioStream: MediaStream | null = null;
   private localCameraStream: MediaStream | null = null;
   private localScreenStream: MediaStream | null = null;
@@ -380,6 +386,15 @@ export class VoiceCallSessionManager {
       this.localUser.userId,
     );
     this.channel = channel;
+    this.unregisterPomodoro = registerPomodoroSender(this.conversationId, async (payload) => {
+      if (!this.channel || this.disposed) return false;
+      const result = await this.channel.send({
+        type: "broadcast",
+        event: POMODORO_EVENT,
+        payload,
+      });
+      return result === "ok";
+    });
 
     channel
       .on("presence", { event: "sync" }, () => {
@@ -387,6 +402,9 @@ export class VoiceCallSessionManager {
       })
       .on("broadcast", { event: "call:state" }, (event) => {
         this.handleRemoteState(event?.payload);
+      })
+      .on("broadcast", { event: POMODORO_EVENT }, (event) => {
+        emitPomodoroMessage(this.conversationId, event?.payload);
       })
       .on("broadcast", { event: "webrtc:signal" }, (event) => {
         const rawPayload =
@@ -1435,6 +1453,7 @@ export class VoiceCallSessionManager {
     this.localCameraStream = null;
     this.localScreenStream = null;
 
+    this.unregisterPomodoro();
     if (this.channel) {
       const ch = this.channel;
       this.channel = null;
