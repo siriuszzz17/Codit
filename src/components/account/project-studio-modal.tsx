@@ -68,6 +68,7 @@ import {
 import {
   QuickOpenModal,
 } from "@/components/account/project-studio/quick-open-modal";
+import { GuidedChecklistPanel } from "@/components/account/project-studio/guided-checklist-panel";
 import { ProjectConflictDialog } from "@/components/account/project-studio/project-conflict-dialog";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { isPubliclyLinkableVisibility } from "@/modules/social/public-project-link";
@@ -1648,6 +1649,12 @@ export function ProjectStudioModal({
               />
             </div>
           ) : null}
+
+          <GuidedChecklistPanel
+            userId={userId}
+            projectId={editingProject?.id ?? null}
+            files={files}
+          />
 
           <ProjectStudioEditorPane
             title={title}

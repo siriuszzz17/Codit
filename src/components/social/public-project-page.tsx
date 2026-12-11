@@ -231,7 +231,7 @@ function PublicProjectBody({ project }: { project: PublicProjectView }) {
               label={t("studioPlus.publicPage.filesLabel")}
             />
           </div>
-          <div className="min-w-0 bg-[var(--bg-code)]">
+          <div className="min-w-0 codit-code-surface bg-[var(--bg-code)]">
             <SandboxCodeEditor
               value={project.files[activeFile] ?? ""}
               language={mapFilePathToEditorLanguage(activeFile, project.language)}

@@ -28,6 +28,11 @@ import {
   computeLanguageBreakdown,
   getLanguageMeta,
 } from "@/modules/sandbox/language-catalog";
+import { startGuidedProject } from "@/modules/sandbox/guided-project-service";
+import { findLinkedProjectId } from "@/modules/sandbox/guided-progress";
+import { findGuidedProject } from "@/modules/sandbox/guided-projects";
+import { GuidedProjectPicker } from "@/components/projects/guided-project-picker";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   buildSandboxProblemDetails,
   createSandboxProject,
@@ -76,6 +81,7 @@ const ProjectStudioModal = dynamic(
 
 export function ProjectsWorkspace() {
   const isOnline = useIsOnline();
+  const { t } = useI18n();
   const {
     user,
     profile,
@@ -116,6 +122,10 @@ export function ProjectsWorkspace() {
   const [studioError, setStudioError] = useState<string | null>(null);
   const [studioMessage, setStudioMessage] = useState<string | null>(null);
   const handledProjectParamRef = useRef<string | null>(null);
+  const handledGuidedParamRef = useRef<string | null>(null);
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
+  const [guidedPickerOpen, setGuidedPickerOpen] = useState(false);
+  const [guidedBusyId, setGuidedBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     if (
@@ -164,6 +174,28 @@ export function ProjectsWorkspace() {
   }, [projects, sharedItems]);
 
   useEffect(() => {
+    if (typeof window === "undefined" || !userId || !projectsLoaded || projectsError) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const templateId = params.get("guiado");
+    if (!templateId || handledGuidedParamRef.current === templateId) {
+      return;
+    }
+    handledGuidedParamRef.current = templateId;
+    params.delete("guiado");
+    const nextSearch = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`,
+    );
+    void handleStartGuided(templateId);
+    // handleStartGuided lê o estado atual; o parâmetro só é tratado uma vez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, projectsLoaded, projectsError]);
+
+  useEffect(() => {
     if (!userId) {
       return;
     }
@@ -203,6 +235,7 @@ export function ProjectsWorkspace() {
       } finally {
         if (!cancelled) {
           setLoadingProjects(false);
+          setProjectsLoaded(true);
         }
       }
     }
@@ -237,6 +270,32 @@ export function ProjectsWorkspace() {
       );
     } finally {
       setLoadingProjects(false);
+    }
+  }
+
+  async function handleStartGuided(templateId: string) {
+    const template = findGuidedProject(templateId);
+    if (!template || !userId || guidedBusyId) return;
+    setGuidedBusyId(templateId);
+    try {
+      const existingId = findLinkedProjectId(
+        userId,
+        templateId,
+        projects.map((item) => item.id),
+      );
+      const existing = existingId
+        ? (projects.find((item) => item.id === existingId) ?? null)
+        : null;
+      const project = existing ?? (await startGuidedProject(userId, template));
+      if (!existing) {
+        setProjects((current) => sortProjects([project, ...current]));
+      }
+      setGuidedPickerOpen(false);
+      openEditProjectStudio(project);
+    } catch {
+      setProjectsError(t("studioPlus.guided.startFailed"));
+    } finally {
+      setGuidedBusyId(null);
     }
   }
 
@@ -896,6 +955,13 @@ export function ProjectsWorkspace() {
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setGuidedPickerOpen(true)}
+              className="inline-flex h-7 shrink-0 items-center rounded-md border border-dashed border-[var(--border-strong)] px-2.5 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-canvas)]"
+            >
+              {t("studioPlus.guided.start")}
+            </button>
           </div>
         </div>
 
@@ -1062,6 +1128,14 @@ export function ProjectsWorkspace() {
               detail: "Edite no Estúdio e use Enviar ao GitHub para fazer commit.",
             });
           }}
+        />
+      ) : null}
+
+      {guidedPickerOpen ? (
+        <GuidedProjectPicker
+          busyId={guidedBusyId}
+          onPick={(templateId) => void handleStartGuided(templateId)}
+          onClose={() => setGuidedPickerOpen(false)}
         />
       ) : null}
 
