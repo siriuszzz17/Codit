@@ -17,6 +17,7 @@ import {
   findMentionQuery,
   type MentionQuery,
 } from "@/components/messaging/workspace/mentions";
+import { SlashCommandPanel } from "@/components/messaging/workspace/slash-command-panels";
 import { QUICK_EMOJIS } from "@/components/messaging/workspace/messages-formatters";
 import { SANDBOX_LANGUAGE_LABELS } from "@/components/social/social-labels";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
@@ -25,6 +26,13 @@ import {
   MAX_CODE_MESSAGE_LENGTH,
   MAX_MESSAGE_LENGTH,
 } from "@/modules/messaging/messaging-schemas";
+import {
+  filterSlashCommands,
+  findSlashQuery,
+  type SlashCommandDef,
+  type SlashCommandId,
+  type SlashQuery,
+} from "@/modules/messaging/slash-commands";
 import type {
   ChatMessageItem,
   ConversationSummary,
@@ -73,6 +81,8 @@ interface MessageComposerProps {
   onCancelReply: () => void;
   onImageFileSelected: (file: File | null) => void;
   onAttachmentFileSelected: (file: File | null) => void;
+  /** Um comando de barra enviou mensagem por conta própria: recarregar a conversa. */
+  onSlashMessageSent?: () => void;
 }
 
 export function MessageComposer({
@@ -117,9 +127,38 @@ export function MessageComposer({
   onCancelReply,
   onImageFileSelected,
   onAttachmentFileSelected,
+  onSlashMessageSent,
 }: MessageComposerProps) {
   const { t } = useI18n();
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
+  const [slash, setSlash] = useState<SlashQuery | null>(null);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [slashPanel, setSlashPanel] = useState<"help" | "duel" | null>(null);
+  const isDirectConversation = selectedSummary.conversation.kind === "direct";
+  const slashDefs: SlashCommandDef[] = [
+    { id: "code", name: t("chatPlus.slash.code.name"), dmOnly: false },
+    { id: "help", name: t("chatPlus.slash.help.name"), dmOnly: false },
+    { id: "duel", name: t("chatPlus.slash.duel.name"), dmOnly: true },
+    { id: "project", name: t("chatPlus.slash.project.name"), dmOnly: false },
+  ];
+  const slashCandidates = slash
+    ? filterSlashCommands(slashDefs, slash.query, isDirectConversation)
+    : [];
+  const slashOpen = slashCandidates.length > 0;
+  const activeSlashIndex = Math.min(slashIndex, Math.max(slashCandidates.length - 1, 0));
+
+  function pickSlash(id: SlashCommandId) {
+    onMessageInputChange("");
+    setSlash(null);
+    if (id === "code") {
+      if (!codeComposerOpen) onToggleCodeComposer();
+    } else if (id === "project") {
+      onOpenProjectPicker();
+    } else {
+      setSlashPanel(id === "help" ? "help" : "duel");
+    }
+  }
+
   const [mention, setMention] = useState<MentionQuery | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
   const mentionCandidates = mention
@@ -594,6 +633,49 @@ export function MessageComposer({
               </div>
             ) : null}
 
+            {slashPanel ? (
+              <SlashCommandPanel
+                kind={slashPanel}
+                userId={selectedSummary.currentMember.user_id}
+                conversationId={selectedSummary.conversation.id}
+                peerId={selectedSummary.directPeer?.id ?? null}
+                onClose={() => {
+                  setSlashPanel(null);
+                  composerRef.current?.focus();
+                }}
+                onSent={() => onSlashMessageSent?.()}
+              />
+            ) : null}
+
+            {slashOpen ? (
+              <ul
+                id="codit-slash-list"
+                role="listbox"
+                aria-label={t("chatPlus.slash.listLabel")}
+                className="mb-1.5 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg"
+              >
+                {slashCandidates.map((item, index) => (
+                  <li key={item.id} role="option" aria-selected={index === activeSlashIndex}>
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pickSlash(item.id)}
+                      className={`flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-left text-xs sm:min-h-9 ${
+                        index === activeSlashIndex
+                          ? "bg-accent-soft text-[var(--accent-primary-hover)]"
+                          : "text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                      }`}
+                    >
+                      <span className="font-mono font-medium">/{item.name}</span>
+                      <span className="truncate text-[var(--text-secondary)]">
+                        {t(`chatPlus.slash.${item.id}.desc` as "chatPlus.slash.code.desc")}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
             {mentionOpen ? (
               <ul
                 id="codit-mention-list"
@@ -683,12 +765,34 @@ export function MessageComposer({
                 onChange={(event) => {
                   onMessageInputChange(event.target.value);
                   updateMentionFromTextarea(event.target);
+                  setSlash(findSlashQuery(event.target.value, event.target.selectionStart ?? 0));
                 }}
                 onClick={(event) =>
                   updateMentionFromTextarea(event.currentTarget)
                 }
                 onPaste={onComposerPaste}
                 onKeyDown={(event) => {
+                  if (slashOpen) {
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      const step = event.key === "ArrowDown" ? 1 : -1;
+                      setSlashIndex(
+                        (activeSlashIndex + step + slashCandidates.length) % slashCandidates.length,
+                      );
+                      return;
+                    }
+                    if (event.key === "Enter" || event.key === "Tab") {
+                      event.preventDefault();
+                      const chosen = slashCandidates[activeSlashIndex];
+                      if (chosen) pickSlash(chosen.id);
+                      return;
+                    }
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      setSlash(null);
+                      return;
+                    }
+                  }
                   if (mentionOpen) {
                     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                       event.preventDefault();
@@ -714,7 +818,9 @@ export function MessageComposer({
                   onComposerKeyDown(event);
                 }}
                 aria-autocomplete="list"
-                aria-controls={mentionOpen ? "codit-mention-list" : undefined}
+                aria-controls={
+                  slashOpen ? "codit-slash-list" : mentionOpen ? "codit-mention-list" : undefined
+                }
                 enterKeyHint="send"
                 placeholder={
                   isOnline

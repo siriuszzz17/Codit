@@ -320,7 +320,7 @@ export function CodeMessageBlock({
           id={outputId}
           role="status"
           aria-live="polite"
-          className="border-t border-[var(--border-subtle)] bg-[var(--bg-code)] px-3 pb-2.5 pt-1.5"
+          className="border-t border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3 pb-2.5 pt-1.5"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold text-[var(--text-secondary)]">

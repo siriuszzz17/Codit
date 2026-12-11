@@ -1279,12 +1279,14 @@ export function MessageThreadPanel({
                               <p className="font-semibold text-[var(--text-primary)]">
                                 {t("chatPlus.help.cardTitle", { lesson: help.lessonTitle })}
                               </p>
-                              <p className="text-[var(--text-secondary)]">
-                                {t("chatPlus.help.cardTests", {
-                                  passed: String(help.passed),
-                                  total: String(help.total),
-                                })}
-                              </p>
+                              {help.passed !== undefined && help.total !== undefined ? (
+                                <p className="text-[var(--text-secondary)]">
+                                  {t("chatPlus.help.cardTests", {
+                                    passed: String(help.passed),
+                                    total: String(help.total),
+                                  })}
+                                </p>
+                              ) : null}
                               <Link
                                 href={buildLessonHelpHref(help.lessonSlug, isOwn ? null : message.id)}
                                 className="inline-flex min-h-11 items-center font-medium text-[var(--accent-primary)] underline-offset-2 hover:underline sm:min-h-8"

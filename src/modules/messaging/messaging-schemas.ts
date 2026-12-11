@@ -152,11 +152,12 @@ export const lessonHelpMetadataSchema = z
       .trim()
       .regex(/^[a-z0-9][a-z0-9-]{0,119}$/, "Lição inválida."),
     lessonTitle: z.string().trim().min(1).max(160),
-    passed: z.number().int().min(0).max(500),
-    total: z.number().int().min(0).max(500),
+    // Ausentes quando o pedido sai do chat (`/ajuda`), sem uma rodada de testes.
+    passed: z.number().int().min(0).max(500).optional(),
+    total: z.number().int().min(0).max(500).optional(),
     language: z.string().trim().min(1).max(32),
   })
-  .refine((value) => value.passed <= value.total, {
+  .refine((value) => (value.passed ?? 0) <= (value.total ?? Number.MAX_SAFE_INTEGER), {
     message: "Testes aprovados acima do total.",
   });
 
