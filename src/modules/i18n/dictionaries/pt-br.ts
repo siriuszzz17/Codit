@@ -1307,6 +1307,16 @@ export const PT_BR_DICTIONARY = {
   "today.goal.settingHint": "Quantas lições diferentes você quer concluir por dia. Repetir uma lição não conta duas vezes. Vale para este aparelho.",
   "today.goal.optionOne": "1 lição",
   "today.goal.optionMany": "{{count}} lições",
+  "today.presence.settingLabel": "Mostrar aos amigos o que estou estudando",
+  "today.presence.settingHint": "Desligado por padrão. Com a opção ligada, amigos veem a linguagem e o título da lição aberta enquanto você estuda. Some 5 minutos depois de sair; desligar apaga na hora. Vale para este aparelho.",
+  "today.presence.studying": "Estudando {{activity}}",
+  "today.presence.playing": "Jogando {{activity}}",
+  "today.presence.studyingVerb": "Estudando",
+  "today.presence.playingVerb": "Jogando",
+  "today.friends.title": "Amigos estudando agora",
+  "today.friends.empty": "Nenhum amigo com lição aberta agora. Só aparece quem ligou a opção de mostrar o que está estudando.",
+  "today.friends.enable": "Mostrar o que eu estudo",
+  "today.friends.someone": "Amigo",
 
   // Barra inferior (celular)
   "appearance.tabLabels": "Nomes na barra inferior",

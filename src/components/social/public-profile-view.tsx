@@ -590,7 +590,7 @@ export function PublicProfileView() {
                         gifUrl={displayProfile.octopy_status_gif_url}
                       />
                       {livePresence?.activity ? (
-                        <ActivityBadge name={livePresence.activity} />
+                        <ActivityBadge name={livePresence.activity} kind={livePresence.activityKind} />
                       ) : null}
                     </div>
                   </div>

@@ -1305,6 +1305,16 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "today.goal.settingHint": "How many different lessons you want to finish each day. Repeating a lesson does not count twice. Applies to this device.",
   "today.goal.optionOne": "1 lesson",
   "today.goal.optionMany": "{{count}} lessons",
+  "today.presence.settingLabel": "Show friends what I'm studying",
+  "today.presence.settingHint": "Off by default. When on, friends see the language and title of the lesson you have open. It disappears 5 minutes after you leave; turning it off clears it right away. Applies to this device.",
+  "today.presence.studying": "Studying {{activity}}",
+  "today.presence.playing": "Playing {{activity}}",
+  "today.presence.studyingVerb": "Studying",
+  "today.presence.playingVerb": "Playing",
+  "today.friends.title": "Friends studying now",
+  "today.friends.empty": "No friends have a lesson open right now. Only people who chose to share what they study show up here.",
+  "today.friends.enable": "Share what I study",
+  "today.friends.someone": "Friend",
 
   // Bottom bar (mobile)
   "appearance.tabLabels": "Labels in the bottom bar",

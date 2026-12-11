@@ -6,6 +6,7 @@ import {
   AuthHeaderControls,
   SettingsLink,
 } from "@/components/auth/auth-header-controls";
+import { useActivityLabel } from "@/components/profile/presence-indicators";
 import { resolveNameplateVisual } from "@/components/social/user-nameplate-card";
 import { UserAvatar } from "@/components/social/user-avatar";
 import type { ProfileRow } from "@/lib/supabase/database.types";
@@ -320,6 +321,7 @@ export function SidebarUserPanel() {
   const { activeCall, toggleMute, toggleDeafen } = useVoiceCall();
   const prefs = voicePrefsStore.useValue();
   const presence = usePresence(user?.id);
+  const activityLabel = useActivityLabel(presence?.activity, presence?.activityKind);
 
   if (isLoading || !user || !profile) {
     return <AuthHeaderControls variant="sidebar" />;
@@ -342,7 +344,7 @@ export function SidebarUserPanel() {
       statusLine={
         [
           [presence?.emoji, presence?.text].filter(Boolean).join(" "),
-          presence?.activity ? `Jogando ${presence.activity}` : "",
+          activityLabel,
         ]
           .filter(Boolean)
           .join(" · ") || null

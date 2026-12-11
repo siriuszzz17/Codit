@@ -38,7 +38,8 @@ function publish(userId: string) {
     next?.presence === previous?.presence &&
     next?.emoji === previous?.emoji &&
     next?.text === previous?.text &&
-    next?.activity === previous?.activity
+    next?.activity === previous?.activity &&
+    next?.activityKind === previous?.activityKind
   ) {
     return;
   }
