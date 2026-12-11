@@ -94,6 +94,12 @@ export default function PrivacyPage() {
             denúncias.
           </li>
           <li>
+            <strong>Recursos sociais opcionais:</strong> dias em que você estudou (mapa de
+            estudo, privado até você mudar), conquistas no feed de amigos (só se você ativar),
+            XP da semana na liga (pode sair em Dados e privacidade), duplas de sequência,
+            sessões de estudo em conjunto e respostas em quizzes ao vivo.
+          </li>
+          <li>
             <strong>Dados técnicos:</strong> tipo de aparelho e navegador, identificador para
             notificações e relatórios de erro, só quando você ativa cada um.
           </li>
@@ -209,6 +215,13 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Dados de aula ao vivo das turmas:</strong> 30 dias.
+          </li>
+          <li>
+            <strong>Quizzes ao vivo:</strong> 30 dias.
+          </li>
+          <li>
+            <strong>Conquistas no feed de amigos:</strong> 180 dias, ou na hora em que você
+            desliga o feed.
           </li>
           <li>
             <strong>Certificados emitidos:</strong> enquanto a conta existir, para que possam
