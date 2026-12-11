@@ -25,6 +25,7 @@ export function LeaguePanel() {
   const { t } = useI18n();
   const [league, setLeague] = useState<League | null>(null);
   const [failed, setFailed] = useState(false);
+  const [optedOut, setOptedOut] = useState(false);
 
   useEffect(() => {
     const client = getSupabaseClient();
@@ -32,7 +33,9 @@ export function LeaguePanel() {
     let active = true;
     getMyLeague(client)
       .then((value) => {
-        if (active) setLeague(value);
+        if (!active) return;
+        if (value.enabled) setLeague(value);
+        else setOptedOut(true);
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -49,6 +52,11 @@ export function LeaguePanel() {
       <p role="alert" className="text-sm text-[var(--status-error)]">
         {t("gamePlus.league.error")}
       </p>
+    );
+  }
+  if (optedOut) {
+    return (
+      <p className="text-sm text-[var(--text-secondary)]">{t("gamePlus.league.optedOut")}</p>
     );
   }
   if (!league) {

@@ -3,7 +3,8 @@
 -- =============================================================================
 -- 1. `profile_sharing_prefs`: uma linha por pessoa (sem linha = padrão).
 --    `friend_feed_enabled` (feed de conquistas para amigos) começa DESLIGADO;
---    `heatmap_visibility` ('private' | 'friends' | 'public') começa em 'friends'.
+--    `heatmap_visibility` ('private' | 'friends' | 'public') começa em 'private';
+--    `league_enabled` (participar das ligas semanais) começa LIGADO.
 --    Escrita só pela RPC `set_profile_sharing_prefs`.
 -- 2. `get_study_heatmap(p_user_id, p_days, p_tz_offset_minutes)`: lições
 --    aprovadas por dia (contagem, sem horário). O próprio sempre vê; bloqueio em
@@ -14,8 +15,9 @@ CREATE TABLE IF NOT EXISTS public.profile_sharing_prefs (
   user_id UUID PRIMARY KEY
     CONSTRAINT fk_profile_sharing_prefs_user REFERENCES public.profiles(id) ON DELETE CASCADE,
   friend_feed_enabled BOOLEAN NOT NULL DEFAULT FALSE,
-  heatmap_visibility VARCHAR(10) NOT NULL DEFAULT 'friends'
+  heatmap_visibility VARCHAR(10) NOT NULL DEFAULT 'private'
     CONSTRAINT chk_profile_sharing_prefs_heatmap CHECK (heatmap_visibility IN ('private', 'friends', 'public')),
+  league_enabled BOOLEAN NOT NULL DEFAULT TRUE,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -31,7 +33,8 @@ GRANT SELECT ON TABLE public.profile_sharing_prefs TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.set_profile_sharing_prefs(
   p_friend_feed_enabled BOOLEAN DEFAULT NULL,
-  p_heatmap_visibility TEXT DEFAULT NULL
+  p_heatmap_visibility TEXT DEFAULT NULL,
+  p_league_enabled BOOLEAN DEFAULT NULL
 )
 RETURNS public.profile_sharing_prefs
 LANGUAGE plpgsql
@@ -51,16 +54,18 @@ BEGIN
     RAISE EXCEPTION 'Visibilidade inválida.' USING ERRCODE = '22023';
   END IF;
 
-  INSERT INTO public.profile_sharing_prefs AS p (user_id, friend_feed_enabled, heatmap_visibility, updated_at)
+  INSERT INTO public.profile_sharing_prefs AS p (user_id, friend_feed_enabled, heatmap_visibility, league_enabled, updated_at)
   VALUES (
     v_uid,
     COALESCE(p_friend_feed_enabled, FALSE),
-    COALESCE(p_heatmap_visibility, 'friends'),
+    COALESCE(p_heatmap_visibility, 'private'),
+    COALESCE(p_league_enabled, TRUE),
     NOW()
   )
   ON CONFLICT (user_id) DO UPDATE SET
     friend_feed_enabled = COALESCE(p_friend_feed_enabled, p.friend_feed_enabled),
     heatmap_visibility = COALESCE(p_heatmap_visibility, p.heatmap_visibility),
+    league_enabled = COALESCE(p_league_enabled, p.league_enabled),
     updated_at = NOW()
   RETURNING * INTO v_row;
 
@@ -68,8 +73,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.set_profile_sharing_prefs(BOOLEAN, TEXT) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.set_profile_sharing_prefs(BOOLEAN, TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION public.set_profile_sharing_prefs(BOOLEAN, TEXT, BOOLEAN) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_profile_sharing_prefs(BOOLEAN, TEXT, BOOLEAN) TO authenticated;
 
 -- Quem pode ver o mapa de estudo de `p_owner`. Interna (sem EXECUTE para clientes).
 CREATE OR REPLACE FUNCTION public._can_view_study_heatmap(p_owner UUID, p_viewer UUID)
@@ -89,7 +94,7 @@ AS $$
          OR (b.blocker_id = p_viewer AND b.blocked_id = p_owner)
     ) THEN FALSE
     ELSE (
-      SELECT CASE COALESCE(sp.heatmap_visibility, 'friends')
+      SELECT CASE COALESCE(sp.heatmap_visibility, 'private')
         WHEN 'public' THEN TRUE
         WHEN 'friends' THEN p_viewer IS NOT NULL AND EXISTS (
           SELECT 1 FROM public.friendships f

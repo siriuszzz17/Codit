@@ -100,6 +100,8 @@ BEGIN
     IF (v_row.last_sent_on IS NULL OR v_row.last_sent_on < v_local_date)
        AND v_local_min >= v_target_min
        AND v_local_min < v_target_min + 120 THEN
+      -- Sub-bloco por linha: um erro numa pessoa não impede o lembrete das outras.
+      BEGIN
       PERFORM public.enqueue_user_notification(
         v_row.user_id,
         NULL,
@@ -112,6 +114,9 @@ BEGIN
       );
       UPDATE public.study_reminder_prefs SET last_sent_on = v_local_date WHERE user_id = v_row.user_id;
       v_count := v_count + 1;
+      EXCEPTION WHEN OTHERS THEN
+        CONTINUE;
+      END;
     END IF;
   END LOOP;
 

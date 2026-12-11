@@ -6,20 +6,25 @@ import { Button } from "@/components/ui/button";
 import { emitAppToast } from "@/lib/app-toast";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import type { LiveQuizTrackOption } from "@/modules/live-quiz/live-quiz-schemas";
-import { createLiveQuiz, listLiveQuizTracks } from "@/modules/live-quiz/live-quiz-service";
+import type { LiveQuizLanguage, LiveQuizLanguageOption } from "@/modules/live-quiz/live-quiz-schemas";
+import { createLiveQuiz, listLiveQuizLanguages } from "@/modules/live-quiz/live-quiz-service";
 
+const LANGUAGE_LABELS: Record<LiveQuizLanguage, string> = {
+  javascript: "JavaScript",
+  python: "Python",
+  sql: "SQL",
+};
 const QUESTION_COUNTS = [5, 10, 15, 20] as const;
 const INPUT_CLASS =
   "min-h-11 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none";
 
-/** Monta o quiz: nome, trilhas (perguntas das mini provas) e quantidade. */
+/** Monta o quiz: nome, linguagens (banco próprio do quiz) e quantidade. */
 export function LiveQuizCreatePanel({ classroomId }: { classroomId: string | null }) {
   const { t } = useI18n();
   const router = useRouter();
-  const [tracks, setTracks] = useState<LiveQuizTrackOption[] | null>(null);
+  const [tracks, setTracks] = useState<LiveQuizLanguageOption[] | null>(null);
   const [title, setTitle] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [selected, setSelected] = useState<Set<LiveQuizLanguage>>(() => new Set());
   const [questionCount, setQuestionCount] = useState<number>(10);
   const [busy, setBusy] = useState(false);
 
@@ -27,7 +32,7 @@ export function LiveQuizCreatePanel({ classroomId }: { classroomId: string | nul
     const client = getSupabaseClient();
     if (!client) return;
     let cancelled = false;
-    listLiveQuizTracks(client)
+    listLiveQuizLanguages(client)
       .then((rows) => {
         if (!cancelled) setTracks(rows);
       })
@@ -46,7 +51,7 @@ export function LiveQuizCreatePanel({ classroomId }: { classroomId: string | nul
   }, [t]);
 
   const available = (tracks ?? [])
-    .filter((track) => selected.has(track.track_id))
+    .filter((track) => selected.has(track.language))
     .reduce((sum, track) => sum + track.question_count, 0);
   const effectiveTitle = title.trim() || t("liveQuiz.create.defaultTitle");
   const canCreate = !busy && selected.size > 0;
@@ -60,7 +65,7 @@ export function LiveQuizCreatePanel({ classroomId }: { classroomId: string | nul
       const id = await createLiveQuiz(
         {
           title: effectiveTitle,
-          trackIds: [...selected],
+          languages: [...selected],
           questionCount,
           classroomId,
         },
@@ -77,11 +82,11 @@ export function LiveQuizCreatePanel({ classroomId }: { classroomId: string | nul
     }
   }
 
-  function toggle(trackId: string) {
+  function toggle(language: LiveQuizLanguage) {
     setSelected((current) => {
       const next = new Set(current);
-      if (next.has(trackId)) next.delete(trackId);
-      else if (next.size < 10) next.add(trackId);
+      if (next.has(language)) next.delete(language);
+      else next.add(language);
       return next;
     });
   }
@@ -131,9 +136,9 @@ export function LiveQuizCreatePanel({ classroomId }: { classroomId: string | nul
         ) : (
           <ul className="grid max-h-72 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
             {tracks.map((track) => {
-              const checked = selected.has(track.track_id);
+              const checked = selected.has(track.language);
               return (
-                <li key={track.track_id}>
+                <li key={track.language}>
                   <label
                     className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--accent-primary)] ${
                       checked
@@ -144,11 +149,11 @@ export function LiveQuizCreatePanel({ classroomId }: { classroomId: string | nul
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={() => toggle(track.track_id)}
+                      onChange={() => toggle(track.language)}
                       className="size-4 accent-[var(--accent-primary)]"
                     />
                     <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]">
-                      {track.title}
+                      {LANGUAGE_LABELS[track.language]}
                     </span>
                     <span className="codit-num shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
                       {t("liveQuiz.create.questionsShort", { count: track.question_count })}

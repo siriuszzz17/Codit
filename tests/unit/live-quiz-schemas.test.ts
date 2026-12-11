@@ -11,7 +11,6 @@ import {
 } from "@/modules/live-quiz/live-quiz-schemas";
 
 const QUIZ_ID = "6f1b9a52-3c1e-4a57-9f3e-0c4b1d2e3f40";
-const TRACK_ID = "0e6d0a4c-1b2c-4d3e-8f90-a1b2c3d4e5f6";
 
 describe("canal do quiz", () => {
   it("monta o tópico privado", () => {
@@ -52,11 +51,12 @@ describe("entrada e criação", () => {
 
   it("valida os dados do quiz novo", () => {
     expect(
-      liveQuizCreateInputSchema.parse({ title: "  Revisão  ", trackIds: [TRACK_ID], questionCount: 10 }),
-    ).toEqual({ title: "Revisão", trackIds: [TRACK_ID], questionCount: 10, classroomId: null });
-    expect(liveQuizCreateInputSchema.safeParse({ title: "R", trackIds: [TRACK_ID], questionCount: 10 }).success).toBe(false);
-    expect(liveQuizCreateInputSchema.safeParse({ title: "Revisão", trackIds: [], questionCount: 10 }).success).toBe(false);
-    expect(liveQuizCreateInputSchema.safeParse({ title: "Revisão", trackIds: [TRACK_ID], questionCount: 21 }).success).toBe(false);
+      liveQuizCreateInputSchema.parse({ title: "  Revisão  ", languages: ["python"], questionCount: 10 }),
+    ).toEqual({ title: "Revisão", languages: ["python"], questionCount: 10, classroomId: null });
+    expect(liveQuizCreateInputSchema.safeParse({ title: "R", languages: ["python"], questionCount: 10 }).success).toBe(false);
+    expect(liveQuizCreateInputSchema.safeParse({ title: "Revisão", languages: [], questionCount: 10 }).success).toBe(false);
+    expect(liveQuizCreateInputSchema.safeParse({ title: "Revisão", languages: ["cobol"], questionCount: 10 }).success).toBe(false);
+    expect(liveQuizCreateInputSchema.safeParse({ title: "Revisão", languages: ["python"], questionCount: 21 }).success).toBe(false);
   });
 });
 

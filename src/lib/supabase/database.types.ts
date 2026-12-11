@@ -1785,10 +1785,8 @@ export type LiveQuizPlayerRow = {
   joined_at: string;
 };
 
-export type LiveQuizTrackRpcRow = {
-  track_id: string;
-  slug: string;
-  title: string;
+export type LiveQuizLanguageRpcRow = {
+  language: string;
   question_count: number;
 };
 
@@ -1988,6 +1986,7 @@ export type ProfileSharingPrefsRow = {
   user_id: string;
   friend_feed_enabled: boolean;
   heatmap_visibility: HeatmapVisibility;
+  league_enabled: boolean;
   updated_at: string;
 };
 
@@ -3651,14 +3650,14 @@ export type Database = {
         Args: { p_track_id: string; p_answers: number[] };
         Returns: SubmitTrackExamRpcResult;
       };
-      list_live_quiz_tracks: {
+      list_live_quiz_languages: {
         Args: Record<string, never>;
-        Returns: LiveQuizTrackRpcRow[];
+        Returns: LiveQuizLanguageRpcRow[];
       };
       create_live_quiz: {
         Args: {
           p_title: string;
-          p_track_ids: string[];
+          p_languages: string[];
           p_question_count?: number;
           p_classroom_id?: string | null;
         };
@@ -3800,7 +3799,11 @@ export type Database = {
         Returns: LearningAnalyticsSummaryRpcResult;
       };
       set_profile_sharing_prefs: {
-        Args: { p_friend_feed_enabled?: boolean | null; p_heatmap_visibility?: HeatmapVisibility | null };
+        Args: {
+          p_friend_feed_enabled?: boolean | null;
+          p_heatmap_visibility?: HeatmapVisibility | null;
+          p_league_enabled?: boolean | null;
+        };
         Returns: ProfileSharingPrefsRow;
       };
       get_study_heatmap: {

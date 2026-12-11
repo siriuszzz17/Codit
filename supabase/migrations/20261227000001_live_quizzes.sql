@@ -1,8 +1,10 @@
 -- ==============================================================================
 -- Codit — Quiz ao vivo (estilo Kahoot)
 -- ==============================================================================
--- Qualquer usuário logado apresenta um quiz com as questões das mini provas
--- (track_exam_questions), sorteadas das trilhas públicas que escolher. Jogadores
+-- Qualquer usuário logado apresenta um quiz com perguntas "o que imprime?" do
+-- banco próprio `live_quiz_question_bank` (sorteadas por linguagem). O banco NUNCA
+-- é o das mini provas de certificado (track_exam_questions): o apresentador não
+-- tem como despejar gabarito de prova. Jogadores
 -- entram por código de 6 caracteres (sem 0/O/1/I/L). O gabarito fica só no
 -- servidor: `answer_live_quiz` corrige e pontua (1000 × fator de rapidez em 20 s)
 -- e só devolve "aceito"; o acerto e a distribuição aparecem depois de
@@ -77,6 +79,174 @@ CREATE TABLE IF NOT EXISTS codit_internal.live_quiz_join_failures (
 CREATE INDEX IF NOT EXISTS idx_live_quiz_join_failures_user_time
   ON codit_internal.live_quiz_join_failures (user_id, attempted_at DESC);
 REVOKE ALL ON codit_internal.live_quiz_join_failures FROM PUBLIC, anon, authenticated;
+
+-- ------------------------------------------------------------------------------
+-- Banco de perguntas do quiz (separado das mini provas). Sem acesso de clientes:
+-- só as RPCs SECURITY DEFINER leem. Seed = cartões de src/modules/learning/flash-cards.ts.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.live_quiz_question_bank (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug TEXT NOT NULL CONSTRAINT uq_live_quiz_bank_slug UNIQUE,
+  language TEXT NOT NULL
+    CONSTRAINT chk_live_quiz_bank_language CHECK (language IN ('javascript', 'python', 'sql')),
+  code TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  options JSONB NOT NULL
+    CONSTRAINT chk_live_quiz_bank_options CHECK (
+      jsonb_typeof(options) = 'array' AND jsonb_array_length(options) BETWEEN 2 AND 5
+    ),
+  correct_index SMALLINT NOT NULL CONSTRAINT chk_live_quiz_bank_correct CHECK (correct_index BETWEEN 0 AND 4),
+  explanation TEXT NOT NULL DEFAULT '',
+  CONSTRAINT chk_live_quiz_bank_correct_in_range CHECK (correct_index < jsonb_array_length(options))
+);
+
+ALTER TABLE public.live_quiz_question_bank ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.live_quiz_question_bank FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.live_quiz_question_bank TO service_role;
+
+INSERT INTO public.live_quiz_question_bank (slug, language, code, prompt, options, correct_index, explanation)
+SELECT v.slug, v.language, v.code,
+       CASE v.language WHEN 'sql' THEN 'Qual é o resultado desta consulta?' ELSE 'O que este código imprime?' END,
+       v.options, v.correct_index, v.explanation
+FROM (VALUES
+  ($q$js-let-scope$q$, $q$javascript$q$, $q$let x = 1;
+{
+  let x = 2;
+}
+console.log(x);$q$, $q$["2","1","undefined","Erro"]$q$::jsonb, 1, $q$O `let x = 2` vive só dentro das chaves. Fora delas vale o `x` de fora.$q$),
+  ($q$js-plus-string$q$, $q$javascript$q$, $q$console.log("3" + 4 + 5);$q$, $q$["345","12","75"]$q$::jsonb, 0, $q$Começou com texto, então cada `+` junta texto: "3" + 4 vira "34", depois "345".$q$),
+  ($q$js-minus-string$q$, $q$javascript$q$, $q$console.log("10" - 3);$q$, $q$["103","NaN","7"]$q$::jsonb, 2, $q$O `-` só existe para números, então "10" vira 10 antes da conta.$q$),
+  ($q$js-push-length$q$, $q$javascript$q$, $q$const a = [1, 2, 3];
+a.push(4);
+console.log(a.length);$q$, $q$["3","5","4"]$q$::jsonb, 2, $q$`push` coloca o 4 no fim. A lista passa a ter 4 itens, mesmo sendo `const`.$q$),
+  ($q$js-map-join$q$, $q$javascript$q$, $q$const dobro = [1, 2, 3].map((n) => n * 2);
+console.log(dobro.join("-"));$q$, $q$["1-2-3","2-4-6","6","2,4,6"]$q$::jsonb, 1, $q$`map` cria uma lista nova com cada item dobrado; `join("-")` junta com hífen.$q$),
+  ($q$js-filter-even$q$, $q$javascript$q$, $q$const pares = [1, 2, 3, 4, 5].filter((n) => n % 2 === 0);
+console.log(pares.length);$q$, $q$["2","3","5"]$q$::jsonb, 0, $q$Só 2 e 4 deixam resto 0 na divisão por 2.$q$),
+  ($q$js-reduce-sum$q$, $q$javascript$q$, $q$const total = [5, 10, 15].reduce((soma, n) => soma + n, 0);
+console.log(total);$q$, $q$["15","51015","0","30"]$q$::jsonb, 3, $q$`reduce` começa em 0 e soma cada item: 0 + 5 + 10 + 15.$q$),
+  ($q$js-strict-equal$q$, $q$javascript$q$, $q$console.log(1 === "1", 1 == "1");$q$, $q$["true true","false false","false true","true false"]$q$::jsonb, 2, $q$`===` compara tipo e valor (número contra texto: false). `==` converte antes (true).$q$),
+  ($q$js-for-concat$q$, $q$javascript$q$, $q$let s = "";
+for (let i = 0; i < 3; i++) {
+  s += i;
+}
+console.log(s);$q$, $q$["012","123","3","0123"]$q$::jsonb, 0, $q$O laço passa por 0, 1 e 2 e cola cada um no texto. Para no 3 porque `3 < 3` é falso.$q$),
+  ($q$js-closure-counter$q$, $q$javascript$q$, $q$function contador() {
+  let n = 0;
+  return () => ++n;
+}
+const c = contador();
+c();
+c();
+console.log(c());$q$, $q$["1","0","2","3"]$q$::jsonb, 3, $q$A função guarda o mesmo `n` entre as chamadas: 1, 2 e, na terceira, 3.$q$),
+  ($q$js-typeof-null$q$, $q$javascript$q$, $q$console.log(typeof null);$q$, $q$["null","object","undefined"]$q$::jsonb, 1, $q$Herança antiga do JavaScript: `typeof null` devolve "object". Para testar nulo, use `x === null`.$q$),
+  ($q$js-ternary$q$, $q$javascript$q$, $q$const idade = 17;
+console.log(idade >= 18 ? "entra" : "barrado");$q$, $q$["entra","true","barrado"]$q$::jsonb, 2, $q$17 >= 18 é falso, então o ternário devolve o valor depois dos dois-pontos.$q$),
+  ($q$js-slice$q$, $q$javascript$q$, $q$const nome = "Codit";
+console.log(nome.slice(1, 3));$q$, $q$["Co","od","odi","di"]$q$::jsonb, 1, $q$`slice(1, 3)` pega da posição 1 até antes da 3: "o" e "d".$q$),
+  ($q$js-includes-case$q$, $q$javascript$q$, $q$console.log(["ana", "bia"].includes("Ana"));$q$, $q$["true","false","0"]$q$::jsonb, 1, $q$`includes` compara exatamente: "Ana" com A maiúsculo não está na lista.$q$),
+  ($q$js-const-object$q$, $q$javascript$q$, $q$const p = { nome: "Lia" };
+p.nome = "Ana";
+console.log(p.nome);$q$, $q$["Ana","Lia","Erro"]$q$::jsonb, 0, $q$`const` impede trocar o objeto inteiro, não mudar os campos dele.$q$),
+  ($q$js-sort-default$q$, $q$javascript$q$, $q$const n = [10, 9, 1];
+n.sort();
+console.log(n.join(","));$q$, $q$["1,9,10","10,9,1","1,10,9"]$q$::jsonb, 2, $q$Sem comparador, `sort` ordena como texto: "10" vem antes de "9". Use `sort((a, b) => a - b)`.$q$),
+  ($q$js-destructuring-skip$q$, $q$javascript$q$, $q$const [a, , b] = [1, 2, 3];
+console.log(a + b);$q$, $q$["3","6","5","4"]$q$::jsonb, 3, $q$A vírgula vazia pula o 2: `a` é 1 e `b` é 3.$q$),
+  ($q$js-spread-copy$q$, $q$javascript$q$, $q$const a = [1, 2];
+const b = [...a, 3];
+a.push(9);
+console.log(b.length);$q$, $q$["4","3","2"]$q$::jsonb, 1, $q$`[...a, 3]` cria uma lista nova. Mexer em `a` depois não muda `b`.$q$),
+  ($q$js-while-halving$q$, $q$javascript$q$, $q$let n = 10;
+let passos = 0;
+while (n > 1) {
+  n = Math.floor(n / 2);
+  passos++;
+}
+console.log(passos);$q$, $q$["3","4","5"]$q$::jsonb, 0, $q$10 vira 5, depois 2, depois 1. Três voltas e o laço para.$q$),
+  ($q$js-template-literal$q$, $q$javascript$q$, $q$const qtd = 3;
+console.log(`${qtd} itens`);$q$, $q$["${qtd} itens","qtd itens","3 itens"]$q$::jsonb, 2, $q$Entre crases, `${...}` troca a expressão pelo valor dela.$q$),
+  ($q$py-floor-div$q$, $q$python$q$, $q$print(7 // 2)$q$, $q$["3.5","3","4"]$q$::jsonb, 1, $q$`//` é a divisão inteira: descarta a parte decimal (arredonda para baixo).$q$),
+  ($q$py-negative-mod$q$, $q$python$q$, $q$print(-7 % 3)$q$, $q$["-1","1","2"]$q$::jsonb, 2, $q$Em Python o resto tem o sinal do divisor: -7 = 3 × (-3) + 2.$q$),
+  ($q$py-append-len$q$, $q$python$q$, $q$nomes = ["Ana", "Bia"]
+nomes.append("Caio")
+print(len(nomes))$q$, $q$["3","2","4"]$q$::jsonb, 0, $q$`append` põe Caio no fim; `len` conta 3 nomes.$q$),
+  ($q$py-str-slice$q$, $q$python$q$, $q$texto = "python"
+print(texto[1:4])$q$, $q$["pyt","ytho","yth"]$q$::jsonb, 2, $q$A fatia vai da posição 1 até antes da 4: y, t, h.$q$),
+  ($q$py-range-step$q$, $q$python$q$, $q$print(list(range(2, 8, 2)))$q$, $q$["[2, 4, 6, 8]","[2, 4, 6]","[2, 8]"]$q$::jsonb, 1, $q$`range` para antes do fim: 2, 4, 6. O 8 fica de fora.$q$),
+  ($q$py-dict-get$q$, $q$python$q$, $q$estoque = {"maçã": 3}
+print(estoque.get("pera", 0))$q$, $q$["None","KeyError","0"]$q$::jsonb, 2, $q$`get` devolve o valor padrão quando a chave não existe, sem erro.$q$),
+  ($q$py-sum-even$q$, $q$python$q$, $q$total = 0
+for n in [1, 2, 3, 4]:
+    if n % 2 == 0:
+        total += n
+print(total)$q$, $q$["10","4","6","2"]$q$::jsonb, 2, $q$Só os pares entram na soma: 2 + 4.$q$),
+  ($q$py-str-repeat$q$, $q$python$q$, $q$print("ab" * 3)$q$, $q$["ababab","ab3","Erro"]$q$::jsonb, 0, $q$Texto vezes número repete o texto.$q$),
+  ($q$py-list-alias$q$, $q$python$q$, $q$a = [1, 2]
+b = a
+b.append(3)
+print(a)$q$, $q$["[1, 2]","[1, 2, 3]","[3]"]$q$::jsonb, 1, $q$`b = a` não copia: os dois nomes apontam para a mesma lista. Para copiar, use `a.copy()`.$q$),
+  ($q$py-comprehension$q$, $q$python$q$, $q$quadrados = [n * n for n in range(4)]
+print(quadrados)$q$, $q$["[1, 4, 9, 16]","[0, 2, 4, 6]","[0, 1, 4, 9]"]$q$::jsonb, 2, $q$`range(4)` é 0, 1, 2, 3; cada um ao quadrado.$q$),
+  ($q$py-or-default$q$, $q$python$q$, $q$print(0 or "vazio")$q$, $q$["vazio","0","False"]$q$::jsonb, 0, $q$`or` devolve o primeiro valor verdadeiro. 0 conta como falso, então sai "vazio".$q$),
+  ($q$py-sorted-len$q$, $q$python$q$, $q$palavras = ["kiwi", "uva", "banana"]
+print(sorted(palavras, key=len))$q$, $q$["['banana', 'kiwi', 'uva']","['uva', 'kiwi', 'banana']","['kiwi', 'uva', 'banana']"]$q$::jsonb, 1, $q$`key=len` ordena pelo tamanho: 3, 4 e 6 letras.$q$),
+  ($q$py-fstring-format$q$, $q$python$q$, $q$preco = 4.5
+print(f"R$ {preco:.2f}")$q$, $q$["R$ 4.5","R$ 4,50","R$ 4.50"]$q$::jsonb, 2, $q$`:.2f` mostra duas casas decimais, com ponto. A vírgula precisa de `replace`.$q$),
+  ($q$py-swap$q$, $q$python$q$, $q$a, b = 1, 2
+a, b = b, a
+print(a, b)$q$, $q$["1 2","2 2","2 1"]$q$::jsonb, 2, $q$O lado direito vira a tupla (2, 1) antes de atribuir: troca sem variável extra.$q$),
+  ($q$py-in-dict-keys$q$, $q$python$q$, $q$notas = {"ana": 8}
+print(8 in notas)$q$, $q$["True","False","Erro"]$q$::jsonb, 1, $q$`in` num dicionário procura nas chaves. 8 é valor, não chave.$q$),
+  ($q$py-default-arg$q$, $q$python$q$, $q$def soma(a, b=10):
+    return a + b
+
+print(soma(5))$q$, $q$["15","5","Erro"]$q$::jsonb, 0, $q$Sem o segundo argumento, `b` usa o padrão 10.$q$),
+  ($q$sql-count-where$q$, $q$sql$q$, $q$CREATE TABLE alunos (nome TEXT, nota INTEGER);
+INSERT INTO alunos VALUES ('Ana', 8), ('Bia', 5), ('Caio', 9);
+SELECT COUNT(*) FROM alunos WHERE nota >= 6;$q$, $q$["3","2","1"]$q$::jsonb, 1, $q$O `WHERE` deixa só Ana e Caio antes de contar.$q$),
+  ($q$sql-avg$q$, $q$sql$q$, $q$CREATE TABLE notas (valor INTEGER);
+INSERT INTO notas VALUES (8), (6), (10);
+SELECT AVG(valor) FROM notas;$q$, $q$["24","8","8.5"]$q$::jsonb, 1, $q$`AVG` soma (24) e divide pela quantidade (3).$q$),
+  ($q$sql-order-limit$q$, $q$sql$q$, $q$CREATE TABLE alunos (nome TEXT, nota INTEGER);
+INSERT INTO alunos VALUES ('Ana', 8), ('Bia', 5), ('Caio', 9);
+SELECT nome FROM alunos ORDER BY nota DESC LIMIT 1;$q$, $q$["Ana","Bia","Caio"]$q$::jsonb, 2, $q$Ordena da maior nota para a menor e pega só a primeira linha.$q$),
+  ($q$sql-count-column-null$q$, $q$sql$q$, $q$CREATE TABLE contatos (email TEXT);
+INSERT INTO contatos VALUES ('a@x.com'), (NULL), ('b@x.com');
+SELECT COUNT(email) FROM contatos;$q$, $q$["2","3","1"]$q$::jsonb, 0, $q$`COUNT(coluna)` ignora NULL. `COUNT(*)` contaria as 3 linhas.$q$),
+  ($q$sql-group-sum$q$, $q$sql$q$, $q$CREATE TABLE vendas (loja TEXT, valor INTEGER);
+INSERT INTO vendas VALUES ('A', 10), ('B', 5), ('A', 7);
+SELECT loja, SUM(valor) FROM vendas GROUP BY loja ORDER BY loja;$q$, $q$["A | 10, B | 5, A | 7","A | 17, B | 5","A | 22"]$q$::jsonb, 1, $q$`GROUP BY` junta as linhas de cada loja numa só, e `SUM` soma o valor do grupo.$q$),
+  ($q$sql-having$q$, $q$sql$q$, $q$CREATE TABLE vendas (loja TEXT, valor INTEGER);
+INSERT INTO vendas VALUES ('A', 10), ('B', 5), ('A', 7);
+SELECT loja FROM vendas GROUP BY loja HAVING COUNT(*) > 1;$q$, $q$["A, B","B","A"]$q$::jsonb, 2, $q$`HAVING` filtra os grupos depois de agrupar: só a loja A tem mais de uma venda.$q$),
+  ($q$sql-count-distinct$q$, $q$sql$q$, $q$CREATE TABLE clientes (cidade TEXT);
+INSERT INTO clientes VALUES ('Rio'), ('SP'), ('Rio');
+SELECT COUNT(DISTINCT cidade) FROM clientes;$q$, $q$["3","2","1"]$q$::jsonb, 1, $q$`DISTINCT` conta cada cidade uma vez só.$q$),
+  ($q$sql-coalesce$q$, $q$sql$q$, $q$SELECT COALESCE(NULL, 'sem nome');$q$, $q$["NULL","(nenhuma linha)","sem nome"]$q$::jsonb, 2, $q$`COALESCE` devolve o primeiro valor que não é NULL.$q$),
+  ($q$sql-null-equals$q$, $q$sql$q$, $q$CREATE TABLE t (v INTEGER);
+INSERT INTO t VALUES (1), (NULL);
+SELECT COUNT(*) FROM t WHERE v = NULL;$q$, $q$["0","1","2"]$q$::jsonb, 0, $q$Qualquer comparação com NULL dá desconhecido, nunca verdadeiro. Use `IS NULL`.$q$),
+  ($q$sql-left-join$q$, $q$sql$q$, $q$CREATE TABLE autores (id INTEGER, nome TEXT);
+CREATE TABLE livros (autor_id INTEGER, titulo TEXT);
+INSERT INTO autores VALUES (1, 'Ana'), (2, 'Bia');
+INSERT INTO livros VALUES (1, 'Mar');
+SELECT a.nome, l.titulo FROM autores a LEFT JOIN livros l ON l.autor_id = a.id ORDER BY a.id;$q$, $q$["Ana | Mar","Ana | Mar, Bia | NULL","Bia | NULL"]$q$::jsonb, 1, $q$`LEFT JOIN` mantém todo autor; quem não tem livro recebe NULL.$q$),
+  ($q$sql-inner-join$q$, $q$sql$q$, $q$CREATE TABLE autores (id INTEGER, nome TEXT);
+CREATE TABLE livros (autor_id INTEGER, titulo TEXT);
+INSERT INTO autores VALUES (1, 'Ana'), (2, 'Bia');
+INSERT INTO livros VALUES (1, 'Mar');
+SELECT a.nome, l.titulo FROM autores a JOIN livros l ON l.autor_id = a.id;$q$, $q$["Ana | Mar","Ana | Mar, Bia | NULL","(nenhuma linha)"]$q$::jsonb, 0, $q$`JOIN` (interno) só devolve pares que se encontram dos dois lados.$q$),
+  ($q$sql-case$q$, $q$sql$q$, $q$SELECT CASE WHEN 7 >= 6 THEN 'aprovado' ELSE 'reprovado' END;$q$, $q$["reprovado","aprovado","1"]$q$::jsonb, 1, $q$`CASE` devolve o valor do primeiro `WHEN` verdadeiro.$q$),
+  ($q$sql-integer-division$q$, $q$sql$q$, $q$SELECT 7 / 2;$q$, $q$["3.5","4","3"]$q$::jsonb, 2, $q$No SQLite, inteiro dividido por inteiro dá inteiro. Use `7 / 2.0` para 3.5.$q$),
+  ($q$sql-like-case$q$, $q$sql$q$, $q$CREATE TABLE pessoas (nome TEXT);
+INSERT INTO pessoas VALUES ('Ana'), ('Mariana'), ('Bia');
+SELECT COUNT(*) FROM pessoas WHERE nome LIKE '%ana';$q$, $q$["1","2","3"]$q$::jsonb, 1, $q$`%ana` quer o fim "ana". No SQLite o `LIKE` ignora maiúsculas, então Ana e Mariana entram.$q$),
+  ($q$sql-subquery-max$q$, $q$sql$q$, $q$CREATE TABLE func (nome TEXT, salario INTEGER);
+INSERT INTO func VALUES ('Ana', 3000), ('Bia', 4500), ('Caio', 4500);
+SELECT COUNT(*) FROM func WHERE salario = (SELECT MAX(salario) FROM func);$q$, $q$["1","3","2"]$q$::jsonb, 2, $q$A subconsulta acha o maior salário (4500); duas pessoas ganham esse valor.$q$)
+) AS v(slug, language, code, options, correct_index, explanation)
+ON CONFLICT (slug) DO NOTHING;
 
 -- ------------------------------------------------------------------------------
 -- Autorização
@@ -203,9 +373,9 @@ REVOKE ALL ON FUNCTION public._live_quiz_expire_stale() FROM PUBLIC, anon, authe
 -- RPCs do apresentador
 -- ------------------------------------------------------------------------------
 
--- Trilhas públicas com questões de mini prova (só a contagem, nunca o conteúdo).
-CREATE OR REPLACE FUNCTION public.list_live_quiz_tracks()
-RETURNS TABLE (track_id UUID, slug TEXT, title TEXT, question_count INTEGER)
+-- Linguagens com perguntas no banco do quiz (só a contagem, nunca o conteúdo).
+CREATE OR REPLACE FUNCTION public.list_live_quiz_languages()
+RETURNS TABLE (language TEXT, question_count INTEGER)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
@@ -216,18 +386,16 @@ BEGIN
     RAISE EXCEPTION 'Entre na sua conta para criar um quiz.' USING ERRCODE = '42501';
   END IF;
   RETURN QUERY
-  SELECT t.id, t.slug::TEXT, t.title::TEXT, count(q.id)::INTEGER
-  FROM public.tracks t
-  JOIN public.track_exam_questions q ON q.track_id = t.id AND q.is_published
-  WHERE t.is_published AND t.classroom_id IS NULL
-  GROUP BY t.id, t.slug, t.title, t.order_index
-  ORDER BY t.order_index, t.title;
+  SELECT b.language, count(*)::INTEGER
+  FROM public.live_quiz_question_bank b
+  GROUP BY b.language
+  ORDER BY b.language;
 END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.create_live_quiz(
   p_title TEXT,
-  p_track_ids UUID[],
+  p_languages TEXT[],
   p_question_count INTEGER DEFAULT 10,
   p_classroom_id UUID DEFAULT NULL
 )
@@ -248,8 +416,8 @@ BEGIN
   IF char_length(v_title) NOT BETWEEN 2 AND 80 THEN
     RAISE EXCEPTION 'O nome do quiz precisa ter de 2 a 80 caracteres.' USING ERRCODE = '22023';
   END IF;
-  IF p_track_ids IS NULL OR cardinality(p_track_ids) NOT BETWEEN 1 AND 10 THEN
-    RAISE EXCEPTION 'Escolha de 1 a 10 trilhas.' USING ERRCODE = '22023';
+  IF p_languages IS NULL OR cardinality(p_languages) NOT BETWEEN 1 AND 3 THEN
+    RAISE EXCEPTION 'Escolha de 1 a 3 linguagens.' USING ERRCODE = '22023';
   END IF;
   IF p_question_count IS NULL OR p_question_count NOT BETWEEN 3 AND 20 THEN
     RAISE EXCEPTION 'O quiz tem de 3 a 20 perguntas.' USING ERRCODE = '22023';
@@ -266,19 +434,15 @@ BEGIN
 
   SELECT array_agg(pick.id) INTO v_ids
   FROM (
-    SELECT q.id
-    FROM public.track_exam_questions q
-    JOIN public.tracks t ON t.id = q.track_id
-    WHERE q.track_id = ANY (p_track_ids)
-      AND q.is_published
-      AND t.is_published
-      AND t.classroom_id IS NULL
+    SELECT b.id
+    FROM public.live_quiz_question_bank b
+    WHERE b.language = ANY (p_languages)
     ORDER BY random()
     LIMIT p_question_count
   ) AS pick;
 
   IF v_ids IS NULL OR cardinality(v_ids) = 0 THEN
-    RAISE EXCEPTION 'Essas trilhas ainda não têm perguntas de mini prova.' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'Essas linguagens ainda não têm perguntas para o quiz.' USING ERRCODE = '22023';
   END IF;
 
   INSERT INTO public.live_quizzes (host_id, classroom_id, join_code, title, question_ids)
@@ -372,7 +536,7 @@ SET search_path = ''
 AS $$
 DECLARE
   v_quiz public.live_quizzes%ROWTYPE;
-  v_question public.track_exam_questions%ROWTYPE;
+  v_question public.live_quiz_question_bank%ROWTYPE;
 BEGIN
   SELECT * INTO v_quiz FROM public.live_quizzes q WHERE q.id = p_quiz_id FOR UPDATE;
   IF NOT FOUND OR v_quiz.host_id IS DISTINCT FROM auth.uid() THEN
@@ -386,7 +550,7 @@ BEGIN
     UPDATE public.live_quizzes SET status = 'reveal' WHERE id = p_quiz_id;
   END IF;
 
-  SELECT * INTO v_question FROM public.track_exam_questions eq
+  SELECT * INTO v_question FROM public.live_quiz_question_bank eq
   WHERE eq.id = v_quiz.question_ids[v_quiz.current_index + 1];
 
   RETURN jsonb_build_object(
@@ -494,7 +658,7 @@ AS $$
 DECLARE
   v_uid UUID := auth.uid();
   v_quiz public.live_quizzes%ROWTYPE;
-  v_question public.track_exam_questions%ROWTYPE;
+  v_question public.live_quiz_question_bank%ROWTYPE;
   v_elapsed NUMERIC;
   v_correct BOOLEAN;
   v_points INTEGER;
@@ -517,7 +681,7 @@ BEGIN
     RAISE EXCEPTION 'Tempo esgotado.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT * INTO v_question FROM public.track_exam_questions eq
+  SELECT * INTO v_question FROM public.live_quiz_question_bank eq
   WHERE eq.id = v_quiz.question_ids[v_quiz.current_index + 1];
   IF p_choice IS NULL OR p_choice < 0 OR p_choice >= jsonb_array_length(v_question.options) THEN
     RAISE EXCEPTION 'Alternativa inválida.' USING ERRCODE = '22023';
@@ -544,6 +708,29 @@ BEGIN
 END;
 $$;
 
+-- Pontos de uma pessoa contando só perguntas já reveladas: antes da revelação o
+-- placar não pode denunciar quem acertou (e, por exclusão, o gabarito).
+CREATE OR REPLACE FUNCTION public._live_quiz_visible_score(p_quiz_id UUID, p_user_id UUID)
+RETURNS INTEGER
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT COALESCE(SUM(a.points), 0)::INTEGER
+  FROM public.live_quiz_answers a
+  JOIN public.live_quizzes q ON q.id = a.quiz_id
+  WHERE a.quiz_id = p_quiz_id
+    AND a.user_id = p_user_id
+    AND a.question_index <= CASE q.status
+      WHEN 'lobby' THEN -1
+      WHEN 'question' THEN q.current_index - 1
+      ELSE q.current_index
+    END;
+$$;
+
+REVOKE ALL ON FUNCTION public._live_quiz_visible_score(UUID, UUID) FROM PUBLIC, anon, authenticated;
+
 -- Estado completo para a tela (apresentador ou jogador). O gabarito só entra em `reveal`.
 CREATE OR REPLACE FUNCTION public.get_live_quiz_state(p_quiz_id UUID)
 RETURNS JSONB
@@ -556,13 +743,14 @@ DECLARE
   v_uid UUID := auth.uid();
   v_quiz public.live_quizzes%ROWTYPE;
   v_is_host BOOLEAN;
-  v_question public.track_exam_questions%ROWTYPE;
+  v_question public.live_quiz_question_bank%ROWTYPE;
   v_question_json JSONB := NULL;
   v_reveal JSONB := NULL;
   v_my_answer JSONB := NULL;
   v_answer public.live_quiz_answers%ROWTYPE;
   v_me public.live_quiz_players%ROWTYPE;
   v_rank INTEGER := NULL;
+  v_my_score INTEGER := NULL;
   v_players JSONB := NULL;
   v_player_count INTEGER;
   v_answered INTEGER := 0;
@@ -582,12 +770,12 @@ BEGIN
   SELECT count(*)::INTEGER INTO v_player_count FROM public.live_quiz_players p WHERE p.quiz_id = p_quiz_id;
 
   IF v_quiz.status IN ('question', 'reveal') THEN
-    SELECT * INTO v_question FROM public.track_exam_questions eq
+    SELECT * INTO v_question FROM public.live_quiz_question_bank eq
     WHERE eq.id = v_quiz.question_ids[v_quiz.current_index + 1];
     v_question_json := jsonb_build_object(
       'prompt', v_question.prompt,
       'code', v_question.code,
-      'code_language', v_question.code_language,
+      'code_language', v_question.language,
       'options', COALESCE(v_question.options, '[]'::jsonb)
     );
     SELECT count(*)::INTEGER INTO v_answered FROM public.live_quiz_answers a
@@ -616,8 +804,9 @@ BEGIN
   END IF;
 
   IF NOT v_is_host THEN
+    v_my_score := public._live_quiz_visible_score(p_quiz_id, v_uid);
     SELECT 1 + count(*)::INTEGER INTO v_rank FROM public.live_quiz_players p
-    WHERE p.quiz_id = p_quiz_id AND p.score > v_me.score;
+    WHERE p.quiz_id = p_quiz_id AND public._live_quiz_visible_score(p_quiz_id, p.user_id) > v_my_score;
   ELSIF v_quiz.status = 'lobby' THEN
     SELECT COALESCE(jsonb_agg(p.display_name ORDER BY p.joined_at), '[]'::jsonb) INTO v_players
     FROM public.live_quiz_players p WHERE p.quiz_id = p_quiz_id;
@@ -640,7 +829,7 @@ BEGIN
     'question', v_question_json,
     'reveal', v_reveal,
     'my_answer', v_my_answer,
-    'my_score', CASE WHEN v_is_host THEN NULL ELSE v_me.score END,
+    'my_score', v_my_score,
     'my_rank', v_rank,
     'players', v_players
   );
@@ -667,13 +856,17 @@ BEGIN
   RETURN QUERY
   WITH ranked AS (
     SELECT
-      (rank() OVER (ORDER BY p.score DESC))::INTEGER AS position,
+      (rank() OVER (ORDER BY p.vscore DESC))::INTEGER AS position,
       p.user_id,
       p.display_name::TEXT AS name,
-      p.score,
+      p.vscore AS score,
       p.joined_at
-    FROM public.live_quiz_players p
-    WHERE p.quiz_id = p_quiz_id
+    FROM (
+      SELECT pl.user_id, pl.display_name, pl.joined_at,
+             public._live_quiz_visible_score(p_quiz_id, pl.user_id) AS vscore
+      FROM public.live_quiz_players pl
+      WHERE pl.quiz_id = p_quiz_id
+    ) p
   )
   SELECT r.position, r.name, r.score, r.user_id = v_uid
   FROM ranked r
@@ -684,8 +877,8 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION
-  public.list_live_quiz_tracks(),
-  public.create_live_quiz(TEXT, UUID[], INTEGER, UUID),
+  public.list_live_quiz_languages(),
+  public.create_live_quiz(TEXT, TEXT[], INTEGER, UUID),
   public.start_live_quiz(UUID),
   public.next_live_quiz_question(UUID),
   public.reveal_live_quiz(UUID),
@@ -696,8 +889,8 @@ REVOKE ALL ON FUNCTION
   public.get_live_quiz_scoreboard(UUID, INTEGER)
 FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION
-  public.list_live_quiz_tracks(),
-  public.create_live_quiz(TEXT, UUID[], INTEGER, UUID),
+  public.list_live_quiz_languages(),
+  public.create_live_quiz(TEXT, TEXT[], INTEGER, UUID),
   public.start_live_quiz(UUID),
   public.next_live_quiz_question(UUID),
   public.reveal_live_quiz(UUID),

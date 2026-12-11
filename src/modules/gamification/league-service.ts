@@ -8,6 +8,7 @@ import { LEAGUE_TIERS } from "@/modules/gamification/league";
 
 /** Contrato de `get_my_league` (migração `20261226000002`). */
 export const leagueSchema = z.object({
+  enabled: z.literal(true),
   tier: z.enum(LEAGUE_TIERS),
   week_start: z.string(),
   week_ends_at: z.string(),
@@ -27,12 +28,20 @@ export const leagueSchema = z.object({
 
 export type League = z.infer<typeof leagueSchema>;
 
+/** Quem desliga a liga em Dados e privacidade recebe `enabled: false` e nada mais útil. */
+export const leagueResponseSchema = z.union([
+  leagueSchema,
+  z.object({ enabled: z.literal(false) }).passthrough(),
+]);
+
+export type LeagueOptedOut = { enabled: false };
+
 export async function getMyLeague(
   client: CoditSupabaseClient = requireSupabaseClient(),
-): Promise<League> {
+): Promise<League | LeagueOptedOut> {
   const { data, error } = await client.rpc("get_my_league");
   if (error) throw new Error("Não foi possível carregar a liga.");
-  const parsed = leagueSchema.safeParse(data);
+  const parsed = leagueResponseSchema.safeParse(data);
   if (!parsed.success) throw new Error("Resposta inesperada da liga.");
-  return parsed.data;
+  return parsed.data.enabled ? parsed.data : { enabled: false };
 }

@@ -8,7 +8,7 @@
 --   código do aluno ou horário além de `created_at`.
 -- * Desligar a opção apaga os eventos já gravados (e os aplausos, em cascata).
 -- * `activity_applause`: um aplauso por pessoa e evento; notifica o autor
---   (categoria `applause`, preferência `applause`) uma única vez por pessoa.
+--   (categoria `applause`, preferência `achievements`) uma única vez por pessoa.
 -- * `get_friend_activity_feed`: só amigos aceitos, sem bloqueio, com opt-in ativo.
 -- * Retenção: 180 dias em `purge_expired_operational_data()`.
 -- =============================================================================
@@ -484,7 +484,7 @@ BEGIN
         v_owner,
         v_uid,
         'applause',
-        'applause',
+        'achievements',
         left('@' || COALESCE(v_username, 'alguém') || ' aplaudiu sua conquista', 140),
         public._activity_event_summary(v_kind, v_payload),
         '/comunidade?aba=amigos',

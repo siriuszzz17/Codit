@@ -7,6 +7,10 @@
 -- nova, pela posição na semana anterior (top 5 sobe, últimos 5 descem; grupo
 -- menor usa um quarto do grupo; sem XP não sobe). Regra espelhada em
 -- `src/modules/gamification/league.ts`. Desempate: XP desc, depois user_id.
+-- Quem desliga `profile_sharing_prefs.league_enabled` sai do grupo da semana e
+-- não aparece no ranking de ninguém; quem bloqueou (ou foi bloqueado) some do
+-- ranking visto pela outra pessoa, sem mudar as posições.
+-- Limites da semana sempre em UTC (nunca no fuso da sessão).
 
 CREATE TABLE IF NOT EXISTS public.league_groups (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -69,9 +73,10 @@ AS $$
   FROM public.league_members m
   LEFT JOIN public.exercise_submissions s
     ON s.user_id = m.user_id
-   AND s.created_at >= p_week_start::TIMESTAMPTZ
-   AND s.created_at < (p_week_start + 7)::TIMESTAMPTZ
+   AND s.created_at >= (p_week_start::TIMESTAMP AT TIME ZONE 'UTC')
+   AND s.created_at < ((p_week_start + 7)::TIMESTAMP AT TIME ZONE 'UTC')
   WHERE m.group_id = p_group_id
+    AND COALESCE((SELECT sp.league_enabled FROM public.profile_sharing_prefs sp WHERE sp.user_id = m.user_id), TRUE)
   GROUP BY m.user_id;
 $$;
 
@@ -103,6 +108,19 @@ BEGIN
     RAISE EXCEPTION 'Autenticação obrigatória.' USING ERRCODE = '42501';
   END IF;
 
+  -- Opt-out: sai do grupo da semana e não entra em nenhum outro.
+  IF NOT COALESCE((SELECT sp.league_enabled FROM public.profile_sharing_prefs sp WHERE sp.user_id = v_uid), TRUE) THEN
+    DELETE FROM public.league_members WHERE user_id = v_uid AND week_start = v_week;
+    RETURN jsonb_build_object(
+      'enabled', FALSE,
+      'tier', NULL,
+      'week_start', v_week,
+      'week_ends_at', ((v_week + 7)::TIMESTAMP AT TIME ZONE 'UTC'),
+      'entry_outcome', NULL,
+      'members', '[]'::JSONB
+    );
+  END IF;
+
   SELECT * INTO v_member FROM public.league_members WHERE user_id = v_uid AND week_start = v_week;
 
   IF NOT FOUND THEN
@@ -124,7 +142,7 @@ BEGIN
           SELECT r.rank, r.xp INTO v_rank, v_xp
           FROM public._league_ranking(v_prev.group_id, v_prev.week_start) r
           WHERE r.user_id = v_uid;
-          SELECT COUNT(*) INTO v_size FROM public.league_members WHERE group_id = v_prev.group_id;
+          SELECT COUNT(*) INTO v_size FROM public._league_ranking(v_prev.group_id, v_prev.week_start);
           v_zone := GREATEST(0, LEAST(5, v_size / 4));
           v_idx := array_position(v_tiers, v_prev.tier);
           IF v_zone > 0 THEN
@@ -157,9 +175,10 @@ BEGIN
   END IF;
 
   SELECT jsonb_build_object(
+    'enabled', TRUE,
     'tier', v_member.tier,
     'week_start', v_week,
-    'week_ends_at', (v_week + 7)::TIMESTAMPTZ,
+    'week_ends_at', ((v_week + 7)::TIMESTAMP AT TIME ZONE 'UTC'),
     'entry_outcome', v_member.entry_outcome,
     'members', COALESCE(jsonb_agg(jsonb_build_object(
       'user_id', r.user_id,
@@ -172,7 +191,8 @@ BEGIN
     ) ORDER BY r.rank), '[]'::JSONB)
   ) INTO v_result
   FROM public._league_ranking(v_member.group_id, v_week) r
-  JOIN public.public_profiles pp ON pp.id = r.user_id;
+  JOIN public.public_profiles pp ON pp.id = r.user_id
+  WHERE r.user_id = v_uid OR NOT public.are_users_blocked(v_uid, r.user_id);
 
   RETURN v_result;
 END;

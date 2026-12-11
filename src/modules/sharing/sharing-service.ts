@@ -9,11 +9,12 @@ import type {
 import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
 import { HEATMAP_DEFAULT_WEEKS, localDayKey, tzOffsetMinutes } from "@/modules/sharing/heatmap-grid";
 
-export type SharingPrefs = Pick<ProfileSharingPrefsRow, "friend_feed_enabled" | "heatmap_visibility">;
+export type SharingPrefs = Pick<ProfileSharingPrefsRow, "friend_feed_enabled" | "heatmap_visibility" | "league_enabled">;
 
 export const DEFAULT_SHARING_PREFS: SharingPrefs = {
   friend_feed_enabled: false,
-  heatmap_visibility: "friends",
+  heatmap_visibility: "private",
+  league_enabled: true,
 };
 
 export async function getMySharingPrefs(userId: string): Promise<SharingPrefs> {
@@ -21,7 +22,7 @@ export async function getMySharingPrefs(userId: string): Promise<SharingPrefs> {
   await assertAuthenticatedUserMatches(userId, supabase, (message) => new Error(message));
   const { data, error } = await supabase
     .from("profile_sharing_prefs")
-    .select("friend_feed_enabled, heatmap_visibility")
+    .select("friend_feed_enabled, heatmap_visibility, league_enabled")
     .eq("user_id", userId)
     .maybeSingle();
   if (error || !data) return DEFAULT_SHARING_PREFS;
@@ -30,13 +31,14 @@ export async function getMySharingPrefs(userId: string): Promise<SharingPrefs> {
 
 export async function setMySharingPrefs(
   userId: string,
-  patch: { friendFeedEnabled?: boolean; heatmapVisibility?: HeatmapVisibility },
+  patch: { friendFeedEnabled?: boolean; heatmapVisibility?: HeatmapVisibility; leagueEnabled?: boolean },
 ): Promise<SharingPrefs> {
   const supabase = requireSupabaseClient();
   await assertAuthenticatedUserMatches(userId, supabase, (message) => new Error(message));
   const { data, error } = await supabase.rpc("set_profile_sharing_prefs", {
     p_friend_feed_enabled: patch.friendFeedEnabled ?? null,
     p_heatmap_visibility: patch.heatmapVisibility ?? null,
+    p_league_enabled: patch.leagueEnabled ?? null,
   });
   if (error || !data) throw new Error("Não foi possível salvar a preferência agora.");
   return data;

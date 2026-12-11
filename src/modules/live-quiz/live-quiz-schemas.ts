@@ -43,13 +43,17 @@ export const liveQuizJoinCodeSchema = z
   .transform(normalizeJoinCode)
   .refine(isValidJoinCode, "Código inválido. São 6 letras ou números.");
 
+export const liveQuizLanguageSchema = z.enum(["javascript", "python", "sql"]);
+
+export type LiveQuizLanguage = z.infer<typeof liveQuizLanguageSchema>;
+
 export const liveQuizCreateInputSchema = z.object({
   title: z
     .string()
     .trim()
     .min(2, "O nome do quiz precisa ter ao menos 2 caracteres.")
     .max(80, "O nome do quiz pode ter até 80 caracteres."),
-  trackIds: z.array(z.uuid()).min(1, "Escolha ao menos uma trilha.").max(10),
+  languages: z.array(liveQuizLanguageSchema).min(1, "Escolha ao menos uma linguagem.").max(3),
   questionCount: z.number().int().min(LIVE_QUIZ_MIN_QUESTIONS).max(LIVE_QUIZ_MAX_QUESTIONS),
   classroomId: z.uuid().nullable().default(null),
 });
@@ -114,13 +118,11 @@ export const liveQuizScoreboardSchema = z.array(
 
 export type LiveQuizScoreboardRow = z.infer<typeof liveQuizScoreboardSchema>[number];
 
-export const liveQuizTrackSchema = z.array(
+export const liveQuizLanguageOptionsSchema = z.array(
   z.object({
-    track_id: z.string(),
-    slug: z.string(),
-    title: z.string(),
+    language: liveQuizLanguageSchema,
     question_count: z.coerce.number().int(),
   }),
 );
 
-export type LiveQuizTrackOption = z.infer<typeof liveQuizTrackSchema>[number];
+export type LiveQuizLanguageOption = z.infer<typeof liveQuizLanguageOptionsSchema>[number];

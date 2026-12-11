@@ -80,6 +80,7 @@ DECLARE
   v_pair public.streak_pairs%ROWTYPE;
   v_count INTEGER;
   v_name TEXT;
+  v_key TEXT;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Autenticação obrigatória.' USING ERRCODE = '42501';
@@ -123,16 +124,26 @@ BEGIN
   FROM public.public_profiles pp
   WHERE pp.id = v_uid;
 
-  PERFORM public.enqueue_user_notification(
-    p_friend_id,
-    v_uid,
-    'streak',
-    'streaks',
-    left(COALESCE(v_name, 'Um amigo') || ' chamou você para uma sequência em dupla', 140),
-    'Estudem no mesmo dia para a sequência crescer.',
-    '/trilhas?aba=progresso',
-    'pair-invite:' || v_pair.id::TEXT
-  );
+  -- Chave estável por par (a dupla é apagada ao sair, o id muda) e uma por dia:
+  -- convidar e sair em loop não vira spam de push.
+  v_key := 'pair-invite:' || v_a::TEXT || ':' || v_b::TEXT;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.notifications n
+    WHERE n.recipient_id = p_friend_id
+      AND n.entity_key = v_key
+      AND n.created_at > NOW() - INTERVAL '1 day'
+  ) THEN
+    PERFORM public.enqueue_user_notification(
+      p_friend_id,
+      v_uid,
+      'streak',
+      'streaks',
+      left(COALESCE(v_name, 'Um amigo') || ' chamou você para uma sequência em dupla', 140),
+      'Estudem no mesmo dia para a sequência crescer.',
+      '/trilhas?aba=progresso',
+      v_key
+    );
+  END IF;
 
   RETURN jsonb_build_object('id', v_pair.id, 'status', v_pair.status);
 END;

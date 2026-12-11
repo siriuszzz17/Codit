@@ -11,11 +11,11 @@ import {
   liveQuizScoreboardSchema,
   liveQuizStateSchema,
   liveQuizStatusSchema,
-  liveQuizTrackSchema,
+  liveQuizLanguageOptionsSchema,
   type LiveQuizCreateInput,
   type LiveQuizScoreboardRow,
   type LiveQuizState,
-  type LiveQuizTrackOption,
+  type LiveQuizLanguageOption,
 } from "@/modules/live-quiz/live-quiz-schemas";
 import { uuidSchema } from "@/modules/social/social-schemas";
 
@@ -49,12 +49,12 @@ function assertQuizId(quizId: string): string {
   return parsed.data;
 }
 
-export async function listLiveQuizTracks(
+export async function listLiveQuizLanguages(
   client: CoditSupabaseClient = requireSupabaseClient(),
-): Promise<LiveQuizTrackOption[]> {
-  const { data, error } = await client.rpc("list_live_quiz_tracks");
-  if (error) throw toLiveQuizError(error, "Não foi possível carregar as trilhas.");
-  return liveQuizTrackSchema.parse(data ?? []);
+): Promise<LiveQuizLanguageOption[]> {
+  const { data, error } = await client.rpc("list_live_quiz_languages");
+  if (error) throw toLiveQuizError(error, "Não foi possível carregar as linguagens.");
+  return liveQuizLanguageOptionsSchema.parse(data ?? []);
 }
 
 export async function createLiveQuiz(
@@ -67,7 +67,7 @@ export async function createLiveQuiz(
   }
   const { data, error } = await client.rpc("create_live_quiz", {
     p_title: parsed.data.title,
-    p_track_ids: parsed.data.trackIds,
+    p_languages: parsed.data.languages,
     p_question_count: parsed.data.questionCount,
     p_classroom_id: parsed.data.classroomId,
   });

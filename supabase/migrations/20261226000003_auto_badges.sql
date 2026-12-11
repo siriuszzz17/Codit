@@ -152,6 +152,9 @@ BEGIN
   END IF;
   PERFORM public.award_auto_badges(v_user);
   RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+  -- Emblema é bônus: um erro aqui nunca pode desfazer a lição, o desafio ou o duelo.
+  RETURN NULL;
 END;
 $$;
 

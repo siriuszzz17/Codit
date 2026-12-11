@@ -35,7 +35,11 @@ export function SharingPrivacySettings({ userId, isOnline }: { userId: string; i
     };
   }, [userId]);
 
-  async function save(patch: { friendFeedEnabled?: boolean; heatmapVisibility?: HeatmapVisibility }) {
+  async function save(patch: {
+    friendFeedEnabled?: boolean;
+    heatmapVisibility?: HeatmapVisibility;
+    leagueEnabled?: boolean;
+  }) {
     if (saving) return;
     setSaving(true);
     try {
@@ -88,6 +92,23 @@ export function SharingPrivacySettings({ userId, isOnline }: { userId: string; i
             </option>
           ))}
         </select>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <label htmlFor="codit-league-toggle" className="block text-xs font-semibold text-[var(--text-primary)] sm:text-sm">
+            {t("league.privacy.label")}
+          </label>
+          <p className="text-xs text-[var(--text-secondary)]">{t("league.privacy.hint")}</p>
+        </div>
+        <input
+          id="codit-league-toggle"
+          type="checkbox"
+          checked={prefs.league_enabled}
+          disabled={disabled}
+          onChange={(event) => void save({ leagueEnabled: event.target.checked })}
+          className="h-5 w-5 shrink-0 accent-[var(--accent-primary)] disabled:opacity-50"
+        />
       </div>
     </div>
   );
