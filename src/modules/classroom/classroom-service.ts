@@ -12,6 +12,8 @@ import {
   type ClassroomSummary,
 } from "@/modules/classroom/classroom-schemas";
 import { uuidSchema } from "@/modules/social/social-schemas";
+import type { ClassroomWeeklySummaryRpcResult } from "@/lib/supabase/database.types";
+import { weeklySummarySchema } from "@/modules/classroom/classroom-weekly-summary";
 
 export class ClassroomServiceError extends Error {
   constructor(message: string) {
@@ -225,4 +227,16 @@ export async function listReplayConsents(
       row.replay_consent === true,
     ]),
   );
+}
+
+/** Resumo da última semana da turma (só dono ou staff). */
+export async function getClassroomWeeklySummary(
+  classroomId: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<ClassroomWeeklySummaryRpcResult> {
+  const { data, error } = await client.rpc("get_classroom_weekly_summary", {
+    p_classroom_id: assertUuid(classroomId, "Turma"),
+  });
+  if (error) throw toClassroomError(error, "Não foi possível carregar o resumo.");
+  return weeklySummarySchema.parse(data);
 }

@@ -1761,6 +1761,113 @@ export type SubmitTrackExamRpcResult = {
   retry_after: string | null;
 };
 
+export type LiveQuizStatus = "lobby" | "question" | "reveal" | "finished";
+
+export type LiveQuizRow = {
+  id: string;
+  host_id: string;
+  classroom_id: string | null;
+  join_code: string;
+  title: string;
+  status: LiveQuizStatus;
+  current_index: number;
+  question_ids: string[];
+  question_started_at: string | null;
+  created_at: string;
+  ended_at: string | null;
+};
+
+export type LiveQuizPlayerRow = {
+  quiz_id: string;
+  user_id: string;
+  display_name: string;
+  score: number;
+  joined_at: string;
+};
+
+export type LiveQuizTrackRpcRow = {
+  track_id: string;
+  slug: string;
+  title: string;
+  question_count: number;
+};
+
+export type LiveQuizRevealRpcResult = {
+  question_index: number;
+  correct_index: number;
+  explanation: string;
+  distribution: number[];
+};
+
+/** jsonb de get_live_quiz_state; `reveal` e o acerto em `my_answer` só existem no estado `reveal`. */
+export type LiveQuizStateRpcResult = {
+  id: string;
+  title: string;
+  status: LiveQuizStatus;
+  is_host: boolean;
+  join_code: string;
+  classroom_id: string | null;
+  current_index: number;
+  question_count: number;
+  question_started_at: string | null;
+  server_now: string;
+  time_limit_seconds: number;
+  player_count: number;
+  answered_count: number;
+  question: {
+    prompt: string;
+    code: string | null;
+    code_language: string | null;
+    options: string[];
+  } | null;
+  reveal: Omit<LiveQuizRevealRpcResult, "question_index"> | null;
+  my_answer: { choice: number; correct?: boolean; points?: number } | null;
+  my_score: number | null;
+  my_rank: number | null;
+  players: string[] | null;
+};
+
+export type LiveQuizScoreboardRpcRow = {
+  rank: number;
+  display_name: string;
+  score: number;
+  is_me: boolean;
+};
+
+export type ClassroomWeeklySummaryRpcResult = {
+  classroom_id: string;
+  classroom_name: string;
+  window_start: string;
+  window_end: string;
+  has_scope: boolean;
+  total_students: number;
+  active_students: number;
+  active_students_prev: number;
+  lessons_completed: number;
+  lessons_completed_prev: number;
+  inactive_students: {
+    user_id: string;
+    username: string;
+    full_name: string | null;
+    last_activity: string | null;
+  }[];
+  hardest_lessons: {
+    lesson_id: string;
+    title: string;
+    failed_attempts: number;
+    students: number;
+    top_case_label: string | null;
+    top_case_failures: number;
+  }[];
+  highlights: {
+    user_id: string;
+    username: string;
+    full_name: string | null;
+    completed: number;
+    completed_prev: number;
+  }[];
+};
+
 export type VerifiedCertificateRpcRow = {
   code: string;
   issued_at: string;
@@ -2491,6 +2598,18 @@ export type Database = {
       };
       track_exam_attempts: {
         Row: TrackExamAttemptRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      live_quizzes: {
+        Row: LiveQuizRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      live_quiz_players: {
+        Row: LiveQuizPlayerRow;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -3531,6 +3650,67 @@ export type Database = {
       submit_track_exam: {
         Args: { p_track_id: string; p_answers: number[] };
         Returns: SubmitTrackExamRpcResult;
+      };
+      list_live_quiz_tracks: {
+        Args: Record<string, never>;
+        Returns: LiveQuizTrackRpcRow[];
+      };
+      create_live_quiz: {
+        Args: {
+          p_title: string;
+          p_track_ids: string[];
+          p_question_count?: number;
+          p_classroom_id?: string | null;
+        };
+        Returns: string;
+      };
+      join_live_quiz: {
+        Args: { p_code: string };
+        Returns: string | null;
+      };
+      start_live_quiz: {
+        Args: { p_quiz_id: string };
+        Returns: LiveQuizStatus;
+      };
+      next_live_quiz_question: {
+        Args: { p_quiz_id: string };
+        Returns: LiveQuizStatus;
+      };
+      reveal_live_quiz: {
+        Args: { p_quiz_id: string };
+        Returns: LiveQuizRevealRpcResult;
+      };
+      end_live_quiz: {
+        Args: { p_quiz_id: string };
+        Returns: LiveQuizStatus;
+      };
+      answer_live_quiz: {
+        Args: { p_quiz_id: string; p_question_index: number; p_choice: number };
+        Returns: { accepted: boolean; question_index: number; choice: number };
+      };
+      get_live_quiz_state: {
+        Args: { p_quiz_id: string };
+        Returns: LiveQuizStateRpcResult;
+      };
+      get_live_quiz_scoreboard: {
+        Args: { p_quiz_id: string; p_limit?: number };
+        Returns: LiveQuizScoreboardRpcRow[];
+      };
+      is_live_quiz_host: {
+        Args: { p_quiz_id: string };
+        Returns: boolean;
+      };
+      is_live_quiz_participant: {
+        Args: { p_quiz_id: string };
+        Returns: boolean;
+      };
+      live_quiz_points: {
+        Args: { p_correct: boolean; p_elapsed_seconds: number };
+        Returns: number;
+      };
+      get_classroom_weekly_summary: {
+        Args: { p_classroom_id: string };
+        Returns: ClassroomWeeklySummaryRpcResult;
       };
       verify_track_certificate: {
         Args: { p_code: string };
