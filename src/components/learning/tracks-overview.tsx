@@ -35,6 +35,7 @@ import { useAuth } from "@/modules/auth/auth-provider";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
+import { ErrorJournal, FlashReviewEntry } from "@/components/learning/practice-plus";
 import { pickStuckLessons } from "@/modules/roadmap/practice";
 import { getMyStreakFreezes } from "@/modules/roadmap/roadmap-service";
 import type {
@@ -497,9 +498,13 @@ export function TracksOverview() {
 
         {tab === "practice" ? (
           !user ? (
-            <PracticeSignInGate />
+            <>
+              <FlashReviewEntry userId={null} tracks={tracks} />
+              <PracticeSignInGate />
+            </>
           ) : (
             <>
+              <FlashReviewEntry userId={userId} tracks={tracks} />
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {/* Desafio diário */}
                 {dailyChallenge ? (
@@ -658,6 +663,22 @@ export function TracksOverview() {
                     ))}
                   </ul>
                 </section>
+              ) : null}
+
+              {userId ? (
+                <ErrorJournal
+                  userId={userId}
+                  tracks={tracks}
+                  onRetry={(lessonId) => {
+                    for (const { track, lessons } of tracks) {
+                      const found = lessons.find((item) => item.lesson.id === lessonId);
+                      if (found) {
+                        setPracticeTarget({ mode: "review", lesson: found.lesson, trackTitle: track.title });
+                        return;
+                      }
+                    }
+                  }}
+                />
               ) : null}
             </>
           )
