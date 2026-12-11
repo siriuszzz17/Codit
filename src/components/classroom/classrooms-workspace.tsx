@@ -5,6 +5,9 @@ import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { ClassroomLessonsPanel } from "@/components/classroom/classroom-lessons-panel";
+import { ClassroomWeeklySummaryCard } from "@/components/classroom/classroom-weekly-summary-card";
+import { LiveQuizClassroomEntry } from "@/components/live-quiz/live-quiz-classroom-entry";
+import { LiveQuizJoinCard } from "@/components/live-quiz/live-quiz-join-card";
 import { ClassroomLiveBoard } from "@/components/classroom/classroom-live-board";
 import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -397,6 +400,8 @@ export function ClassroomsWorkspace() {
         </form>
       </div>
 
+      <LiveQuizJoinCard compact />
+
       {loading ? (
         <SkeletonList count={2} compact label={t("classroom.loading")} />
       ) : classrooms.length === 0 ? (
@@ -557,6 +562,8 @@ export function ClassroomsWorkspace() {
 
           {selected.role === "owner" ? (
             <>
+              <ClassroomWeeklySummaryCard classroomId={selected.id} />
+              <LiveQuizClassroomEntry classroomId={selected.id} />
               <div className="flex flex-wrap items-end gap-2">
                 <label className="space-y-1 text-xs font-medium text-[var(--text-secondary)]">
                   {t("classroom.track")}
