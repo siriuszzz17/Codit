@@ -13,7 +13,7 @@ ALTER TABLE public.badges ADD CONSTRAINT chk_badges_auto_rule CHECK (
   auto_rule IS NULL
   OR (
     jsonb_typeof(auto_rule) = 'object'
-    AND (SELECT COUNT(*) FROM jsonb_object_keys(auto_rule)) = 2
+    AND (auto_rule - 'kind' - 'threshold') = '{}'::jsonb
     AND auto_rule ? 'kind'
     AND auto_rule ? 'threshold'
     AND jsonb_typeof(auto_rule -> 'kind') = 'string'
@@ -141,11 +141,15 @@ AS $$
 DECLARE
   v_user UUID;
 BEGIN
-  v_user := CASE TG_TABLE_NAME
-    WHEN 'profiles' THEN NEW.id
-    WHEN 'code_duels' THEN NEW.winner_id
-    ELSE NEW.user_id
-  END;
+  -- IF separado: num CASE único o plpgsql resolve `NEW.winner_id` mesmo em
+  -- tabelas que não têm o campo e a trigger falha.
+  IF TG_TABLE_NAME = 'profiles' THEN
+    v_user := NEW.id;
+  ELSIF TG_TABLE_NAME = 'code_duels' THEN
+    v_user := NEW.winner_id;
+  ELSE
+    v_user := NEW.user_id;
+  END IF;
   PERFORM public.award_auto_badges(v_user);
   RETURN NULL;
 END;
