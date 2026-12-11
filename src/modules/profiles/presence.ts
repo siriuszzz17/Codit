@@ -3,6 +3,8 @@
 export type PresencePreference = "online" | "idle" | "dnd" | "invisible";
 export type VisiblePresence = "online" | "idle" | "dnd" | "offline";
 export type StatusExpiryOption = "never" | "1h" | "4h" | "today" | "7d";
+/** "game": jogo informado à mão (PRIV-01); "study": lição aberta (opt-in). */
+export type ActivityKind = "game" | "study";
 
 export const STATUS_TEXT_MAX = 60;
 export const STATUS_EMOJI_MAX = 8;
@@ -71,6 +73,7 @@ export interface PresenceRecord {
   last_seen_at: string | null;
   activity_name?: string | null;
   activity_seen_at?: string | null;
+  activity_kind?: ActivityKind | null;
 }
 
 export interface ResolvedPresence {
@@ -78,6 +81,7 @@ export interface ResolvedPresence {
   emoji: string | null;
   text: string | null;
   activity: string | null;
+  activityKind: ActivityKind | null;
 }
 
 export function resolvePresence(
@@ -93,11 +97,19 @@ export function resolvePresence(
     ? now - Date.parse(record.activity_seen_at) < PRESENCE_STALE_MS
     : false;
 
+  const activity =
+    playing && presence !== "offline" ? (record.activity_name ?? null) : null;
+
   return {
     presence,
     emoji: expired ? null : record.status_emoji,
     text: expired ? null : record.status_text,
-    activity:
-      playing && presence !== "offline" ? (record.activity_name ?? null) : null,
+    activity,
+    // Linhas anteriores ao tipo de atividade eram sempre jogo.
+    activityKind: activity
+      ? record.activity_kind === "study"
+        ? "study"
+        : "game"
+      : null,
   };
 }

@@ -57,6 +57,13 @@ export const COMMAND_ROUTE_ITEMS: readonly CommandRouteItem[] = [
     href: "/termos",
     keywords: ["termos", "regras", "uso", "conduta"],
   },
+  {
+    id: "route:/advento",
+    label: "Advento do Codit",
+    description: "Um desafio por dia, de 1 a 24 de dezembro",
+    href: "/advento",
+    keywords: ["advento", "natal", "dezembro", "desafio", "calendario", "advent"],
+  },
 ];
 
 export interface ShortcutHelpEntry {

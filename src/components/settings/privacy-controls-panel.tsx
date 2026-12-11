@@ -7,6 +7,12 @@ import {
   ToggleRow,
 } from "@/components/settings/settings-controls";
 import { LEGAL_DOCS_VERSION } from "@/lib/legal";
+import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import {
+  setStudyPresenceEnabled,
+  useStudyPresenceEnabled,
+} from "@/modules/profiles/study-presence";
 import {
   clearLocalDeviceData,
   privacyControlsStore,
@@ -19,6 +25,9 @@ export function PrivacyControlsPanel({
   onOpenProfile: () => void;
 }) {
   const controls = privacyControlsStore.useValue();
+  const { user } = useAuth();
+  const { t } = useI18n();
+  const studyPresence = useStudyPresenceEnabled(user?.id);
   const [confirmingClear, setConfirmingClear] = useState(false);
 
   function handleClear() {
@@ -48,6 +57,14 @@ export function PrivacyControlsPanel({
             privacyControlsStore.update({ hideMessagePreview })
           }
         />
+        {user ? (
+          <ToggleRow
+            label={t("today.presence.settingLabel")}
+            description={t("today.presence.settingHint")}
+            checked={studyPresence}
+            onChange={(enabled) => setStudyPresenceEnabled(user.id, enabled)}
+          />
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-3">

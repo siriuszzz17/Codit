@@ -182,3 +182,7 @@
 - **Lição (`LessonWorkbench`):** botão "Ver passo a passo" por caso (JS/TS/Python) abre `TraceStepper`; o resumo vai ao Octopy como `rastreio`. `useAttemptTimeline` grava edições/execuções/colagens e salva ao aprovar ou sair. `GhostRaceCard` corre contra a melhor tentativa e abre `AttemptReplayDialog`. `?duelo=<id>` mostra `DuelBanner` (canal `codit:duel:*`). `useClassroomLiveReporter` + `LiveSessionBanner` durante aula ao vivo.
 - **Trilhas:** `ConceptMasteryPanel` (próximo passo adaptativo), `CodeDuelPanel` (dentro de `<Suspense>` por ler `?duelo=`) e `TrackCertificateAction` em trilhas concluídas. Perfil público mostra `ProfileCertificates`.
 - **Turmas:** dono vê `ClassroomLessonsPanel` (editor com IA e conferência no sandbox), `ClassroomLiveBoard` e replay por aluno com consentimento; aluno liga/desliga o consentimento. Chaves i18n `classroom.live.*`, `classroom.lessons.*`, `classroom.replay.*`.
+
+## Hoje e Advento (2026-12-11)
+- `src/components/today/`: `TodayPanel` (anel da meta, semana, revisão de 60 s, amigos estudando, card do Advento) montado em `HomeLearningProgressSlot`; mini anel no `sidebar-user-panel.tsx`. Meta em `codit:daily-goal:v1`; presença de estudo opt-in em Configurações › Dados e privacidade.
+- Rota `/advento`: `AdventCalendar` com `ADVENT_SEASON` (config genérica de temporada em `src/modules/learning/advent.ts`); dia N abre à meia-noite local; concluído = lição aprovada no mês.

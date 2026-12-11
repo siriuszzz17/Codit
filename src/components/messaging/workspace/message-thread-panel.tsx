@@ -426,7 +426,7 @@ export function MessageThreadPanel({
             </p>
             {selectedSummary.conversation.kind !== "group" &&
             selectedSummary.directPeer ? (
-              <UserStatusLine userId={selectedSummary.directPeer.id} />
+              <UserStatusLine userId={selectedSummary.directPeer.id} showActivity />
             ) : null}
           </div>
         </div>

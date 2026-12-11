@@ -6,6 +6,10 @@ import {
   AuthHeaderControls,
   SettingsLink,
 } from "@/components/auth/auth-header-controls";
+import { useActivityLabel } from "@/components/profile/presence-indicators";
+import { DailyGoalMiniRing } from "@/components/today/daily-goal-ring";
+import { useDailyGoalSnapshot } from "@/components/today/use-daily-goal";
+import type { DailyGoalSnapshot } from "@/modules/learning/daily-goal";
 import { resolveNameplateVisual } from "@/components/social/user-nameplate-card";
 import { UserAvatar } from "@/components/social/user-avatar";
 import type { ProfileRow } from "@/lib/supabase/database.types";
@@ -181,6 +185,7 @@ export function SidebarUserPanelView({
   profile,
   profileHref,
   statusLine,
+  goalSnapshot = null,
   muted,
   deafened,
   inCall,
@@ -190,6 +195,7 @@ export function SidebarUserPanelView({
   profile: ProfileRow;
   profileHref: string;
   statusLine: string | null;
+  goalSnapshot?: DailyGoalSnapshot | null;
   muted: boolean;
   deafened: boolean;
   inCall: boolean;
@@ -284,6 +290,7 @@ export function SidebarUserPanelView({
           </span>
         </span>
       </Link>
+      <DailyGoalMiniRing snapshot={goalSnapshot} />
 
       <DeviceControl
         kind="input"
@@ -320,6 +327,8 @@ export function SidebarUserPanel() {
   const { activeCall, toggleMute, toggleDeafen } = useVoiceCall();
   const prefs = voicePrefsStore.useValue();
   const presence = usePresence(user?.id);
+  const { snapshot: goalSnapshot } = useDailyGoalSnapshot();
+  const activityLabel = useActivityLabel(presence?.activity, presence?.activityKind);
 
   if (isLoading || !user || !profile) {
     return <AuthHeaderControls variant="sidebar" />;
@@ -342,11 +351,12 @@ export function SidebarUserPanel() {
       statusLine={
         [
           [presence?.emoji, presence?.text].filter(Boolean).join(" "),
-          presence?.activity ? `Jogando ${presence.activity}` : "",
+          activityLabel,
         ]
           .filter(Boolean)
           .join(" · ") || null
       }
+      goalSnapshot={goalSnapshot}
       muted={muted}
       deafened={deafened}
       inCall={Boolean(activeCall)}

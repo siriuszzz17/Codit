@@ -14,6 +14,7 @@ import {
 import type { SceneStatus } from "@/components/learning/scenes/scene-base";
 import { LiveSessionBanner } from "@/components/classroom/live-session-banner";
 import { useClassroomLiveReporter } from "@/components/classroom/use-classroom-live-reporter";
+import { useStudyPresence } from "@/modules/profiles/use-study-presence";
 import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
 import { DuelBanner } from "@/components/learning/duel-banner";
 import { GhostRaceCard } from "@/components/learning/ghost-race-card";
@@ -177,6 +178,7 @@ export function LessonWorkbench() {
     codeRef.current = code;
   }, [code]);
   const { duel, report: reportDuel } = useCodeDuel(duelId, userId);
+  useStudyPresence(bundle?.lesson);
   const live = useClassroomLiveReporter({
     lessonId: bundle?.lesson.id ?? null,
     code,

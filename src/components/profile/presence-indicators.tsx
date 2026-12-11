@@ -1,6 +1,11 @@
 "use client";
 
-import { PRESENCE_LABELS, type VisiblePresence } from "@/modules/profiles/presence";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import {
+  PRESENCE_LABELS,
+  type ActivityKind,
+  type VisiblePresence,
+} from "@/modules/profiles/presence";
 import { usePresence } from "@/modules/profiles/presence-store";
 
 const DOT_COLOR: Record<VisiblePresence, string> = {
@@ -56,8 +61,30 @@ export function PresenceDot({
   return state ? <PresenceGlyph presence={state.presence} size={size} /> : null;
 }
 
-/** Jogo atual, ao lado do status no perfil. */
-export function ActivityBadge({ name }: { name: string }) {
+/** "Estudando …" / "Jogando …" para a atividade resolvida. */
+export function useActivityLabel(
+  activity: string | null | undefined,
+  kind: ActivityKind | null | undefined,
+): string {
+  const { t } = useI18n();
+  if (!activity) {
+    return "";
+  }
+  return kind === "study"
+    ? t("today.presence.studying", { activity })
+    : t("today.presence.playing", { activity });
+}
+
+/** Jogo atual ou lição aberta (presença de estudo), ao lado do status no perfil. */
+export function ActivityBadge({
+  name,
+  kind = "game",
+}: {
+  name: string;
+  kind?: ActivityKind | null;
+}) {
+  const { t } = useI18n();
+  const prefix = kind === "study" ? t("today.presence.studyingVerb") : t("today.presence.playingVerb");
   return (
     <span className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-sm text-[var(--text-secondary)]">
       <svg
@@ -72,11 +99,17 @@ export function ActivityBadge({ name }: { name: string }) {
         strokeLinejoin="round"
         className="shrink-0 text-[var(--accent-primary)]"
       >
-        <path d="M7 6h10a5 5 0 0 1 5 5v2a4.5 4.5 0 0 1-8 3h-4a4.5 4.5 0 0 1-8-3v-2a5 5 0 0 1 5-5Z" />
-        <path d="M8 9.5v4M6 11.5h4M15.5 11h.01M18 12.5h.01" />
+        {kind === "study" ? (
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15ZM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M9 8h7M9 12h5" />
+        ) : (
+          <>
+            <path d="M7 6h10a5 5 0 0 1 5 5v2a4.5 4.5 0 0 1-8 3h-4a4.5 4.5 0 0 1-8-3v-2a5 5 0 0 1 5-5Z" />
+            <path d="M8 9.5v4M6 11.5h4M15.5 11h.01M18 12.5h.01" />
+          </>
+        )}
       </svg>
       <span className="min-w-0 break-words">
-        Jogando{" "}
+        {prefix}{" "}
         <strong className="font-semibold text-[var(--text-primary)]">
           {name}
         </strong>
@@ -85,23 +118,34 @@ export function ActivityBadge({ name }: { name: string }) {
   );
 }
 
-/** Linha "emoji + texto" para listas; não ocupa espaço sem status. */
+/**
+ * Linha "emoji + texto" para listas; não ocupa espaço sem status.
+ * `showActivity` acrescenta "Estudando …"/"Jogando …" (cabeçalho da conversa).
+ */
 export function UserStatusLine({
   userId,
   className = "",
+  showActivity = false,
 }: {
   userId: string;
   className?: string;
+  showActivity?: boolean;
 }) {
   const state = usePresence(userId);
-  if (!state?.text && !state?.emoji) {
+  const activityLabel = useActivityLabel(
+    showActivity ? state?.activity : null,
+    state?.activityKind,
+  );
+  const status = [state?.emoji, state?.text].filter(Boolean).join(" ");
+  const line = [status, activityLabel].filter(Boolean).join(" · ");
+  if (!line) {
     return null;
   }
   return (
     <span
       className={`block max-w-full truncate text-xs text-[var(--text-muted)] ${className}`.trim()}
     >
-      {[state.emoji, state.text].filter(Boolean).join(" ")}
+      {line}
     </span>
   );
 }

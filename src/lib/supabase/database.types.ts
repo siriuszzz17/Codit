@@ -351,6 +351,7 @@ export type ProfilePresenceRow = {
   last_seen_at: string | null;
   activity_name?: string | null;
   activity_seen_at?: string | null;
+  activity_kind?: "game" | "study" | null;
   updated_at?: string;
 };
 
@@ -2985,7 +2986,7 @@ export type Database = {
         Returns: boolean;
       };
       set_profile_activity: {
-        Args: { p_name?: string | null };
+        Args: { p_name?: string | null; p_kind?: "game" | "study" };
         Returns: boolean;
       };
       touch_profile_presence: {
