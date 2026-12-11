@@ -108,6 +108,9 @@
 - **Segurança/plataforma:** CSP de fonte única (`csp.config.mjs` + `npm run csp:sync`, checada no `prebuild`); CSP estrita opcional com `NEXT_PUBLIC_SANDBOX_ORIGIN`; GitHub pede `public_repo` e só pede `repo` com opt-in; recursos fora do foco atrás de flags (`src/lib/feature-flags.ts`), inglês incluso.
 - **Qualidade:** axe-core no Playwright; `db:types:check` e `content:check` no CI; `max-lines` como aviso; nenhum `exhaustive-deps` desligado; JS inicial menor (lição 617 para 432 KB gzip).
 
+### 2.8 Widget Android de estudo (2026-12-10, frente W9)
+- **2026-12-10:** `StudyWidgetProvider` (2×1 e 2×2) mostra sequência, meta do dia e próxima lição; toque abre a lição (`ACTION_OPEN_FROM_WIDGET`, rota lida das prefs privadas). Front: `src/lib/native-widget.ts` + `useWidgetSync()` no `AppChrome` → `CoditNative.updateWidget`/`clearWidget`; logout e `clearAuthSession` limpam. Meta diária ainda 0/0 (ligar `daily-goal.ts` no ponto marcado em `src/hooks/use-widget-sync.ts`).
+
 ## 3. Pendências Operacionais Externas & Próximos Passos
 
 > **Nota para a IA:** Os itens abaixo dependem de configuração de infraestrutura externa ou coleta de telemetria em produção — **o código-fonte correspondente já está implementado e testado na `master`**.

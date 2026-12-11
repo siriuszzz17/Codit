@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ usa o raio do sistema (values-v31). -->
+    <dimen name="codit_widget_radius">16dp</dimen>
+    <dimen name="codit_widget_padding">12dp</dimen>
+</resources>

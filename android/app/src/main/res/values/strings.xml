@@ -6,4 +6,19 @@
     <string name="custom_url_scheme">com.codit.app</string>
     <string name="default_notification_channel_id">codit_alerts_high_v1</string>
     <string name="ongoing_call_channel_id">codit_calls_ongoing_v1</string>
+
+    <!-- Widget de estudo (StudyWidgetProvider) -->
+    <string name="codit_widget_label">Sequência de estudo</string>
+    <string name="codit_widget_description">Sua sequência, a meta do dia e a próxima lição.</string>
+    <string name="codit_widget_empty">Abra o Codit para começar</string>
+    <string name="codit_widget_studied_today">Estudou hoje</string>
+    <string name="codit_widget_study_today">Estude hoje</string>
+    <string name="codit_widget_goal_progress">%1$d/%2$d</string>
+    <string name="codit_widget_next_label">Próxima lição</string>
+    <string name="codit_widget_continue_track">Continue sua trilha</string>
+    <plurals name="codit_widget_days">
+        <item quantity="one">dia</item>
+        <item quantity="many">dias</item>
+        <item quantity="other">dias</item>
+    </plurals>
 </resources>

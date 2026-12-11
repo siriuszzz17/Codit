@@ -271,6 +271,21 @@ public class MainActivity extends BridgeActivity {
         if (intent == null) {
             return;
         }
+        if (StudyWidgetProvider.ACTION_OPEN_FROM_WIDGET.equals(intent.getAction())) {
+            // Toque no widget: sem extras confiáveis; a rota vem das prefs privadas
+            // do widget (validada na escrita e de novo na leitura).
+            String widgetHref = StudyWidgetProvider.readSafeHref(this);
+            if (widgetHref != null) {
+                pendingNavigationHref = widgetHref;
+                if (dispatchImmediately) {
+                    dispatchWindowEvent(
+                        "codit:native-navigate",
+                        String.format(Locale.US, "{\"linkHref\":%s}", JSONObject.quote(widgetHref))
+                    );
+                }
+            }
+            return;
+        }
         String intentToken = intent.getStringExtra(EXTRA_INTERNAL_INTENT_TOKEN);
         if (!INTERNAL_INTENT_SECRET.equals(intentToken)) {
             return;
@@ -551,6 +566,8 @@ public class MainActivity extends BridgeActivity {
         "stopCallNotification",
         "saveFile",
         "consumePendingNavigationHref",
+        "updateWidget",
+        "clearWidget",
     };
 
     private static String newBridgeToken() {
@@ -746,6 +763,21 @@ public class MainActivity extends BridgeActivity {
         public void clearAuthSession(String token) {
             if (!isBridgeTokenValid(token)) return;
             NativeSessionStore.clear(getApplicationContext());
+            // Sem sessão, o widget não mostra dados da conta anterior.
+            StudyWidgetProvider.clear(getApplicationContext());
+        }
+
+        /** JSON de `src/lib/native-widget.ts`; validado em `StudyWidgetProvider.parse`. */
+        @JavascriptInterface
+        public void updateWidget(String token, String payloadJson) {
+            if (!isBridgeTokenValid(token)) return;
+            StudyWidgetProvider.saveFromJson(getApplicationContext(), payloadJson);
+        }
+
+        @JavascriptInterface
+        public void clearWidget(String token) {
+            if (!isBridgeTokenValid(token)) return;
+            StudyWidgetProvider.clear(getApplicationContext());
         }
 
         @JavascriptInterface
