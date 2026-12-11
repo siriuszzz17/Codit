@@ -17,7 +17,8 @@ export type PushNotificationCategory =
   | "classroom"
   | "achievement"
   | "duel"
-  | "streak";
+  | "streak"
+  | "applause";
 
 export interface PushMessageSpec {
   title: string;

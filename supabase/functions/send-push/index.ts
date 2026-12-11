@@ -186,6 +186,7 @@ function mapCategoryToPrefKey(category: NotificationCategory): PrefCategoryKey {
     case "classroom":
       return "classrooms";
     case "achievement":
+    case "applause":
       return "achievements";
     case "duel":
       return "duels";
