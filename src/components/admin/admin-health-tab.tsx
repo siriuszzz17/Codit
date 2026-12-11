@@ -8,6 +8,7 @@ import {
   type AdminHealthSummary,
 } from "@/modules/admin/admin-health";
 import { AdminFunnelSection } from "@/components/admin/admin-funnel-section";
+import { AdminLessonDropoffSection } from "@/components/admin/admin-lesson-dropoff-section";
 
 const WINDOWS = [
   { hours: 24, label: "24 h" },
@@ -269,6 +270,8 @@ export function AdminHealthTab() {
       ) : null}
 
       <AdminFunnelSection />
+
+      <AdminLessonDropoffSection />
     </section>
   );
 }

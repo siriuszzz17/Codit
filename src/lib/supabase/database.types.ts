@@ -3127,6 +3127,10 @@ export type Database = {
         Args: { p_hours?: number };
         Returns: unknown;
       };
+      admin_lesson_dropoff: {
+        Args: { p_days?: number };
+        Returns: unknown;
+      };
       admin_product_funnel: {
         Args: { p_days?: number };
         Returns: unknown;

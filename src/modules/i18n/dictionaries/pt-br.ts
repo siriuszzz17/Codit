@@ -1382,6 +1382,22 @@ export const PT_BR_DICTIONARY = {
   "gamePlus.badgeRule.appliedNone": "Regra aplicada: ninguém novo cumpria a regra.",
   "gamePlus.badgeRule.invalid": "Informe um mínimo inteiro entre 1 e 100000.",
   "gamePlus.badgeRule.error": "Não foi possível concluir a ação.",
+  "gamePlus.dropoff.title": "Funil por lição",
+  "gamePlus.dropoff.subtitle": "Onde as pessoas travam. As 10 piores taxas de aprovação (com pelo menos 5 pessoas) ficam destacadas.",
+  "gamePlus.dropoff.window": "Período",
+  "gamePlus.dropoff.days": "{{count}} dias",
+  "gamePlus.dropoff.track": "Trilha",
+  "gamePlus.dropoff.allTracks": "Todas as trilhas",
+  "gamePlus.dropoff.col.lesson": "Lição",
+  "gamePlus.dropoff.col.tried": "Tentaram",
+  "gamePlus.dropoff.col.passed": "Passaram",
+  "gamePlus.dropoff.col.rate": "Taxa",
+  "gamePlus.dropoff.col.median": "Mediana de tentativas",
+  "gamePlus.dropoff.col.stopped": "Pararam aqui",
+  "gamePlus.dropoff.stoppedHint": "Não passaram e estão há 7 dias ou mais sem tentar nada.",
+  "gamePlus.dropoff.worst": "Pior taxa",
+  "gamePlus.dropoff.empty": "Nenhuma tentativa no período.",
+  "gamePlus.dropoff.error": "Não foi possível carregar o funil por lição.",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;
