@@ -57,6 +57,9 @@ export interface CoditNativeBridge {
   consumePendingNavigationHref?: () => string;
   /** Ícone sazonal do launcher; aplicado quando o app sai da tela. */
   setLauncherIcon?: (variant: "default" | "christmas") => void;
+  /** Widget de estudo: JSON de `src/lib/native-widget.ts` (validado de novo no Java). */
+  updateWidget?: (payloadJson: string) => void;
+  clearWidget?: () => void;
   saveFile?: (
     requestId: string,
     fileName: string,

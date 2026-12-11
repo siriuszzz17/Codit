@@ -14,6 +14,7 @@ import { OfflineBanner } from "@/components/pwa/offline-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { SeasonalSnowfall } from "@/components/seasonal/seasonal-snowfall";
 import { TelemetryErrorObserver } from "@/components/telemetry/telemetry-error-observer";
+import { useWidgetSync } from "@/hooks/use-widget-sync";
 import { isIsolatedToolWindowPath } from "@/lib/navigation";
 import { VoiceCallProvider } from "@/modules/messaging/voice-call-provider";
 import { NotificationsProvider } from "@/modules/notifications/notifications-provider";
@@ -55,6 +56,8 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const signedIn = Boolean(user);
+  // Widget Android de sequência e lição do dia (sem efeito fora do Android).
+  useWidgetSync();
 
   if (isIsolatedToolWindowPath(pathname)) {
     return (

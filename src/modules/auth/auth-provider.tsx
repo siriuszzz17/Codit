@@ -16,6 +16,7 @@ import {
   clearNativeAuthSession,
   syncNativeAuthSession,
 } from "@/lib/codit-native-bridge";
+import { clearWidgetSnapshot } from "@/lib/native-widget";
 import { isTauriDesktop } from "@/lib/desktop-updater";
 import {
   cancelDesktopOAuth,
@@ -343,6 +344,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     clearNativeAuthSession();
+    clearWidgetSnapshot();
     await Promise.allSettled([
       unregisterCurrentAndroidPushDevice(client),
       unregisterCurrentWebPushDevice(client),
