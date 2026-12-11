@@ -1302,6 +1302,12 @@ export const PT_BR_DICTIONARY = {
   "home.progress.label": "Progresso na trilha",
   "home.progress.aria": "Progresso em {{track}}",
 
+  // Hoje: meta diária, sequência, presença de estudo e Advento
+  "today.goal.settingTitle": "Meta diária de lições",
+  "today.goal.settingHint": "Quantas lições diferentes você quer concluir por dia. Repetir uma lição não conta duas vezes. Vale para este aparelho.",
+  "today.goal.optionOne": "1 lição",
+  "today.goal.optionMany": "{{count}} lições",
+
   // Barra inferior (celular)
   "appearance.tabLabels": "Nomes na barra inferior",
   "appearance.tabLabelsHint": "No celular, mostra o nome embaixo de cada ícone. Desligado, ficam só os ícones.",

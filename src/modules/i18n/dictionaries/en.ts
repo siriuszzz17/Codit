@@ -1300,6 +1300,12 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "home.progress.label": "Track progress",
   "home.progress.aria": "Progress in {{track}}",
 
+  // Today: daily goal, streak, study presence and Advent
+  "today.goal.settingTitle": "Daily lesson goal",
+  "today.goal.settingHint": "How many different lessons you want to finish each day. Repeating a lesson does not count twice. Applies to this device.",
+  "today.goal.optionOne": "1 lesson",
+  "today.goal.optionMany": "{{count}} lessons",
+
   // Bottom bar (mobile)
   "appearance.tabLabels": "Labels in the bottom bar",
   "appearance.tabLabelsHint": "On mobile, shows the name under each icon. Turned off, only the icons stay.",
