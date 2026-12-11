@@ -67,6 +67,7 @@
    - O Realtime derruba o canal acima de 5 `track()` por cliente em 30 s: `call-presence-tracker.ts` limita o presence e o estado (mudo, fone, câmera, tela) vai na hora pelo broadcast `call:state`.
    - No Android, ativa `CallForegroundService` (`4101`) e, em screen share, captura frames via `ScreenCaptureService` (`MediaProjection`).
 - **Aviso perdido:** ao abrir ou voltar ao app, `ringing-recovery.ts` lê `call_sessions` em `ringing` e mostra "Atender". A `send-push` depende dos `GRANT`s de `20261206000001`.
+- **Juntos na chamada (`call-plus.tsx`):** na chamada 1:1 e no menu da DM, "Estudar junto" cria `study_sessions` e abre `/trilhas/licao?slug=&estudo=<id>` (`StudyBuddyBanner` mostra o parceiro pelo canal privado `codit:study:<id>`, só estado, nunca código); "Programar junto" convida pelas RPCs de colaboração (limite 4, bloqueios) e posta `project_share` com `collab_invite`; o foco 25/5 ou 50/10 viaja em `call:pomodoro` (`shared-pomodoro.ts`, contador derivado do relógio; `pomodoro-bridge.ts` liga o canal do `VoiceCallSessionManager` à UI).
 3. **Encerramento & Diagnóstico:** `leaveCall()` envia `hangup`, limpa trilhas/serviço nativo e emite 1 resumo sanitizado `webrtc:call_summary` (`call-telemetry.ts` → `error_events`, detalhado em [[call-diagnostics-report]]).
 
 ---

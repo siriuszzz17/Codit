@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CallButton, CallIcon } from "@/components/messaging/call-controls";
 import { UserAvatar } from "@/components/social/user-avatar";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
@@ -169,6 +169,8 @@ export interface CallStagePanelProps {
   onRetryMicrophone: () => Promise<void>;
   onLeaveCall: () => Promise<void>;
   onDismissError: () => void;
+  /** Atalhos extras (ex.: estudar/programar junto e foco), mostrados quando a chamada não está recolhida. */
+  extras?: ReactNode;
 }
 
 export function CallStagePanel({
@@ -186,6 +188,7 @@ export function CallStagePanel({
   onRetryMicrophone,
   onLeaveCall,
   onDismissError,
+  extras = null,
 }: CallStagePanelProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [pinnedFeedKey, setPinnedFeedKey] = useState<string | null>(null);
@@ -515,6 +518,8 @@ export function CallStagePanel({
           </button>
         </div>
       ) : null}
+
+      {extras && !stageCollapsed ? extras : null}
 
       {/* B6: Painel recolhível de diagnóstico da chamada (RTCPeerConnection.getStats) */}
       {diagnosticsOpen && !stageCollapsed ? (

@@ -273,6 +273,12 @@ export type ChatMessageMetadataJson = {
   project_visibility?: SandboxVisibility;
   project_author_username?: string;
   project_description?: string | null;
+  /** `project_share` do "Programar junto": convite de colaboração. */
+  collab_invite?: boolean;
+  /** Mensagem `system` de convite para "Estudar junto". */
+  study_session_id?: string;
+  lesson_slug?: string;
+  lesson_title?: string;
 };
 
 export type NotificationCategory =
@@ -1562,6 +1568,43 @@ export type CodeDuelRow = {
   ended_at: string | null;
 };
 
+export type StudySessionStatus = "invited" | "active" | "ended";
+
+export type StudySessionRow = {
+  id: string;
+  host_id: string;
+  guest_id: string;
+  lesson_id: string;
+  conversation_id: string;
+  status: StudySessionStatus;
+  created_at: string;
+  accepted_at: string | null;
+  ended_at: string | null;
+  ended_by: string | null;
+};
+
+export type StudySessionRpcResult = {
+  id: string;
+  status: StudySessionStatus;
+  role: "host" | "guest";
+  host_id: string;
+  guest_id: string;
+  lesson_id: string;
+  lesson_slug: string;
+  lesson_title: string;
+  conversation_id: string;
+  created_at: string;
+  accepted_at: string | null;
+  ended_at: string | null;
+  partner: {
+    id: string;
+    username: string;
+    full_name: string | null;
+    avatar_url: string | null;
+    avatar_path?: string | null;
+  } | null;
+};
+
 export type CodeDuelListRpcRow = {
   id: string;
   role: "challenger" | "opponent";
@@ -2307,6 +2350,12 @@ export type Database = {
       };
       code_duels: {
         Row: CodeDuelRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      study_sessions: {
+        Row: StudySessionRow;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -3259,6 +3308,26 @@ export type Database = {
       list_my_code_duels: {
         Args: Record<string, never>;
         Returns: CodeDuelListRpcRow[];
+      };
+      create_study_session: {
+        Args: { p_conversation_id: string; p_lesson_id: string };
+        Returns: StudySessionRpcResult;
+      };
+      accept_study_session: {
+        Args: { p_session_id: string };
+        Returns: StudySessionRpcResult;
+      };
+      end_study_session: {
+        Args: { p_session_id: string };
+        Returns: undefined;
+      };
+      get_study_session: {
+        Args: { p_session_id: string };
+        Returns: StudySessionRpcResult;
+      };
+      is_study_session_participant: {
+        Args: { p_session_id: string };
+        Returns: boolean;
       };
       issue_track_certificate: {
         Args: { p_track_id: string };
