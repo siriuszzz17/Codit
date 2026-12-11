@@ -1908,4 +1908,54 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
       .select("id");
     expect(directUpdate ?? []).toHaveLength(0);
   });
+
+  it("exposes only public or unlisted projects to anon via get_public_project, without PII", async () => {
+    const insertProject = async (visibility: string) => {
+      const { data, error } = await userA.client
+        .from("sandbox_projects")
+        .insert({
+          user_id: userA.id,
+          title: `Link público ${visibility}`,
+          primary_language: "javascript",
+          source_code: "console.log('oi');",
+          visibility,
+        })
+        .select("id")
+        .single();
+      expect(error).toBeNull();
+      return data!.id as string;
+    };
+    const privateId = await insertProject("private");
+    const friendsId = await insertProject("friends");
+    const unlistedId = await insertProject("unlisted");
+    const publicId = await insertProject("public_portfolio");
+
+    for (const hiddenId of [privateId, friendsId]) {
+      const { data, error } = await anon.rpc("get_public_project", { p_id: hiddenId });
+      expect(error).toBeNull();
+      expect(data ?? []).toHaveLength(0);
+    }
+
+    for (const visibleId of [unlistedId, publicId]) {
+      const { data, error } = await anon.rpc("get_public_project", { p_id: visibleId });
+      expect(error).toBeNull();
+      expect(data).toHaveLength(1);
+      const row = (data as Record<string, unknown>[])[0]!;
+      expect(row.id).toBe(visibleId);
+      expect(row.author_id).toBe(userA.id);
+      expect(Object.keys(row)).not.toContain("email");
+      expect(Object.keys(row)).not.toContain("user_id");
+    }
+
+    // Unlisted continua fora do SELECT direto de anon (só a RPC expõe).
+    const { data: anonDirect } = await anon
+      .from("sandbox_projects")
+      .select("id")
+      .eq("id", unlistedId);
+    expect(anonDirect ?? []).toHaveLength(0);
+
+    await userA.client.from("sandbox_projects").update({ deleted_at: new Date().toISOString() }).eq("id", publicId);
+    const { data: deleted } = await anon.rpc("get_public_project", { p_id: publicId });
+    expect(deleted ?? []).toHaveLength(0);
+  });
 });

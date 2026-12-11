@@ -70,6 +70,7 @@ import {
 } from "@/components/account/project-studio/quick-open-modal";
 import { ProjectConflictDialog } from "@/components/account/project-studio/project-conflict-dialog";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import { isPubliclyLinkableVisibility } from "@/modules/social/public-project-link";
 import { CollabPresenceBar } from "@/components/sandbox/collab-presence-bar";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import {
@@ -1183,6 +1184,10 @@ export function ProjectStudioModal({
     ownerUsername,
     confirmTemplateSwap,
     metaFileName: entryFile,
+    publicLinkProjectId:
+      editingProject && isOwner && isPubliclyLinkableVisibility(visibility)
+        ? editingProject.id
+        : null,
     onTitleChange: setTitle,
     onDescriptionChange: setDescription,
     onSelectLanguage: handleSelectLanguage,
