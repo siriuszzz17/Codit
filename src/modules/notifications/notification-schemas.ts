@@ -16,6 +16,7 @@ export const NOTIFICATION_CATEGORY_KEYS = [
   "classrooms",
   "achievements",
   "duels",
+  "streaks",
 ] as const;
 
 export type NotificationPreferenceCategoryKey =
@@ -92,6 +93,12 @@ export const NOTIFICATION_CATEGORY_CATALOG: ReadonlyArray<NotificationCategoryMe
       rowCategory: "duel",
       label: "Duelos de código",
       description: "Desafios de amigos e o resultado dos duelos.",
+    },
+    {
+      key: "streaks",
+      rowCategory: "streak",
+      label: "Sequência",
+      description: "Lembrete de sequência e avisos da sua dupla de estudo.",
     },
   ];
 
@@ -171,6 +178,7 @@ export function createDefaultNotificationPreferences(): NotificationPreferences 
       classrooms: true,
       achievements: true,
       duels: true,
+      streaks: true,
     },
     mutedConversationIds: [],
   };
@@ -202,6 +210,7 @@ export const notificationPreferencesSchema = z.object({
     classrooms: z.boolean(),
     achievements: z.boolean(),
     duels: z.boolean(),
+    streaks: z.boolean(),
   }),
   mutedConversationIds: z.array(uuidSchema).max(MAX_MUTED_CONVERSATIONS),
 });
@@ -340,6 +349,10 @@ export function normalizeNotificationPreferences(
         defaults.categories.achievements,
       ),
       duels: pickBoolean(rawCategories.duels, defaults.categories.duels),
+      streaks: pickBoolean(
+        rawCategories.streaks,
+        defaults.categories.streaks,
+      ),
     },
     mutedConversationIds: normalizeMutedConversationIds(
       record.mutedConversationIds ?? record.muted_conversation_ids,
@@ -374,6 +387,7 @@ export function toDatabaseNotificationPrefs(
       classrooms: normalized.categories.classrooms,
       achievements: normalized.categories.achievements,
       duels: normalized.categories.duels,
+      streaks: normalized.categories.streaks,
     },
     muted_conversation_ids: [...normalized.mutedConversationIds],
   };
@@ -404,6 +418,8 @@ export function mapRowCategoryToPrefKey(
       return "achievements";
     case "duel":
       return "duels";
+    case "streak":
+      return "streaks";
   }
 }
 

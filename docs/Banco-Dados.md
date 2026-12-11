@@ -281,3 +281,10 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 - `profile_sharing_prefs` (feed opt-in `false`, visibilidade do mapa `friends`), RPC `set_profile_sharing_prefs`, `get_study_heatmap(p_user_id, p_days, p_tz_offset_minutes)` respeitando visibilidade e bloqueio.
 - `activity_events` (kind `certificate|track_completed|exam_passed|streak_milestone|badge`, payload sem PII, só para quem optou, via triggers) e `activity_applause`; RPCs `get_friend_activity_feed(p_limit, p_before, p_before_id)` e `set_activity_applause`; categoria de notificação `applause`; retenção de 180 dias em `purge_expired_operational_data`; `export_my_account_data` inclui os novos dados.
 - `get_my_year_in_review(p_year, p_tz_offset_minutes)`: só o próprio usuário, nada gravado.
+## Gamificação W7 (`20261226000001`–`005`)
+
+- `streak_pairs` (par ordenado, `pending|active`) + RPCs `invite/accept/leave_streak_pair`, `list_my_streak_pairs`; trigger em `profiles.last_activity_date` avança a dupla (mesmo dia UTC da sequência individual) e notifica o parceiro (categoria nova `streak`, preferência `streaks`).
+- `league_groups`/`league_members` + `get_my_league()`: grupos de até 20 por liga e semana (segunda 00:00 UTC), ranking por soma de `exercise_submissions.xp_earned`, promoção/rebaixamento preguiçoso (top/últimos `min(5, n/4)`; sem XP não sobe). Regra espelhada em `src/modules/gamification/league.ts`.
+- `badges.auto_rule` `{kind, threshold}` com CHECK; `award_auto_badges(uuid)` (service_role/triggers em lição, desafio, duelo, prova, sequência); staff: `admin_set_badge_rule`, `admin_preview_badge_rule`, `admin_apply_badge_rule`.
+- `study_reminder_prefs` + `set_study_reminder_prefs`; `send_study_reminders()` (cron `codit-study-reminders`, `*/15`) usa `enqueue_user_notification`, que já dispara o `send-push` pelo webhook do Vault.
+- `admin_lesson_dropoff(p_days)`: funil por lição (tentaram, passaram, mediana, pararam aqui), só `is_staff()`.

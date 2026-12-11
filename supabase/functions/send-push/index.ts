@@ -65,7 +65,8 @@ type PrefCategoryKey =
   | "group_invites"
   | "classrooms"
   | "achievements"
-  | "duels";
+  | "duels"
+  | "streaks";
 
 const voiceCallRateLimits = new Map<string, number>();
 const callRingingRegistry = new CallRingingRegistry(CALL_RINGING_TIMEOUT_MS);
@@ -188,6 +189,8 @@ function mapCategoryToPrefKey(category: NotificationCategory): PrefCategoryKey {
       return "achievements";
     case "duel":
       return "duels";
+    case "streak":
+      return "streaks";
   }
 }
 

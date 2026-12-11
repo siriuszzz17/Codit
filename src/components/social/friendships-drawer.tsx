@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { FriendshipActionButton } from "@/components/social/friendship-action-button";
+import { PairStreakAction } from "@/components/gamification/pair-streak-action";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import {
@@ -585,6 +586,7 @@ export function FriendshipsDrawer({
                                 onChanged={handleFriendshipMutation}
                                 onError={setActionError}
                               />
+                              <PairStreakAction targetUserId={friend.id} disabled={!isOnline} />
                             </div>
                           </li>
                         );

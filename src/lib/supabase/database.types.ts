@@ -46,6 +46,7 @@ export type BadgeRow = {
   icon_key: BadgeIconKey;
   is_founder_exclusive: boolean;
   sort_order: number;
+  auto_rule?: { kind: string; threshold: number } | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -85,6 +86,35 @@ export type UserBadgeRow = {
   badge_id: string;
   assigned_by: string | null;
   created_at: string;
+};
+
+export type StreakPairRow = {
+  id: string;
+  user_a: string;
+  user_b: string;
+  status: "pending" | "active";
+  invited_by: string;
+  current_streak: number;
+  best_streak: number;
+  last_both_date: string | null;
+  created_at: string;
+  accepted_at: string | null;
+};
+
+export type LeagueGroupRow = {
+  id: string;
+  tier: "bronze" | "silver" | "gold" | "sapphire" | "diamond";
+  week_start: string;
+  created_at: string;
+};
+
+export type LeagueMemberRow = {
+  group_id: string;
+  user_id: string;
+  week_start: string;
+  tier: LeagueGroupRow["tier"];
+  entry_outcome: "new" | "promoted" | "demoted" | "stayed";
+  joined_at: string;
 };
 
 export type UserBadgeInsert = {
@@ -298,7 +328,8 @@ export type NotificationCategory =
   | "classroom"
   | "achievement"
   | "duel"
-  | "applause";
+  | "applause"
+  | "streak";
 
 export type NotificationPreferencesJson = {
   mute_all?: boolean;
@@ -323,6 +354,7 @@ export type NotificationPreferencesJson = {
     classrooms?: boolean;
     achievements?: boolean;
     duels?: boolean;
+    streaks?: boolean;
   };
   muted_conversation_ids?: string[];
 };
@@ -2891,6 +2923,25 @@ export type Database = {
           },
         ];
       };
+      // Só leitura dos dois membros; escrita via RPC (20261226000001).
+      streak_pairs: {
+        Row: StreakPairRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      league_groups: {
+        Row: LeagueGroupRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      league_members: {
+        Row: LeagueMemberRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -3220,9 +3271,50 @@ export type Database = {
         Args: { p_hours?: number };
         Returns: unknown;
       };
+      admin_lesson_dropoff: {
+        Args: { p_days?: number };
+        Returns: unknown;
+      };
       admin_product_funnel: {
         Args: { p_days?: number };
         Returns: unknown;
+      };
+      // Sequência em dupla (20261226000001); retornos JSONB validados por Zod.
+      invite_streak_pair: {
+        Args: { p_friend_id: string };
+        Returns: unknown;
+      };
+      accept_streak_pair: {
+        Args: { p_pair_id: string };
+        Returns: unknown;
+      };
+      leave_streak_pair: {
+        Args: { p_pair_id: string };
+        Returns: undefined;
+      };
+      list_my_streak_pairs: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      set_study_reminder_prefs: {
+        Args: { p_enabled: boolean; p_local_time: string; p_tz_offset_minutes: number };
+        Returns: undefined;
+      };
+      get_my_league: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      admin_set_badge_rule: {
+        Args: { p_badge_id: string; p_rule: { kind: string; threshold: number } | null };
+        Returns: undefined;
+      };
+      admin_preview_badge_rule: {
+        Args: { p_kind: string; p_threshold: number };
+        Returns: number;
+      };
+      admin_apply_badge_rule: {
+        Args: { p_badge_id: string };
+        Returns: number;
       };
       // Somente service_role (ai-gateway e pg_cron); sem EXECUTE para clientes.
       acquire_ai_gateway_slot: {

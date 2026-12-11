@@ -31,6 +31,7 @@ const TOAST_CATEGORY_LABELS: Record<NotificationCategory, string> = {
   achievement: "Conquista",
   duel: "Duelo de código",
   applause: "Aplauso",
+  streak: "Sequência",
 };
 
 const APP_TOAST_TONE_STYLES: Record<

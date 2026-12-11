@@ -19,6 +19,8 @@ import {
 } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { CodeDuelPanel } from "@/components/learning/code-duel-panel";
+import { LeaguePanel } from "@/components/gamification/league-panel";
+import { PairStreakCard } from "@/components/gamification/pair-streak-card";
 import { ConceptMasteryPanel } from "@/components/learning/concept-mastery-panel";
 import { LearningAnalyticsDrawer } from "@/components/learning/learning-analytics-drawer";
 import { LearningPath } from "@/components/learning/learning-path";
@@ -689,6 +691,8 @@ export function TracksOverview() {
             <CompeteSignInGate />
           ) : (
             <>
+              <LeaguePanel />
+
               <Suspense fallback={<CodeDuelPanel userId={userId} />}>
                 <DuelPanelFromQuery userId={userId} />
               </Suspense>
@@ -865,6 +869,8 @@ export function TracksOverview() {
                   </div>
                 ) : null}
               </section>
+
+              <PairStreakCard />
 
               {totalCompletedLessons > 0 ? (
                 <ConceptMasteryPanel refreshKey={totalCompletedLessons} />
