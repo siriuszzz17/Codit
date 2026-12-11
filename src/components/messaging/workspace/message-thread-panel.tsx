@@ -57,10 +57,12 @@ import type {
   ModerationTargetType,
 } from "@/lib/supabase/database.types";
 import {
+  buildLessonHelpHref,
   canEditChatMessage,
   CHAT_REACTION_EMOJIS,
   MAX_GROUP_MEMBERS,
   MAX_MESSAGE_LENGTH,
+  parseLessonHelpMetadata,
 } from "@/modules/messaging/messaging-schemas";
 import type {
   ChatMessageItem,
@@ -1264,12 +1266,43 @@ export function MessageThreadPanel({
                     ) : null}
 
                     {message.message_type === "code" ? (
-                      <CodeMessageBlock
-                        code={message.content}
-                        language={meta?.language ?? "javascript"}
-                        filename={meta?.filename}
-                        compact
-                      />
+                      <>
+                        {(() => {
+                          const help = parseLessonHelpMetadata(meta);
+                          if (!help) return null;
+                          const who = isOwn
+                            ? null
+                            : (sender?.full_name || (sender?.username ? `@${sender.username}` : null)) ??
+                              t("chatPlus.help.someone");
+                          return (
+                            <div className="mb-1 space-y-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs">
+                              <p className="font-semibold text-[var(--text-primary)]">
+                                {t("chatPlus.help.cardTitle", { lesson: help.lessonTitle })}
+                              </p>
+                              <p className="text-[var(--text-secondary)]">
+                                {t("chatPlus.help.cardTests", {
+                                  passed: String(help.passed),
+                                  total: String(help.total),
+                                })}
+                              </p>
+                              <Link
+                                href={buildLessonHelpHref(help.lessonSlug, isOwn ? null : message.id)}
+                                className="inline-flex min-h-11 items-center font-medium text-[var(--accent-primary)] underline-offset-2 hover:underline sm:min-h-8"
+                              >
+                                {who
+                                  ? t("chatPlus.help.openWith", { name: who })
+                                  : t("chatPlus.help.openOwn")}
+                              </Link>
+                            </div>
+                          );
+                        })()}
+                        <CodeMessageBlock
+                          code={message.content}
+                          language={meta?.language ?? "javascript"}
+                          filename={meta?.filename}
+                          compact
+                        />
+                      </>
                     ) : message.message_type === "image" ? (
                       <div
                         className={`p-2 ${bubbleRadius} ${

@@ -273,6 +273,12 @@ export type ChatMessageMetadataJson = {
   project_visibility?: SandboxVisibility;
   project_author_username?: string;
   project_description?: string | null;
+  /** Pedido de ajuda da lição (`lessonHelpMetadataSchema`). */
+  kind?: "lesson_help";
+  lessonSlug?: string;
+  lessonTitle?: string;
+  passed?: number;
+  total?: number;
 };
 
 export type NotificationCategory =

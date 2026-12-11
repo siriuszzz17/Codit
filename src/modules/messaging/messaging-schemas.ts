@@ -143,6 +143,37 @@ export const sendCodeMessageSchema = z.object({
     .optional(),
 });
 
+/** `metadata_json` de um pedido de ajuda vindo da lição (mensagem `code`). */
+export const lessonHelpMetadataSchema = z
+  .object({
+    kind: z.literal("lesson_help"),
+    lessonSlug: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9][a-z0-9-]{0,119}$/, "Lição inválida."),
+    lessonTitle: z.string().trim().min(1).max(160),
+    passed: z.number().int().min(0).max(500),
+    total: z.number().int().min(0).max(500),
+    language: z.string().trim().min(1).max(32),
+  })
+  .refine((value) => value.passed <= value.total, {
+    message: "Testes aprovados acima do total.",
+  });
+
+export type LessonHelpMetadata = z.infer<typeof lessonHelpMetadataSchema>;
+
+/** Lê o metadata de uma mensagem; `null` quando não é um pedido de ajuda válido. */
+export function parseLessonHelpMetadata(raw: unknown): LessonHelpMetadata | null {
+  const parsed = lessonHelpMetadataSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Link que abre a lição com o código do pedido (`?ajuda=<messageId>`). */
+export function buildLessonHelpHref(lessonSlug: string, messageId?: string | null): string {
+  const base = `/trilhas/licao?slug=${encodeURIComponent(lessonSlug)}`;
+  return messageId ? `${base}&ajuda=${encodeURIComponent(messageId)}` : base;
+}
+
 export const chatReactionEmojiSchema = z.enum(CHAT_REACTION_EMOJIS);
 
 export const searchConversationQuerySchema = z
