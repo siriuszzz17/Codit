@@ -1404,6 +1404,8 @@ export const PT_BR_DICTIONARY = {
   "whatsNew.v59.glass.detail": "Barra lateral, painéis, configurações, botões e mensagens em vidro, com a opção de ligar ou desligar em Aparência.",
   "whatsNew.v59.nav.title": "Barra inferior flutuante",
   "whatsNew.v59.nav.detail": "No celular, a navegação vira uma pílula de vidro solta do rodapé, com a neve caindo pelas bordas.",
+  "whatsNew.v60.menu.title": "Menus de áudio legíveis",
+  "whatsNew.v60.menu.detail": "O menu de microfone e saída de áudio agora tem fundo próprio no vidro líquido, sem texto misturado.",
   "whatsNew.v58.glass.title": "Vidro líquido e novo projeto",
   "whatsNew.v58.glass.detail": "Painéis translúcidos com desfoque no menu de aparência. Ao criar um projeto, você escolhe a linguagem e começa com um Hello, World!",
   "whatsNew.v58.chat.title": "Chat e chamadas",

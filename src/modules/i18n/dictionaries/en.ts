@@ -1402,6 +1402,8 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "whatsNew.v59.glass.detail": "Sidebar, panels, settings, buttons and messages in glass, with an on/off switch in Appearance.",
   "whatsNew.v59.nav.title": "Floating bottom bar",
   "whatsNew.v59.nav.detail": "On mobile, navigation becomes a glass pill floating above the bottom edge, with snow falling over its edges.",
+  "whatsNew.v60.menu.title": "Readable audio menus",
+  "whatsNew.v60.menu.detail": "The microphone and output device menu now has its own backdrop in liquid glass, with no text bleeding through.",
   "whatsNew.v58.glass.title": "Liquid glass and new project",
   "whatsNew.v58.glass.detail": "Translucent, blurred panels in the appearance menu. Creating a project asks for a language and starts with a Hello, World!",
   "whatsNew.v58.chat.title": "Chat and calls",

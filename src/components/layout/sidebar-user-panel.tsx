@@ -136,7 +136,7 @@ function DeviceMenu({ kind, inCall }: { kind: DeviceKind; inCall: boolean }) {
   const options = [{ deviceId: "", label: "Padrão do sistema" }, ...(devices ?? [])];
 
   return (
-    <div className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.7)]">
+    <div className="codit-glass-popover absolute bottom-full left-0 right-0 z-50 mb-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.7)]">
       <p className="px-2 py-1 text-xs font-semibold text-[var(--text-primary)]">
         {kind === "input" ? "Dispositivo de entrada" : "Dispositivo de saída"}
       </p>

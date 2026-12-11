@@ -2453,6 +2453,13 @@ html[data-glass="on"] :is(
   box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
+/* Menus flutuantes dentro de vidro: precisam de fundo legível, não de película. */
+html[data-glass="on"] .codit-glass-popover {
+  background-color: color-mix(in srgb, var(--bg-elevated) 92%, transparent) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.4) !important;
+  backdrop-filter: blur(24px) saturate(1.4) !important;
+}
+
 /* Linhas de lista: só o tom, sem brilho nem sombra. */
 html[data-glass="on"] :is(li, tr, td, th, option):is(
   .codit-panel,
