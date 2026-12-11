@@ -294,7 +294,7 @@ export function FlashReview({ userId, languages, onClose }: FlashReviewProps) {
                 <p className="text-sm font-medium text-[var(--text-primary)]">
                   {t("lessonPlus.flash.prompt")}
                 </p>
-                <pre className="overflow-x-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+                <pre className="overflow-x-auto rounded-md border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
                   <code>{card.code}</code>
                 </pre>
               </div>
