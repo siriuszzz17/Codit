@@ -21,6 +21,8 @@ import { LessonDiscussionPanel } from "@/components/learning/lesson-discussion-p
 import { LessonAiAssistant } from "@/components/learning/lesson-ai-assistant";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
 import { useCodeDuel } from "@/components/learning/use-code-duel";
+import { StudyBuddyBanner } from "@/components/learning/study-buddy-banner";
+import { useStudyBuddy } from "@/components/learning/use-study-buddy";
 import { LessonExplainerStage } from "@/components/learning/lesson-explainer-stage";
 import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
 import type {
@@ -108,6 +110,7 @@ export function LessonWorkbench() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug")?.trim() ?? "";
   const duelId = searchParams.get("duelo")?.trim() || null;
+  const studyId = searchParams.get("estudo")?.trim() || null;
 
   const {
     user,
@@ -167,6 +170,7 @@ export function LessonWorkbench() {
   const timeline = useAttemptTimeline(bundle?.lesson.id ?? null, userId);
   const { start: startTimeline } = timeline;
   const { duel, report: reportDuel } = useCodeDuel(duelId, userId);
+  const study = useStudyBuddy({ sessionId: studyId, userId, lessonId: bundle?.lesson.id ?? null, code, starterCode: bundle?.lesson.starter_code ?? "", running, summary: runSummary, totalCases: bundle?.lesson.test_cases.length ?? 0 });
   const live = useClassroomLiveReporter({
     lessonId: bundle?.lesson.id ?? null,
     code,
@@ -704,6 +708,8 @@ export function LessonWorkbench() {
           ) : null}
         </div>
       </div>
+
+      {studyId ? <StudyBuddyBanner study={study} lessonId={bundle.lesson.id} /> : null}
 
       {live.session || (duel && userId) ? (
         <div className="grid gap-4 lg:grid-cols-2">
