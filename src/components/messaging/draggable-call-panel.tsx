@@ -10,7 +10,9 @@ import {
   type ReactNode,
 } from "react";
 
-const STORAGE_KEY = "codit:call-bar-position";
+const DEFAULT_STORAGE_KEY = "codit:call-bar-position";
+const DEFAULT_CLASS =
+  "fixed bottom-[calc(4.75rem+var(--codit-safe-bottom))] right-3 left-3 z-40 mx-auto w-fit max-w-[calc(100vw-1.5rem)] md:bottom-4 md:left-auto md:right-4";
 const EDGE = 8;
 const KEY_STEP = 24;
 
@@ -32,10 +34,10 @@ export function clampPanelPosition(
   };
 }
 
-function readStoredPosition(): Position | null {
+function readStoredPosition(storageKey: string): Position | null {
   try {
     const parsed: unknown = JSON.parse(
-      window.localStorage.getItem(STORAGE_KEY) ?? "null",
+      window.localStorage.getItem(storageKey) ?? "null",
     );
     const { x, y } = (parsed ?? {}) as Partial<Position>;
     return Number.isFinite(x) && Number.isFinite(y)
@@ -47,10 +49,22 @@ function readStoredPosition(): Position | null {
 }
 
 /** Painel flutuante da chamada que o usuário arrasta (ou move pelas setas). */
-export function DraggableCallPanel({ children }: { children: ReactNode }) {
+export function DraggableCallPanel({
+  children,
+  storageKey = DEFAULT_STORAGE_KEY,
+  className = DEFAULT_CLASS,
+  label = "Chamada em andamento. Arraste ou use as setas para mover.",
+}: {
+  children: ReactNode;
+  storageKey?: string;
+  className?: string;
+  label?: string;
+}) {
   const panelRef = useRef<HTMLElement | null>(null);
   const grabRef = useRef<Position | null>(null);
-  const [position, setPosition] = useState<Position | null>(readStoredPosition);
+  const [position, setPosition] = useState<Position | null>(() =>
+    readStoredPosition(storageKey),
+  );
 
   const moveTo = useCallback((next: Position) => {
     const panel = panelRef.current;
@@ -64,16 +78,16 @@ export function DraggableCallPanel({ children }: { children: ReactNode }) {
     );
     setPosition(clamped);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clamped));
+      window.localStorage.setItem(storageKey, JSON.stringify(clamped));
     } catch {
       // Sem armazenamento, a posição vale só até recarregar.
     }
-  }, []);
+  }, [storageKey]);
 
   // Posição salva em uma janela maior não pode deixar o painel fora da tela.
   useEffect(() => {
     const keepVisible = () => {
-      const stored = readStoredPosition();
+      const stored = readStoredPosition(storageKey);
       if (stored) {
         moveTo(stored);
       }
@@ -81,7 +95,7 @@ export function DraggableCallPanel({ children }: { children: ReactNode }) {
     keepVisible();
     window.addEventListener("resize", keepVisible);
     return () => window.removeEventListener("resize", keepVisible);
-  }, [moveTo]);
+  }, [moveTo, storageKey]);
 
   function handlePointerDown(event: PointerEvent<HTMLElement>) {
     if (event.button !== 0 || (event.target as Element).closest("button, a")) {
@@ -129,7 +143,7 @@ export function DraggableCallPanel({ children }: { children: ReactNode }) {
   return (
     <aside
       ref={panelRef}
-      aria-label="Chamada em andamento. Arraste ou use as setas para mover."
+      aria-label={label}
       tabIndex={0}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -147,8 +161,12 @@ export function DraggableCallPanel({ children }: { children: ReactNode }) {
             }
           : undefined
       }
-      className="fixed bottom-[calc(4.75rem+var(--codit-safe-bottom))] right-3 left-3 z-40 mx-auto w-fit max-w-[calc(100vw-1.5rem)] cursor-grab touch-none select-none rounded-2xl active:cursor-grabbing md:bottom-4 md:left-auto md:right-4"
+      className={`${className} cursor-grab touch-none select-none rounded-2xl active:cursor-grabbing`}
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1.5 z-10 h-1 w-10 -translate-x-1/2 rounded-full bg-white/35"
+      />
       {children}
     </aside>
   );

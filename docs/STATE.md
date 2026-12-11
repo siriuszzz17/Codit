@@ -1,11 +1,11 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.58`)
+## 1. Status de Build, Release & Qualidade (`v0.1.59`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.58` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.58"` / `versionCode 59`).
+- **Versão sincronizada em todas as plataformas:** `0.1.59` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.59"` / `versionCode 60`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
-  - Desktop Windows: `Codit_0.1.58_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
+  - Desktop Windows: `Codit_0.1.59_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
   - Android: `Codit-mobile.apk` (`versionCode 58`).
 - **Suíte de Verificação & CI (`.github/workflows/ci.yml`):**
   - **Suítes unitárias Vitest** (`tests/unit/*.test.ts`; contagem em `npm run docs:stats`) + cobertura `@vitest/coverage-v8` sobre `src/lib` e `src/modules`.

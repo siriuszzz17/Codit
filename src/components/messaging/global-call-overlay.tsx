@@ -165,13 +165,17 @@ export function GlobalCallOverlay() {
       ) : null}
 
       {showIncomingBanner && incomingCall ? (
-        <div
-          role="alertdialog"
-          aria-labelledby="codit-incoming-call-title"
-          aria-describedby="codit-incoming-call-desc"
-          className="fixed inset-x-0 top-16 z-50 mx-auto w-full max-w-xs px-3 sm:left-auto sm:right-4 sm:top-20 sm:px-0"
+        <DraggableCallPanel
+          storageKey="codit:incoming-call-position"
+          label="Chamada recebida. Arraste ou use as setas para mover."
+          className="fixed inset-x-3 top-16 z-50 mx-auto w-auto max-w-xs sm:left-auto sm:right-4 sm:top-20 sm:w-full"
         >
-          <div className="flex flex-col items-center rounded-2xl border border-white/10 codit-code-surface bg-[var(--bg-code)] px-4 py-5 text-white shadow-2xl">
+          <div
+            role="alertdialog"
+            aria-labelledby="codit-incoming-call-title"
+            aria-describedby="codit-incoming-call-desc"
+            className="flex flex-col items-center rounded-2xl border border-white/10 codit-code-surface bg-[var(--bg-code)] px-4 py-5 text-white shadow-2xl"
+          >
             <span className="relative inline-flex">
               <span
                 aria-hidden="true"
@@ -230,7 +234,7 @@ export function GlobalCallOverlay() {
               />
             </div>
           </div>
-        </div>
+        </DraggableCallPanel>
       ) : null}
 
       {/* Barra flutuante quando a chamada segue ativa fora de /mensagens */}

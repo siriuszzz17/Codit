@@ -2233,174 +2233,414 @@ html[data-reduce-motion="true"] .codit-garland::after {
 
 /* ==========================================================================
    Liquid glass (html[data-glass="on"], ligado em Aparência).
-   Só recolore: superfícies viram vidro translúcido com desfoque, brilho no
-   topo e hover que clareia. Layout, sombras e anéis de foco não mudam.
-   Alto contraste, "reduzir transparência" e navegadores sem backdrop-filter
-   voltam às superfícies sólidas.
+   Vidro translúcido com desfoque, borda especular e fundo vivo. Só recolore:
+   mantém sombras e anéis de foco do Tailwind. Vidro não empilha: o que está
+   dentro de outro vidro vira película leve. Alto contraste, transparência
+   reduzida e navegador sem backdrop-filter voltam ao sólido.
    ========================================================================== */
 html[data-glass="on"] {
-  --glass-fill: color-mix(in srgb, var(--bg-surface) 44%, transparent);
-  --glass-fill-elevated: color-mix(in srgb, var(--bg-elevated) 50%, transparent);
-  --glass-fill-hover: color-mix(in srgb, var(--bg-elevated) 78%, transparent);
-  --glass-fill-accent: color-mix(in srgb, var(--accent-primary) 84%, transparent);
-  --glass-sheen: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.16),
-    rgba(255, 255, 255, 0.03) 38%,
-    rgba(255, 255, 255, 0) 70%
-  );
-  --glass-filter: blur(22px) saturate(1.7);
+  --glass-fill: color-mix(in srgb, var(--bg-surface) 40%, transparent);
+  --glass-fill-elevated: color-mix(in srgb, var(--bg-elevated) 46%, transparent);
+  --glass-fill-film: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  --glass-fill-hover: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  --glass-fill-accent: color-mix(in srgb, var(--accent-primary) 86%, transparent);
+  --glass-border: color-mix(in srgb, white 20%, var(--border-subtle));
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 100%);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 -1px 0 rgba(0, 0, 0, 0.16);
+  --glass-drop: 0 14px 34px -16px rgba(0, 0, 0, 0.5);
+  --glass-filter: blur(24px) saturate(1.8);
   --glass-filter-soft: blur(12px) saturate(1.5);
+  --wp-canvas-overlay: color-mix(in srgb, var(--bg-canvas) 10%, transparent);
 }
 
 @media (pointer: coarse) {
   html[data-glass="on"] {
-    --glass-filter: blur(14px) saturate(1.5);
+    --glass-filter: blur(16px) saturate(1.5);
   }
 }
 
 /* Fundo vivo: o vidro precisa de cor atrás para refratar. */
 html[data-glass="on"] body.codit-app-shell {
   background-image:
-    radial-gradient(
-      60vmax 46vmax at 8% 4%,
-      color-mix(in srgb, var(--accent-primary) 34%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(
-      52vmax 44vmax at 96% 18%,
-      color-mix(in srgb, var(--status-voice) 30%, transparent),
-      transparent 64%
-    ),
-    radial-gradient(
-      58vmax 48vmax at 70% 104%,
-      color-mix(in srgb, var(--octopy-accent) 28%, transparent),
-      transparent 62%
-    );
+    radial-gradient(56vmax 44vmax at 6% 2%, color-mix(in srgb, var(--accent-primary) 38%, transparent), transparent 64%),
+    radial-gradient(50vmax 42vmax at 98% 14%, color-mix(in srgb, var(--status-voice) 32%, transparent), transparent 66%),
+    radial-gradient(56vmax 46vmax at 66% 108%, color-mix(in srgb, var(--octopy-accent) 30%, transparent), transparent 64%),
+    radial-gradient(40vmax 34vmax at 30% 62%, color-mix(in srgb, var(--accent-primary) 14%, transparent), transparent 70%);
   background-attachment: fixed;
 }
 
-/* Superfícies: painéis, cartões, barras, menus, balões e campos. */
+/* Superfícies: painéis, cartões, barras laterais, menus, balões. */
 html[data-glass="on"] :is(
+  .codit-panel,
+  .codit-panel-interactive,
   [class~="bg-[var(--bg-surface)]"],
+  [class~="sm:bg-[var(--bg-surface)]"],
+  [class~="md:bg-[var(--bg-surface)]"],
+  [class~="lg:bg-[var(--bg-surface)]"],
+  [class~="xl:bg-[var(--bg-surface)]"],
+  [class^="bg-[var(--bg-surface)]/"],
+  [class*=" bg-[var(--bg-surface)]/"],
+  [class~="bg-[var(--bg-elevated)]"],
+  [class~="sm:bg-[var(--bg-elevated)]"],
+  [class~="md:bg-[var(--bg-elevated)]"],
+  [class~="lg:bg-[var(--bg-elevated)]"],
+  [class~="xl:bg-[var(--bg-elevated)]"],
+  [class^="bg-[var(--bg-elevated)]/"],
+  [class*=" bg-[var(--bg-elevated)]/"],
   [class~="bg-surface"],
-  [class*="bg-[var(--bg-surface)]/"],
-  [class*="bg-surface/"]
+  [class~="sm:bg-surface"],
+  [class~="md:bg-surface"],
+  [class~="lg:bg-surface"],
+  [class~="xl:bg-surface"],
+  [class^="bg-surface/"],
+  [class*=" bg-surface/"],
+  [class~="bg-elevated"],
+  [class~="sm:bg-elevated"],
+  [class~="md:bg-elevated"],
+  [class~="lg:bg-elevated"],
+  [class~="xl:bg-elevated"],
+  [class^="bg-elevated/"],
+  [class*=" bg-elevated/"]
 ) {
   background-color: var(--glass-fill);
   background-image: var(--glass-sheen);
+  background-repeat: no-repeat;
+  background-size: 100% 56px;
+  border-color: var(--glass-border);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000), var(--glass-edge), var(--glass-drop);
 }
 
 html[data-glass="on"] :is(
-  [class~="bg-[var(--bg-elevated)]"],
-  [class~="bg-elevated"],
-  [class*="bg-[var(--bg-elevated)]/"],
-  [class*="bg-elevated/"]
-) {
-  background-color: var(--glass-fill-elevated);
-  background-image: var(--glass-sheen);
-}
-
-html[data-glass="on"] :is(
+  .codit-panel,
+  .codit-panel-interactive,
   [class~="bg-[var(--bg-surface)]"],
-  [class~="bg-surface"],
+  [class~="sm:bg-[var(--bg-surface)]"],
+  [class~="md:bg-[var(--bg-surface)]"],
+  [class~="lg:bg-[var(--bg-surface)]"],
+  [class~="xl:bg-[var(--bg-surface)]"],
+  [class^="bg-[var(--bg-surface)]/"],
+  [class*=" bg-[var(--bg-surface)]/"],
   [class~="bg-[var(--bg-elevated)]"],
+  [class~="sm:bg-[var(--bg-elevated)]"],
+  [class~="md:bg-[var(--bg-elevated)]"],
+  [class~="lg:bg-[var(--bg-elevated)]"],
+  [class~="xl:bg-[var(--bg-elevated)]"],
+  [class^="bg-[var(--bg-elevated)]/"],
+  [class*=" bg-[var(--bg-elevated)]/"],
+  [class~="bg-surface"],
+  [class~="sm:bg-surface"],
+  [class~="md:bg-surface"],
+  [class~="lg:bg-surface"],
+  [class~="xl:bg-surface"],
+  [class^="bg-surface/"],
+  [class*=" bg-surface/"],
   [class~="bg-elevated"],
-  [class*="bg-[var(--bg-surface)]/"],
-  [class*="bg-[var(--bg-elevated)]/"]
+  [class~="sm:bg-elevated"],
+  [class~="md:bg-elevated"],
+  [class~="lg:bg-elevated"],
+  [class~="xl:bg-elevated"],
+  [class^="bg-elevated/"],
+  [class*=" bg-elevated/"]
+):is([class~="bg-[var(--bg-elevated)]"], [class~="bg-elevated"], [class~="lg:bg-[var(--bg-elevated)]"], [class^="bg-[var(--bg-elevated)]/"], [class*=" bg-[var(--bg-elevated)]/"]) {
+  background-color: var(--glass-fill-elevated);
+}
+
+html[data-glass="on"] :is(
+  .codit-panel,
+  .codit-panel-interactive,
+  [class~="bg-[var(--bg-surface)]"],
+  [class~="sm:bg-[var(--bg-surface)]"],
+  [class~="md:bg-[var(--bg-surface)]"],
+  [class~="lg:bg-[var(--bg-surface)]"],
+  [class~="xl:bg-[var(--bg-surface)]"],
+  [class^="bg-[var(--bg-surface)]/"],
+  [class*=" bg-[var(--bg-surface)]/"],
+  [class~="bg-[var(--bg-elevated)]"],
+  [class~="sm:bg-[var(--bg-elevated)]"],
+  [class~="md:bg-[var(--bg-elevated)]"],
+  [class~="lg:bg-[var(--bg-elevated)]"],
+  [class~="xl:bg-[var(--bg-elevated)]"],
+  [class^="bg-[var(--bg-elevated)]/"],
+  [class*=" bg-[var(--bg-elevated)]/"],
+  [class~="bg-surface"],
+  [class~="sm:bg-surface"],
+  [class~="md:bg-surface"],
+  [class~="lg:bg-surface"],
+  [class~="xl:bg-surface"],
+  [class^="bg-surface/"],
+  [class*=" bg-surface/"],
+  [class~="bg-elevated"],
+  [class~="sm:bg-elevated"],
+  [class~="md:bg-elevated"],
+  [class~="lg:bg-elevated"],
+  [class~="xl:bg-elevated"],
+  [class^="bg-elevated/"],
+  [class*=" bg-elevated/"]
 ):not(li, tr, td, th, option, input, textarea, select) {
   -webkit-backdrop-filter: var(--glass-filter);
   backdrop-filter: var(--glass-filter);
 }
 
-/* Linhas de lista: só o tom, sem desfoque por item (mantém a rolagem leve). */
-html[data-glass="on"] :is(li, tr, td, th, option)[class*="bg-"] {
-  background-image: none;
-}
-
-/* Campos: vidro fundo, sem brilho no topo. */
-html[data-glass="on"] :is(input, textarea, select):is(
+/* Vidro dentro de vidro: película leve, sem brilho, sem desfoque, sem sombra. */
+html[data-glass="on"] :is(
+  .codit-panel,
+  .codit-panel-interactive,
   [class~="bg-[var(--bg-surface)]"],
+  [class~="sm:bg-[var(--bg-surface)]"],
+  [class~="md:bg-[var(--bg-surface)]"],
+  [class~="lg:bg-[var(--bg-surface)]"],
+  [class~="xl:bg-[var(--bg-surface)]"],
+  [class^="bg-[var(--bg-surface)]/"],
+  [class*=" bg-[var(--bg-surface)]/"],
   [class~="bg-[var(--bg-elevated)]"],
+  [class~="sm:bg-[var(--bg-elevated)]"],
+  [class~="md:bg-[var(--bg-elevated)]"],
+  [class~="lg:bg-[var(--bg-elevated)]"],
+  [class~="xl:bg-[var(--bg-elevated)]"],
+  [class^="bg-[var(--bg-elevated)]/"],
+  [class*=" bg-[var(--bg-elevated)]/"],
   [class~="bg-surface"],
+  [class~="sm:bg-surface"],
+  [class~="md:bg-surface"],
+  [class~="lg:bg-surface"],
+  [class~="xl:bg-surface"],
+  [class^="bg-surface/"],
+  [class*=" bg-surface/"],
   [class~="bg-elevated"],
-  [class~="bg-[var(--bg-canvas)]"]
-) {
-  background-color: color-mix(in srgb, var(--bg-canvas) 46%, transparent);
+  [class~="sm:bg-elevated"],
+  [class~="md:bg-elevated"],
+  [class~="lg:bg-elevated"],
+  [class~="xl:bg-elevated"],
+  [class^="bg-elevated/"],
+  [class*=" bg-elevated/"]
+) :is(
+  .codit-panel,
+  .codit-panel-interactive,
+  [class~="bg-[var(--bg-surface)]"],
+  [class~="sm:bg-[var(--bg-surface)]"],
+  [class~="md:bg-[var(--bg-surface)]"],
+  [class~="lg:bg-[var(--bg-surface)]"],
+  [class~="xl:bg-[var(--bg-surface)]"],
+  [class^="bg-[var(--bg-surface)]/"],
+  [class*=" bg-[var(--bg-surface)]/"],
+  [class~="bg-[var(--bg-elevated)]"],
+  [class~="sm:bg-[var(--bg-elevated)]"],
+  [class~="md:bg-[var(--bg-elevated)]"],
+  [class~="lg:bg-[var(--bg-elevated)]"],
+  [class~="xl:bg-[var(--bg-elevated)]"],
+  [class^="bg-[var(--bg-elevated)]/"],
+  [class*=" bg-[var(--bg-elevated)]/"],
+  [class~="bg-surface"],
+  [class~="sm:bg-surface"],
+  [class~="md:bg-surface"],
+  [class~="lg:bg-surface"],
+  [class~="xl:bg-surface"],
+  [class^="bg-surface/"],
+  [class*=" bg-surface/"],
+  [class~="bg-elevated"],
+  [class~="sm:bg-elevated"],
+  [class~="md:bg-elevated"],
+  [class~="lg:bg-elevated"],
+  [class~="xl:bg-elevated"],
+  [class^="bg-elevated/"],
+  [class*=" bg-elevated/"]
+):not([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) {
+  background-color: var(--glass-fill-film);
   background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: color-mix(in srgb, white 11%, var(--border-subtle));
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Controles clicáveis: hover e aperto clareiam o vidro. */
+/* Linhas de lista: só o tom, sem brilho nem sombra. */
+html[data-glass="on"] :is(li, tr, td, th, option):is(
+  .codit-panel,
+  .codit-panel-interactive,
+  [class~="bg-[var(--bg-surface)]"],
+  [class~="sm:bg-[var(--bg-surface)]"],
+  [class~="md:bg-[var(--bg-surface)]"],
+  [class~="lg:bg-[var(--bg-surface)]"],
+  [class~="xl:bg-[var(--bg-surface)]"],
+  [class^="bg-[var(--bg-surface)]/"],
+  [class*=" bg-[var(--bg-surface)]/"],
+  [class~="bg-[var(--bg-elevated)]"],
+  [class~="sm:bg-[var(--bg-elevated)]"],
+  [class~="md:bg-[var(--bg-elevated)]"],
+  [class~="lg:bg-[var(--bg-elevated)]"],
+  [class~="xl:bg-[var(--bg-elevated)]"],
+  [class^="bg-[var(--bg-elevated)]/"],
+  [class*=" bg-[var(--bg-elevated)]/"],
+  [class~="bg-surface"],
+  [class~="sm:bg-surface"],
+  [class~="md:bg-surface"],
+  [class~="lg:bg-surface"],
+  [class~="xl:bg-surface"],
+  [class^="bg-surface/"],
+  [class*=" bg-surface/"],
+  [class~="bg-elevated"],
+  [class~="sm:bg-elevated"],
+  [class~="md:bg-elevated"],
+  [class~="lg:bg-elevated"],
+  [class~="xl:bg-elevated"],
+  [class^="bg-elevated/"],
+  [class*=" bg-elevated/"]
+) {
+  background-image: none;
+  box-shadow: none;
+}
+
+/* Campos: cavidade funda de vidro. */
+html[data-glass="on"] :is(input, textarea, select):is(
+  .codit-panel,
+  .codit-panel-interactive,
+  [class~="bg-[var(--bg-surface)]"],
+  [class~="sm:bg-[var(--bg-surface)]"],
+  [class~="md:bg-[var(--bg-surface)]"],
+  [class~="lg:bg-[var(--bg-surface)]"],
+  [class~="xl:bg-[var(--bg-surface)]"],
+  [class^="bg-[var(--bg-surface)]/"],
+  [class*=" bg-[var(--bg-surface)]/"],
+  [class~="bg-[var(--bg-elevated)]"],
+  [class~="sm:bg-[var(--bg-elevated)]"],
+  [class~="md:bg-[var(--bg-elevated)]"],
+  [class~="lg:bg-[var(--bg-elevated)]"],
+  [class~="xl:bg-[var(--bg-elevated)]"],
+  [class^="bg-[var(--bg-elevated)]/"],
+  [class*=" bg-[var(--bg-elevated)]/"],
+  [class~="bg-surface"],
+  [class~="sm:bg-surface"],
+  [class~="md:bg-surface"],
+  [class~="lg:bg-surface"],
+  [class~="xl:bg-surface"],
+  [class^="bg-surface/"],
+  [class*=" bg-surface/"],
+  [class~="bg-elevated"],
+  [class~="sm:bg-elevated"],
+  [class~="md:bg-elevated"],
+  [class~="lg:bg-elevated"],
+  [class~="xl:bg-elevated"],
+  [class^="bg-elevated/"],
+  [class*=" bg-elevated/"],
+  [class~="bg-[var(--bg-canvas)]"],
+  [class~="bg-canvas"]
+) {
+  background-color: color-mix(in srgb, var(--bg-canvas) 44%, transparent);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: var(--glass-border);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000), inset 0 2px 5px rgba(0, 0, 0, 0.22), 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Controles clicáveis: hover clareia o vidro. */
 html[data-glass="on"] :is(button, a, summary, [role="button"], [role="menuitem"], [role="tab"], [role="option"], label):is(
+  .codit-panel,
+  .codit-panel-interactive,
   [class~="bg-[var(--bg-surface)]"],
+  [class~="sm:bg-[var(--bg-surface)]"],
+  [class~="md:bg-[var(--bg-surface)]"],
+  [class~="lg:bg-[var(--bg-surface)]"],
+  [class~="xl:bg-[var(--bg-surface)]"],
+  [class^="bg-[var(--bg-surface)]/"],
+  [class*=" bg-[var(--bg-surface)]/"],
   [class~="bg-[var(--bg-elevated)]"],
+  [class~="sm:bg-[var(--bg-elevated)]"],
+  [class~="md:bg-[var(--bg-elevated)]"],
+  [class~="lg:bg-[var(--bg-elevated)]"],
+  [class~="xl:bg-[var(--bg-elevated)]"],
+  [class^="bg-[var(--bg-elevated)]/"],
+  [class*=" bg-[var(--bg-elevated)]/"],
   [class~="bg-surface"],
-  [class~="bg-elevated"]
+  [class~="sm:bg-surface"],
+  [class~="md:bg-surface"],
+  [class~="lg:bg-surface"],
+  [class~="xl:bg-surface"],
+  [class^="bg-surface/"],
+  [class*=" bg-surface/"],
+  [class~="bg-elevated"],
+  [class~="sm:bg-elevated"],
+  [class~="md:bg-elevated"],
+  [class~="lg:bg-elevated"],
+  [class~="xl:bg-elevated"],
+  [class^="bg-elevated/"],
+  [class*=" bg-elevated/"]
 ):hover:not(:disabled) {
-  background-color: var(--glass-fill-hover);
-}
-
-html[data-glass="on"] :is(button, [role="button"]):is(
-  [class~="bg-[var(--bg-surface)]"],
-  [class~="bg-[var(--bg-elevated)]"],
-  [class~="bg-surface"],
-  [class~="bg-elevated"]
-):active:not(:disabled) {
-  background-color: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  background-color: color-mix(in srgb, white 14%, var(--glass-fill-elevated));
 }
 
 /* Botões primários: gota de vidro colorido. */
 html[data-glass="on"] :is(button, a, [role="button"])[class~="bg-[var(--accent-primary)]"] {
   background-color: var(--glass-fill-accent);
-  background-image: var(--glass-sheen);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 60%);
   -webkit-backdrop-filter: var(--glass-filter-soft);
   backdrop-filter: var(--glass-filter-soft);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000), inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 8px 18px -8px color-mix(in srgb, var(--accent-primary) 70%, transparent);
 }
 
 html[data-glass="on"] :is(button, a, [role="button"])[class~="bg-[var(--accent-primary)]"]:hover:not(:disabled) {
   background-color: color-mix(in srgb, var(--accent-primary-hover) 92%, transparent);
 }
 
-/* Chips e botões suaves de destaque. */
 html[data-glass="on"] :is(button, a, [role="button"])[class~="bg-[var(--accent-soft)]"] {
   -webkit-backdrop-filter: var(--glass-filter-soft);
   backdrop-filter: var(--glass-filter-soft);
 }
 
-/* Palco de chamada: avatares não herdam o desfoque do ancestral (evita caixas cinzas no WebView). */
-html[data-glass="on"] .codit-code-surface [aria-label="Participantes na chamada"] {
-  isolation: isolate;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+/* Trilho segmentado: pílula funda; a opção marcada é uma pastilha de vidro. */
+html[data-glass="on"] :is([role="radiogroup"], [role="tablist"])[class~="p-1"] {
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--bg-canvas) 34%, transparent);
+  background-image: none;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
-html[data-glass="on"] .codit-code-surface [aria-label="Participantes na chamada"] > li {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+html[data-glass="on"] :is([role="radiogroup"], [role="tablist"])[class~="p-1"] > * {
+  border-radius: 9999px;
 }
 
-/* Fundos escuros de modal e gaveta: desfocam a página atrás. */
+html[data-glass="on"] :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], a[aria-current="page"], button[aria-current="page"]):is(button, a, [role="radio"], [role="tab"], [role="option"]):not([class~="bg-[var(--accent-primary)]"]),
+html[data-glass="on"] :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], a[aria-current="page"], button[aria-current="page"]):is(button, a, [role="radio"], [role="tab"], [role="option"]):not([class~="bg-[var(--accent-primary)]"]):hover:not(:disabled) {
+  background-color: color-mix(in srgb, white 22%, transparent);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.05) 60%, rgba(255, 255, 255, 0.12));
+  background-size: 100% 100%;
+  border-color: rgba(255, 255, 255, 0.4);
+  color: var(--text-primary);
+  -webkit-backdrop-filter: blur(10px) saturate(1.7);
+  backdrop-filter: blur(10px) saturate(1.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 1px rgba(0, 0, 0, 0.1), 0 5px 14px -5px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.3);
+  transition: background-color var(--dur-base, 220ms) var(--ease-out, ease), box-shadow var(--dur-base, 220ms) var(--ease-out, ease);
+}
+
+/* Fundos escuros de modal e gaveta desfocam a página atrás. */
 html[data-glass="on"] [class*="fixed"][class*="inset-0"][class*="bg-black"],
 html[data-glass="on"] [class*="fixed"][class*="inset-0"][class*="bg-[var(--bg-canvas)]/"] {
   -webkit-backdrop-filter: blur(8px) saturate(1.2);
   backdrop-filter: blur(8px) saturate(1.2);
 }
 
-/* Editor de código e palco das lições ficam sólidos: legibilidade primeiro. */
+/* Editor de código e palco das lições ficam sólidos. */
 html[data-glass="on"] [class~="bg-[var(--bg-code)]"],
 html[data-glass="on"] [class~="bg-code"] {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
+/* Sem caixas de neve atrás do texto. */
+html[data-glass="on"][data-seasonal="christmas"] .codit-app-content :where(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, legend, label) {
+  background-color: transparent;
+}
+
 /* Sem vidro: alto contraste, transparência reduzida ou navegador sem suporte. */
 html[data-glass="on"][data-high-contrast="true"] {
   --glass-fill: var(--bg-surface);
   --glass-fill-elevated: var(--bg-elevated);
-  --glass-fill-hover: var(--bg-elevated);
+  --glass-fill-film: var(--bg-elevated);
   --glass-fill-accent: var(--accent-primary);
   --glass-sheen: none;
+  --glass-edge: 0 0 #0000;
+  --glass-drop: 0 0 #0000;
   --glass-filter: none;
   --glass-filter-soft: none;
 }
@@ -2409,9 +2649,11 @@ html[data-glass="on"][data-high-contrast="true"] {
   html[data-glass="on"] {
     --glass-fill: var(--bg-surface);
     --glass-fill-elevated: var(--bg-elevated);
-    --glass-fill-hover: var(--bg-elevated);
+    --glass-fill-film: var(--bg-elevated);
     --glass-fill-accent: var(--accent-primary);
     --glass-sheen: none;
+    --glass-edge: 0 0 #0000;
+    --glass-drop: 0 0 #0000;
     --glass-filter: none;
     --glass-filter-soft: none;
   }
@@ -2425,85 +2667,48 @@ html[data-glass="on"][data-high-contrast="true"] {
   }
 }
 
-/* Liquid glass: controle segmentado. Trilho fundo e a opção marcada vira uma
-   pastilha de vidro elevada (brilho no topo, aro claro, sombra suave). */
-html[data-glass="on"] :is([role="radiogroup"], [role="tablist"])[class~="p-1"] {
-  border-radius: 9999px;
-  background-color: color-mix(in srgb, var(--bg-canvas) 34%, transparent);
-  background-image: none;
-  border-color: rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.16),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 1px 0 rgba(255, 255, 255, 0.2);
-}
-
-html[data-glass="on"] :is([role="radiogroup"], [role="tablist"])[class~="p-1"] > * {
-  border-radius: 9999px;
-}
-
-html[data-glass="on"] :is(
-  [aria-checked="true"],
-  [aria-selected="true"],
-  [aria-pressed="true"]
-):is(button, [role="radio"], [role="tab"], [role="option"]):not([class~="bg-[var(--accent-primary)]"]),
-html[data-glass="on"] :is(
-  [aria-checked="true"],
-  [aria-selected="true"],
-  [aria-pressed="true"]
-):is(button, [role="radio"], [role="tab"], [role="option"]):not([class~="bg-[var(--accent-primary)]"]):hover:not(:disabled) {
-  background-color: color-mix(in srgb, white 24%, transparent);
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.34),
-    rgba(255, 255, 255, 0.06) 60%,
-    rgba(255, 255, 255, 0.12)
-  );
-  border-color: rgba(255, 255, 255, 0.42);
-  color: var(--text-primary);
-  -webkit-backdrop-filter: blur(10px) saturate(1.7);
-  backdrop-filter: blur(10px) saturate(1.7);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.1),
-    0 5px 14px -5px rgba(0, 0, 0, 0.4),
-    0 1px 0 rgba(255, 255, 255, 0.3);
-  transition:
-    background-color var(--dur-base, 220ms) var(--ease-out, ease),
-    box-shadow var(--dur-base, 220ms) var(--ease-out, ease);
-}
-
-html[data-glass="on"][data-high-contrast="true"] :is(
-  [aria-checked="true"],
-  [aria-selected="true"],
-  [aria-pressed="true"]
-):is(button, [role="radio"], [role="tab"], [role="option"]) {
-  background-image: none;
-  background-color: var(--bg-elevated);
-  border-color: var(--border-strong);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  html[data-glass="on"] :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(button, [role="radio"], [role="tab"], [role="option"]) {
-    background-image: none;
-    background-color: var(--bg-elevated);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+/* Liquid glass no celular: a barra inferior flutua como uma pílula de vidro,
+   solta das bordas e do rodapé; a opção ativa é uma pastilha de vidro. */
+@media (max-width: 1023.98px) {
+  html[data-glass="on"]:not([data-chat-thread-open="true"]) {
+    --codit-mobile-bottombar-height: calc(4.75rem + var(--codit-safe-bottom));
   }
-}
 
-/* Liquid glass: borda clara de vidro nas superfícies e sem caixas de neve atrás do texto. */
-html[data-glass="on"] :is(
-  [class~="bg-[var(--bg-surface)]"],
-  [class~="bg-surface"],
-  [class~="bg-[var(--bg-elevated)]"],
-  [class~="bg-elevated"]
-):not(input, textarea, select) {
-  border-color: color-mix(in srgb, white 18%, var(--border-subtle));
-}
+  html[data-glass="on"] nav.codit-vt-bottombar {
+    left: max(0.875rem, var(--codit-safe-left));
+    right: max(0.875rem, var(--codit-safe-right));
+    bottom: calc(0.625rem + var(--codit-safe-bottom));
+    padding: 0 !important;
+    border-radius: 9999px;
+    border-width: 1px;
+    -webkit-backdrop-filter: blur(28px) saturate(2);
+    backdrop-filter: blur(28px) saturate(2);
+  }
 
-html[data-glass="on"][data-seasonal="christmas"] .codit-app-content :where(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, legend, label) {
-  background-color: transparent;
+  html[data-glass="on"] nav.codit-vt-bottombar > div {
+    height: 3.5rem;
+    padding: 4px;
+    gap: 2px;
+  }
+
+  html[data-glass="on"] nav.codit-vt-bottombar a {
+    border-radius: 9999px;
+  }
+
+  /* A linha de destaque some: a pastilha de vidro já marca a aba. */
+  html[data-glass="on"] nav.codit-vt-bottombar a > span[aria-hidden="true"].absolute {
+    display: none;
+  }
+
+  /* Neve: toca no topo da pílula, longe dos cantos, com pingentes caindo pela frente. */
+  html[data-seasonal="christmas"][data-glass="on"] .codit-snowbank::before {
+    top: -9px;
+    left: 18px;
+    right: 18px;
+    height: 17px;
+    background: url("/icons/seasonal/snowcap.svg") center top / auto 17px repeat-x;
+    /* Pontas afinam até sumir, em vez de cortar no meio do desenho. */
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
+  }
 }
