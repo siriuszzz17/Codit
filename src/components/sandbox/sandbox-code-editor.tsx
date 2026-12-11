@@ -16,6 +16,7 @@ import {
   indentUnit,
   syntaxHighlighting,
 } from "@codemirror/language";
+import { redo, undo } from "@codemirror/commands";
 import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
@@ -222,6 +223,8 @@ export interface SandboxCodeEditorHandle {
   insertText: (text: string, cursorOffset?: number) => void;
   moveCursor: (direction: "left" | "right") => void;
   focus: () => void;
+  undo: () => void;
+  redo: () => void;
   scrollCursorIntoView: () => void;
 }
 
@@ -304,6 +307,14 @@ export const SandboxCodeEditor = forwardRef<
           effects: EditorView.scrollIntoView(nextPos, { y: "nearest" }),
         });
         view.focus();
+      },
+      undo() {
+        const view = cmRef.current?.view;
+        if (view && !readOnly) undo(view);
+      },
+      redo() {
+        const view = cmRef.current?.view;
+        if (view && !readOnly) redo(view);
       },
       focus() {
         cmRef.current?.view?.focus();

@@ -713,6 +713,13 @@ export const PT_BR_DICTIONARY = {
   "studioPlus.publicPage.errorTitle": "Não foi possível abrir o projeto",
   "studioPlus.publicPage.loadError": "Confira sua conexão e tente de novo.",
   "studioPlus.publicPage.goCommunity": "Ver projetos da Comunidade",
+  "studioPlus.toolbar.label": "Ações do editor",
+  "studioPlus.toolbar.undo": "Desfazer",
+  "studioPlus.toolbar.redo": "Refazer",
+  "studioPlus.toolbar.run": "Rodar",
+  "studioPlus.toolbar.prevFile": "Arquivo anterior",
+  "studioPlus.toolbar.nextFile": "Próximo arquivo",
+  "studioPlus.toolbar.fileSwitched": "Arquivo aberto: {name}",
   // fim studioPlus
   "community.error.load": "Não foi possível carregar a Comunidade Codit.",
   "community.error.feed": "Não foi possível atualizar o feed de projetos.",

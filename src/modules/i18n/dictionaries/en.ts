@@ -711,6 +711,13 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "studioPlus.publicPage.errorTitle": "Couldn't open the project",
   "studioPlus.publicPage.loadError": "Check your connection and try again.",
   "studioPlus.publicPage.goCommunity": "Browse Community projects",
+  "studioPlus.toolbar.label": "Editor actions",
+  "studioPlus.toolbar.undo": "Undo",
+  "studioPlus.toolbar.redo": "Redo",
+  "studioPlus.toolbar.run": "Run",
+  "studioPlus.toolbar.prevFile": "Previous file",
+  "studioPlus.toolbar.nextFile": "Next file",
+  "studioPlus.toolbar.fileSwitched": "Open file: {name}",
   // fim studioPlus
   "community.error.load": "Couldn't load the Codit Community.",
   "community.error.feed": "Couldn't refresh the project feed.",
