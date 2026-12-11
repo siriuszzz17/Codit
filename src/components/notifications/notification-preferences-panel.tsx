@@ -1,5 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
+import { getSupabaseClient } from "@/lib/supabase/client";
+import { isCapacitorNative } from "@/lib/native-oauth";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { syncStudyReminderPrefs } from "@/modules/gamification/study-reminder-service";
 import {
   isDefaultNotificationPreferences,
   NOTIFICATION_CATEGORY_CATALOG,
@@ -61,7 +66,21 @@ export function NotificationPreferencesPanel({
     resetPrefs,
   } = useNotifications();
 
+  const { t } = useI18n();
   const isDefault = isDefaultNotificationPreferences(prefs);
+
+  // Lembrete push do servidor: espelha o toggle e o horário do lembrete diário.
+  const serverReminderOn =
+    prefs.dailyReminderEnabled && !prefs.muteAll && prefs.categories.streaks;
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    void syncStudyReminderPrefs(client, {
+      enabled: serverReminderOn && !isCapacitorNative(),
+      localTime: prefs.dailyReminderTime,
+      tzOffsetMinutes: -new Date().getTimezoneOffset(),
+    });
+  }, [serverReminderOn, prefs.dailyReminderTime]);
 
   function handleBrowserToggle() {
     if (prefs.browserPushEnabled) {
@@ -297,6 +316,9 @@ export function NotificationPreferencesPanel({
                   }}
                   className="min-h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
+                <p className="basis-full text-[11px] text-[var(--text-secondary)]">
+                  {t("gamePlus.reminder.serverHint")}
+                </p>
               </div>
             ) : null}
 

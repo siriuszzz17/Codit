@@ -3148,6 +3148,10 @@ export type Database = {
         Args: Record<string, never>;
         Returns: unknown;
       };
+      set_study_reminder_prefs: {
+        Args: { p_enabled: boolean; p_local_time: string; p_tz_offset_minutes: number };
+        Returns: undefined;
+      };
       get_my_league: {
         Args: Record<string, never>;
         Returns: unknown;
