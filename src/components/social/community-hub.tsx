@@ -9,6 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import { LanguageBadge, LanguageIcon } from "@/components/sandbox/language-icon";
+import { FriendActivityFeed } from "@/components/social/friend-activity-feed";
 import { FriendshipActionButton } from "@/components/social/friendship-action-button";
 import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import {
@@ -49,7 +50,7 @@ import {
   type UserFriendshipsBundle,
 } from "@/modules/social/social-service";
 
-type CommunityTab = "feed" | "people";
+type CommunityTab = "feed" | "people" | "friends";
 type FeedScope = "all" | "friends";
 
 const EMPTY_FRIENDSHIPS: UserFriendshipsBundle = {
@@ -104,6 +105,13 @@ export function CommunityHub() {
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const feedTextFilterRef = useRef("");
   const feedSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    // Link de aplauso (`?aba=amigos`) abre direto a aba de amigos.
+    if (new URLSearchParams(window.location.search).get("aba") === "amigos") {
+      void Promise.resolve().then(() => setActiveTab("friends"));
+    }
+  }, []);
 
   useEffect(() => {
     searchInputRef.current = searchInput;
@@ -616,6 +624,19 @@ export function CommunityHub() {
             >
               {t("community.tab.people", { count: peopleResults.length })}
             </button>
+            {userId ? (
+              <button
+                type="button"
+                onClick={() => setActiveTab("friends")}
+                className={`min-h-8 flex-1 rounded-md px-3 py-1 text-xs font-medium transition-colors sm:flex-initial ${
+                  activeTab === "friends"
+                    ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {t("friendFeed.tab")}
+              </button>
+            ) : null}
           </nav>
 
           <form
@@ -705,6 +726,8 @@ export function CommunityHub() {
           count={4}
           label={t("community.loading")}
         />
+      ) : activeTab === "friends" && userId ? (
+        <FriendActivityFeed userId={userId} onFindPeople={() => setActiveTab("people")} />
       ) : activeTab === "feed" ? (
         <section aria-label={t("community.feed.label")} className="space-y-3">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">

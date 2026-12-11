@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { SharingPrivacySettings } from "@/components/account/sharing-privacy-settings";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { saveFile } from "@/modules/downloads/download-manager";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -409,6 +410,8 @@ export function PrivacyDataPanel({
           className="h-5 w-5 shrink-0 accent-[var(--accent-primary)] disabled:opacity-50"
         />
       </div>
+
+      <SharingPrivacySettings userId={userId} isOnline={isOnline} />
 
       {error ? (
         <p

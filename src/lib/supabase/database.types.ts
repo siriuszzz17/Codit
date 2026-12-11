@@ -285,7 +285,8 @@ export type NotificationCategory =
   | "group_invite"
   | "classroom"
   | "achievement"
-  | "duel";
+  | "duel"
+  | "applause";
 
 export type NotificationPreferencesJson = {
   mute_all?: boolean;
@@ -1773,9 +1774,73 @@ export type LessonDiscussionVoteRow = {
   created_at: string;
 };
 
+export type HeatmapVisibility = "private" | "friends" | "public";
+
+export type ProfileSharingPrefsRow = {
+  user_id: string;
+  friend_feed_enabled: boolean;
+  heatmap_visibility: HeatmapVisibility;
+  updated_at: string;
+};
+
+export type StudyHeatmapRow = {
+  activity_date: string;
+  lessons_count: number;
+};
+
+export type ActivityEventKind =
+  | "certificate"
+  | "track_completed"
+  | "exam_passed"
+  | "streak_milestone"
+  | "badge";
+
+export type FriendActivityFeedRow = {
+  event_id: string;
+  user_id: string;
+  kind: ActivityEventKind;
+  payload: Record<string, unknown>;
+  created_at: string;
+  username: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
+  avatar_path: string | null;
+  applause_count: number;
+  applauded_by_me: boolean;
+};
+
+export type YearInReviewRpcResult = {
+  year: number;
+  lessons_passed: number;
+  submissions: number;
+  xp: number;
+  active_days: number;
+  longest_streak: number;
+  top_language: { language: string; lessons: number } | null;
+  busiest_day: { date: string; submissions: number } | null;
+  busiest_hour: number | null;
+  busiest_weekday: number | null;
+  toughest_case: {
+    lesson_title: string | null;
+    lesson_slug: string | null;
+    case_label: string | null;
+    failures: number;
+  } | null;
+  certificates: { count: number; titles: string[] } | null;
+  exams_passed: number;
+  duels_won: number;
+  new_friends: number;
+};
+
 export type Database = {
   public: {
     Tables: {
+      profile_sharing_prefs: {
+        Row: ProfileSharingPrefsRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       saved_messages: {
         Row: SavedMessageRow;
         Insert: SavedMessageInsert;
@@ -3362,6 +3427,26 @@ export type Database = {
       get_learning_analytics_summary: {
         Args: Record<string, never>;
         Returns: LearningAnalyticsSummaryRpcResult;
+      };
+      set_profile_sharing_prefs: {
+        Args: { p_friend_feed_enabled?: boolean | null; p_heatmap_visibility?: HeatmapVisibility | null };
+        Returns: ProfileSharingPrefsRow;
+      };
+      get_study_heatmap: {
+        Args: { p_user_id: string; p_days?: number; p_tz_offset_minutes?: number };
+        Returns: StudyHeatmapRow[];
+      };
+      get_friend_activity_feed: {
+        Args: { p_limit?: number; p_before?: string | null; p_before_id?: string | null };
+        Returns: FriendActivityFeedRow[];
+      };
+      set_activity_applause: {
+        Args: { p_event_id: string; p_applaud?: boolean };
+        Returns: { applauded: boolean; applause_count: number };
+      };
+      get_my_year_in_review: {
+        Args: { p_year: number; p_tz_offset_minutes?: number };
+        Returns: YearInReviewRpcResult;
       };
       get_friends_weekly_xp_ranking: {
         Args: Record<string, never>;

@@ -48,11 +48,11 @@ describe("wrapText / truncateToWidth", () => {
   it("limita as linhas e põe reticências na última", () => {
     const lines = wrapText("a b c d e f g h i j k l m n o p", 50, font, measure, 2);
     expect(lines).toHaveLength(2);
-    expect(lines[1].endsWith("…")).toBe(true);
+    expect(lines[1]?.endsWith("…")).toBe(true);
   });
 
   it("corta palavra maior que a linha", () => {
-    const [line] = wrapText("supercalifragilisticexpialidocious", 80, font, measure, 1);
+    const [line = ""] = wrapText("supercalifragilisticexpialidocious", 80, font, measure, 1);
     expect(line.endsWith("…")).toBe(true);
     expect(measure(line, font)).toBeLessThanOrEqual(80);
   });

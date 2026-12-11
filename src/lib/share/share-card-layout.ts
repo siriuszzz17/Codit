@@ -171,7 +171,7 @@ export function wrapText(
   let current = "";
   let index = 0;
   for (; index < words.length; index += 1) {
-    const word = words[index];
+    const word = words[index] ?? "";
     const candidate = current ? `${current} ${word}` : word;
     if (measure(candidate, font) <= maxWidth) {
       current = candidate;

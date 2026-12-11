@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { emitAppToast } from "@/lib/app-toast";
+import { ShareCardButton } from "@/components/share/share-card-button";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type { VerifiedCertificateRpcRow } from "@/lib/supabase/database.types";
 import { useI18n } from "@/modules/i18n/i18n-provider";
@@ -77,7 +78,7 @@ function CodeLookup({ initial }: { initial: string }) {
 }
 
 function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcRow }) {
-  const { formatDate } = useI18n();
+  const { formatDate, t } = useI18n();
   const holder = certificate.holder_full_name?.trim() || `@${certificate.holder_username}`;
   const language = getLessonLanguageMeta(certificate.track_language).label;
   const hours = Math.max(1, Math.round(certificate.track_estimated_minutes / 60));
@@ -180,10 +181,30 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-9 rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+            className="min-h-9 rounded-md border border-[var(--border-subtle)] px-4 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
             Imprimir ou salvar PDF
           </button>
+          <ShareCardButton
+            variant="primary"
+            className="text-xs"
+            title={t("share.certificate.title")}
+            fileBase={`certificado-${certificate.code}`}
+            text={t("share.certificate.text", { track: certificate.track_title })}
+            url={typeof window === "undefined" ? undefined : window.location.href}
+            buildModel={() => ({
+              context: t("share.certificate.context"),
+              title: certificate.track_title,
+              subtitle: t("share.certificate.subtitle", { holder, language }),
+              stats: [
+                { value: String(certificate.lessons_completed), label: t("share.certificate.lessons") },
+                { value: `${hours}h`, label: t("share.certificate.hours") },
+              ],
+              chips: [language],
+              octopy: "happy",
+              footer: `${certificate.code} · codit`,
+            })}
+          />
         </div>
       </div>
     </div>

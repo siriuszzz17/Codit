@@ -54,7 +54,7 @@ const EXTENSION_LABEL: Record<string, string> = {
 
 function extensionOf(fileName: string): string {
   const match = /\.([a-z0-9]+)$/i.exec(fileName.trim());
-  return match ? match[1].toLowerCase() : "";
+  return match?.[1] ? match[1].toLowerCase() : "";
 }
 
 export function detectSnippetSyntax(fileName: string): SnippetSyntax {
@@ -179,7 +179,7 @@ export function tokenizeCodeFlat(code: string, syntax: SnippetSyntax): CodeToken
 
   while (index < source.length) {
     const rest = source.slice(index);
-    const char = source[index];
+    const char = source.charAt(index);
 
     if (char === "\n") {
       push(tokens, "plain", "\n");
@@ -194,7 +194,7 @@ export function tokenizeCodeFlat(code: string, syntax: SnippetSyntax): CodeToken
     }
 
     if (inHtmlText && !insideTag && char !== "<") {
-      const text = /^[^<\n]+/.exec(rest)?.[0] ?? char;
+      const text: string = /^[^<\n]+/.exec(rest)?.[0] ?? char;
       push(tokens, "plain", text);
       index += text.length;
       continue;
@@ -252,10 +252,10 @@ export function tokenizeCode(code: string, syntax: SnippetSyntax): CodeToken[][]
     const parts = token.text.split("\n");
     parts.forEach((part, partIndex) => {
       if (partIndex > 0) lines.push([]);
-      if (part) lines[lines.length - 1].push({ kind: token.kind, text: part });
+      if (part) lines[lines.length - 1]?.push({ kind: token.kind, text: part });
     });
   }
-  while (lines.length > 1 && lines[lines.length - 1].length === 0) lines.pop();
+  while (lines.length > 1 && lines[lines.length - 1]?.length === 0) lines.pop();
   return lines;
 }
 
@@ -265,9 +265,9 @@ export function tokenizeCode(code: string, syntax: SnippetSyntax): CodeToken[][]
  */
 export function prepareSnippet(code: string, maxLines = 40): { code: string; truncated: boolean } {
   const lines = code.replace(/\r\n?/g, "\n").replace(/\t/g, "  ").split("\n");
-  while (lines.length > 0 && !lines[0].trim()) lines.shift();
-  while (lines.length > 0 && !lines[lines.length - 1].trim()) lines.pop();
-  const indents = lines.filter((line) => line.trim()).map((line) => /^ */.exec(line)?.[0].length ?? 0);
+  while (lines.length > 0 && !lines[0]?.trim()) lines.shift();
+  while (lines.length > 0 && !lines[lines.length - 1]?.trim()) lines.pop();
+  const indents = lines.filter((line) => line.trim()).map((line) => (/^ */.exec(line)?.[0] ?? "").length);
   const common = indents.length > 0 ? Math.min(...indents) : 0;
   const trimmed = lines.map((line) => line.slice(common).trimEnd());
   return { code: trimmed.slice(0, maxLines).join("\n"), truncated: trimmed.length > maxLines };
