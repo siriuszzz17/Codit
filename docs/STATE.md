@@ -111,6 +111,12 @@
 ### 2.8 Widget Android de estudo (2026-12-10, frente W9)
 - **2026-12-10:** `StudyWidgetProvider` (2×1 e 2×2) mostra sequência, meta do dia e próxima lição; toque abre a lição (`ACTION_OPEN_FROM_WIDGET`, rota lida das prefs privadas). Front: `src/lib/native-widget.ts` + `useWidgetSync()` no `AppChrome` → `CoditNative.updateWidget`/`clearWidget`; logout e `clearAuthSession` limpam. Meta diária ainda 0/0 (ligar `daily-goal.ts` no ponto marcado em `src/hooks/use-widget-sync.ts`).
 
+### 2.9 Revisão criativa (2026-12-11, branch `feat/revisao-criativa`, sem push)
+- **Frentes integradas:** W1 lição/trilhas (vitória, humor do Octopy, revisão de 60 s), W2 início/meta diária/presença/advento (`/advento`), W3 chat (blocos de código, "Pedir ajuda"), W4 voz e Estudar junto, W5 perfil/feed/cartões de imagem/`/retrospectiva`, W6 estúdio (`/p`), W7 gamificação/push/admin, W8 turmas e quiz ao vivo (`/quiz`), W9 widget Android. Detalhes nas linhas datadas de cada frente abaixo e nas notas de `docs/`.
+- **Ligações:** vitória da lição compartilha cartão PNG (`share-card`, com fallback de link); widget lê `getDailyGoalSnapshot`; link "Revisão de 60 s" do painel Hoje abre a revisão relâmpago (`?revisao=1`); `send-push` conhece `applause` (preferência `achievements`) e `streak`.
+- **Migrações novas:** `20261221000001` … `20261227000002` (frentes) + `20261228000001` (CHECK de `notifications.category` com todos os tipos) + `20261228000002` (exportação LGPD das tabelas novas). Rodaram em PGlite (95/96 do repositório; a única falha é `pg_trgm`, extensão ausente no stub); corrigido `20261226000003` (CHECK com subquery e gatilho com `NEW.winner_id`).
+- **Pendências de produção:** aplicar as migrações; redeploy de `send-push` (e da Edge Function do tutor, se mudou); `content:seed` da trilha `caca-ao-bug`; agendar pg_cron (lembrete de estudo, limpeza); atualizar o texto de `/privacidade` com os dados novos.
+
 ## 3. Pendências Operacionais Externas & Próximos Passos
 
 > **Nota para a IA:** Os itens abaixo dependem de configuração de infraestrutura externa ou coleta de telemetria em produção — **o código-fonte correspondente já está implementado e testado na `master`**.

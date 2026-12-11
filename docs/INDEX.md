@@ -45,7 +45,7 @@ TCC-Codit/
 ├── AGENTS.md · GEMINI.md · CLAUDE.md            # Regras e protocolos cirúrgicos para agentes de IA
 ├── next.config.ts · vercel.json                 # Static export (`out/`) + Security Headers & CSP Web
 ├── src/
-│   ├── app/                                     # rotas App Router + error.tsx, global-error.tsx, not-found.tsx, globals.css
+│   ├── app/                                     # rotas App Router (inclui `/advento`, `/retrospectiva`, `/quiz`, `/p`) + error.tsx, global-error.tsx, not-found.tsx, globals.css
 │   ├── modules/                                 # domínios: admin, ai, auth, classroom, i18n, learning, messaging, notifications, privacy, profiles, sandbox, settings, social, theme, workspace
 │   ├── components/                              # pastas de UI desacopladas da camada de dados
 │   ├── hooks/                                   # use-dialog-a11y.ts, use-visual-viewport.ts
