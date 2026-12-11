@@ -64,9 +64,13 @@ export function useAttemptTimeline(lessonId: string | null, userId: string | nul
     persistRef.current = persist;
   }, [persist]);
 
+  // Início da tentativa atual (tela de vitória: tempo desta tentativa).
+  const startedAtRef = useRef<number | null>(null);
+
   const start = useCallback((initialCode: string) => {
     // Salva a tentativa em andamento (da lição anterior) antes de recomeçar.
     void persistRef.current(null);
+    startedAtRef.current = Date.now();
     recorderRef.current = new AttemptRecorder(initialCode);
     lastRunRef.current = null;
     runsSinceSaveRef.current = 0;
@@ -85,9 +89,19 @@ export function useAttemptTimeline(lessonId: string | null, userId: string | nul
       recorderRef.current?.recordRun(result.passedCount, result.totalCount);
       lastRunRef.current = result;
       runsSinceSaveRef.current += 1;
-      if (result.passed) void persist(currentCode);
+      if (result.passed) {
+        void persist(currentCode);
+        // A gravação recomeça ao aprovar; o relógio da tentativa também.
+        startedAtRef.current = Date.now();
+      }
     },
     [persist],
+  );
+
+  /** Milissegundos desde o início da tentativa atual (null antes de abrir a lição). */
+  const elapsedMs = useCallback(
+    () => (startedAtRef.current === null ? null : Date.now() - startedAtRef.current),
+    [],
   );
 
   useEffect(() => {
@@ -101,5 +115,5 @@ export function useAttemptTimeline(lessonId: string | null, userId: string | nul
     };
   }, [persist]);
 
-  return { start, recordChange, recordPaste, recordRun };
+  return { start, recordChange, recordPaste, recordRun, elapsedMs };
 }
