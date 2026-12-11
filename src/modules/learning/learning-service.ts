@@ -80,7 +80,7 @@ export class LearningServiceError extends Error {
 }
 
 const PUBLIC_LESSON_COLUMNS =
-  "id, track_id, slug, title, summary, content_md, starter_code, language, difficulty, order_index, xp_reward, test_cases, is_published, created_at, updated_at";
+  "id, track_id, slug, title, summary, content_md, starter_code, language, difficulty, order_index, xp_reward, test_cases, concepts, is_published, created_at, updated_at";
 
 const LEGACY_PUBLIC_LESSON_COLUMNS =
   "id, track_id, slug, title, summary, content_md, starter_code, language, order_index, xp_reward, test_cases, is_published, created_at, updated_at";

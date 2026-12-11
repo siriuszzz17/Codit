@@ -12,7 +12,7 @@ do básico.
   - O aluno não vê esse bloco, e o Octopy (o tutor de IA) também não o recebe.
 - Não se escreve SQL nem migração para conteúdo novo: tudo é JSON versionado.
 
-## Conteúdo atual (34 trilhas, 361 lições, todas interativas)
+## Conteúdo atual (35 trilhas, 369 lições, todas interativas)
 
 | Trilha | Linguagem | Nível | Lições |
 |---|---|---|---|
@@ -34,6 +34,7 @@ do básico.
 | `javascript-alem-do-basico` | javascript | intermediário | 14 |
 | `javascript-avancado` | javascript | avançado | 12 |
 | `algoritmos-e-logica` | javascript | intermediário | 8 |
+| `caca-ao-bug` (4 lições JS e 4 de Python, desbloqueia como trilha de JavaScript) | javascript | intermediário | 8 |
 | `algoritmos-avancados` | javascript | avançado | 14 |
 | `typescript-primeiros-tipos` | typescript | iniciante | 10 |
 | `typescript-essencial` | typescript | iniciante | 9 |

@@ -1,0 +1,592 @@
+{
+  "slug": "caca-ao-bug",
+  "title": "Caça ao bug do Octopy",
+  "description": "O Octopy deixou bugs plausíveis em funções de JavaScript e Python. Leia o código, ache o defeito e conserte até os testes passarem: índices, tipos, limites, valores padrão e fatias.",
+  "category": "programming",
+  "level": "intermediate",
+  "difficulty": "intermediate",
+  "language": "javascript",
+  "estimated_minutes": 70,
+  "order_index": 46,
+  "is_published": true,
+  "lessons": [
+    {
+      "slug": "caca-js-ultimo-item",
+      "title": "O último da fila",
+      "summary": "Um índice fora do lugar esconde o último item.",
+      "content_md": "### Desafio\nO Octopy montou `ultimoItem(lista)` para pegar o último pacote da fila. Só que ele sempre volta vazio. Ache o bug e conserte.\n\n### Regras\n- Receba uma lista e devolva o último item.\n- Lista vazia devolve `null`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"A esteira entrega o último pacote da fila.\",\n    \"success\": \"O último pacote chegou ao fim da esteira.\",\n    \"fail\": \"A esteira ficou vazia no fim.\"\n  }\n}\n```",
+      "starter_code": "function ultimoItem(lista) {\n  return lista[lista.length];\n}\n",
+      "solution_code": "function ultimoItem(lista) {\n  return lista.length > 0 ? lista[lista.length - 1] : null;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Os índices de um array começam em 0."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Uma lista com 3 itens tem índices 0, 1 e 2. O índice 3 não existe."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "O último índice é `lista.length - 1`. Trate a lista vazia à parte."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Último de três",
+          "expression": "ultimoItem([1, 2, 3])",
+          "expected": 3
+        },
+        {
+          "id": "t2",
+          "label": "Lista de um item",
+          "expression": "ultimoItem(['a'])",
+          "expected": "a"
+        },
+        {
+          "id": "t3",
+          "label": "Último é texto",
+          "expression": "ultimoItem(['x', 'y'])",
+          "expected": "y"
+        },
+        {
+          "id": "t4",
+          "label": "Lista vazia devolve null",
+          "expression": "ultimoItem([])",
+          "expected": null
+        }
+      ],
+      "concepts": [
+        "arrays",
+        "índices"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "caca-js-soma-texto",
+      "title": "Total que vira texto",
+      "summary": "Os preços chegam como texto e a soma gruda em vez de somar.",
+      "content_md": "### Desafio\nOs preços do carrinho chegam de um formulário, então são textos como `\"10\"`. `totalDoCarrinho(precos)` devolve algo como `\"0105.54.5\"`. Conserte a soma.\n\n### Regras\n- Receba uma lista de textos com números (pode ter ponto decimal).\n- Devolva o total como número.\n- Lista vazia devolve 0.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A caixa registradora soma os preços do carrinho.\",\n    \"success\": \"O total fechou certinho.\",\n    \"fail\": \"O total saiu como uma fita de números colados.\"\n  }\n}\n```",
+      "starter_code": "function totalDoCarrinho(precos) {\n  let total = 0;\n  for (const preco of precos) {\n    total += preco;\n  }\n  return total;\n}\n",
+      "solution_code": "function totalDoCarrinho(precos) {\n  let total = 0;\n  for (const preco of precos) {\n    total += Number(preco);\n  }\n  return total;\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Somar número com texto, em JavaScript, junta os dois em vez de somar."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Converta cada preço antes de somar."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Use `Number(preco)` dentro do laço."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Soma inteiros em texto",
+          "expression": "totalDoCarrinho(['10', '5', '20'])",
+          "expected": 35
+        },
+        {
+          "id": "t2",
+          "label": "Aceita decimais",
+          "expression": "totalDoCarrinho(['10', '5.5', '4.5'])",
+          "expected": 20
+        },
+        {
+          "id": "t3",
+          "label": "Um item só",
+          "expression": "totalDoCarrinho(['7'])",
+          "expected": 7
+        },
+        {
+          "id": "t4",
+          "label": "Carrinho vazio",
+          "expression": "totalDoCarrinho([])",
+          "expected": 0
+        }
+      ],
+      "concepts": [
+        "conversão de tipos",
+        "laços"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "caca-js-nota-limite",
+      "title": "A nota que fica no limite",
+      "summary": "Um maior-que no lugar de maior-ou-igual reprova quem tirou 7.",
+      "content_md": "### Desafio\nA escola decidiu: nota **7 ou mais** aprova, de **5 até menos de 7** é recuperação, abaixo disso reprova. Mas quem tirou exatamente 7 está caindo na recuperação. Conserte `classificarNota(nota)`.\n\n### Regras\n- Devolva `\"aprovado\"`, `\"recuperação\"` ou `\"reprovado\"`.\n- Os limites 7 e 5 já fazem parte da faixa de cima.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"thermostat\",\n    \"caption\": \"O boletim classifica cada nota.\",\n    \"success\": \"As notas de limite caíram na faixa certa.\",\n    \"fail\": \"Quem tirou a nota do limite caiu na faixa errada.\"\n  }\n}\n```",
+      "starter_code": "function classificarNota(nota) {\n  if (nota > 7) return \"aprovado\";\n  if (nota > 5) return \"recuperação\";\n  return \"reprovado\";\n}\n",
+      "solution_code": "function classificarNota(nota) {\n  if (nota >= 7) return \"aprovado\";\n  if (nota >= 5) return \"recuperação\";\n  return \"reprovado\";\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "Erros no limite são os mais comuns. Pergunte: o valor exato entra ou não?"
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "`>` deixa o limite de fora; `>=` inclui."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Troque os dois `>` por `>=`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Nota 7 aprova",
+          "expression": "classificarNota(7)",
+          "expected": "aprovado"
+        },
+        {
+          "id": "t2",
+          "label": "Nota 5 é recuperação",
+          "expression": "classificarNota(5)",
+          "expected": "recuperação"
+        },
+        {
+          "id": "t3",
+          "label": "Abaixo de 5 reprova",
+          "expression": "classificarNota(4.9)",
+          "expected": "reprovado"
+        },
+        {
+          "id": "t4",
+          "label": "Nota 10 aprova",
+          "expression": "classificarNota(10)",
+          "expected": "aprovado"
+        }
+      ],
+      "concepts": [
+        "condicionais",
+        "casos-limite"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "caca-js-menor-preco",
+      "title": "O menor preço que bagunça a lista",
+      "summary": "A ordenação padrão compara texto e ainda muda a lista original.",
+      "content_md": "### Desafio\n`menorPreco(precos)` ordena a lista para pegar o primeiro. Com `[10, 9, 100]` ele diz 10, e ainda deixa a lista da vitrine embaralhada. Conserte as duas coisas.\n\n### Regras\n- Devolva o menor número da lista.\n- Não pode alterar a lista recebida.\n- Lista vazia devolve `null`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"register\",\n    \"caption\": \"A loja procura o menor preço sem mexer na vitrine.\",\n    \"success\": \"Menor preço achado e a vitrine ficou intacta.\",\n    \"fail\": \"O menor preço veio errado ou a vitrine foi embaralhada.\"\n  }\n}\n```",
+      "starter_code": "function menorPreco(precos) {\n  return precos.sort()[0];\n}\n",
+      "solution_code": "function menorPreco(precos) {\n  if (precos.length === 0) return null;\n  return Math.min(...precos);\n}\n",
+      "language": "javascript",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`sort()` sem comparador ordena como texto (\"10\" vem antes de \"9\") e muda a lista original."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Você não precisa ordenar para achar o menor valor."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Use `Math.min(...precos)` e trate a lista vazia antes."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Compara como número",
+          "expression": "menorPreco([10, 9, 100])",
+          "expected": 9
+        },
+        {
+          "id": "t2",
+          "label": "Não muda a lista original",
+          "expression": "(function () { const p = [10, 9, 100]; menorPreco(p); return p; })()",
+          "expected": [
+            10,
+            9,
+            100
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Um item só",
+          "expression": "menorPreco([42])",
+          "expected": 42
+        },
+        {
+          "id": "t4",
+          "label": "Lista vazia devolve null",
+          "expression": "menorPreco([])",
+          "expected": null
+        }
+      ],
+      "concepts": [
+        "ordenação",
+        "imutabilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "caca-py-palavras",
+      "title": "Palavras que contam a mais",
+      "summary": "Separar por um espaço só cria palavras vazias.",
+      "content_md": "### Desafio\n`contar_palavras(texto)` conta 3 palavras em `\"oi  mundo\"` (com dois espaços). Existe uma \"palavra\" invisível no meio. Conserte.\n\n### Regras\n- Receba um texto e devolva quantas palavras ele tem.\n- Espaços repetidos ou nas pontas não criam palavras.\n- Texto vazio devolve 0.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"music\",\n    \"caption\": \"O metrônomo conta cada palavra da letra.\",\n    \"success\": \"Contagem certa, no ritmo.\",\n    \"fail\": \"O metrônomo contou palavras que não existem.\"\n  }\n}\n```",
+      "starter_code": "def contar_palavras(texto):\n    return len(texto.split(\" \"))\n",
+      "solution_code": "def contar_palavras(texto):\n    return len(texto.split())\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`split(\" \")` corta em cada espaço, inclusive nos repetidos, e cria pedaços vazios."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Existe um jeito de cortar que já ignora espaços repetidos."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Use `texto.split()` sem argumento."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Frase normal",
+          "expression": "contar_palavras('bom dia mundo')",
+          "expected": 3
+        },
+        {
+          "id": "t2",
+          "label": "Espaço duplo",
+          "expression": "contar_palavras('oi  mundo')",
+          "expected": 2
+        },
+        {
+          "id": "t3",
+          "label": "Espaços nas pontas",
+          "expression": "contar_palavras('  a b ')",
+          "expected": 2
+        },
+        {
+          "id": "t4",
+          "label": "Texto vazio",
+          "expression": "contar_palavras('')",
+          "expected": 0
+        }
+      ],
+      "concepts": [
+        "strings",
+        "split"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "caca-py-lista-padrao",
+      "title": "A lista que lembra demais",
+      "summary": "Um valor padrão mutável guarda o que sobrou da chamada anterior.",
+      "content_md": "### Desafio\n`adicionar_item(item, sacola=[])` devolve a sacola com o item. Mas na segunda chamada a sacola já vem com o item da primeira. Conserte para cada pedido começar do zero.\n\n### Regras\n- Sem sacola, comece uma nova lista vazia.\n- Com sacola, devolva a mesma sacola com o item no fim.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"conveyor\",\n    \"caption\": \"Cada pedido começa com uma sacola vazia.\",\n    \"success\": \"Cada pedido ganhou a própria sacola.\",\n    \"fail\": \"As sacolas dos pedidos se misturaram.\"\n  }\n}\n```",
+      "starter_code": "def adicionar_item(item, sacola=[]):\n    sacola.append(item)\n    return sacola\n",
+      "solution_code": "def adicionar_item(item, sacola=None):\n    if sacola is None:\n        sacola = []\n    sacola.append(item)\n    return sacola\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "O valor padrão `[]` é criado uma única vez, quando a função é definida."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Use `None` como padrão e crie a lista dentro da função."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "`if sacola is None: sacola = []`."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Pedidos separados",
+          "expression": "[adicionar_item('a'), adicionar_item('b')]",
+          "expected": [
+            [
+              "a"
+            ],
+            [
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Primeira chamada",
+          "expression": "adicionar_item('pão')",
+          "expected": [
+            "pão"
+          ]
+        },
+        {
+          "id": "t3",
+          "label": "Usa a sacola recebida",
+          "expression": "adicionar_item('c', ['a', 'b'])",
+          "expected": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      ],
+      "concepts": [
+        "parâmetros padrão",
+        "mutabilidade"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "caca-py-frequencia",
+      "title": "Contagem que nunca passa de 1",
+      "summary": "O contador não soma, só repete o valor anterior.",
+      "content_md": "### Desafio\n`frequencia(palavras)` devolve quantas vezes cada palavra aparece, mas toda contagem sai 0 ou 1. Ache o que falta na linha que atualiza o contador.\n\n### Regras\n- Devolva um dicionário palavra -> quantidade.\n- Lista vazia devolve `{}`.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"aquarium\",\n    \"caption\": \"O aquário conta quantos peixes de cada espécie há.\",\n    \"success\": \"Cada espécie com a conta certa.\",\n    \"fail\": \"Todo mundo apareceu uma vez só.\"\n  }\n}\n```",
+      "starter_code": "def frequencia(palavras):\n    contagem = {}\n    for palavra in palavras:\n        contagem[palavra] = contagem.get(palavra, 0)\n    return contagem\n",
+      "solution_code": "def frequencia(palavras):\n    contagem = {}\n    for palavra in palavras:\n        contagem[palavra] = contagem.get(palavra, 0) + 1\n    return contagem\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`contagem.get(palavra, 0)` lê o valor atual, mas a linha só o guarda de volta."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "Falta somar a ocorrência que acabou de aparecer."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Acrescente `+ 1` no fim da linha."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Conta repetidas",
+          "expression": "frequencia(['a', 'b', 'a'])",
+          "expected": {
+            "a": 2,
+            "b": 1
+          }
+        },
+        {
+          "id": "t2",
+          "label": "Tudo igual",
+          "expression": "frequencia(['x', 'x', 'x'])",
+          "expected": {
+            "x": 3
+          }
+        },
+        {
+          "id": "t3",
+          "label": "Sem repetição",
+          "expression": "frequencia(['p', 'q'])",
+          "expected": {
+            "p": 1,
+            "q": 1
+          }
+        },
+        {
+          "id": "t4",
+          "label": "Lista vazia",
+          "expression": "frequencia([])",
+          "expected": {}
+        }
+      ],
+      "concepts": [
+        "dicionários",
+        "contagem"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    },
+    {
+      "slug": "caca-py-ultimos",
+      "title": "Os últimos, menos quando é zero",
+      "summary": "Fatiar com índice negativo se comporta de um jeito estranho no zero.",
+      "content_md": "### Desafio\n`ultimos(lista, n)` devolve os `n` últimos itens. Pedir 0 deveria devolver nada, mas devolve a lista toda. Descubra por quê e conserte.\n\n### Regras\n- Devolva uma lista com os `n` últimos itens, na ordem original.\n- `n` igual a 0 devolve lista vazia.\n- `n` maior que o tamanho devolve a lista toda.\n\n```codit-interaction\n{\n  \"version\": 1,\n  \"mode\": \"code\",\n  \"scene\": {\n    \"kind\": \"robot\",\n    \"caption\": \"O robô entrega os últimos itens do histórico.\",\n    \"success\": \"Entregou exatamente os que você pediu.\",\n    \"fail\": \"O robô entregou o histórico inteiro sem motivo.\"\n  }\n}\n```",
+      "starter_code": "def ultimos(lista, n):\n    return lista[-n:]\n",
+      "solution_code": "def ultimos(lista, n):\n    if n <= 0:\n        return []\n    return lista[-n:]\n",
+      "language": "python",
+      "difficulty": "intermediate",
+      "estimated_minutes": 8,
+      "xp_reward": 40,
+      "hints": [
+        {
+          "level": 1,
+          "title": "Conceito",
+          "content": "`-0` é igual a `0`, então `lista[-0:]` é `lista[0:]`, a lista inteira."
+        },
+        {
+          "level": 2,
+          "title": "Pista",
+          "content": "O zero é um caso à parte."
+        },
+        {
+          "level": 3,
+          "title": "Quase lá",
+          "content": "Trate `n <= 0` antes da fatia."
+        }
+      ],
+      "test_cases": [
+        {
+          "id": "t1",
+          "label": "Os dois últimos",
+          "expression": "ultimos([1, 2, 3, 4], 2)",
+          "expected": [
+            3,
+            4
+          ]
+        },
+        {
+          "id": "t2",
+          "label": "Pedir zero devolve vazio",
+          "expression": "ultimos([1, 2, 3], 0)",
+          "expected": []
+        },
+        {
+          "id": "t3",
+          "label": "Pedir mais do que existe",
+          "expression": "ultimos([1, 2], 5)",
+          "expected": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "t4",
+          "label": "Lista vazia",
+          "expression": "ultimos([], 3)",
+          "expected": []
+        }
+      ],
+      "concepts": [
+        "fatias",
+        "casos-limite"
+      ],
+      "assertions_json": [],
+      "is_published": true
+    }
+  ],
+  "exam": [
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const lista = [10, 20, 30];\nconsole.log(lista[lista.length]);",
+      "code_language": "javascript",
+      "options": [
+        "30",
+        "undefined",
+        "20",
+        "Erro"
+      ],
+      "answer": 1,
+      "explanation": "O último índice é `length - 1`. O índice `length` não existe e devolve `undefined`."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "const lista = [10, 9, 100];\nlista.sort();\nconsole.log(lista[0]);",
+      "code_language": "javascript",
+      "options": [
+        "9",
+        "10",
+        "100",
+        "undefined"
+      ],
+      "answer": 1,
+      "explanation": "Sem comparador, `sort` ordena como texto: \"10\", \"100\", \"9\". O primeiro é o 10."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "def f(x, acc=[]):\n    acc.append(x)\n    return acc\n\nf(1)\nprint(f(2))",
+      "code_language": "python",
+      "options": [
+        "[2]",
+        "[1, 2]",
+        "[1]",
+        "Erro"
+      ],
+      "answer": 1,
+      "explanation": "O `[]` padrão é criado uma vez só. A segunda chamada reaproveita a lista que já tinha o 1."
+    },
+    {
+      "prompt": "O que este código mostra?",
+      "code": "lista = [1, 2, 3]\nn = 0\nprint(len(lista[-n:]))",
+      "code_language": "python",
+      "options": [
+        "0",
+        "3",
+        "1",
+        "Erro"
+      ],
+      "answer": 1,
+      "explanation": "`-0` é `0`, então a fatia começa no início e pega a lista toda."
+    },
+    {
+      "prompt": "Ao caçar um bug, qual é o primeiro passo mais eficiente?",
+      "options": [
+        "Reescrever a função inteira",
+        "Achar um caso pequeno que falha e comparar o esperado com o obtido",
+        "Trocar de linguagem",
+        "Apagar os testes"
+      ],
+      "answer": 1,
+      "explanation": "Um caso pequeno que falha mostra onde o resultado se afasta do esperado. Dali você chega na linha com o defeito."
+    }
+  ]
+}

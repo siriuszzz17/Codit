@@ -19,6 +19,9 @@ import { DuelBanner } from "@/components/learning/duel-banner";
 import { GhostRaceCard } from "@/components/learning/ghost-race-card";
 import { LessonDiscussionPanel } from "@/components/learning/lesson-discussion-panel";
 import { LessonAiAssistant } from "@/components/learning/lesson-ai-assistant";
+import { LessonMoreMenu } from "@/components/learning/lesson-more-menu";
+import { LessonOctopyMood } from "@/components/learning/lesson-octopy-mood";
+import { LessonVictoryCard, useBestAttemptMs } from "@/components/learning/lesson-victory-card";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
 import { useCodeDuel } from "@/components/learning/use-code-duel";
 import { LessonExplainerStage } from "@/components/learning/lesson-explainer-stage";
@@ -166,6 +169,13 @@ export function LessonWorkbench() {
 
   const timeline = useAttemptTimeline(bundle?.lesson.id ?? null, userId);
   const { start: startTimeline } = timeline;
+  // Tela de vitória: tempo desta tentativa contra o melhor tempo aprovado anterior.
+  const bestPreviousMs = useBestAttemptMs(userId, bundle?.lesson.id ?? null);
+  const [victoryAttemptMs, setVictoryAttemptMs] = useState<number | null>(null);
+  const codeRef = useRef(code);
+  useEffect(() => {
+    codeRef.current = code;
+  }, [code]);
   const { duel, report: reportDuel } = useCodeDuel(duelId, userId);
   const live = useClassroomLiveReporter({
     lessonId: bundle?.lesson.id ?? null,
@@ -348,6 +358,8 @@ export function LessonWorkbench() {
       if (isPython) {
         setPyodideProgress(null);
       }
+      // Antes de recordRun: aprovar reinicia o relógio da tentativa.
+      if (summary.passed) setVictoryAttemptMs(timeline.elapsedMs());
       if (user) timeline.recordRun(summary, code);
 
       if (summary.timedOut) {
@@ -405,18 +417,18 @@ export function LessonWorkbench() {
                   origin: testsSectionRef.current,
                   size: unlocked ? "large" : "small",
                 });
-                emitAppToast({
-                  tone: "success",
-                  title: t("lesson.toast.completed", { xp: rpcResult.xp_earned }),
-                  detail:
-                    rpcResult.newly_unlocked_badges.length > 0
-                      ? t("lesson.toast.newBadge", {
-                          badges: rpcResult.newly_unlocked_badges
-                            .map((id) => getBadgeMeta(id).label)
-                            .join(", "),
-                        })
-                      : t("lesson.toast.total", { xp: rpcResult.xp_total }),
-                });
+                // XP e sequência aparecem na tela de vitória; o toast fica só para emblemas novos.
+                if (unlocked) {
+                  emitAppToast({
+                    tone: "success",
+                    title: t("lesson.toast.completed", { xp: rpcResult.xp_earned }),
+                    detail: t("lesson.toast.newBadge", {
+                      badges: rpcResult.newly_unlocked_badges
+                        .map((id) => getBadgeMeta(id).label)
+                        .join(", "),
+                    }),
+                  });
+                }
               } else {
                 emitAppToast({
                   tone: "info",
@@ -644,22 +656,28 @@ export function LessonWorkbench() {
     <main className="flex w-full flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
       {/* Navegação superior da lição */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
-            <Link
-              href="/trilhas"
-              className="font-medium text-[var(--accent-primary)] hover:underline"
-            >
-              {bundle.track.title}
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span>
-              {t("lesson.number", { n: String(bundle.lesson.order_index).padStart(2, "0") })}
-            </span>
+        <div className="flex min-w-0 items-center gap-3">
+          <LessonOctopyMood
+            running={running}
+            passed={runSummary ? runSummary.passed : null}
+          />
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+              <Link
+                href="/trilhas"
+                className="font-medium text-[var(--accent-primary)] hover:underline"
+              >
+                {bundle.track.title}
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span>
+                {t("lesson.number", { n: String(bundle.lesson.order_index).padStart(2, "0") })}
+              </span>
+            </div>
+            <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
+              {bundle.lesson.title}
+            </h1>
           </div>
-          <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
-            {bundle.lesson.title}
-          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -701,6 +719,15 @@ export function LessonWorkbench() {
             >
               {t("lesson.nextLesson")}
             </Link>
+          ) : null}
+          {userId ? (
+            <LessonMoreMenu
+              userId={userId}
+              lessonTitle={bundle.lesson.title}
+              lessonSlug={bundle.lesson.slug}
+              lessonLanguage={bundle.lesson.language}
+              getCode={() => codeRef.current}
+            />
           ) : null}
         </div>
       </div>
@@ -1000,8 +1027,24 @@ export function LessonWorkbench() {
             </section>
           ) : null}
 
-          {/* Banner de conclusão */}
-          {runSummary?.passed ? (
+          {/* Primeira aprovação: tela de vitória. Repetir lição já concluída mantém o banner. */}
+          {runSummary?.passed && lastRpcResult && lastRpcResult.xp_earned > 0 ? (
+            <LessonVictoryCard
+              key={`victory-${bundle.lesson.id}`}
+              lessonId={bundle.lesson.id}
+              lessonTitle={bundle.lesson.title}
+              lessonSlug={bundle.lesson.slug}
+              trackTitle={bundle.track.title}
+              passedCount={runSummary.passedCount}
+              xpEarned={lastRpcResult.xp_earned}
+              currentStreak={lastRpcResult.current_streak}
+              attemptMs={victoryAttemptMs}
+              bestPreviousMs={bestPreviousMs}
+              concepts={bundle.lesson.concepts ?? []}
+              siblings={bundle.siblings}
+              nextLessonSlug={bundle.nextLessonSlug}
+            />
+          ) : runSummary?.passed ? (
             <div
               role="status"
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 p-4"
