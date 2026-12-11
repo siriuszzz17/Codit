@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
+import { TodayPanel } from "@/components/today/today-panel";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
@@ -363,6 +364,7 @@ export function HomeLearningProgressSlot() {
       {resolvedUserId === userId && target ? (
         <ContinueLearningCard target={target} />
       ) : null}
+      <TodayPanel />
     </div>
   );
 }
