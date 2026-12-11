@@ -2,7 +2,7 @@
 
 ## 1. Status de Build, Release & Qualidade (`v0.1.58`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.58` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.57"` / `versionCode 59`).
+- **Versão sincronizada em todas as plataformas:** `0.1.58` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.58"` / `versionCode 59`).
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
   - Desktop Windows: `Codit_0.1.58_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.
