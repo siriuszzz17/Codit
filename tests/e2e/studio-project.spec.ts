@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "./helpers/axe";
 import {
   cleanupUsersByIds,
@@ -7,6 +7,18 @@ import {
   makeUniqueUser,
   signUpViaUi,
 } from "./helpers/supabase-local";
+
+// Desde a v0.1.58, "Novo projeto" pergunta a linguagem antes de abrir o IDE.
+// Os testes usam HTML / CSS / JS, que era a linguagem padrão antes do seletor.
+async function openNewProject(page: Page) {
+  await page.getByRole("button", { name: "Novo projeto" }).first().click();
+  const picker = page.getByRole("dialog", {
+    name: "Em qual linguagem você quer programar?",
+  });
+  await expect(picker).toBeVisible();
+  await picker.getByRole("button", { name: "HTML / CSS / JS" }).click();
+  await expect(picker).toBeHidden();
+}
 
 test.describe("Estúdio de Projetos", () => {
   test("cria e salva projeto no Estúdio e confirma persistência após reload", async ({
@@ -23,7 +35,7 @@ test.describe("Estúdio de Projetos", () => {
       if (userId) createdIds.push(userId);
 
       await page.goto("/projetos");
-      await page.getByRole("button", { name: "Novo projeto" }).first().click();
+      await openNewProject(page);
 
       const titleInput = page.getByPlaceholder(
         "Título do projeto (ex.: Calculadora de IMC)",
@@ -99,7 +111,7 @@ test.describe("Estúdio de Projetos", () => {
         "script-src",
       );
 
-      await page.getByRole("button", { name: "Novo projeto" }).first().click();
+      await openNewProject(page);
 
       const langSelect = page.locator("#codit-studio-language");
       await expect(langSelect).toBeVisible();
@@ -168,7 +180,7 @@ test.describe("Estúdio de Projetos", () => {
       if (userId) createdIds.push(userId);
 
       await page.goto("/projetos");
-      await page.getByRole("button", { name: "Novo projeto" }).first().click();
+      await openNewProject(page);
       await page
         .getByRole("button", { name: "Abrir IDE em tela cheia" })
         .click();
@@ -205,7 +217,7 @@ test.describe("Estúdio de Projetos", () => {
       await expect(consoles.first()).toBeVisible();
 
       await page.reload();
-      await page.getByRole("button", { name: "Novo projeto" }).first().click();
+      await openNewProject(page);
       await expect(consoles).toHaveCount(2);
     } finally {
       await cleanupUsersByIds(admin, createdIds);
