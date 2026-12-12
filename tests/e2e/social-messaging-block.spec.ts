@@ -129,11 +129,19 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
           const footerRect = composerFooter?.getBoundingClientRect() ?? null;
           const topBarRect =
             isMobile && topBar ? topBar.getBoundingClientRect() : null;
+          // Com a conversa aberta no celular a barra inferior fica oculta
+          // (display: none) desde a v0.1.55; aí o campo vai até o fim da tela.
+          const bottomNavVisible =
+            bottomNav !== null &&
+            getComputedStyle(bottomNav).display !== "none";
           const bottomNavRect =
-            isMobile && bottomNav ? bottomNav.getBoundingClientRect() : null;
+            isMobile && bottomNav && bottomNavVisible
+              ? bottomNav.getBoundingClientRect()
+              : null;
 
           return {
             docOverflow,
+            bottomNavVisible,
             headerButtons,
             headerTop: headerRect?.top ?? 0,
             topBarBottom: topBarRect?.bottom ?? 0,
@@ -145,6 +153,9 @@ test.describe("Mensagens entre duas contas e bloqueio de usuário", () => {
         }, viewport.isMobile);
 
         expect(layoutMetrics.docOverflow).toBeLessThanOrEqual(1);
+        if (viewport.isMobile) {
+          expect(layoutMetrics.bottomNavVisible).toBe(false);
+        }
         expect(layoutMetrics.headerTop).toBeGreaterThanOrEqual(
           layoutMetrics.topBarBottom - 1,
         );
